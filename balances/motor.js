@@ -482,7 +482,7 @@
           }
           linea.nombreTruncado = truncado(linea.nombre);
         }
-        if (linea.estado !== 'ok') faltantes.push(linea);
+        if (linea.estado === 'falta') faltantes.push(linea);   // la cursada y no aprobada ('perdida') se incluye en el balance con su nota y no lo deja incompleto
         lineas.push(linea);
       } else if (it.kind === 'bloque') {
         var sel = optPorBloque[it.id] || [];
