@@ -131,7 +131,7 @@
       var conHab = nums.length === 3 && /^\d{1,2}$/.test(nums[0]) && /[.,]/.test(nums[1]) && numNota(nums[1], true) != null && numNota(nums[2], true) != null && numNota(nums[1], true) < 7 && numNota(nums[2], true) >= numNota(nums[1], true);
       var nota = numNota(nums[conHab ? 1 : nums.length - 1], true), cred = parseInt(nums[conHab ? 0 : nums.length - 2], 10);
       if (nota == null || !(cred >= 1 && cred <= 20)) return;
-      filas.push({ creditos: cred, nota: nota, linea: ln.trim() });
+      filas.push(conHab ? { creditos: cred, nota: nota, habilitada: true, linea: ln.trim() } : { creditos: cred, nota: nota, linea: ln.trim() });   /* habilitada: solo para dejar constancia; la nota ya es la perdida */
     });
     return filas;
   }
