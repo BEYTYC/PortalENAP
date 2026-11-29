@@ -189,7 +189,7 @@
   }
 
   /* Navegador: obtiene el Excel y lo lee con SheetJS.
-     `proveedor(meta)` devuelve una promesa con un ArrayBuffer (Apps Script lo trae de Drive);
+     `proveedor(meta)` devuelve una promesa con un ArrayBuffer (opcional);
      sin proveedor se descarga de ../balances/ (misma carpeta que usa el portal). */
   var cache = {};
   function cargarPrograma(meta, base, proveedor) {

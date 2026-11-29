@@ -1,0 +1,348 @@
+/*!
+ * Portal de Servicios Digitales Estadística — Escuela Naval de Cadetes "Almirante Padilla"
+ * Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadística
+ * Derechos morales de autor reservados (Ley 23 de 1982, art. 30). Este aviso de autoría no debe eliminarse ni alterarse.
+ */
+/**
+ * api/balances.js — servidor del módulo "Generación de Balances Académicos".
+ *
+ * El PDF se genera en el navegador (balances/); aquí se guardan los balances, los pénsums de reforma,
+ * el nombre del Decano y se envían los correos de la firma del Decano.
+ * Datos (OneDrive de programacion.ditic@, carpeta "Balances Académicos ENAP"; nunca en el repo):
+ *   balance_<programa>_<documento>.json   un balance por estudiante y programa
+ *   _indice.json                          resumen de cada balance (fase, quién lo generó, estado de la firma del Decano)
+ *   _pensums.json                         reformas de pénsum
+ *   _ajustes.json                         nombre del Decano
+ * Quién entra (verificado aquí con el token de Microsoft, no solo en pantalla): cuenta @enap.edu.co que sea administradora,
+ *   posfam@, tenga una facultad en la lista de permisos del Portal o tenga concedido el módulo.
+ * Cada jefe ve solo sus balances; los administradores ven todos; el Decano ve los que le enviaron.
+ * Variables opcionales en Vercel: BALANCES_ONEDRIVE_USUARIO, BALANCES_DRIVE_ID, BALANCES_CARPETA, BALANCES_CORREOS_ADMIN, CORREO_REMITENTE, PORTAL_URL.
+ */
+
+const crypto = require('crypto');
+const roles = require('./roles.js');
+
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+const DOMINIO = 'enap.edu.co';
+const MODULO = 'Generación de Balances Académicos';
+const CLAVE_BALANCE = /^balance:[a-z0-9\-]+:\d{1,20}$/;
+const USUARIO = process.env.BALANCES_ONEDRIVE_USUARIO || process.env.ONEDRIVE_USUARIO || 'programacion.ditic@enap.edu.co';
+const CARPETA = (process.env.BALANCES_CARPETA || process.env.ONEDRIVE_CARPETA || 'Balances Académicos ENAP').replace(/^\/+|\/+$/g, '');
+const REMITENTE = process.env.CORREO_REMITENTE || 'certificaciones@enap.edu.co';
+const PORTAL_URL = (process.env.PORTAL_URL || 'https://enap.vercel.app').replace(/\/+$/, '') + '/';
+const ADMINS = String(process.env.BALANCES_CORREOS_ADMIN || 'jestadisticaplen@enap.edu.co,sea@enap.edu.co,sac@enap.edu.co').toLowerCase().split(/[,;\s]+/).filter(Boolean);
+const SIEMPRE = ['posfam@enap.edu.co'];   /* Posgrados, Facultad de Administración: entra siempre */
+
+function error(m, s) { const e = new Error(m); e.status = s || 500; return e; }
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ahora = () => new Date().toISOString();
+
+/* ------------------------------ Graph ------------------------------ */
+const driveBase = () => (process.env.BALANCES_DRIVE_ID ? `/drives/${encodeURIComponent(process.env.BALANCES_DRIVE_ID)}` : `/users/${encodeURIComponent(USUARIO)}/drive`);
+const rutaItem = (r) => `${driveBase()}/root:/${r.split('/').map(encodeURIComponent).join('/')}`;
+let TOKEN = null, TOKEN_HASTA = 0;
+async function tokenApp() {
+  if (!TOKEN || Date.now() > TOKEN_HASTA) { TOKEN = await roles.getAppAccessToken(); TOKEN_HASTA = Date.now() + 30 * 60 * 1000; }
+  return TOKEN;
+}
+async function g(url, op) {
+  op = op || {};
+  const headers = Object.assign({ Authorization: `Bearer ${await tokenApp()}` }, op.headers || {});
+  let body = op.body;
+  if (body && typeof body === 'object' && !Buffer.isBuffer(body)) { body = JSON.stringify(body); headers['Content-Type'] = 'application/json'; }
+  for (let i = 0; i < 4; i++) {
+    let r;
+    try { r = await fetch(url.startsWith('http') ? url : GRAPH + url, { method: op.method || 'GET', headers, body }); }
+    catch (e) { if (i === 3) throw error('No se pudo conectar con OneDrive. Intente de nuevo.', 502); await new Promise((ok) => setTimeout(ok, 700 * (i + 1))); continue; }
+    if ((r.status === 429 || r.status >= 500) && i < 3) { await new Promise((ok) => setTimeout(ok, 900 * (i + 1))); continue; }
+    return r;
+  }
+}
+
+async function asegurarCarpeta() {
+  let acum = '';
+  for (const p of CARPETA.split('/')) {
+    const padre = acum ? rutaItem(acum) + ':/children' : driveBase() + '/root/children';
+    acum = acum ? acum + '/' + p : p;
+    const ya = await g(rutaItem(acum));
+    if (ya.status === 404) {
+      const c = await g(padre, { method: 'POST', body: { name: p, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' } });
+      if (!c.ok && c.status !== 409) throw error(`No se pudo crear la carpeta de balances (${c.status}).`, 502);
+    } else if (!ya.ok) throw error(`OneDrive respondió ${ya.status}.`, 502);
+  }
+}
+
+/* Lee un JSON con su eTag (null si no existe). */
+async function leerJson(nombre) {
+  const ruta = rutaItem(`${CARPETA}/${nombre}`);
+  const m = await g(ruta);
+  if (m.status === 404) return { valor: null, eTag: null };
+  if (!m.ok) throw error(`No se pudo leer ${nombre} (${m.status}).`, 502);
+  const meta = await m.json();
+  const c = await g(ruta + ':/content');
+  if (c.status === 404) return { valor: null, eTag: null };
+  if (!c.ok) throw error(`No se pudo leer ${nombre} (${c.status}).`, 502);
+  let valor = null; try { valor = JSON.parse(await c.text()); } catch (e) { valor = null; }
+  return { valor, eTag: meta.eTag };
+}
+async function escribirJson(nombre, v, eTag) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (eTag) headers['If-Match'] = eTag;
+  const r = await g(rutaItem(`${CARPETA}/${nombre}`) + ':/content', { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers });
+  if (r.status === 412) { const e = error('Otro usuario modificó los datos al mismo tiempo.', 409); e.conflicto = true; throw e; }
+  if (!r.ok) throw error(`No se pudo guardar ${nombre} (${r.status}).`, 502);
+}
+/* Lee-modifica-escribe con control de versión: reintenta si otro proceso escribió en medio. */
+async function mutar(nombre, porDefecto, fn) {
+  for (let i = 0; i < 6; i++) {
+    const { valor, eTag } = await leerJson(nombre);
+    const v = valor == null ? porDefecto() : valor;
+    const salida = await fn(v);
+    try { await escribirJson(nombre, v, eTag); return salida; }
+    catch (e) { if (!e.conflicto || i === 5) throw e; await new Promise((ok) => setTimeout(ok, 350 * (i + 1))); }
+  }
+}
+async function borrarArchivo(nombre) {
+  const r = await g(rutaItem(`${CARPETA}/${nombre}`), { method: 'DELETE' });
+  if (!r.ok && r.status !== 404) throw error(`No se pudo borrar ${nombre} (${r.status}).`, 502);
+}
+
+/* ------------------------------ Identidad y acceso ------------------------------ */
+const SESIONES = new Map();   /* sha(token) → { u, hasta } */
+const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
+
+async function sesionDe(token) {
+  token = String(token || '');
+  if (!token) throw error('Este usuario no tiene acceso a este módulo. Ábralo desde el Portal ENAP.', 401);
+  const k = sha(token), c = SESIONES.get(k);
+  if (c && c.hasta > Date.now()) return c.u;
+  const r = await fetch(`${GRAPH}/me?$select=mail,userPrincipalName,displayName`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  if (!r) throw error('No se pudo verificar la sesión de Microsoft. Intente de nuevo.', 502);
+  if (r.status === 401) throw error('La sesión de Microsoft venció. Recargue el Portal.', 401);
+  if (!r.ok) throw error(`No se pudo verificar la sesión de Microsoft (${r.status}).`, 502);
+  const m = await r.json();
+  const email = String(m.mail || m.userPrincipalName || '').trim().toLowerCase();
+  const nombre = String(m.displayName || '').replace(/\s+/g, ' ').trim();
+  if (!email.endsWith('@' + DOMINIO)) throw error('Este usuario no tiene acceso a este módulo.', 403);
+  /* roles, módulos concedidos y facultad: lista de permisos del Portal (SharePoint) */
+  const t = await tokenApp();
+  const sid = await roles.resolveSiteId(t), lid = await roles.resolveListId(t, sid), filas = await roles.leerFilas(t, sid, lid);
+  const rls = roles.rolesActivosPara(filas, email) || [];
+  const facultad = String(roles.facultadActivaPara(filas, email) || '');
+  let modulos = [];
+  try { modulos = await require('./accesos-modulos.js').modulosDe(email); } catch (_) { /* sin módulos extra */ }
+  const admin = ADMINS.includes(email) || rls.includes('ADMIN');
+  const acceso = admin || SIEMPRE.includes(email) || !!facultad || modulos.includes(MODULO);
+  const u = { email, nombre: nombre || email, facultad, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false };
+  SESIONES.set(k, { u, hasta: Date.now() + 5 * 60 * 1000 });
+  if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
+  return u;
+}
+async function exigir(token) {
+  const s = await sesionDe(token);
+  if (!s.acceso) throw error('Su cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Solicítelo desde el Portal.', 403);
+  return s;
+}
+const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || (res.dec && res.dec.correo === s.email));
+const puedeEditar = (s, res) => !res || s.admin || res.por === s.email;
+const validarClave = (k) => { if (!CLAVE_BALANCE.test(String(k))) throw error('Identificador de balance no válido.', 400); };
+const nombreArchivo = (k) => k.replace(/:/g, '_') + '.json';
+const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c || '').trim());
+const nombreEst = (e) => { const x = e.estudiante || {}; return String((x.apellidos || '') + ' ' + (x.nombres || '')).replace(/\s+/g, ' ').trim().toUpperCase(); };
+
+/* ------------------------------ Correo ------------------------------ */
+/** Correo con el aspecto del Portal, desde Certificaciones. Devuelve '' si salió bien, o el motivo. */
+async function enviarCorreo(para, asunto, titulo, parrafos, lista) {
+  try {
+    const li = (lista || []).map((x) => `<li style="margin:2px 0">${esc(x)}</li>`).join('');
+    const cuerpo = '<div style="font-family:Aptos Display,Segoe UI,Arial,sans-serif;color:#13294b;max-width:560px;margin:0 auto;border:1px solid #d4dbe7;border-radius:10px;overflow:hidden">' +
+      `<div style="background:#12294A;color:#fff;padding:16px 22px;border-bottom:3px solid #B8892B"><div style="font-size:12px;opacity:.8">Portal de Servicios Digitales Estadística</div><div style="font-size:18px;font-weight:600">${esc(titulo)}</div></div>` +
+      '<div style="padding:20px 22px;font-size:14px;line-height:1.5">' + parrafos.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join('') +
+      (li ? `<ul style="margin:0 0 14px;padding-left:20px">${li}</ul>` : '') +
+      `<p style="margin:16px 0 0"><a href="${PORTAL_URL}" style="background:#12294A;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;display:inline-block">Ir al Portal ENAP</a></p></div>` +
+      '<div style="background:#f3f5f9;padding:10px 22px;font-size:11.5px;color:#4a5a78">Escuela Naval de Cadetes «Almirante Padilla» · Oficina de Estadística. Mensaje automático; no responda a este correo.</div></div>';
+    const r = await g(`/users/${encodeURIComponent(REMITENTE)}/sendMail`, { method: 'POST', body: { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }] }, saveToSentItems: true } });
+    if (!r.ok) return `correo ${r.status}: ${(await r.text()).slice(0, 120)}`;
+    return '';
+  } catch (e) { return String(e.message || e).slice(0, 160); }
+}
+
+/* ------------------------------ Acciones ------------------------------ */
+const A = {};
+
+A.infoSesion = async (s) => s;
+
+A.obtenerDecano = async (s) => { const { valor } = await leerJson('_ajustes.json'); return (valor && valor.decano) || ''; };
+A.guardarDecano = async (s, nombre) => {
+  const n = String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  await asegurarCarpeta();
+  await mutar('_ajustes.json', () => ({}), (o) => { o.decano = n; });
+  return n;
+};
+
+A.guardarBalance = async (s, key, json, resumen) => {
+  validarClave(key);
+  const obj = JSON.parse(json); delete obj.firmasImg; delete obj.firmasDim;
+  const contenido = JSON.stringify(obj);
+  if (contenido.length > 3.5 * 1024 * 1024) throw error('El balance es demasiado grande para guardarlo.', 413);
+  const res = JSON.parse(resumen || '{}'); res.key = key; res.actualizado = ahora();
+  await asegurarCarpeta();
+  /* El índice se actualiza con control de versión; el balance se escribe dentro de la misma sección crítica. */
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    const ant = idx[key];
+    if (!puedeEditar(s, ant)) throw error(`Este balance lo generó otro usuario (${ant.por || ''}); no se puede modificar.`, 403);
+    res.por = ant && ant.por ? ant.por : s.email;
+    const firmado = !!(obj.firmas && obj.firmas.jefe);
+    if (ant && ant.dec && firmado) res.dec = ant.dec;   /* si se reabre el balance, se anula también el envío al Decano */
+    if (!firmado && obj.firmas) obj.firmas.decano = null;
+    if (firmado && ant && ant.dec && ant.dec.estado === 'firmado' && !obj.firmas.decano) {   /* el navegador pudo cargar el balance antes de la firma del Decano: se conserva */
+      const { valor: vo } = await leerJson(nombreArchivo(key));
+      if (vo && vo.firmas && vo.firmas.decano && vo.firmas.jefe && vo.firmas.jefe.huella === obj.firmas.jefe.huella) obj.firmas.decano = vo.firmas.decano;
+    }
+    await escribirJson(nombreArchivo(key), obj);
+    idx[key] = res;
+  });
+  return true;
+};
+
+A.cargarBalance = async (s, key) => {
+  validarClave(key);
+  const { valor: idx } = await leerJson('_indice.json');
+  if (!puedeVer(s, (idx || {})[key])) throw error('No se encontró el balance.', 404);
+  const { valor } = await leerJson(nombreArchivo(key));
+  if (!valor) throw error('No se encontró el balance en OneDrive.', 404);
+  return JSON.stringify(valor);
+};
+
+A.listarBalances = async (s) => {
+  const { valor } = await leerJson('_indice.json'); const idx = valor || {};
+  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email)
+    .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))).slice(0, 300);
+};
+
+A.eliminarBalance = async (s, key) => {
+  validarClave(key);
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    const ant = idx[key];
+    if (ant && !puedeEditar(s, ant)) throw error('Este balance lo generó otro usuario; no se puede eliminar.', 403);
+    await borrarArchivo(nombreArchivo(key));
+    delete idx[key];
+  });
+  return true;
+};
+
+/* ───── Firma del Decano por correo ───── */
+A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
+  correoDecano = String(correoDecano || '').trim().toLowerCase();
+  if (!correoValido(correoDecano)) throw error('Escriba un correo válido para el Decano.', 400);
+  const nom = String(nombreDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
+  keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
+  const enviados = [], omitidos = [];
+  await mutar('_indice.json', () => ({}), (idx) => {
+    enviados.length = 0; omitidos.length = 0;   /* si hay que reintentar por una escritura simultánea, se vuelve a calcular */
+    keys.forEach((k) => {
+      const e = idx[k];
+      if (!e || !puedeEditar(s, e)) return;
+      const nombre = nombreEst(e);
+      if (e.fase !== 'firmado') { omitidos.push(`${nombre} (aún no está firmado por el Jefe de Programa)`); return; }
+      if (e.dec && e.dec.estado === 'firmado') { omitidos.push(`${nombre} (ya lo firmó el Decano)`); return; }
+      e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nom, enviado: ahora() };
+      enviados.push(nombre);
+    });
+  });
+  let aviso = '';
+  if (enviados.length) {
+    aviso = await enviarCorreo(correoDecano, `Balances académicos para su firma (${enviados.length})`, 'Balances académicos para su firma',
+      [`Estimado Decano${nom ? ' ' + esc(nom) : ''}: el Jefe de Programa <b>${esc(s.nombre)}</b> le envió ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital.`,
+       'Para firmarlos, ingrese al Portal con su cuenta institucional y abra <b>Facultades › Generación de Balances Académicos</b>. Allí encontrará los balances pendientes.'], enviados);
+  }
+  return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
+};
+
+A.pendientesDecano = async (s) => {
+  const { valor } = await leerJson('_indice.json'); const idx = valor || {};
+  return Object.keys(idx).map((k) => idx[k]).filter((e) => e.dec && e.dec.estado === 'pendiente' && e.dec.correo === s.email)
+    .sort((a, b) => String(a.dec.enviado).localeCompare(String(b.dec.enviado)));
+};
+
+/** El Decano firma: queda su firma digital (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
+A.firmarDecano = async (s, keys) => {
+  keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
+  const firmados = [], porJefe = {};
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    firmados.length = 0; Object.keys(porJefe).forEach((j) => delete porJefe[j]);
+    for (const k of keys) {
+      const e = idx[k];
+      if (!e || !e.dec || e.dec.estado !== 'pendiente' || e.dec.correo !== s.email) continue;
+      const { valor: obj } = await leerJson(nombreArchivo(k));
+      if (!obj || !obj.firmas || !obj.firmas.jefe) continue;
+      const f = ahora();
+      obj.firmas.decano = { nombre: e.dec.nombre || s.nombre.toUpperCase(), cargo: 'Decano de Facultad', correo: s.email, fecha: f, huella: obj.firmas.jefe.huella };
+      if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: f, quien: s.email, accion: 'firmó como Decano', detalle: '' });
+      await escribirJson(nombreArchivo(k), obj);
+      e.dec = { estado: 'firmado', correo: s.email, nombre: s.nombre.toUpperCase(), enviado: e.dec.enviado, firmado: f };
+      e.actualizado = f;
+      firmados.push(nombreEst(e));
+      (porJefe[e.por] = porJefe[e.por] || []).push(nombreEst(e));
+    }
+  });
+  const avisos = [];
+  for (const jefe of Object.keys(porJefe)) {
+    const n = porJefe[jefe].length;
+    const m = await enviarCorreo(jefe, `El Decano firmó ${n === 1 ? 'un balance académico' : n + ' balances académicos'}`, 'Balances firmados por el Decano',
+      [`El Decano <b>${esc(s.nombre)}</b> firmó ${n === 1 ? 'el siguiente balance académico' : 'los siguientes balances académicos'}. Ya puede descargarlos con ambas firmas en el módulo <b>Generación de Balances Académicos</b>.`], porJefe[jefe]);
+    if (m) avisos.push(`${jefe}: ${m}`);
+  }
+  return { firmados: firmados.length, avisoCorreo: avisos.join(' · ') };
+};
+
+/* ───── Reformas de pénsum ───── */
+A.listarPensums = async () => { const { valor } = await leerJson('_pensums.json'); const o = valor || {}; return Object.keys(o).map((k) => o[k]); };
+function limpiarPensum(p) {
+  const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
+  const num = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? n : 0; };
+  if (!/^[a-z0-9-]{3,80}$/.test(String(p.id))) throw error('Identificador de pénsum no válido.', 400);
+  if (!txt(p.programaId, 60) || !txt(p.nombre, 80)) throw error('Faltan el programa o el nombre de la reforma.', 400);
+  if (!Array.isArray(p.items) || !p.items.length || p.items.length > 250) throw error('El pénsum debe tener entre 1 y 250 filas.', 400);
+  return {
+    id: String(p.id), programaId: txt(p.programaId, 60), nombre: txt(p.nombre, 80),
+    items: p.items.map((it) => {
+      const k = it.kind === 'bloque' ? 'bloque' : (it.kind === 'slot' ? 'slot' : 'mat');
+      const o = { kind: k, id: txt(it.id, 60), area: txt(it.area, 120) };
+      if (k === 'bloque') { o.label = txt(it.label, 160); o.req = num(it.req); }
+      else { o.cod = k === 'mat' ? txt(it.cod, 30) : ''; o.nombre = txt(it.nombre, 200); o.cred = num(it.cred); }
+      return o;
+    })
+  };
+}
+A.guardarPensum = async (s, json) => {
+  const p = limpiarPensum(JSON.parse(json));
+  await asegurarCarpeta();
+  await mutar('_pensums.json', () => ({}), (o) => {
+    p.actualizado = ahora(); p.por = s.email || s.nombre || '';
+    p.creado = o[p.id] && o[p.id].creado ? o[p.id].creado : p.actualizado;
+    o[p.id] = p;
+  });
+  return p;
+};
+A.eliminarPensum = async (s, id) => { await mutar('_pensums.json', () => ({}), (o) => { delete o[String(id)]; }); return true; };
+
+/* Acciones que no exigen acceso al módulo: solo cuenta @enap.edu.co válida (la pantalla muestra "Sin acceso"). */
+const LIBRES = new Set(['infoSesion', 'pendientesDecano', 'firmarDecano', 'cargarBalance']);
+
+module.exports = async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.status(405).json({ error: 'Método no permitido: use POST.' }); return; }
+  const b = typeof req.body === 'object' && req.body ? req.body : {};
+  try {
+    const f = A[b.accion];
+    if (typeof f !== 'function' || !Object.prototype.hasOwnProperty.call(A, b.accion)) throw error('Acción no válida.', 400);
+    const s = LIBRES.has(b.accion) ? await sesionDe(b.accessToken) : await exigir(b.accessToken);
+    const args = Array.isArray(b.args) ? b.args : [];
+    const out = await f(s, ...args);
+    res.status(200).json({ ok: true, datos: out === undefined ? null : out });
+  } catch (e) {
+    res.status(e && e.status ? e.status : 500).json({ error: e instanceof Error ? e.message : String(e) });
+  }
+};
+module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A };
