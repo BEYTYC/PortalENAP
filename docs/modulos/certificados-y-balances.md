@@ -23,17 +23,16 @@ con su login Microsoft.
 - Fuente Aptos Display.
 
 ## Generación de Balances Académicos
-Código en `balance-academico/` (incluye su copia de Apps Script) y plantillas de pénsum
-en `balances/`. Va en el menú Facultades. Entra cada persona con su cuenta del login del
+Todo en `balances/` (pantalla, plantillas de pénsum) y `api/balances.js` (servidor en Vercel; ya no está en Google Apps Script). Va en el menú Facultades. Entra cada persona con su cuenta del login del
 Portal; por enlace directo redirige al Portal.
 
 - Acceso (29/11/2026): entra la cuenta que tenga una facultad asignada en la lista de
   permisos del Portal (`api/roles.js` devuelve `facultad`), los administradores y quien
   tenga el módulo concedido en «Acceso por módulo». Si no, el Portal muestra «Sin acceso»
-  con «Solicitar acceso». Lo verifica también el servidor de Apps Script (`sesionDe_`).
+  con «Solicitar acceso». Lo verifica el servidor (`api/balances.js`, con el token de Microsoft).
   Cada Jefe de Programa ve solo sus balances; los administradores ven todos.
 - Habilitado para todos los programas con plantilla, menos la Especialización en
-  Política y Estrategia Marítima (`balance-academico/programas.js`).
+  Política y Estrategia Marítima (`balances/programas.js`).
 - Firma del Jefe de Programa: la cuenta de posfam@ firma como DO Olga Lisset Macías con su
   imagen; los demás firman con el nombre de su cuenta, sin imagen, con constancia digital.
 - Firma del Decano por correo: el Jefe elige los balances firmados y pulsa «Enviar al
