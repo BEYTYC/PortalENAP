@@ -915,7 +915,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="tabs">' + deco +
       '<span class="titulo">Generador de Balances Académico</span>' +
       (hay ? '<div class="est" style="margin-left:12px"><span id="estado-guardado"></span><span>' + h(M.titulo(S.est.estudiante.nombres + ' ' + S.est.estudiante.apellidos)) + '</span><span class="chip mute">' + h(S.prog ? S.prog.nombre : '') + (S.prog && S.prog.pensumNombre ? ' · ' + h(S.prog.pensumNombre) : '') + '</span>' + chipFase(fase()) + '</div>' : '') +
-      '<div class="navbtns">' + (S.pendDec.length ? '<button class="btn nav dorado" data-act="abrir-decano">Firmas del Decano (' + S.pendDec.length + ')</button>' : '') + '<button class="btn nav" data-act="atras"' + (S.vista === 'inicio' || !hay ? ' disabled' : '') + '>' + icoAtras + 'Atrás</button>' +
+      '<div class="navbtns">' + (S.pendDec.length ? '<button class="btn nav dorado" data-act="abrir-decano">Firmas del Decano (' + S.pendDec.length + ')</button>' : '') + (hay && S.vista !== 'inicio' && S.vista !== 'revision' ? '<button class="btn nav" data-act="atras">' + icoAtras + 'Atrás</button>' : '') +
       '</div>' +
       '</div>';
   }
