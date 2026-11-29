@@ -13,6 +13,7 @@
  *   _indice.json                          resumen de cada balance (fase, quién lo generó, estado de la firma del Decano)
  *   _pensums.json                         reformas de pénsum
  *   _ajustes.json                         nombre del Decano
+ *   firma_<huella-del-correo>.json        imagen de la firma de cada Jefe de Programa y del Decano, con su ubicación en el PDF
  * Quién entra (verificado aquí con el token de Microsoft, no solo en pantalla): cuenta @enap.edu.co que sea administradora,
  *   posfam@, tenga una facultad en la lista de permisos del Portal o tenga concedido el módulo.
  * Cada jefe ve solo sus balances; los administradores ven todos; el Decano ve los que le enviaron.
@@ -269,7 +270,7 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
     } catch (e) { extra = ''; }
     aviso = await enviarCorreo(correoDecano, `Balances académicos para su firma (${enviados.length})`, 'Balances académicos para su firma',
       [`Estimado Decano${nom ? ' ' + esc(nom) : ''}: el Jefe de Programa <b>${esc(s.nombre)}</b> le envió ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital.`,
-       'Para firmarlos, ingrese al Portal con su cuenta institucional y abra <b>Facultades › Generación de Balances Académicos</b>. Allí encontrará los balances pendientes.'], enviados, extra);
+       'Para firmarlos, ingrese al Portal con su cuenta institucional y pulse el botón <b>Firmar Balances Académicos</b>. Allí encontrará la lista de balances pendientes para revisarlos y firmarlos.'], enviados, extra);
   }
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
 };
@@ -283,6 +284,7 @@ A.pendientesDecano = async (s) => {
 /** El Decano firma: queda su firma digital (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
 A.firmarDecano = async (s, keys) => {
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
+  if (!datosFirma((await leerJson(archivoFirma(s.email))).valor)) throw error('Cargue la imagen de su firma (botón «Mi firma») antes de firmar los balances.', 400);
   const firmados = [], porJefe = {};
   await mutar('_indice.json', () => ({}), async (idx) => {
     firmados.length = 0; Object.keys(porJefe).forEach((j) => delete porJefe[j]);
@@ -309,6 +311,42 @@ A.firmarDecano = async (s, keys) => {
     if (m) avisos.push(`${jefe}: ${m}`);
   }
   return { firmados: firmados.length, avisoCorreo: avisos.join(' · ') };
+};
+
+
+/* ───── Firma (imagen) de cada persona: la carga y la ubica ella misma; sale en el PDF sobre su línea de firma ───── */
+const archivoFirma = (email) => 'firma_' + crypto.createHash('sha256').update(String(email).toLowerCase()).digest('hex').slice(0, 24) + '.json';
+const limpiarPos = (p) => {
+  const n = (v, a, b, d) => { v = Number(v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+  p = p && typeof p === 'object' ? p : {};
+  return { dx: n(p.dx, -140, 140, 0), dy: n(p.dy, -90, 60, 0), k: n(p.k, 0.2, 3, 1) };
+};
+const datosFirma = (v) => (v && v.uri ? { uri: v.uri, w: v.w, h: v.h, pos: limpiarPos(v.pos) } : null);
+A.miFirma = async (s) => datosFirma((await leerJson(archivoFirma(s.email))).valor);
+A.guardarFirma = async (s, uri, w, h, pos) => {
+  uri = String(uri || '');
+  if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(uri)) throw error('La firma debe ser una imagen PNG o JPG.', 400);
+  if (uri.length > 700 * 1024) throw error('La imagen de la firma es demasiado pesada. Use una más pequeña.', 413);
+  w = Math.round(Number(w)); h = Math.round(Number(h));
+  if (!(w > 0 && h > 0 && w <= 4000 && h <= 4000)) throw error('Dimensiones de la firma no válidas.', 400);
+  await asegurarCarpeta();
+  const v = { email: s.email, uri, w, h, pos: limpiarPos(pos), actualizado: ahora() };
+  await escribirJson(archivoFirma(s.email), v);
+  return datosFirma(v);
+};
+A.borrarFirma = async (s) => { await borrarArchivo(archivoFirma(s.email)); return true; };
+/** Firmas de quienes firmaron (o firmarán) un balance, para armar el PDF; solo quien puede ver ese balance. */
+A.firmasDe = async (s, key) => {
+  validarClave(key);
+  const { valor: idx } = await leerJson('_indice.json'); const res = (idx || {})[key];
+  if (!puedeVer(s, res)) throw error('No se encontró el balance.', 404);
+  const { valor: obj } = await leerJson(nombreArchivo(key));
+  const f = (obj && obj.firmas) || {};
+  const jefe = (f.jefe && f.jefe.correo) || res.por, dec = (f.decano && f.decano.correo) || (res.dec && res.dec.correo);
+  const out = { jefe: null, decano: null };
+  if (jefe) out.jefe = datosFirma((await leerJson(archivoFirma(jefe))).valor);
+  if (dec) out.decano = datosFirma((await leerJson(archivoFirma(dec))).valor);
+  return out;
 };
 
 /* ───── Reformas de pénsum ───── */
@@ -343,7 +381,7 @@ A.guardarPensum = async (s, json) => {
 A.eliminarPensum = async (s, id) => { await mutar('_pensums.json', () => ({}), (o) => { delete o[String(id)]; }); return true; };
 
 /* Acciones que no exigen acceso al módulo: solo cuenta @enap.edu.co válida (la pantalla muestra "Sin acceso"). */
-const LIBRES = new Set(['infoSesion', 'pendientesDecano', 'firmarDecano', 'cargarBalance']);
+const LIBRES = new Set(['infoSesion', 'pendientesDecano', 'firmarDecano', 'cargarBalance', 'miFirma', 'guardarFirma', 'borrarFirma', 'firmasDe']);
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');

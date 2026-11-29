@@ -30,15 +30,19 @@ Portal; por enlace directo redirige al Portal.
   permisos del Portal (`api/roles.js` devuelve `facultad`), los administradores y quien
   tenga el módulo concedido en «Acceso por módulo». Si no, el Portal muestra «Sin acceso»
   con «Solicitar acceso». Lo verifica el servidor (`api/balances.js`, con el token de Microsoft).
-  Cada Jefe de Programa ve solo sus balances; los administradores ven todos.
+  Cada Jefe de Programa ve solo sus balances; los administradores ven todos y pueden filtrar por programa.
 - Habilitado para todos los programas con plantilla, menos la Especialización en
   Política y Estrategia Marítima (`balances/programas.js`).
-- Firma del Jefe de Programa: la cuenta de posfam@ firma como DO Olga Lisset Macías con su
-  imagen; los demás firman con el nombre de su cuenta, sin imagen, con constancia digital.
+- Firma de cada persona: el Jefe de Programa y el Decano cargan la imagen de su firma en el botón
+  «Mi firma» (PNG o JPG, con opción de quitar el fondo blanco) y la ubican y ajustan de tamaño sobre
+  la línea de firma. Se guarda por cuenta en OneDrive (`firma_<huella>.json`, acciones `miFirma`,
+  `guardarFirma`, `borrarFirma`, `firmasDe` de `api/balances.js`) y sale en el PDF; ya no hay leyenda
+  de «firmado digitalmente». Sin imagen no se puede firmar. La firma del Decano exige imagen también en el servidor.
 - Firma del Decano por correo: el Jefe elige los balances firmados y pulsa «Enviar al
-  Decano» (correo y nombre del Decano). Le llega un correo desde certificaciones@; entra
-  al Portal con su cuenta, abre este módulo, revisa y firma («Firmas del Decano»). Su firma
-  queda con el nombre del balance, fecha y hora. Al firmar, el Jefe recibe un correo.
+  Decano» (correo y nombre del Decano). Le llega un correo desde certificaciones@ que le dice que
+  ingrese al Portal y pulse «Firmar Balances Académicos»: a la izquierda la lista de pendientes, a la derecha
+  el PDF del balance elegido; puede revisar cualquiera y firmarlo solo o varios a la vez. Su firma
+  queda con la imagen, el nombre del balance, fecha y hora. Al firmar, el Jefe recibe un correo.
   Si el balance se reabre, se anula el envío y la firma.
 - Facultad del certificado: `FACULTADES` en `programas.js`. Solo están las confirmadas
   (Administración, Esp. y Maestría en Gestión Logística); para los demás programas el
