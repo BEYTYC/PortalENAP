@@ -124,17 +124,20 @@ async function sesionDe(token) {
   const email = String(m.mail || m.userPrincipalName || '').trim().toLowerCase();
   const nombre = String(m.displayName || '').replace(/\s+/g, ' ').trim();
   if (!email.endsWith('@' + DOMINIO)) throw error('Este usuario no tiene acceso a este módulo.', 403);
-  /* roles, módulos concedidos y facultad: lista de permisos del Portal (SharePoint) */
-  const t = await tokenApp();
-  const sid = await roles.resolveSiteId(t), lid = await roles.resolveListId(t, sid), filas = await roles.leerFilas(t, sid, lid);
-  const rls = roles.rolesActivosPara(filas, email) || [];
-  const facultad = String(roles.facultadActivaPara(filas, email) || '');
-  let modulos = [];
+  /* roles, módulos concedidos y facultad: lista de permisos del Portal (SharePoint). Si no se puede leer, los administradores entran igual. */
+  let rls = [], facultad = '', modulos = [], fallo = null;
+  try {
+    const t = await tokenApp();
+    const sid = await roles.resolveSiteId(t), lid = await roles.resolveListId(t, sid), filas = await roles.leerFilas(t, sid, lid);
+    rls = roles.rolesActivosPara(filas, email) || [];
+    facultad = String(roles.facultadActivaPara(filas, email) || '');
+  } catch (e) { fallo = e; }
   try { modulos = await require('./accesos-modulos.js').modulosDe(email); } catch (_) { /* sin módulos extra */ }
   const admin = ADMINS.includes(email) || rls.includes('ADMIN');
+  if (fallo && !admin && !SIEMPRE.includes(email) && !modulos.includes(MODULO)) throw error('No se pudo verificar su facultad en la lista de permisos del Portal. Intente de nuevo en un momento.', 502);
   const acceso = admin || SIEMPRE.includes(email) || !!facultad || modulos.includes(MODULO);
   const u = { email, nombre: nombre || email, facultad, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false };
-  SESIONES.set(k, { u, hasta: Date.now() + 5 * 60 * 1000 });
+  SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 30 * 1000 : 5 * 60 * 1000) });
   if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
   return u;
 }
