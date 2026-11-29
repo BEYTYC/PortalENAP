@@ -252,7 +252,7 @@
   function huella(e) {
     return hash(JSON.stringify({
       p: e.programaId, s: e.estudiante, t: e.textos.map(function (x) { return hash(x); }),
-      d: e.ediciones, v: e.vinculos, o: e.optativas,
+      d: e.ediciones, v: e.vinculos, o: e.optativas, f: (e.fisica && Object.keys(e.fisica).length) ? e.fisica : undefined,
       q: (e.requisitos && (e.requisitos.pago || e.requisitos.cumple)) ? e.requisitos : undefined,
       b: e.observaciones || undefined      // vacío no cambia la huella: los balances anteriores siguen válidos
     }));
@@ -329,6 +329,12 @@
     registrar(e, quien, 'aplicó equivalencia a ' + fila.nombreVig,
       reg.cod + ' ' + reg.nombre + ' (' + reg.periodo + ') → ' + (fila.codVig || 'espacio de electiva'));
     return true;
+  }
+  /* El jefe decide qué es cada Física duplicada: {lab: keyDelLaboratorio} o {mismo: true} (misma materia repetida: vale la de mayor nota). */
+  function decidirFisica(e, materiaCod, decision, quien, texto) {
+    e.fisica = e.fisica || {};
+    e.fisica[materiaCod] = decision;
+    registrar(e, quien, 'cambió la lectura de ' + materiaCod + ' repetida', texto || (decision.mismo ? 'es la misma materia repetida (vale la de mayor nota)' : 'una de las dos es el laboratorio'));
   }
   function quitarEquivalencia(e, fila, quien) {
     delete e.vinculos[fila.id];
@@ -439,12 +445,15 @@
     return anulados;
   }
 
+  var PAR_LAB = { 'CB202': 'CB201', 'CB204': 'CB203' };   // laboratorio -> materia teórica (Oceanografía Física)
+  var LAB_DE = { 'CB201': 'CB202', 'CB203': 'CB204' };
+
   /* prog: resultado de LectorExcel.parsePrograma · e: estado del balance */
   function calcular(prog, e) {
     var sma = unirSMA(e.textos);
     var todos = sma.registros;
     // Oceanografía Física: las dos electivas habituales se ponen solas (una sola vez por balance) y el jefe las puede cambiar
-    if (e.programaId === 'oceanografia-fisica' && !e.electivasDef) {
+    if (e.programaId === 'oceanografia-fisica' && !e.electivasDef && !(e.firmas && (e.firmas.jefe || e.firmas.decano))) {
       var blq = prog.items.filter(function (i) { return i.kind === 'bloque'; })[0], puestas = 0;
       if (blq) {
         ['OF400', 'OF324'].forEach(function (c) {
@@ -459,6 +468,26 @@
     var minimo = minimoAprobacion(prog, e.estudiante);
     var periodosAnulados = periodosPerdidos(todos, minimo);   // semestre perdido y repetido: no cuenta
     var registros = todos.filter(function (r) { return periodosAnulados.indexOf(r.periodo) < 0; });
+    // Física Mecánica / Calor y Ondas dos veces en el mismo periodo: una es la materia y la otra el laboratorio. Se le pregunta al jefe.
+    var duplicadosFisica = [], labRegs = {};
+    Object.keys(LAB_DE).forEach(function (P) {
+      var L = LAB_DE[P];
+      var itP = prog.items.filter(function (i) { return i.kind === 'mat' && normCode(i.cod) === P; })[0];
+      var itL = prog.items.filter(function (i) { return i.kind === 'mat' && normCode(i.cod) === L; })[0];
+      if (!itP || !itL) return;
+      var recs = registros.filter(function (r) { return normCode(r.cod) === P; });
+      var dec = (e.fisica || {})[P];
+      if (dec && dec.lab) {
+        var lr = registros.filter(function (r) { return r.key === dec.lab; })[0];
+        if (lr) { labRegs[L] = lr; registros = registros.filter(function (r) { return r !== lr; }); return; }
+        dec = null;
+      }
+      if (dec && dec.mismo) return;
+      var porPer = {};
+      recs.forEach(function (r) { (porPer[r.periodo] = porPer[r.periodo] || []).push(r); });
+      var per = Object.keys(porPer).filter(function (k) { return porPer[k].length >= 2; }).sort(compararPeriodo).pop();
+      if (per) duplicadosFisica.push({ materia: P, lab: L, nombre: itP.nombre, nombreLab: itL.nombre, registros: porPer[per].slice(0, 2) });
+    });
     var porClave = {}, porCodigo = {};
     registros.forEach(function (r) {
       porClave[r.key] = r;
@@ -503,6 +532,8 @@
           reg = porClave[e.vinculos[it.id]]; origen = 'manual';
           var lm = porCodigo[normCode(reg.cod)];
           reg = ultimo(lm) || reg; // si repitió esa materia, vale la última
+        } else if (it.kind === 'mat' && labRegs[normCode(it.cod)]) {
+          reg = labRegs[normCode(it.cod)]; origen = 'laboratorio';
         } else if (it.kind === 'mat' && /^(ingl[eé]s( por niveles)?|idiomas)$/i.test(String(it.nombre || '').trim()) && mejorIdioma()) {
           // como en la plantilla Excel: la fila de idiomas toma, entre todas las materias de Inglés/Idiomas cursadas, la de mayor nota
           reg = mejorIdioma(); origen = 'idioma';
@@ -530,6 +561,7 @@
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida';
           linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo;
+          if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
             if (normCode(reg.cod) === normCode(it.cod)) {
@@ -577,7 +609,6 @@
     });
 
     // Laboratorio sin cursar aparte (Oceanografía Física): sus créditos se suman a la materia teórica, que pasa a llamarse "… y laboratorio"
-    var PAR_LAB = { 'CB202': 'CB201', 'CB204': 'CB203' };
     lineas.forEach(function (lab) {
       if (lab.kind !== 'mat' || lab.estado !== 'falta' || !PAR_LAB[normCode(lab.codVig)] || !(lab.cred > 0)) return;
       var padre = lineas.filter(function (x) { return x.kind === 'mat' && normCode(x.codVig) === PAR_LAB[normCode(lab.codVig)]; })[0];
@@ -615,7 +646,7 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: total, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados,
+      totalCreditos: total, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma
@@ -627,7 +658,7 @@
     parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia,
-    quitarEquivalencia: quitarEquivalencia, agregarOptativa: agregarOptativa, quitarOptativa: quitarOptativa,
+    quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, quitarOptativa: quitarOptativa,
     editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
   };

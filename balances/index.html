@@ -284,7 +284,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     return intento(false);
   }
-  var VER_RESUMEN = 14;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 15;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, completo: info.completo, pendientes: info.pendientes, actualizado: new Date().toISOString() };
@@ -494,6 +494,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length), pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length };
+    if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
   function fase() { return S.fs ? S.fs.fase : 'borrador'; }
   function bloqueado() { return fase() !== 'borrador'; }
@@ -1328,10 +1329,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       bajar(pdfDe(x.est, x.prog, x.res, x.fs, false).output('blob'), nombreArchivo(x.est, null, 'BALANCE (PARA REVISIÓN) '));
     }).catch(function (err) { aviso('No se pudo abrir el balance', err.message); });
   }
+  function vFisica() {
+    var d = S.modal.d, r0 = d.registros[0], r1 = d.registros[1];
+    function fila(r) { return '<div style="flex:1 1 220px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>' + h(r.cod) + '</b> · ' + h(r.periodo) + '<div style="color:var(--mute);font-size:12.5px;margin:2px 0 4px">' + h(M.tildar(M.titulo(r.nombre || ''))) + '</div>Nota <b>' + h(M.fmtNota(r.def)) + '</b>' + (r.hab > 0 ? ' · Hab. <b>' + h(M.fmtNota(r.hab)) + '</b>' : '') + '</div>'; }
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(640px,96vw)"><div class="hd"><div><b>' + h(d.nombre) + ' aparece dos veces</b><div style="color:var(--mute);font-size:12px">Las dos están en el mismo periodo. Normalmente una es la materia y la otra el laboratorio.</div></div></div>' +
+      '<div class="bd" style="padding:14px 18px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px;flex-wrap:wrap">' + fila(r0) + fila(r1) + '</div>' +
+      '<div style="font-size:13.5px">¿Cuál es el laboratorio (' + h(M.tildar(d.nombreLab)) + ')?</div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+      '<button class="btn" data-act="fisica-elegir" data-i="0" style="text-align:left">La primera (nota ' + h(M.fmtNota(r0.def)) + ') es el laboratorio y la segunda (nota ' + h(M.fmtNota(r1.def)) + ') es la materia</button>' +
+      '<button class="btn" data-act="fisica-elegir" data-i="1" style="text-align:left">La segunda (nota ' + h(M.fmtNota(r1.def)) + ') es el laboratorio y la primera (nota ' + h(M.fmtNota(r0.def)) + ') es la materia</button>' +
+      '<button class="btn" data-act="fisica-elegir" data-i="m" style="text-align:left">Es la misma materia repetida: dejar la de mayor nota</button></div></div></div></div>';
+  }
   function vModal() {
     if (S.modal.tipo === 'enviarDecano') return vEnviarDecano();
     if (S.modal.tipo === 'decano') return vDecano();
     if (S.modal.tipo === 'pensum') return vPensum();
+    if (S.modal.tipo === 'fisica') return vFisica();
     var m = S.modal, r = S.res, q = M.normTexto(m.q || '');
     var lista = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
     if (m.tipo === 'optativa') lista.sort(function (a, b) { return (S.prog.catalogo[M.normCode(b.cod)] ? 1 : 0) - (S.prog.catalogo[M.normCode(a.cod)] ? 1 : 0); });
@@ -1425,6 +1438,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.modal = null;
       if (reg) aplicarCambio(function () { if (m.tipo === 'optativa') M.agregarOptativa(S.est, m.bloque, reg, quien()); else M.aplicarEquivalencia(S.est, m.fila, reg, quien()); });
     }
+    else if (act === 'fisica-elegir') {
+      var dm = S.modal && S.modal.d, ix = t.getAttribute('data-i'); if (!dm) return;
+      S.modal = null;
+      aplicarCambio(function () {
+        if (ix === 'm') M.decidirFisica(S.est, dm.materia, { mismo: true }, quien());
+        else { var lr = dm.registros[+ix], mr = dm.registros[1 - +ix]; M.decidirFisica(S.est, dm.materia, { lab: lr.key }, quien(), 'laboratorio: nota ' + M.fmtNota(lr.def) + ' · materia: nota ' + M.fmtNota(mr.def)); }
+      });
+    }
     else if (act === 'quitar-eq') { var f2 = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; aplicarCambio(function () { M.quitarEquivalencia(S.est, f2, quien()); }); }
     else if (act === 'quitar-opt') { var k = t.getAttribute('data-id'), lo = S.res.lineas.filter(function (l) { return l.regKey === k; })[0]; aplicarCambio(function () { M.quitarOptativa(S.est, k, quien(), lo ? lo.cod + ' ' + lo.nombre : ''); }); }
     else if (act === 'mas-notas') {
@@ -1488,7 +1509,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'obs') { var n = $('#obs-n'); if (n) n.textContent = t.value.length; }
     if (t.id && t.id.indexOf('f-') === 0 && t.id !== 'f-notas' && t.tagName === 'INPUT') S.form[t.id.slice(2)] = t.value;
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.modal && ['pensum', 'enviarDecano', 'decano'].indexOf(S.modal.tipo) < 0) { S.modal = null; render(); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.modal && ['pensum', 'enviarDecano', 'decano', 'fisica'].indexOf(S.modal.tipo) < 0) { S.modal = null; render(); } });
 
   /* ───── arranque ───── */
   function precargar() { return Promise.resolve(); }
