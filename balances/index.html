@@ -1062,7 +1062,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:12px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
         (adm ? '<select id="f-jefe" style="margin-left:auto;max-width:240px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px">' + jefes.map(function (j) { return '<option value="' + h(j) + '"' + (S.filtroJefe === j ? ' selected' : '') + '>' + h(j) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
-      (S.grupo.msg ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
+      (S.grupo.msg && S.grupo.msg.t === 'bad' ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
       (guard.length ? guard.map(function (g) {
         var i = S.guardados.indexOf(g);
         var m = PR.porId(g.programaId);
