@@ -65,7 +65,9 @@
     });
     return empate ? null : mejor;
   }
-  function activos() { return LISTA.slice(); }
+  /* Orden en que se muestran los programas en la lista (el que pidió la Oficina de Estadística). */
+  var ORDEN = ['cn-navales', 'cn-infanteria', 'cn-puente', 'cn-maquinas', 'administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica', 'esp-logistica', 'mae-oceanografia', 'mae-ing-naval', 'mae-logistica'];
+  function activos() { return LISTA.slice().sort(function (a, b) { var x = ORDEN.indexOf(a.id), y = ORDEN.indexOf(b.id); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }); }
   function estaActivo(p) { return !!p && LISTA.indexOf(p) >= 0; }
   /* Facultad que dice el certificado. Solo están las confirmadas por la Oficina de Estadística; el resto queda vacío
      (el certificado no se genera) hasta que se complete aquí: 'id-del-programa': 'Nombre de la facultad'. */
