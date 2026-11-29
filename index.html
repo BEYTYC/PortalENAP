@@ -1831,8 +1831,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return r.accessToken;
     } catch (e) {
       if (e instanceof msal.InteractionRequiredAuthError) {
-        const r = await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup({ scopes, account: cuenta }));
-        return r.accessToken;
+        /* Al recargar, si la renovación silenciosa no alcanza, NO se muestra el selector de cuentas: se pide el token a la
+           cuenta ya iniciada (loginHint) y sin pantalla (prompt none). Solo si Microsoft exige interacción de verdad,
+           se abre la ventana, igualmente con la cuenta indicada para que no pregunte cuál. */
+        const base = { scopes, account: cuenta, loginHint: cuenta && cuenta.username, redirectUri: BRIDGE_REDIRECT_URI };
+        try {
+          const r0 = await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup({ ...base, prompt: 'none' }));
+          return r0.accessToken;
+        } catch (e0) {
+          const r = await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup(base));
+          return r.accessToken;
+        }
       }
       throw new Error('No se pudo obtener el token de acceso: ' + e.message);
     }
