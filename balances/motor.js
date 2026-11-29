@@ -562,6 +562,19 @@
       }
     });
 
+    // Laboratorio sin cursar aparte (Oceanografía Física): sus créditos se suman a la materia teórica, que pasa a llamarse "… y laboratorio"
+    var PAR_LAB = { 'CB202': 'CB201', 'CB204': 'CB203' };
+    lineas.forEach(function (lab) {
+      if (lab.kind !== 'mat' || lab.estado !== 'falta' || !PAR_LAB[normCode(lab.codVig)] || !(lab.cred > 0)) return;
+      var padre = lineas.filter(function (x) { return x.kind === 'mat' && normCode(x.codVig) === PAR_LAB[normCode(lab.codVig)]; })[0];
+      if (!padre || padre.estado === 'falta') return;
+      var ed = e.ediciones[padre.id] || {};
+      if (ed.cred == null || ed.cred === '') padre.cred = (padre.cred || 0) + lab.cred;
+      if (padre.nombre && !/laboratorio\s*$/i.test(padre.nombre)) padre.nombre = padre.nombre + ' y laboratorio';
+      lab.estado = 'ok'; lab.absorbida = true; lab.cred = 0;
+      var q = faltantes.indexOf(lab); if (q >= 0) faltantes.splice(q, 1);
+    });
+
     // asignaturas del SMA que no entraron: candidatas para equivalencias u optativas (la más reciente de cada código)
     var sinUsar = [], vistoCod = {};
     registros.slice().sort(function (a, b) { return compararPeriodo(b.periodo, a.periodo) || b.item - a.item; }).forEach(function (r) {
@@ -574,6 +587,7 @@
     // totales
     var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0;
     lineas.forEach(function (l) {
+      if (l.absorbida) return;
       if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') { filasPensum++; if (l.estado === 'ok' || l.estado === 'perdida') aprobadas++; }   // las electivas/optativas elegidas cuentan como asignaturas
       if (l.estado === 'ok') total += l.cred;   // créditos aprobados: solo las aprobadas
       if ((l.estado === 'ok' || l.estado === 'perdida') && l.cred > 0 && l.nota != null) { suma += l.cred * l.nota; ptos += l.cred; }   // el promedio incluye también las no aprobadas
