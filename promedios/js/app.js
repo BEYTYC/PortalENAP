@@ -244,6 +244,19 @@
       .then(function () { return original([f.bal], lec.bal.imagenes); }).then(function (b) { return b ? api('guardar-original', { codigo: codigo, tipo: 'balance', ext: b.ext, archivo: b.b64 }) : null; })
       .catch(function () {});
   }
+  /* Envía a revisión de Estadística con las imágenes de la cédula y del balance. */
+  function aRevision(codigo, lec, motivo) {
+    var imgs = lec.ced.imagenes.concat(lec.bal.imagenes), et = lec.ced.imagenes.map(function () { return 'Cédula'; }).concat(lec.bal.imagenes.map(function () { return 'Balance'; }));
+    var guardarImgs = function () { return imgs.slice(0, 8).reduce(function (p, im, k) { return p.then(function () { return api('a-revision-imagen', { codigo: codigo, n: k + 1, imagen: im }); }); }, Promise.resolve()); };
+    return api('a-revision', { codigo: codigo, motivo: motivo, imagenes: [], etiquetas: et.slice(0, 8), ocr: (lec.bal.texto || '').slice(0, 1800) + '\n---\n' + (lec.ced.texto || '').slice(0, 900) }).then(function () { return guardarImgs(); });
+  }
+  /* El servidor recalcula el promedio (en materias habilitadas cuenta la nota perdida). Si no coincide, no se emite: pasa a revisión de Estadística. */
+  function siNoCoincide(e, codigo, lec, r) {
+    if (e && e.http === 409 && e.datos && e.datos.aRevision) {
+      return aRevision(codigo, lec, e.datos.motivo || 'El promedio no se pudo confirmar en el servidor.').then(function () { r.estado = 'revision'; r.chip = 'En revisión de Estadística'; r.nota = 'Estadística lo revisa antes de firmar y enviar.'; });
+    }
+    api('liberar', { codigo: codigo }).catch(function () {}); throw e;
+  }
   function procesar(f, i, correo) {
     return leerFila(f, i).then(function (lec) {
       var a = analizar(lec.ced, lec.bal), r = RESULT[i];
@@ -254,14 +267,9 @@
       return api('reservar', { datos: a.datos, loteId: LOTE, correo: correo, revision: revision }).then(function (res) {
         r.codigo = res.codigo;
         return guardarOriginales(res.codigo, f, lec).then(function () {
-        if (revision) {
-          var imgs = lec.ced.imagenes.concat(lec.bal.imagenes), et = lec.ced.imagenes.map(function () { return 'Cédula'; }).concat(lec.bal.imagenes.map(function () { return 'Balance'; }));
-          if (!imgs.length) { imgs = []; }
-          var guardarImgs = function () { return imgs.slice(0, 8).reduce(function (p, im, k) { return p.then(function () { return api('a-revision-imagen', { codigo: res.codigo, n: k + 1, imagen: im }); }); }, Promise.resolve()); };
-          return api('a-revision', { codigo: res.codigo, motivo: a.motivo, imagenes: [], etiquetas: et.slice(0, 8), ocr: (lec.bal.texto || '').slice(0, 1800) + '\n---\n' + (lec.ced.texto || '').slice(0, 900) }).then(function () { return guardarImgs(); }).then(function () { r.estado = a.manual ? 'manual' : 'revision'; r.chip = a.chip; r.nota = a.nota; });
-        }
-        return pdfDe(a.datos, res.codigo).then(function (pdf) { return api('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true }); }).then(function () { r.estado = 'emitido'; r.nota = ''; })
-          .catch(function (e) { api('liberar', { codigo: res.codigo }).catch(function () {}); throw e; });
+        if (revision) return aRevision(res.codigo, lec, a.motivo).then(function () { r.estado = a.manual ? 'manual' : 'revision'; r.chip = a.chip; r.nota = a.nota; });
+        return pdfDe(a.datos, res.codigo).then(function (pdf) { return api('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true, textoBalance: lec.bal.texto || '' }); }).then(function () { r.estado = 'emitido'; r.nota = ''; })
+          .catch(function (e) { return siNoCoincide(e, res.codigo, lec, r); });
         });
       }).catch(function (e) {
         if (e.http === 409 && e.datos && e.datos.duplicado) { r.estado = 'error'; r.chip = 'Ya existe un promedio'; r.nota = 'Esta cédula ya tiene certificado en este programa. Solicite la corrección a Estadística.'; r.promedio = e.datos.duplicado.promedio != null ? e.datos.duplicado.promedio : null; return; }
@@ -304,9 +312,9 @@
       gate(true, 'Generando el certificado…');
       api('reservar', { datos: d, loteId: LOTE, correo: CORREO, revision: false }).then(function (res) {
         r.codigo = res.codigo;
-        return guardarOriginales(res.codigo, c.f, c.lec).then(function () { return pdfDe(d, res.codigo); }).then(function (pdf) { return api('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true }); })
-          .catch(function (e) { api('liberar', { codigo: res.codigo }).catch(function () {}); throw e; });
-      }).then(function () { r.estado = 'emitido'; r.chip = ''; r.nota = ''; r._ctx = null; gate(false); resultado(); toast('Certificado generado.'); })
+        return guardarOriginales(res.codigo, c.f, c.lec).then(function () { return pdfDe(d, res.codigo); }).then(function (pdf) { return api('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true, textoBalance: c.lec.bal.texto || '' }); })
+          .then(function () { r.estado = 'emitido'; r.chip = ''; r.nota = ''; }, function (e) { return siNoCoincide(e, res.codigo, c.lec, r); });
+      }).then(function () { var emitido = r.estado === 'emitido'; r._ctx = null; gate(false); resultado(); toast(emitido ? 'Certificado generado.' : 'Enviado a revisión de Estadística.'); })
         .catch(function (e) {
           gate(false); r.codigo = null;
           if (e.http === 409 && e.datos && e.datos.duplicado) { r.estado = 'error'; r.chip = 'Ya existe un promedio'; r.nota = 'Esta cédula ya tiene certificado en este programa. Solicite la corrección a Estadística.'; r._ctx = null; resultado(); return; }

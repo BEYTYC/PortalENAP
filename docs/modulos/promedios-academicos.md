@@ -36,3 +36,11 @@ El lugar de expedición de la cédula **no se usa**: no sale en el certificado, 
 
 ## Copia en OneDrive de programacion.ditic
 Cada certificado emitido se copia además a `Promedios Académicos/<año>/<año-periodo>/<SIGLA - APELLIDOS NOMBRES>.pdf` en el OneDrive de programacion.ditic@enap.edu.co, dentro de la carpeta donde están "Concesiones Especiales" y "Titulación" (el servidor busca esa carpeta; alternativa: variable `PROMEDIOS_ONEDRIVE_RUTA`, o la raíz). Año y periodo salen de la fecha de emisión (enero a julio = 1, agosto a diciembre = 2, hora de Colombia). Si la copia falla, la emisión sigue y el registro guarda `copiaError`. La copia principal (verificación QR y consulta) sigue en `Promedios/` del sitio de SharePoint.
+
+## Promedio calculado en el servidor (29/11/2026)
+- El promedio del certificado lo calcula **el servidor** (`api/promedios.js`, acción `emitir`) con las mismas reglas de `promedios/js/nucleo.js`; ya no se acepta el que envía el navegador.
+- **Materias habilitadas:** no se tiene en cuenta la nota de la habilitación; cuenta la **nota de la materia perdida**. El registro guarda cuántas materias habilitadas tuvo (`calculo.habilitadas`).
+- Balance PDF digital: el servidor lo lee del original guardado (`Originales/<código>/balance.pdf`). Balance escaneado o imagen: el servidor recalcula sobre el texto leído en el navegador (no hace OCR).
+- Solo se emite si el promedio del servidor coincide con el impreso en el balance (y los créditos) y con el del certificado. Si no coincide o no se puede calcular, **no se emite**: pasa a revisión de Estadística con el motivo.
+- El registro guarda `calculo` (promedio, créditos, materias, habilitadas, fuente `pdf`/`ocr`, fecha); la verificación por QR muestra el promedio del servidor.
+

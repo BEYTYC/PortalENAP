@@ -299,6 +299,54 @@ function pdfTieneTexto(buf) {
 }
 const ERR_PDF_TEXTO = 'El certificado debe generarse como imagen no editable. Recargue el Portal (Ctrl+F5) e intente de nuevo.';
 
+/* ------------------------- Promedio calculado en el servidor -------------------------
+   El promedio del certificado no se toma del navegador: el servidor lo vuelve a calcular con las mismas reglas del módulo
+   (promedios/js/nucleo.js). Materias habilitadas: cuenta la nota de la materia perdida, nunca la de la habilitación.
+   - Balance PDF digital (con texto): el servidor lee el original guardado en Originales/<código>/balance.pdf.
+   - Balance escaneado o imagen: el servidor no hace OCR; recalcula sobre el texto leído en el navegador (textoBalance).
+   Si no hay de dónde calcularlo, o no coincide con el impreso en el balance o con el del registro, no se emite: pasa a revisión de Estadística. */
+const NUCLEO = require('../promedios/js/nucleo.js');
+const PDFJS_DIR = require('path').join(__dirname, '..', 'promedios', 'vendor');
+let pdfjsLib = null;
+function pdfjs() {
+  if (!pdfjsLib) { pdfjsLib = require(require('path').join(PDFJS_DIR, 'pdf.min.js')); pdfjsLib.GlobalWorkerOptions.workerSrc = require('path').join(PDFJS_DIR, 'pdf.worker.min.js'); }
+  return pdfjsLib;
+}
+/* Mismo armado de líneas que promedios/js/lector.js (pdfTexto), para que navegador y servidor lean igual. */
+async function textoDePdf(buf) {
+  const doc = await pdfjs().getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise;
+  const textos = [];
+  for (let i = 1; i <= Math.min(doc.numPages, 8); i++) {
+    const tc = await (await doc.getPage(i)).getTextContent(), filas = [];
+    tc.items.forEach((it) => { if (!it.str || !it.str.trim()) return; const y = Math.round(it.transform[5] / 3); let f = filas.filter((r) => Math.abs(r.y - y) <= 1)[0]; if (!f) { f = { y, p: [] }; filas.push(f); } f.p.push({ x: it.transform[4], t: it.str }); });
+    textos.push(filas.sort((a, b) => b.y - a.y).map((f) => f.p.sort((a, b) => a.x - b.x).map((p) => p.t).join(' ')).join('\n'));
+  }
+  try { await doc.destroy(); } catch (e) { /* nada */ }
+  return textos.join('\n');
+}
+async function promedioDelServidor(codigo, textoCliente) {
+  let texto = '', fuente = '';
+  const pdf = await leerBin(`Originales/${codigo}/balance.pdf`).catch(() => null);
+  if (pdf) {
+    try { const t = await textoDePdf(pdf); if (t.replace(/\s+/g, '').length >= 120) { texto = t; fuente = 'pdf'; } } catch (e) { /* PDF ilegible: se intenta con el texto del navegador */ }
+  }
+  if (!texto && typeof textoCliente === 'string' && textoCliente.trim()) { texto = textoCliente.slice(0, 60000); fuente = 'ocr'; }
+  if (!texto) return null;
+  const b = NUCLEO.parseBalance(texto);
+  return { promedio: b.promedioCalculado, creditos: b.creditosCalculados, impreso: b.promedioImpreso, creditosImpresos: b.creditosImpresos,
+    materias: (b.filas || []).length, habilitadas: (b.filas || []).filter((f) => f.habilitada).length, fuente };
+}
+/* Devuelve '' si el promedio del servidor sirve para emitir; si no, el motivo para Estadística. */
+function motivoPromedio(calc, reg) {
+  const igual = (a, b) => a != null && b != null && Math.abs(a - b) < 0.0005;
+  if (!calc) return 'No se pudo leer el balance en el servidor para calcular el promedio.';
+  if (calc.promedio == null) return 'El servidor no identificó las materias del balance para calcular el promedio.';
+  if (calc.impreso != null && !igual(calc.promedio, calc.impreso)) return `El promedio calculado por el servidor (${calc.promedio.toFixed(3)}) no coincide con el impreso en el balance (${calc.impreso.toFixed(3)}).`;
+  if (calc.creditosImpresos != null && calc.creditosImpresos !== calc.creditos) return `Los créditos calculados por el servidor (${calc.creditos}) no coinciden con los impresos en el balance (${calc.creditosImpresos}).`;
+  if (!igual(calc.promedio, reg.promedio)) return `El promedio calculado por el servidor (${calc.promedio.toFixed(3)}) no coincide con el del certificado (${reg.promedio == null ? 'sin dato' : Number(reg.promedio).toFixed(3)}).`;
+  return '';
+}
+
 /* ------------------------------ Validación ------------------------------ */
 function datosRegistro(d, laxo) {
   const o = {
@@ -413,7 +461,11 @@ module.exports = async function handler(req, res) {
       const { codigo, pdf } = body; if (!/^PA-\d{4}-\d{6}$/.test(codigo || '') || typeof pdf !== 'string') throw error('Datos incompletos.', 400);
       const buf = Buffer.from(pdf, 'base64'); if (buf.length < 1000 || buf.length > 3.5 * 1024 * 1024 || buf.slice(0, 4).toString() !== '%PDF') throw error('PDF inválido.', 400);
       if (pdfTieneTexto(buf)) throw error(ERR_PDF_TEXTO, 409);
-      await mutar('registros.json', () => [], (rs) => { const r = rs.find((x) => x.codigo === codigo); if (!r || r.estado !== 'reservado') throw error('El código no está reservado.', 409); r.estado = 'emitido'; r.emitido = ahora(); if (body.pantalla) r.enviado = { n: 0, en: 'pantalla', fecha: ahora() }; });   /* emitido al momento y entregado en pantalla: no se envía por correo */
+      /* El promedio lo confirma el servidor (ver promedioDelServidor): si no coincide, no se emite y el navegador lo manda a revisión de Estadística. */
+      const reg0 = ((await leerJson('registros.json')).valor || []).find((x) => x.codigo === codigo); if (!reg0 || reg0.estado !== 'reservado') throw error('El código no está reservado.', 409);
+      const calc = await promedioDelServidor(codigo, body.textoBalance), motivoCalc = motivoPromedio(calc, reg0);
+      if (motivoCalc) { res.status(409).json({ error: 'El promedio no se pudo confirmar; pasa a revisión de Estadística.', aRevision: true, motivo: motivoCalc }); return; }
+      await mutar('registros.json', () => [], (rs) => { const r = rs.find((x) => x.codigo === codigo); if (!r || r.estado !== 'reservado') throw error('El código no está reservado.', 409); r.estado = 'emitido'; r.emitido = ahora(); r.promedio = calc.promedio; r.calculo = { promedio: calc.promedio, creditos: calc.creditos, materias: calc.materias, habilitadas: calc.habilitadas, fuente: calc.fuente, fecha: ahora() }; if (body.pantalla) r.enviado = { n: 0, en: 'pantalla', fecha: ahora() }; });   /* emitido al momento y entregado en pantalla: no se envía por correo */
       await escribirBin(`Certificados/${codigo}.pdf`, buf, 'application/pdf');
       const regE = ((await leerJson('registros.json')).valor || []).find((x) => x.codigo === codigo); if (regE) await copiarAOneDrive(codigo, regE, buf);
       res.status(200).json({ ok: true }); return;
@@ -551,4 +603,4 @@ ${rev.length ? `<p style="font-size:14.5px;color:#334155;margin:10px 0 4px"><b>P
     res.status(e.status || 500).json({ error: e.message || 'Error interno.' });
   }
 };
-module.exports._test = { pdfTieneTexto, copiarAOneDrive, zip, crc32, datosRegistro, archivoDe };
+module.exports._test = { textoDePdf, motivoPromedio, pdfTieneTexto, copiarAOneDrive, zip, crc32, datosRegistro, archivoDe };

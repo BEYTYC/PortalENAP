@@ -31,7 +31,8 @@
   ],
   "functions": {
     "api/promedios.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "promedios/{js/nucleo.js,vendor/pdf.min.js,vendor/pdf.worker.min.js}"
     },
     "api/snies.js": {
       "maxDuration": 60
