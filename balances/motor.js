@@ -526,8 +526,9 @@
     // totales
     var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0;
     lineas.forEach(function (l) {
-      if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') { filasPensum++; if (l.estado === 'ok') aprobadas++; }   // las electivas/optativas elegidas cuentan como asignaturas
-      if (l.estado === 'ok') { total += l.cred; if (l.cred > 0 && l.nota != null) { suma += l.cred * l.nota; ptos += l.cred; } }
+      if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') { filasPensum++; if (l.estado === 'ok' || l.estado === 'perdida') aprobadas++; }   // las electivas/optativas elegidas cuentan como asignaturas
+      if (l.estado === 'ok') total += l.cred;   // créditos aprobados: solo las aprobadas
+      if ((l.estado === 'ok' || l.estado === 'perdida') && l.cred > 0 && l.nota != null) { suma += l.cred * l.nota; ptos += l.cred; }   // el promedio incluye también las no aprobadas
     });
     var promedio = ptos > 0 ? suma / ptos : 0;
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
