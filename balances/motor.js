@@ -519,7 +519,11 @@
           linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo;
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
-            if (normCode(reg.cod) === normCode(it.cod)) linea.nombre = it.nombre;
+            if (normCode(reg.cod) === normCode(it.cod)) {
+              // como en la plantilla Excel: el nombre cursado sale de la lista de Equivalencia (con sus tildes); si no está ahí, el del pénsum
+              var eqn = prog.equivalencias[normCode(it.cod)];
+              linea.nombre = eqn && eqn.nombre ? tildar(eqn.nombre, extraTilde(prog)) : it.nombre;
+            }
             else {
               linea.nombre = nombreCompleto(prog, reg.cod, reg.nombre);
             }
