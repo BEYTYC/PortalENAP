@@ -284,7 +284,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     return intento(false);
   }
-  var VER_RESUMEN = 9;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 10;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, completo: info.completo, pendientes: info.pendientes, actualizado: new Date().toISOString() };
@@ -570,15 +570,19 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       /* Una misma persona no se cuenta dos veces: se une por documento o, si el documento cambió, por el mismo nombre completo. */
       var fn = M.fichaNombre(d.nombres + ' ' + d.apellidos);
       var dup = nuevos.filter(function (x) { return claveEstado(x) === claveEstado(est) || M.fichaNombre(x.estudiante.nombres + ' ' + x.estudiante.apellidos) === fn; })[0];
-      if (dup && claveEstado(dup) !== claveEstado(est)) unidos.push(M.titulo((d.nombres + ' ' + d.apellidos).trim()) + ' (documentos ' + dup.estudiante.documento + ' y ' + d.documento + ')');
+      if (dup && claveEstado(dup) !== claveEstado(est)) unidos.push(M.titulo((d.nombres + ' ' + d.apellidos).trim()) + ' (documentos ' + dup.estudiante.documento + ' y ' + d.documento + '; se usa el del historial más reciente)');
       else if (!dup) {   // ya guardado antes con otro documento: se reutiliza ese documento para no crear un segundo balance
         var previo = S.guardados.filter(function (g) { return g.programaId === meta.id && g.estudiante && M.fichaNombre((g.estudiante.nombres || '') + ' ' + (g.estudiante.apellidos || '')) === fn; })[0];
         if (previo && String(previo.estudiante.documento).replace(/\D+/g, '') !== String(d.documento).replace(/\D+/g, '')) { est.estudiante.documento = previo.estudiante.documento; unidos.push(M.titulo((d.nombres + ' ' + d.apellidos).trim()) + ' (ya tenía balance con el documento ' + previo.estudiante.documento + ')'); }
       }
+      if (dup && d.periodoMax && M.compararPeriodo(d.periodoMax, dup._pm || '0000 - 0') > 0) { dup.estudiante.documento = d.documento; dup._pm = d.periodoMax; }   // siempre el documento del historial más reciente
+      else if (dup && !dup._pm) dup._pm = d.periodoMax || '';
+      if (!dup) est._pm = d.periodoMax || '';
       var r = M.agregarNotas(dup || est, b, quien());
       if (!r.agregados && !dup) { errores.push(etq + ': no se encontraron asignaturas con nota.'); return; }
       if (!dup) nuevos.push(est);
     });
+    nuevos.forEach(function (x) { delete x._pm; });
     if (!nuevos.length) { S.formErr = errores.length ? errores : ['No se encontró ningún historial en lo pegado.']; S.formAv = null; render(); return; }
     var existentes = nuevos.filter(function (e) { return S.guardados.some(function (g) { return g.key === claveEstado(e); }); });
     var seguir = existentes.length
@@ -908,7 +912,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   function vTop() { return ''; }   // sin franja superior
   function estHtml() {   // estudiante, programa y estado
-    return '<div class="est" style="margin-left:12px"><span id="estado-guardado"></span><span>' + h(M.titulo(S.est.estudiante.nombres + ' ' + S.est.estudiante.apellidos)) + '</span><span class="chip mute">' + h(S.prog ? S.prog.nombre : '') + (S.prog && S.prog.pensumNombre ? ' · ' + h(S.prog.pensumNombre) : '') + '</span>' + chipFase(fase()) + '</div>';
+    return '<div class="est" style="margin-left:12px"><span style="font-weight:700;color:var(--navy)">' + h((S.est.estudiante.apellidos + ' ' + S.est.estudiante.nombres).replace(/\s+/g, ' ').trim().toUpperCase()) + '</span><span class="chip mute">' + h((S.prog ? S.prog.nombre : '').toUpperCase()) + (S.prog && S.prog.pensumNombre ? ' · ' + h(String(S.prog.pensumNombre).toUpperCase()) : '') + '</span></div>';
   }
   function vTabs() {
     var hay = !!S.est;
@@ -1125,7 +1129,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var bit = S.est.bitacora.slice().reverse().map(function (b) { return '<div><time>' + h(fecha(b.t)) + ' · ' + h(b.quien) + '</time>' + h(b.accion) + (b.detalle ? ' — <span style="color:var(--mute)">' + h(b.detalle) + '</span>' : '') + '</div>'; }).join('');
 
     // sin avisos: solo el botón para guardar el balance
-    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:15px;padding:9px 20px;width:100%"' + (puedeEmitir() ? '' : ' disabled') + '>Guardar balance</button>';
+    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:15px;padding:9px 20px;width:100%"' + (S.guardandoBal ? ' disabled' : '') + '>Guardar balance</button>';
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:13px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:14px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
@@ -1386,7 +1390,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       renderPensum(true); return;
     }
     if (act === 'crear') crear();
-    else if (act === 'guardar-volver') { if (puedeEmitir()) guardarVolver(); }
+    else if (act === 'guardar-volver') guardarVolver();
     else if (act === 'atras') atras();
     else if (act === 'ir-revision') { S.vista = 'revision'; render(); }
     else if (act === 'reiniciar') reiniciar();

@@ -146,7 +146,7 @@
         registros.push(r);
       });
       s.periodos.forEach(function (p) { if (periodos.indexOf(p) < 0) periodos.push(p); });
-      if (s.identidad.documento || s.identidad.nombres || s.identidad.apellidos) ids.push(s.identidad);
+      if (s.identidad.documento || s.identidad.nombres || s.identidad.apellidos) { s.identidad.periodoMax = s.periodos.slice().sort(compararPeriodo).pop() || ''; ids.push(s.identidad); }
     });
     periodos.sort(compararPeriodo);
     return { identidades: ids, periodos: periodos, registros: registros };
@@ -188,7 +188,8 @@
   /* Los datos del estudiante salen del propio SMA. */
   function estudianteDeSMA(texto) {
     var id = parseSMA(texto).identidad;
-    return { documento: id.documento || '', nombres: tildar(id.nombres || ''), apellidos: tildar(id.apellidos || ''), programaSMA: id.programa || '', tipoDoc: 'CC' };
+    var pm = parseSMA(texto).periodos.slice().sort(compararPeriodo).pop() || '';
+    return { documento: id.documento || '', nombres: tildar(id.nombres || ''), apellidos: tildar(id.apellidos || ''), programaSMA: id.programa || '', tipoDoc: 'CC', periodoMax: pm };
   }
 
   function verificarEstudiante(smaUnido, est) {
@@ -200,15 +201,20 @@
     }
     var docs = {};
     ids.forEach(function (i) { if (i.documento) docs[soloDigitos(i.documento)] = 1; });
-    if (Object.keys(docs).length > 1) errores.push('Lo pegado trae más de un número de identificación. Pegue solo las notas de este estudiante.');
+    var varios = Object.keys(docs).length > 1;
+    if (varios) {   // el estudiante a veces ingresa con otro número en otro programa: vale si todos los nombres son los mismos; el documento es el del periodo más reciente
+      var fns = ids.map(function (i) { return fichaNombre((i.nombres || '') + ' ' + (i.apellidos || '')); });
+      if (fns.some(function (n) { return n !== fns[0]; })) errores.push('Lo pegado trae más de un número de identificación y los nombres no corresponden a la misma persona. Pegue solo las notas de este estudiante.');
+    }
     var esCedula = /^(cc|c\.c|cedula|cédula|cedula de ciudadania)/i.test(String(est.tipoDoc || 'CC').trim());
     var nombreSolicitud = fichaNombre((est.nombres || '') + ' ' + (est.apellidos || ''));
     var nombresSMA = ids.map(function (i) { return fichaNombre((i.nombres || '') + ' ' + (i.apellidos || '')); });
     var coincideNombre = nombresSMA.every(function (n) { return n === nombreSolicitud; });
     if (esCedula) {
       var docSol = soloDigitos(est.documento);
-      var iguales = Object.keys(docs).every(function (d) { return d === docSol; });
-      if (!iguales) errores.push('La cédula del SMA no es la de la solicitud. Revise la cédula en la solicitud o en el SMA.');
+      var iguales = !!docs[docSol];   // basta con que sea uno de los números del historial
+      if (!iguales && !coincideNombre) errores.push('La cédula del SMA no es la de la solicitud. Revise la cédula en la solicitud o en el SMA.');
+      else if (!iguales) avisos.push('El número de documento del balance no aparece en el SMA, pero los nombres coinciden.');
       else if (!coincideNombre) avisos.push('La cédula coincide, pero el nombre del SMA es distinto al de la solicitud. Verifique que sea el mismo estudiante.');
     } else {
       if (!coincideNombre) errores.push('Los nombres del SMA no coinciden con los de la solicitud. Con pasaporte o cédula de extranjería solo se comparan los nombres.');
