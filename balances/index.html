@@ -284,7 +284,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     return intento(false);
   }
-  var VER_RESUMEN = 15;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 16;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, completo: info.completo, pendientes: info.pendientes, actualizado: new Date().toISOString() };
@@ -1340,12 +1340,33 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<button class="btn" data-act="fisica-elegir" data-i="1" style="text-align:left">La segunda (nota ' + h(M.fmtNota(r1.def)) + ') es el laboratorio y la primera (nota ' + h(M.fmtNota(r0.def)) + ') es la materia</button>' +
       '<button class="btn" data-act="fisica-elegir" data-i="m" style="text-align:left">Es la misma materia repetida: dejar la de mayor nota</button></div></div></div></div>';
   }
+  /* Optativas/electivas de un bloque: todas en un solo cuadro, con casillas. Arriba las predeterminadas de la plantilla del programa. */
+  function vOptativas(m, r, q) {
+    var bl = r.bloques.filter(function (x) { return x.id === m.bloque.id; })[0] || m.bloque;
+    var pred = S.prog.optativasPred || {};
+    var todas = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
+    var predL = todas.filter(function (x) { return pred[M.normCode(x.cod)]; }), otras = todas.filter(function (x) { return !pred[M.normCode(x.cod)]; });
+    var nPredTotal = Object.keys(pred).length;
+    m.sel = m.sel || {};
+    function fila(x) {
+      var cat = S.prog.catalogo[M.normCode(x.cod)], nombre = cat && cat.nombre ? cat.nombre : x.nombre, aprobada = x.def >= r.minimo || x.hab >= r.minimo;
+      return '<label class="pick" style="cursor:pointer"><input type="checkbox" class="chk" data-act="opt-toggle" data-k="' + h(x.key) + '"' + (m.sel[x.key] ? ' checked' : '') + ' aria-label="Elegir"><div class="t"><b class="mono">' + h(x.cod) + '</b> ' + h(nombre) + '<span>' + h(x.periodo) + ' · ' + x.crd + ' créd. · nota ' + M.fmtNota(x.def) + (x.hab > 0 ? ' · hab. ' + M.fmtNota(x.hab) : '') + '</span></div><span class="chip ' + (aprobada ? 'ok' : 'bad') + '">' + (aprobada ? 'Aprobada' : 'No aprobada') + '</span></label>';
+    }
+    var n = Object.keys(m.sel).length;
+    return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>Elegir ' + (/electiv/i.test(bl.label) ? 'electivas' : 'optativas') + ' · ' + h(bl.label) + '</b><div style="color:var(--mute);font-size:12px">Marque todas las que correspondan y pulse “Agregar”. Elegidas hasta ahora: ' + bl.sel + ' de ' + bl.req + ' créditos · ' + todas.length + ' disponibles en el SMA · ' + nPredTotal + ' predeterminadas en la plantilla del programa.</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
+      '<input class="q" id="modal-q" placeholder="Buscar por código o nombre" value="' + h(m.q || '') + '"><div class="bd">' +
+      (predL.length ? '<div class="lbl" style="padding:8px 14px 2px">Predeterminadas del programa (' + predL.length + ')</div>' + predL.map(fila).join('') : '') +
+      (otras.length ? '<div class="lbl" style="padding:8px 14px 2px">Otras asignaturas del SMA (' + otras.length + ')</div>' + otras.map(fila).join('') : '') +
+      (todas.length ? '' : '<div class="vacío">No hay asignaturas del SMA disponibles' + (q ? ' con esa búsqueda' : '') + '.</div>') + '</div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" id="opt-agregar" data-act="opt-agregar"' + (n ? '' : ' disabled') + '>Agregar' + (n ? ' (' + n + ')' : '') + '</button></div></div></div>';
+  }
   function vModal() {
     if (S.modal.tipo === 'enviarDecano') return vEnviarDecano();
     if (S.modal.tipo === 'decano') return vDecano();
     if (S.modal.tipo === 'pensum') return vPensum();
     if (S.modal.tipo === 'fisica') return vFisica();
     var m = S.modal, r = S.res, q = M.normTexto(m.q || '');
+    if (m.tipo === 'optativa') return vOptativas(m, r, q);
     var lista = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
     if (m.tipo === 'optativa') lista.sort(function (a, b) { return (S.prog.catalogo[M.normCode(b.cod)] ? 1 : 0) - (S.prog.catalogo[M.normCode(a.cod)] ? 1 : 0); });
     var elec = m.tipo !== 'optativa' && esElectiva(m.fila);
@@ -1437,6 +1458,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var reg = S.res.registros.filter(function (x) { return x.key === t.getAttribute('data-k'); })[0], m = S.modal;
       S.modal = null;
       if (reg) aplicarCambio(function () { if (m.tipo === 'optativa') M.agregarOptativa(S.est, m.bloque, reg, quien()); else M.aplicarEquivalencia(S.est, m.fila, reg, quien()); });
+    }
+    else if (act === 'opt-toggle') {
+      var mo = S.modal; if (!mo) return; mo.sel = mo.sel || {};
+      if (t.checked) mo.sel[t.getAttribute('data-k')] = true; else delete mo.sel[t.getAttribute('data-k')];
+      var nb = Object.keys(mo.sel).length, ba = $('#opt-agregar'); if (ba) { ba.disabled = !nb; ba.textContent = 'Agregar' + (nb ? ' (' + nb + ')' : ''); }
+      return;
+    }
+    else if (act === 'opt-agregar') {
+      var mo2 = S.modal; if (!mo2 || !mo2.sel) return;
+      var claves = Object.keys(mo2.sel), bq = mo2.bloque; S.modal = null;
+      aplicarCambio(function () { claves.forEach(function (k) { var rg = S.res.registros.filter(function (x) { return x.key === k; })[0]; if (rg) M.agregarOptativa(S.est, bq, rg, quien()); }); });
     }
     else if (act === 'fisica-elegir') {
       var dm = S.modal && S.modal.d, ix = t.getAttribute('data-i'); if (!dm) return;

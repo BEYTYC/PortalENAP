@@ -171,19 +171,27 @@
       var cur = eq[v] || (eq[v] = { nombre: fn(er[1]), alts: [] });
       alts.forEach(function (a) { if (!cur.alts.some(function (x) { return nCod(x.cod) === nCod(a.cod); })) cur.alts.push(a); });
     }
+    var optPred = {};   // asignaturas que la plantilla trae como optativas/electivas predeterminadas (hoja Optativas o Electivas)
     ['Optativas', 'Electivas'].forEach(function (hoja) {
       filas(XLSX, wb, hoja).forEach(function (fr) {
         for (var j = 0; j < fr.length - 1; j++) {
-          if (pareceCodigo(fr[j]) && txt(fr[j + 1]) && !pareceCodigo(fr[j + 1])) aCat(fr[j], fr[j + 1], fr[j + 2]);
+          if (pareceCodigo(fr[j]) && txt(fr[j + 1]) && !pareceCodigo(fr[j + 1])) { aCat(fr[j], fr[j + 1], fr[j + 2]); optPred[nCod(fr[j])] = true; }
         }
       });
     });
+    if (meta.id === 'oceanografia-fisica') {   // electivas habituales de Oceanografía Física (la plantilla del repositorio no trae OF400)
+      [['OF400', 'Modelos Aplicativos', 2], ['OF324', 'Contaminación Marina', 2]].forEach(function (x) {
+        var k = nCod(x[0]); optPred[k] = true;
+        if (!catalogo[k]) catalogo[k] = { cod: x[0], nombre: x[1], cred: x[2] };
+        else if (!catalogo[k].nombre || /^electiva/i.test(catalogo[k].nombre)) catalogo[k].nombre = x[1];
+      });
+    }
     // el pénsum vigente manda sobre cualquier otro nombre
     items.forEach(function (it) { if (it.kind === 'mat') { var k = nCod(it.cod); catalogo[k] = { cod: it.cod, nombre: it.nombre, cred: it.cred || (catalogo[k] && catalogo[k].cred) || 0 }; } });
 
     return {
       meta: meta, id: meta.id, nombre: meta.nombre, nivel: meta.nivel,
-      encabezado: encabezado, items: items, equivalencias: eq, catalogo: catalogo,
+      encabezado: encabezado, items: items, equivalencias: eq, catalogo: catalogo, optativasPred: optPred,
       firmantes: { jefe: jefe || 'Jefe de Programa', decano: decano || 'Decano de Facultad' }
     };
   }
