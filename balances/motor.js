@@ -157,11 +157,11 @@
     return (+x[0] - +y[0]) || (+x[1] - +y[1]);
   }
 
-  /* Periodo de terminación: el último con notas. Como en la plantilla, 3 o más cuenta como 2. */
+  /* Periodo de terminación: el periodo más reciente con notas (definitivas o parciales), nunca el más antiguo. Como en la plantilla, 3 o más cuenta como 2. */
   function periodoTerminacion(registros) {
     var ult = null;
     registros.forEach(function (r) {
-      if (!(r.def > 0 || r.hab > 0 || r.final > 0)) return;
+      if (!(r.def > 0 || r.hab > 0 || r.final > 0 || (r.p || []).some(function (x) { return x > 0; }))) return;   // también cuenta el periodo en curso (solo parciales)
       if (!ult || compararPeriodo(r.periodo, ult) > 0) ult = r.periodo;
     });
     if (!ult) return '';
