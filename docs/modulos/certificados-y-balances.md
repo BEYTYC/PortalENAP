@@ -24,10 +24,27 @@ con su login Microsoft.
 
 ## Generación de Balances Académicos
 Código en `balance-academico/` (incluye su copia de Apps Script) y plantillas de pénsum
-en `balances/`. Va en el menú Facultades, con el login del Portal y acceso restringido
-(ver `api/roles.js`). Por enlace directo redirige al Portal.
+en `balances/`. Va en el menú Facultades. Entra cada persona con su cuenta del login del
+Portal; por enlace directo redirige al Portal.
 
-- Habilitado para Especialización y Maestría en Gestión Logística.
+- Acceso (29/11/2026): entra la cuenta que tenga una facultad asignada en la lista de
+  permisos del Portal (`api/roles.js` devuelve `facultad`), los administradores y quien
+  tenga el módulo concedido en «Acceso por módulo». Si no, el Portal muestra «Sin acceso»
+  con «Solicitar acceso». Lo verifica también el servidor de Apps Script (`sesionDe_`).
+  Cada Jefe de Programa ve solo sus balances; los administradores ven todos.
+- Habilitado para todos los programas con plantilla, menos la Especialización en
+  Política y Estrategia Marítima (`balance-academico/programas.js`).
+- Firma del Jefe de Programa: la cuenta de posfam@ firma como DO Olga Lisset Macías con su
+  imagen; los demás firman con el nombre de su cuenta, sin imagen, con constancia digital.
+- Firma del Decano por correo: el Jefe elige los balances firmados y pulsa «Enviar al
+  Decano» (correo y nombre del Decano). Le llega un correo desde certificaciones@; entra
+  al Portal con su cuenta, abre este módulo, revisa y firma («Firmas del Decano»). Su firma
+  queda con el nombre del balance, fecha y hora. Al firmar, el Jefe recibe un correo.
+  Si el balance se reabre, se anula el envío y la firma.
+- Facultad del certificado: `FACULTADES` en `programas.js`. Solo están las confirmadas
+  (Administración, Esp. y Maestría en Gestión Logística); para los demás programas el
+  certificado no se genera hasta completarla.
+- Diseño: paleta, botones, campos y ventanas como Concesiones Especiales.
 - Cédula, nombres y notas salen del historial pegado del SMA. Se pueden pegar varios
   estudiantes. El programa lo elige el jefe de programa.
 - Créditos y nombres completos de materias: los del Excel del pénsum, no los del SMA.

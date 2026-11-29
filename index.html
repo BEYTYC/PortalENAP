@@ -1973,7 +1973,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       }
     }
 
-    let rolesEspeciales = [], modulosExtra = [];
+    let rolesEspeciales = [], modulosExtra = [], facultadCuenta = '';
     try {
       const accessToken = await adquirirToken(loginRequest.scopes, cuenta);
       const resp = await fetch('/api/roles', {
@@ -1985,6 +1985,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         const data = await resp.json();
         rolesEspeciales = data.roles || [];
         modulosExtra = Array.isArray(data.modulos) ? data.modulos : [];
+        facultadCuenta = String(data.facultad || '');
       } else {
         const detalle = await resp.json().catch(() => ({}));
         if (resp.status === 403 && detalle && detalle.bloqueado) throw bloquearCuenta(correo);
@@ -1997,7 +1998,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     const roles = rolesEspeciales.length ? rolesEspeciales : ['USUARIO'];
     registrarIngresoPortal(cuenta);
-    return { perfil, roles, modulos: modulosExtra };
+    return { perfil, roles, modulos: modulosExtra, facultad: facultadCuenta };
   }
 
   window.PortalENAP = window.PortalENAP || {};
@@ -3372,7 +3373,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         // (ver el src del iframe #titulacionFrame más arriba).
         { nombre: 'Aprobación de Grados', status: 'ok' },
         // Solo la cuenta de Posgrados Facultad de Administración (login del Portal).
-        { nombre: 'Generación de Balances Académicos', status: 'ok', correosPermitidos: ['posfam@enap.edu.co', 'jestadisticaplen@enap.edu.co'], soloParaPermitidos: true, quien: 'Este módulo es solo para la cuenta de Posgrados de la Facultad de Administración y la Oficina de Estadística.' },
+        // Entra según la cuenta del login: debe estar asignada a una facultad (lista de permisos del Portal). Si no, sale «Sin acceso» con «Solicitar acceso».
+        { nombre: 'Generación de Balances Académicos', status: 'ok', porFacultad: true, quien: 'Tu cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.' },
         // Certificado de promedio desde cédula + balance. Estadística; /api/promedios valida además a los usuarios autorizados en Ajustes.
         { nombre: 'Generación de Promedios Académicos', status: 'ok' },
         // Seguimiento y entrega de plantillas SNIES; cada responsable ve solo las suyas (lo verifica /api/snies).
@@ -3428,6 +3430,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return window.PortalENAP.sesion.modulos.indexOf(nombre) >= 0;
     } catch (err) { diagModulos = 'No se pudo consultar los accesos: ' + String(err && err.message || err); return false; }
   }
+  function tieneFacultad() { const se = (window.PortalENAP && window.PortalENAP.sesion) || {}; return !!se.facultad || (se.roles || []).includes('ADMIN') || correoSesion() === 'posfam@enap.edu.co'; }
   function modConcedido(nombre) { const m = (window.PortalENAP && window.PortalENAP.sesion && window.PortalENAP.sesion.modulos) || []; return m.indexOf(nombre) >= 0; }
   function correoSesion() {
     const p = (window.PortalENAP && window.PortalENAP.sesion && window.PortalENAP.sesion.perfil) || {};
@@ -3464,6 +3467,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         const modulosSesion = (window.PortalENAP && window.PortalENAP.sesion && window.PortalENAP.sesion.modulos) || [];
         const bloqueado = CUENTAS_TODO_ACCESO.indexOf(correoSesion()) === -1 && modulosSesion.indexOf(item.nombre) === -1 && !!((item.rolesPermitidos && !item.rolesPermitidos.some((r) => rolesSesion.includes(r)))
           || (item.correosPermitidos && item.correosPermitidos.indexOf(correoSesion()) === -1)
+          || (item.porFacultad && !tieneFacultad())
           || (item.correosORoles && item.correosORoles.correos.indexOf(correoSesion()) === -1 && !item.correosORoles.roles.some((r) => rolesSesion.includes(r))));
         if (item.soloParaPermitidos && bloqueado) continue;   // este módulo solo aparece en el menú de las cuentas autorizadas
 
@@ -3551,7 +3555,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           if (item.status === 'ok' && item.nombre === 'Registro Cursos de Extensión') abrirSubsistema('viewRegistro', 'Registro Cursos de Extensión');
           else if (item.status === 'ok' && item.nombre === 'Aprobación de Grados') { abrirSubsistema('viewTitulacion', 'Aprobación de Grados'); cargarTitulacion(); }
           else if (item.status === 'ok' && item.nombre === 'Generación de Balances Académicos') {
-            if (item.correosPermitidos.indexOf(correoSesion()) === -1 && !modConcedido(item.nombre)) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); window.PortalENAP.ventanaAcceso(item.nombre, 'Este módulo es solo para una cuenta autorizada.'); } catch (e) { showToast('Este módulo es solo para la cuenta autorizada.'); } }
+            if (!tieneFacultad() && !modConcedido(item.nombre) && CUENTAS_TODO_ACCESO.indexOf(correoSesion()) === -1) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); window.PortalENAP.ventanaAcceso(item.nombre, item.quien); } catch (e) {} }
             else { abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); }
           }
           else if (item.status === 'ok' && item.nombre === 'Antigüedades ENAP') { abrirSubsistema('viewAntiguedades', 'Antigüedades ENAP'); cargarAntiguedades(); }
@@ -3862,7 +3866,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   window.addEventListener('message', async (event) => {
     const d = event.data;
     const tiposValidos = ['concesiones:token-request', 'concesiones:pantalla-completa', 'concesiones:listo', 'concesiones:alto',
-                          'titulacion:token-request', 'titulacion:pantalla-completa', 'titulacion:listo', 'balances:token-request', 'certificados:token-request', 'certificados:listo'];
+                          'titulacion:token-request', 'titulacion:pantalla-completa', 'titulacion:listo', 'balances:token-request', 'balances:solicitar-acceso', 'certificados:token-request', 'certificados:listo'];
     if (!d || tiposValidos.indexOf(d.type) === -1) return;
     let host = '';
     try { host = new URL(event.origin).hostname; } catch (e) { return; }
@@ -3880,6 +3884,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       const cgc = document.getElementById('certificadosCarga'); if (cgc) cgc.classList.remove('on');
       return;
     }
+    if (d.type === 'balances:solicitar-acceso') { try { window.PortalENAP.solicitarAcceso('Generación de Balances Académicos'); } catch (e) {} return; }
     if (d.type === 'titulacion:listo') return;
     if (d.type === 'titulacion:pantalla-completa') return; // Titulacion no usa pantalla completa aun; no debe caer en la entrega de token
     if (d.type === 'concesiones:pantalla-completa') {

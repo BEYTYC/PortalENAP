@@ -43,3 +43,9 @@ En `index.html` del Portal basta con añadir `'balance:token-request'` a `tiposV
 
 ---
 Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadística, Escuela Naval de Cadetes "Almirante Padilla". Derechos morales de autor reservados (Ley 23 de 1982, art. 30).
+
+
+## Acceso y correos (29/11/2026)
+- Ya no hay lista de cuentas permitidas: entra cualquier cuenta @enap.edu.co **con facultad asignada** en el Portal (el script consulta `PORTAL_URL/api/roles` con el token del login). `CORREO_PERMITIDO` ahora es la lista de administradores (ven todos los balances).
+- Propiedades nuevas: `PORTAL_URL` (obligatoria, p. ej. https://enap.vercel.app) y `CORREO_REMITENTE` (por defecto certificaciones@enap.edu.co; la aplicación necesita Mail.Send).
+- Si el correo no sale, la firma y el envío igual quedan guardados y la pantalla lo avisa.

@@ -307,6 +307,18 @@ function rolesActivosPara(filas, correo) {
   return Array.from(new Set(roles));
 }
 
+/* Facultad asignada a la cuenta en la lista de permisos (columna Facultad, Programa o Dependencia de su fila activa). Vacía si no tiene. */
+function facultadActivaPara(filas, correo) {
+  const objetivo = correo.trim().toLowerCase();
+  for (const f of filas) {
+    const c = f.fields || {};
+    if (String(c.Title || '').trim().toLowerCase() !== objetivo || String(c.Estado || '').trim().toLowerCase() !== 'activo') continue;
+    const k = Object.keys(c).find((x) => /^(facultad|programa|dependencia)/i.test(x) && String(c[x] || '').trim());
+    if (k) return String(c[k]).trim().slice(0, 120);
+  }
+  return '';
+}
+
 /* --------------------------------- Handler --------------------------------- */
 
 module.exports = async function handler(req, res) {
@@ -343,7 +355,7 @@ module.exports = async function handler(req, res) {
     const roles = rolesActivosPara(filas, correo);
     let modulos = [];
     try { modulos = await require('./accesos-modulos.js').modulosDe(correo); } catch (_) { /* sin módulos extra */ }
-    res.status(200).json({ roles, modulos });
+    res.status(200).json({ roles, modulos, facultad: facultadActivaPara(filas, correo) });
   } catch (error) {
     const status = error && error.status ? error.status : 500;
     res.status(status).json({
@@ -359,6 +371,7 @@ module.exports.resolveSiteId = resolveSiteId;
 module.exports.resolveListId = resolveListId;
 module.exports.leerFilas = leerFilas;
 module.exports.rolesActivosPara = rolesActivosPara;
+module.exports.facultadActivaPara = facultadActivaPara;
 module.exports.CORREOS_BLOQUEADOS = CORREOS_BLOQUEADOS;
 module.exports.CUENTAS_EXTERNAS = CUENTAS_EXTERNAS;
 module.exports.esInstitucional = esInstitucional;

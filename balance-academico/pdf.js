@@ -226,6 +226,11 @@
           try { doc.addImage(f1.img, f1.tipo || 'PNG', g.cx - g.w / 2, TS + g.top, g.w, g.h, undefined, 'FAST'); } catch (err) {}
         }
       }
+      else if (f1 && f1.sello) {                  // firma digital sin imagen (Decano o Jefe que no carga imagen): constancia sobre la línea
+        doc.setFont('helvetica', 'italic'); doc.setFontSize(8.4); doc.setTextColor(60, 70, 95);
+        doc.text('Firmado digitalmente', cx, TS + 82.4, { align: 'center' });
+        doc.setTextColor(0, 0, 0);
+      }
       else if (!(f1 && f1.soloLinea)) {           // soloLinea: el Decano firma aparte, solo queda su línea y su cargo
         doc.setFont('helvetica', 'italic'); doc.setFontSize(7.6); doc.setTextColor(150, 150, 150);
         doc.text('Pendiente de firma', cx, TS + 87.8, { align: 'center' }); doc.setTextColor(0, 0, 0);
@@ -233,7 +238,7 @@
       negro(x0, TS + 96.2, x1, TS + 96.9);
       texto(((f1 && f1.nombre) || '').toUpperCase(), cx, TS + 106.5, 7.6, true, 'center', x1 - x0 + 20);
       texto((f1 && f1.cargo) || '', cx, TS + 115.7, 7.6, false, 'center', x1 - x0 + 40);
-      if (f1 && f1.img && f1.sello) {            // constancia de firma digital (solo el firmante que firma en el sistema)
+      if (f1 && f1.sello) {            // constancia de firma digital (solo el firmante que firma en el sistema)
         doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1); doc.setTextColor(150, 150, 150);   // igual que “Pendiente de firma”
         doc.text('Balance generado y firmado digitalmente', cx, TS + 127.6, { align: 'center' });
         doc.text(f1.sello, cx, TS + 135.2, { align: 'center' });
