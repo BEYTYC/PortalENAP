@@ -188,7 +188,15 @@ html,body{max-width:100%;overflow-x:hidden}
 @supports (overflow:clip){html,body{overflow-x:clip}}
 img,svg,video,canvas,iframe{max-width:100%}
 </style>
-<style id="sin-dorado">.lbl{color:#1F4F8F!important}.tabs *{--x:0}:root{--gold:#5E8FCB}
+<style id="sin-dorado">.tabs{background:transparent!important;color:var(--navy)!important;border-bottom:0!important;padding:12px 24px 0!important;overflow:visible}
+.tabs .deco{display:none}
+.tabs .titulo{display:none}
+.tabs .est{color:var(--navy)}
+.tabs .chip.mute{background:#E3EEFB;color:#0B3D66}
+.tabs .btn.nav{background:#fff;color:#0B3D66;border:1px solid #B9CFEA;box-shadow:0 1px 3px rgba(11,61,102,.12)}
+.tabs .btn.nav:hover:not(:disabled){background:#E3EEFB}
+.tabs .btn.nav:disabled{background:#F3F6FA;border-color:#DCE5F0;color:#9AA9BD}
+.lbl{color:#1F4F8F!important}.tabs *{--x:0}:root{--gold:#5E8FCB}
 .tabs,.top{border-bottom:1px solid #1F4F8F!important}
 .modal .box,#ocupado .box,.card{border-top:0!important}
 .tab[aria-selected=true]{border-bottom-color:#5E8FCB}
@@ -645,7 +653,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* ───── firma digital (solo el Jefe de Programa) ───── */
   /* El firmante es siempre el mismo; el Decano se puede editar (se recuerda en este navegador). */
   var FIRMANTE = { grado: 'DO', nombre: 'OLGA LISSET MACÍAS MORALES', cargo: 'Jefe de Programa' };
-  var DECANO_BASE = 'CN MARÍA PAOLA PIZANO CORSO';
+  var DECANO_BASE = '';   // el Decano (grado, nombre y correo) lo escribe el Jefe de Programa al enviar a firma
   function cargarFormFirma() { try { var x = localStorage.getItem('balance.decano'); if (x && x.trim()) S.decano = x.trim(); } catch (e) {} }
   function guardarFormFirma() {}
   function datosFirmante() {
@@ -658,15 +666,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (f && f.nombre === FIRMANTE.nombre && OLGA.uri) return OLGA;
     return null;
   }
-  function decanoNombre() { return S.decano || DECANO_BASE; }
+  function decanoNombre() { return (S.est && S.est.decanoNombre) || ''; }
   function bloqueFirmantes(firmado) {
     var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad';
     function col(rol, nombre, cargo, extra) {
       return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:2px"><div class="lbl">' + rol + '</div><b>' + nombre + '</b><span>' + cargo + '</span>' + (extra || '') + '</div>';
     }
-    var decano = S.editDecano
-      ? '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:6px"><div class="lbl">Decano de Facultad</div><input id="dec-nombre" value="' + h(decanoNombre()) + '" style="font-size:12.5px;width:100%"><div style="display:flex;gap:6px"><button class="btn pri sm" data-act="dec-guardar">Guardar</button><button class="btn sm" data-act="dec-cancelar">Cancelar</button></div></div>'
-      : col('Decano de Facultad', h(decanoNombre()), h(cargoDec), '<span><button class="btn sm" data-act="dec-editar" style="margin-top:4px">Editar</button></span>');
+    var decano = col('Decano de Facultad', decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Lo indica al enviarlo a firma</span>', h(cargoDec));
     return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start">' + col('Jefe de Programa', h(d.grado + ' ' + d.nombre), h(d.cargo)) + decano + '</div>';
   }
   function firmaLista() { return !requiereImagen() || !!S.imgs.jefe; }
@@ -1218,19 +1224,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = S.modal;
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>Enviar al Decano para su firma</b><div style="color:var(--mute);font-size:12px">' + m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
+      '<div style="display:grid;grid-template-columns:110px 1fr;gap:10px"><label class="f"><span class="lbl">Grado</span><input id="ed-grado" value="' + h(m.grado) + '" placeholder="CN, CC, DO…" style="margin-top:4px"></label>' +
+      '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre" value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
       '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo" type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
-      '<label class="f"><span class="lbl">Nombre del Decano (como saldrá en el balance)</span><input id="ed-nombre" value="' + h(m.nombre) + '" style="margin-top:4px"></label>' +
+      '<div style="font-size:12px;color:var(--mute)">El grado y el nombre salen en el balance bajo la firma del Decano.</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="ed-cancelar">Cancelar</button><button class="btn pri" data-act="ed-enviar"' + (m.enviando ? ' disabled' : '') + '>' + (m.enviando ? 'Enviando…' : 'Enviar') + '</button></div></div></div>';
   }
   function enviarDecano() {
-    var m = S.modal, correo = ($('#ed-correo') || {}).value || '', nombre = ($('#ed-nombre') || {}).value || '';
-    m.correo = correo.trim(); m.nombre = nombre.trim();
+    var m = S.modal, correo = ($('#ed-correo') || {}).value || '', nombre = ($('#ed-nombre') || {}).value || '', grado = ($('#ed-grado') || {}).value || '';
+    m.correo = correo.trim(); m.nombre = nombre.trim(); m.grado = grado.trim();
+    if (!m.nombre) { m.err = 'Escriba el nombre del Decano.'; render(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.correo)) { m.err = 'Escriba un correo válido.'; render(); return; }
     m.err = null; m.enviando = true; render();
-    Backend.enviarADecano(m.keys, m.correo, m.nombre).then(function (r) {
-      try { localStorage.setItem('balance.decanoCorreo', m.correo); } catch (e) {}
-      if (m.nombre) { S.decano = m.nombre.toUpperCase(); Backend.guardarDecano(S.decano).catch(function () {}); }
+    var completo = (m.grado + ' ' + m.nombre).replace(/\s+/g, ' ').trim().toUpperCase();
+    Backend.enviarADecano(m.keys, m.correo, completo).then(function (r) {
       S.modal = null;
       var partes = [];
       if (r.enviados) partes.push(r.enviados + (r.enviados === 1 ? ' balance enviado' : ' balances enviados') + ' al Decano (' + m.correo + ').' + (r.avisoCorreo ? ' El correo no pudo salir (' + r.avisoCorreo + '); avísele que ingrese al Portal.' : ''));
@@ -1301,7 +1309,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'enviar-decano') {
       var ks = clavesSel(); if (!ks.length) return;
       var cd = ''; try { cd = localStorage.getItem('balance.decanoCorreo') || ''; } catch (e) {}
-      S.modal = { tipo: 'enviarDecano', keys: ks, correo: cd, nombre: decanoNombre(), err: null, enviando: false }; render(); return;
+      S.modal = { tipo: 'enviarDecano', keys: ks, correo: '', nombre: '', grado: '', err: null, enviando: false }; render(); return;
     }
     if (act === 'ed-cancelar') { S.modal = null; render(); return; }
     if (act === 'ed-enviar') { enviarDecano(); return; }
@@ -1430,7 +1438,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.modal && ['pensum', 'enviarDecano', 'decano'].indexOf(S.modal.tipo) < 0) { S.modal = null; render(); } });
 
   /* ───── arranque ───── */
-  function precargar() { return Backend.decano().then(function (x) { if (x && String(x).trim()) S.decano = String(x).trim(); }).catch(function () { cargarFormFirma(); }); }
+  function precargar() { return Promise.resolve(); }
   function iniciar() {
     var assets = cargarAssets();
     leerSesion().then(function () {         // primero se valida la sesión; luego lo demás
