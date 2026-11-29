@@ -1854,7 +1854,7 @@ window.__ASSETS = {logo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAABW
     form: { notas: '' }, formErr: null, formAv: null, cargando: false, creando: false, filtro: 'todas', modal: null, firmaForm: { jefe: {} },
     sesion: { nombre: '', email: '', roles: ['jefe'], prueba: true }, msg: null,
     sel: {}, grupo: { msg: null, trabajando: false },
-    guardados: [], pendDec: [], pensums: [], clave: '', pedirClave: false, errorClave: null, guardando: '', toast: null, dialogo: null, arranque: true, errorArranque: null, fueraPortal: false
+    guardados: [], pendDec: [], pensums: [], guardando: '', toast: null, dialogo: null, arranque: true, errorArranque: null, fueraPortal: false
   };
 
   /* ───── entorno: Apps Script (producción) o navegador suelto (pruebas) ───── */
@@ -2615,18 +2615,6 @@ window.__ASSETS = {logo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAABW
     }).catch(function (e) { if (S.modal) { S.modal.err = ['No se pudo guardar la reforma: ' + e.message]; renderPensum(false); } });
   }
 
-  function vClave() {
-    return '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(380px,100%);padding:24px;border-top:4px solid var(--gold)">' +
-      '<div style="font-size:18px;font-weight:700;color:var(--navy)">Generador de Balances Académico</div>' +
-      '<div style="color:var(--mute);font-size:13px;margin:6px 0 14px">Escuela Naval de Cadetes «Almirante Padilla». Escriba la clave de acceso; el navegador la recordará en este equipo.</div>' +
-      '<label class="f"><span class="lbl">Clave de acceso</span><input id="clave" type="password" autocomplete="current-password" style="margin-top:4px"></label>' +
-      (S.errorClave ? '<div class="alert bad" style="margin-top:10px">' + h(S.errorClave) + '</div>' : '') +
-      '<button class="btn pri" data-act="entrar-clave" style="width:100%;margin-top:14px;padding:10px">Entrar</button></div></div>';
-  }
-  function entrarConClave() {
-    var c = $('#clave'), v = c ? c.value : ''; if (!v) { S.errorClave = 'Escriba la clave.'; render(); return; }
-    S.clave = v; S.errorClave = null; S.pedirClave = false; S.arranque = true; render(); iniciar();
-  }
 
   function vInicio() {
     var f = S.form, guard = S.guardados, nSel = clavesSel().length;
@@ -2947,7 +2935,6 @@ window.__ASSETS = {logo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAABW
     if (act === 'dec-ver') { verParaDecano(t.getAttribute('data-k')); return; }
     if (act === 'dec-firmar') { firmarComoDecano(); return; }
     if (act === 'solicitar-acceso') { try { window.top.postMessage({ type: 'balances:solicitar-acceso' }, '*'); } catch (e) {} t.disabled = true; t.textContent = 'Solicitud enviada'; return; }
-    if (act === 'entrar-clave') { entrarConClave(); return; }
     if (act === 'pensum-nuevo') { if (S.form.programaId) abrirEditorPensum(null); return; }
     if (act === 'pensum-editar') { var rf0 = reformaPorId(S.form.pensumId); if (rf0) abrirEditorPensum(rf0); return; }
     if (act === 'pensum-eliminar') {
@@ -3064,14 +3051,13 @@ window.__ASSETS = {logo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAABW
     if (t.id === 'obs') { var n = $('#obs-n'); if (n) n.textContent = t.value.length; }
     if (t.id && t.id.indexOf('f-') === 0 && t.id !== 'f-notas' && t.tagName === 'INPUT') S.form[t.id.slice(2)] = t.value;
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target && ev.target.id === 'clave') { entrarConClave(); return; }
-   if (ev.key === 'Escape' && S.modal && ['pensum', 'enviarDecano', 'decano'].indexOf(S.modal.tipo) < 0) { S.modal = null; render(); } });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.modal && ['pensum', 'enviarDecano', 'decano'].indexOf(S.modal.tipo) < 0) { S.modal = null; render(); } });
 
   /* ───── arranque ───── */
   function precargar() { return Backend.decano().then(function (x) { if (x && String(x).trim()) S.decano = String(x).trim(); }).catch(function () { cargarFormFirma(); }); }
   function iniciar() {
     var assets = cargarAssets();
-    leerSesion().then(function () {         // primero se valida la clave (una sola vez); luego lo demás
+    leerSesion().then(function () {         // primero se valida la sesión; luego lo demás
       var pdc = Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; }).catch(function () { S.pendDec = []; });
       if (!S.sesion.roles.length) return Promise.all([assets, pdc]);     // sin facultad asignada: solo puede firmar como Decano si tiene balances pendientes
       return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), pdc]);

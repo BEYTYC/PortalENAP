@@ -128,7 +128,6 @@ function sha_(t) {
  *  administradores (propiedad CORREO_PERMITIDO) ven todos. La implementación debe ser de acceso “Cualquier persona”,
  *  pero sin un token válido de una cuenta @enap.edu.co el servidor rechaza todas las acciones.
  *  El argumento `tokenUsuario` es ese token de Microsoft. */
-function requiereClave() { return false; }
 function admins_() { return String(prop_('CORREO_PERMITIDO', 'jestadisticaplen@enap.edu.co,sea@enap.edu.co,sac@enap.edu.co')).toLowerCase().split(/[,;\s]+/).filter(Boolean); }
 var MODULO = 'Generación de Balances Académicos';
 /** Roles, módulos y facultad de la cuenta en el Portal (lista de permisos de SharePoint), con el mismo token del login. */
