@@ -1196,7 +1196,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var cont = $('#prev'); if (!cont) return;
     if (!S.res.completo) {
       var motivo = S.res.avisosNombre ? 'Hay nombres con puntos suspensivos por completar.' : 'Faltan asignaturas por completar.';
-      cont.innerHTML = '<div class="card vacío" style="height:100%;display:flex;align-items:center;justify-content:center">La vista previa del PDF aparece cuando el balance está completo.<br>' + motivo + '</div>'; return;
+      cont.innerHTML = '<div class="card vacío" style="height:100%;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:20px">La vista previa del PDF aparece cuando el balance está completo.<br>' + motivo + '<div style="display:flex;gap:10px"><button class="btn" data-act="atras">Volver</button><button class="btn pri" data-act="ir-revision">Completar el balance</button></div></div>'; return;
     }
     var mio = ++tokenPrevia;
     cont.innerHTML = '<div class="card vacío" style="height:100%;display:flex;align-items:center;justify-content:center">Armando vista previa…</div>';
@@ -1344,6 +1344,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'crear') crear();
     else if (act === 'guardar-volver') { if (puedeEmitir()) guardarVolver(); }
     else if (act === 'atras') atras();
+    else if (act === 'ir-revision') { S.vista = 'revision'; render(); }
     else if (act === 'reiniciar') reiniciar();
     else if (act === 'firmar-todos') firmarTodos();
     else if (act === 'abrir-g') {
