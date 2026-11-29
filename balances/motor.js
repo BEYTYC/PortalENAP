@@ -423,10 +423,13 @@
       var c = normCode(r.cod);
       (porCodigo[c] = porCodigo[c] || []).push(r);
     });
+    function notaMax(r) { return Math.max(r.final || 0, r.def || 0, r.hab || 0); }
     function ultimo(lista) {  // la nota vale del último periodo cursado (repetición)
       var mejor = null;
       lista.forEach(function (r) {
-        if (!mejor || compararPeriodo(r.periodo, mejor.periodo) > 0 || (r.periodo === mejor.periodo && r.item > mejor.item)) mejor = r;
+        var cmp = mejor ? compararPeriodo(r.periodo, mejor.periodo) : 1;
+        // mismo periodo repetido en el SMA: gana el de mayor nota; si empatan, el último listado
+        if (!mejor || cmp > 0 || (cmp === 0 && (notaMax(r) > notaMax(mejor) || (notaMax(r) === notaMax(mejor) && r.item > mejor.item)))) mejor = r;
       });
       return mejor;
     }
