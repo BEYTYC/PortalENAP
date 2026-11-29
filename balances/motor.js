@@ -412,11 +412,34 @@
     return /pos/i.test(nivel) ? 7 : 6;
   }
 
+  /* Semestre perdido: basta perder UNA materia (con la mejor nota del periodo si el código se repite).
+     Si el estudiante lo repite (en un periodo posterior vuelve a cursar alguna de sus materias), el semestre anterior queda anulado. */
+  function periodosPerdidos(regs, minimo) {
+    var porPer = {};
+    regs.forEach(function (r) { (porPer[r.periodo] = porPer[r.periodo] || []).push(r); });
+    var pers = Object.keys(porPer).sort(compararPeriodo), anulados = [];
+    pers.forEach(function (per, i) {
+      var mejor = {};
+      porPer[per].forEach(function (r) {
+        var c = normCode(r.cod), nm = Math.max(r.final || 0, r.def || 0, r.hab || 0);
+        if (!mejor[c] || nm > mejor[c].nm) mejor[c] = { r: r, nm: nm };
+      });
+      var codigos = Object.keys(mejor);
+      var perdio = codigos.some(function (c) { return !aprobada(mejor[c].r, minimo); });
+      if (!perdio) return;
+      var repite = pers.slice(i + 1).some(function (q) { return porPer[q].some(function (r) { return codigos.indexOf(normCode(r.cod)) >= 0; }); });
+      if (repite) anulados.push(per);
+    });
+    return anulados;
+  }
+
   /* prog: resultado de LectorExcel.parsePrograma · e: estado del balance */
   function calcular(prog, e) {
     var sma = unirSMA(e.textos);
-    var registros = sma.registros;
+    var todos = sma.registros;
     var minimo = minimoAprobacion(prog, e.estudiante);
+    var periodosAnulados = periodosPerdidos(todos, minimo);   // semestre perdido y repetido: no cuenta
+    var registros = todos.filter(function (r) { return periodosAnulados.indexOf(r.periodo) < 0; });
     var porClave = {}, porCodigo = {};
     registros.forEach(function (r) {
       porClave[r.key] = r;
@@ -537,7 +560,7 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: total, promedio: promedio, periodoTerm: periodoTerminacion(registros),
+      totalCreditos: total, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados,
       cruzadas: aprobadas, totalFilas: filasPensum, faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma
