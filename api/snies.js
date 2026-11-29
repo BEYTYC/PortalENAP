@@ -144,7 +144,7 @@ async function leerEstado(periodo) { const { valor } = await leerJson(`estado-${
 const listaCorreos = (a) => Array.from(new Set((Array.isArray(a) ? a : []).map((c) => limpio(c, 120).toLowerCase()).filter(correoOk)));
 const respDe = (cfg, id) => { const r = cfg.responsables[id] || {}; return { entrega: r.entrega || [], diligencia: r.diligencia || [] }; };
 /* Nombres con mayúscula inicial, salvo artículos y preposiciones (de, del, la, y…). */
-const { tildarNombre } = require('../balance-academico/motor.js');
+const { tildarNombre } = require('../balances/motor.js');
 /* Siglas de grado: CC, CF, CN, TN, TF, TK, CT, CR, TC, MY, TE, ST y las de Infantería de Marina (con CIM: CTCIM, TCCIM…) van en mayúscula. */
 const SIGLA_GRADO = /^(cc|cf|cn|tn|tf|tk|ct|cr|tc|my|te|st)(cim)?$/;
 const bonito = (n) => tildarNombre(String(n || '').trim().split(/\s+/).filter(Boolean).map((w, i) => { const m = w.toLowerCase(); if (SIGLA_GRADO.test(m)) return m.toUpperCase(); return i > 0 && /^(de|del|la|las|los|el|y|e)$/.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1); }).join(' '));
@@ -504,10 +504,10 @@ function cruceParticipantes(bufT, t, bufP, base) {
 }
 
 /* Cambia automáticamente el tipo de documento por el de Participantes cuando el número existe con otro tipo (la autora, 27/11/2026). Devuelve { buf, n } o null. */
-async function corregirTipoDoc(periodo, est, t, buf, bufPDado) {
+async function corregirTipoDoc(periodo, est, t, buf, bufPDado, baseDada) {
   if (SIN_CRUCE.has(t.id)) return null;
-  const base = (await leerJson('participantes-base.json')).valor, ep = est.participante;
-  const bufP = bufPDado || (ep && ep.archivo ? await leerBin(rutaOd(`${periodo}/${ep.archivo}`)) : null);
+  const base = baseDada !== undefined ? baseDada : (await leerJson('participantes-base.json')).valor, ep = est.participante;
+  const bufP = bufPDado !== undefined ? bufPDado : (ep && ep.archivo ? await leerBin(rutaOd(`${periodo}/${ep.archivo}`)) : null);
   if (!base && !bufP) return null;
   const c = cruceParticipantes(buf, t, bufP, base);
   if (!c.corregir.length) return null;
@@ -799,14 +799,21 @@ module.exports = async function handler(req, res) {
     if (a === 'rehacer-novedades') {   /* vuelve a revisar con las reglas vigentes los archivos ya cargados (devueltas y en revisión) y rehace sus novedades; no envía correos ni cambia estados */
       soloAdmin();
       const ids = TEMPLATES.filter((x) => est[x.id] && est[x.id].archivo && ['devuelta', 'revision'].includes(est[x.id].estado)).map((x) => x.id);
-      await actualizarCruce(periodo, ids.filter((i) => est[i].estado === 'revision')).catch(() => {});   /* tipo de documento según Participantes en las que están en revisión */
+      /* la base de Participantes y la plantilla Participante se leen una sola vez para todas */
+      const baseP = (await leerJson('participantes-base.json')).valor, epr = est.participante;
+      const bufPr = epr && epr.archivo ? await leerBin(rutaOd(`${periodo}/${epr.archivo}`)) : null;
+      const arregladas = [];
       const resu = [];
       for (let i = 0; i < ids.length; i += 4) {
         await Promise.all(ids.slice(i, i + 4).map(async (id) => {
           const t = buscar(id), e = est[id];
           try {
-            const [buf0, ofi] = await Promise.all([leerBin(rutaOd(`${periodo}/${e.archivo}`)), cfg.oficiales[id] ? leerBin(rutaSp(`oficiales/${id}.xlsx`)) : null]);
+            let [buf0, ofi] = await Promise.all([leerBin(rutaOd(`${periodo}/${e.archivo}`)), cfg.oficiales[id] ? leerBin(rutaSp(`oficiales/${id}.xlsx`)) : null]);
             if (!buf0) { resu.push({ id, nombre: t.nombre, estado: e.estado, error: 'No se encontró el archivo' }); return; }
+            if (e.estado === 'revision') {   /* en revisión: el tipo de documento se cambia solo por el de Participantes */
+              const ct = await corregirTipoDoc(periodo, est, t, buf0, bufPr, baseP).catch(() => null);
+              if (ct) { await escribirBin(rutaOd(`${periodo}/${e.archivo}`), ct.buf); buf0 = ct.buf; arregladas.push({ id, n: ct.n }); }
+            }
             const er = revisarArchivo(normalizarUnidad(buf0, t), t, ofi, periodo, false, await codigosCursos(periodo, est, t));
             const n = er.detalle && er.detalle.total ? er.detalle.total : er.length;
             resu.push({ id, nombre: t.nombre, estado: e.estado, n, motivoAuto: /^La plataforma encontró/.test(e.motivo || '') });
@@ -816,6 +823,7 @@ module.exports = async function handler(req, res) {
       await mutar(`estado-${periodo}.json`, () => ({}), (st) => {
         for (const r of resu) {
           const x = st[r.id]; if (!x || r.error) continue;
+          const fx = arregladas.find((z) => z.id === r.id); if (fx) (x.historial = x.historial || []).push({ f: ahora(), por: 'Portal', t: `El Portal cambió automáticamente el tipo de documento en ${fx.n} fila${fx.n === 1 ? '' : 's'} para que coincida con Participantes.` });
           if (x.estado === 'devuelta') {
             x.novedades = r.n > 0;
             if (r.motivoAuto || !x.motivo) x.motivo = r.n > 0 ? `La plataforma encontró ${r.n} error${r.n > 1 ? 'es' : ''} en el archivo cargado. Corríjalos en pantalla.` : x.motivo;
