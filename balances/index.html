@@ -948,14 +948,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
 
   function reformasDe(programaId) { return (S.pensums || []).filter(function (p) { return p.programaId === programaId; }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); }); }
-  function vSelPensum() {
+  function vSelPensum() {   // pénsum + botones, en la misma fila que el programa (la fila la arma vInicio)
     var f = S.form;
-    if (!f.programaId || !PR.porId(f.programaId)) return '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:300px;flex:1"><span class="lbl">Pénsum</span><select disabled style="margin-top:4px"><option>Elija primero el programa…</option></select></label><button class="btn sm" disabled title="Elija primero el programa">+ Agregar nueva reforma</button></div>';
+    var lblP = '<label class="f" style="flex:1 1 170px;min-width:150px"><span class="lbl">Pénsum</span>';
+    if (!f.programaId || !PR.porId(f.programaId)) return lblP + '<select disabled style="margin-top:4px"><option>Elija primero el programa…</option></select></label><button class="btn sm" disabled title="Elija primero el programa">+ Nueva reforma</button>';
     var rs = reformasDe(f.programaId), act = f.pensumId && reformaPorId(f.pensumId);
-    return '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:300px;flex:1"><span class="lbl">Pénsum</span><select id="f-pensumId" style="margin-top:4px"><option value="">Vigente</option>' +
+    return lblP + '<select id="f-pensumId" style="margin-top:4px"><option value="">Vigente</option>' +
       rs.map(function (r) { return '<option value="' + h(r.id) + '"' + (f.pensumId === r.id ? ' selected' : '') + '>' + h(r.nombre) + '</option>'; }).join('') + '</select></label>' +
-      '<button class="btn sm" data-act="pensum-nuevo" title="Crear otra versión del pénsum para estudiantes antiguos">+ Agregar nueva reforma</button>' +
-      (act ? '<button class="btn sm" data-act="pensum-editar">Editar</button><button class="btn sm" data-act="pensum-eliminar">Eliminar</button>' : '') + '</div>';
+      '<button class="btn sm" data-act="pensum-nuevo" title="Crear otra versión del pénsum para estudiantes antiguos">+ Nueva reforma</button>' +
+      (act ? '<button class="btn sm" data-act="pensum-editar">Editar</button><button class="btn sm" data-act="pensum-eliminar">Eliminar</button>' : '');
   }
 
   /* ───── editor de reformas de pénsum ───── */
@@ -1051,8 +1052,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="inicio"><div class="col">' +
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
       '<div><div class="lbl">Notas del SMA</div><div style="color:var(--mute);font-size:12.5px;margin-top:4px">Copie el historial académico del estudiante tal como sale del SMA y péguelo aquí.</div></div>' +
-      '<label class="f" style="max-width:420px"><span class="lbl">Programa del que se gradúa</span><select id="f-programaId" style="margin-top:4px"><option value="">Elija el programa…</option>' + PR.activos().map(function (m) { return '<option value="' + h(m.id) + '"' + (f.programaId === m.id ? ' selected' : '') + '>' + h(m.nombre) + '</option>'; }).join('') + '</select></label>' +
-      vSelPensum() +
+      '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1.4 1 230px;min-width:200px"><span class="lbl">Programa del que se gradúa</span><select id="f-programaId" style="margin-top:4px"><option value="">Elija el programa…</option>' + PR.activos().map(function (m) { return '<option value="' + h(m.id) + '"' + (f.programaId === m.id ? ' selected' : '') + '>' + h(m.nombre) + '</option>'; }).join('') + '</select></label>' +
+      vSelPensum() + '</div>' +
       '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>' +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
