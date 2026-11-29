@@ -443,6 +443,19 @@
   function calcular(prog, e) {
     var sma = unirSMA(e.textos);
     var todos = sma.registros;
+    // Oceanografía Física: las dos electivas habituales se ponen solas (una sola vez por balance) y el jefe las puede cambiar
+    if (e.programaId === 'oceanografia-fisica' && !e.electivasDef) {
+      var blq = prog.items.filter(function (i) { return i.kind === 'bloque'; })[0], puestas = 0;
+      if (blq) {
+        ['OF400', 'OF324'].forEach(function (c) {
+          var cand = todos.filter(function (r) { return normCode(r.cod) === c; });
+          if (!cand.length || e.optativas.some(function (o) { return keyCod(o.reg) === c; })) return;
+          var reg = cand.sort(function (x, y) { return compararPeriodo(y.periodo, x.periodo) || y.item - x.item; })[0];
+          e.optativas.push({ bloque: blq.id, reg: reg.key }); puestas++;
+        });
+      }
+      if (puestas) e.electivasDef = true;
+    }
     var minimo = minimoAprobacion(prog, e.estudiante);
     var periodosAnulados = periodosPerdidos(todos, minimo);   // semestre perdido y repetido: no cuenta
     var registros = todos.filter(function (r) { return periodosAnulados.indexOf(r.periodo) < 0; });
@@ -554,10 +567,11 @@
         });
         var satisfecho = credSel >= it.req && it.req > 0 ? true : (it.req === 0 ? filas.length > 0 : false);
         bloques.push({ id: it.id, label: it.label, area: it.area, req: it.req, sel: credSel, ok: satisfecho });
-        if (!filas.length) {
-          var vacia = { id: it.id + ':vacia', kind: 'optvacia', bloque: it.id, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' };
-          lineas.push(vacia);
-        } else filas.forEach(function (f, i) { f.etiqueta = i === 0 ? it.label : ''; lineas.push(f); });
+        filas.forEach(function (f, i) { f.etiqueta = i === 0 ? it.label : ''; lineas.push(f); });
+        var ranuras = e.programaId === 'oceanografia-fisica' ? 2 : 1;   // Oceanografía Física: siempre las dos electivas a la vista
+        for (var v = filas.length; v < ranuras; v++) {
+          lineas.push({ id: it.id + ':vacia' + (v ? v : ''), kind: 'optvacia', bloque: it.id, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' });
+        }
         if (!satisfecho) faltantes.push({ id: it.id, kind: 'bloque', nombreVig: it.label + ' (' + credSel + ' de ' + it.req + ' créditos)' });
       }
     });
