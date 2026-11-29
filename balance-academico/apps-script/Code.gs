@@ -158,7 +158,7 @@ function sesionDe_(tokenUsuario) {
     var p = accesoPortal_(u.c, token);
     u.f = p.facultad;
     u.a = admins_().indexOf(u.c) >= 0 || p.roles.indexOf('ADMIN') >= 0;
-    u.o = u.a || !!p.facultad || p.modulos.indexOf(MODULO) >= 0;      // entra si está asignada a una facultad, es administradora o se le concedió el módulo
+    u.o = u.a || u.c === 'posfam@enap.edu.co' || !!p.facultad || p.modulos.indexOf(MODULO) >= 0;   // posfam@ (Posgrados, Facultad de Administración) entra siempre      // entra si está asignada a una facultad, es administradora o se le concedió el módulo
     cache.put(k, JSON.stringify(u), 300);
   }
   return { email: u.c, nombre: u.n || u.c, facultad: u.f || '', roles: u.o ? ['jefe'] : [], acceso: !!u.o, admin: !!u.a, prueba: false };
