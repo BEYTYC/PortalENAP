@@ -457,6 +457,15 @@
       return mejor;
     }
 
+    function mejorIdioma() {
+      var mejor = null;
+      registros.forEach(function (r) {
+        var c = normCode(r.cod);
+        if (reservados[c] || usados[c] || !/ingles|idiomas/i.test(normTexto(r.nombre))) return;
+        if (!mejor || notaMax(r) > notaMax(mejor) || (notaMax(r) === notaMax(mejor) && compararPeriodo(r.periodo, mejor.periodo) > 0)) mejor = r;
+      });
+      return mejor;
+    }
     var reservados = {};        // materias elegidas a mano (electivas/equivalencias/optativas): ninguna otra fila puede tomarlas
     Object.keys(e.vinculos).forEach(function (id) { var c = keyCod(e.vinculos[id]); if (c) reservados[c] = (reservados[c] || 0) + 1; });
     e.optativas.forEach(function (o) { var c = keyCod(o.reg); if (c) reservados[c] = (reservados[c] || 0) + 1; });
@@ -475,6 +484,9 @@
           reg = porClave[e.vinculos[it.id]]; origen = 'manual';
           var lm = porCodigo[normCode(reg.cod)];
           reg = ultimo(lm) || reg; // si repitió esa materia, vale la última
+        } else if (it.kind === 'mat' && /^(ingl[eé]s( por niveles)?|idiomas)$/i.test(String(it.nombre || '').trim()) && mejorIdioma()) {
+          // como en la plantilla Excel: la fila de idiomas toma, entre todas las materias de Inglés/Idiomas cursadas, la de mayor nota
+          reg = mejorIdioma(); origen = 'idioma';
         } else if (it.kind === 'mat') {
           var cand = [];
           if (ed.cod) cand.push({ c: normCode(ed.cod), o: 'codigo-editado' });
