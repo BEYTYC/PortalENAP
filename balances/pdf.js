@@ -52,12 +52,12 @@
     function negro(x0, y0, x1, y1) { doc.setFillColor(LINEA[0], LINEA[1], LINEA[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
     function gris(x0, y0, x1, y1) { doc.setFillColor(GRIS[0], GRIS[1], GRIS[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
     function fondo(c, x0, y0, x1, y1) { doc.setFillColor(c[0], c[1], c[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
-    function texto(s, x, y, size, bold, align, maxW) {
+    function texto(s, x, y, size, bold, align, maxW, rgb) {
       s = String(s == null ? '' : s); if (!s) return;
       doc.setFont('helvetica', bold ? 'bold' : 'normal');
       var z = size; doc.setFontSize(z);
       if (maxW) { var w = doc.getTextWidth(s); if (w > maxW) { z = size * maxW / w; doc.setFontSize(z); } }
-      doc.setTextColor(0, 0, 0);
+      if (rgb) doc.setTextColor(rgb[0], rgb[1], rgb[2]); else doc.setTextColor(0, 0, 0);
       doc.text(s, x, y, { align: align || 'left', baseline: 'alphabetic' });
       doc.setFontSize(size);
     }
@@ -154,8 +154,9 @@
       texto(l.cod, 266.7, y, fs, false, 'center', 29);
       texto(l.nombre, 283.5, y, fs, false, 'left', X.cnom1 - 283.5 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
-      texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center');
-      texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center');
+      var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
+      texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
+      texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
 
     /* rótulo de cada bloque de electivas / optativas, centrado en las filas del bloque */
