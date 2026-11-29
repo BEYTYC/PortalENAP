@@ -11,10 +11,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  /* Programas en los que el módulo está habilitado por ahora. Los demás tienen su plantilla leída y probada,
-     pero no se ofrecen hasta que se decida abrirlos (basta agregar su id aquí). */
-  var ACTIVOS = ['esp-logistica', 'mae-logistica'];
-
+  /* Programas habilitados: todos los que tienen plantilla. La Especialización en Política y Estrategia Marítima
+     no se genera aquí (sigue manual, ver MANUALES). */
   var LISTA = [
     { id: 'administracion',        archivo: 'Balance_Administracion.xlsm',                              nombre: 'Administración',                                      nivel: 'pregrado',  alias: ['Administración'] },
     { id: 'administracion-maritima', archivo: 'Balance_Administracion_Maritima.xlsm',                   nombre: 'Administración Marítima',                             nivel: 'pregrado',  alias: ['Administración Marítima'] },
@@ -67,9 +65,13 @@
     });
     return empate ? null : mejor;
   }
-  function activos() { return LISTA.filter(function (p) { return ACTIVOS.indexOf(p.id) >= 0; }); }
-  function estaActivo(p) { return !!p && ACTIVOS.indexOf(p.id) >= 0; }
+  function activos() { return LISTA.slice(); }
+  function estaActivo(p) { return !!p && LISTA.indexOf(p) >= 0; }
+  /* Facultad que dice el certificado. Solo están las confirmadas por la Oficina de Estadística; el resto queda vacío
+     (el certificado no se genera) hasta que se complete aquí: 'id-del-programa': 'Nombre de la facultad'. */
+  var FACULTADES = { 'administracion': 'Administración', 'esp-logistica': 'Administración', 'mae-logistica': 'Administración' };
+  function facultadDe(id) { return FACULTADES[id] || ''; }
   function esManual(n) { var x = norm(n); return MANUALES.some(function (m) { return norm(m) === x; }); }
 
-  return { lista: LISTA, porTextoSMA: porTextoSMA, activos: activos, estaActivo: estaActivo, manuales: MANUALES, porId: porId, porNombre: porNombre, esManual: esManual };
+  return { facultadDe: facultadDe, lista: LISTA, porTextoSMA: porTextoSMA, activos: activos, estaActivo: estaActivo, manuales: MANUALES, porId: porId, porNombre: porNombre, esManual: esManual };
 });

@@ -21,7 +21,6 @@ var DOMINIO = 'enap.edu.co';
 var CARPETA_DEFECTO = 'Balances Académicos ENAP';
 var CLAVE_BALANCE = /^balance:[a-z0-9\-]+:\d{1,20}$/;
 var ARCHIVO_PLANTILLA = /^Balance_[A-Za-z0-9_]+\.(xlsm|xltm|xlsx)$/;
-var ROLES_PORTAL = { 'JEFE_PROGRAMA': 'jefe' };   // la página es solo del Jefe de Programa (ADMIN también entra)
 
 /* ───────── entrada ───────── */
 
@@ -52,7 +51,7 @@ function configurar() {
   var d = graph_('get', rutaDrive_() + '?$select=id,name,webUrl', null, t);
   asegurarCarpeta_(t);
   Logger.log('OneDrive conectado: ' + (d.webUrl || d.name) + '\nCarpeta de balances: ' + carpetaBalances_() +
-    '\nCuenta autorizada (login del Portal): ' + prop_('CORREO_PERMITIDO', 'posfam@enap.edu.co,jestadisticaplen@enap.edu.co,sac@enap.edu.co') +
+    '\nAcceso: cualquier cuenta @enap.edu.co (login del Portal). Administradores: ' + admins_().join(', ') +
     '\nPlantillas: ' + (prop_('PORTAL_URL') ? prop_('PORTAL_URL').replace(/\/+$/, '') + '/balances/' : 'OneDrive ' + carpetaPlantillas_()));
 }
 
@@ -124,32 +123,50 @@ function sha_(t) {
 }
 
 /** Identidad y acceso.
- *  El Portal ENAP entrega el token de Microsoft de quien inició sesión; aquí se verifica con Microsoft Graph (/me) y solo
- *  se permite la cuenta autorizada (propiedad CORREO_PERMITIDO; por defecto posfam@enap.edu.co). La implementación debe ser
- *  de acceso “Cualquier persona”, pero sin un token válido de esa cuenta el servidor rechaza todas las acciones.
+ *  El Portal ENAP entrega el token de Microsoft de quien inició sesión; aquí se verifica con Microsoft Graph (/me).
+ *  Entra cualquier cuenta @enap.edu.co (jefes de programa y decanos). Cada usuario solo ve sus balances; los
+ *  administradores (propiedad CORREO_PERMITIDO) ven todos. La implementación debe ser de acceso “Cualquier persona”,
+ *  pero sin un token válido de una cuenta @enap.edu.co el servidor rechaza todas las acciones.
  *  El argumento `tokenUsuario` es ese token de Microsoft. */
 function requiereClave() { return false; }
+function admins_() { return String(prop_('CORREO_PERMITIDO', 'jestadisticaplen@enap.edu.co,sea@enap.edu.co,sac@enap.edu.co')).toLowerCase().split(/[,;\s]+/).filter(Boolean); }
+var MODULO = 'Generación de Balances Académicos';
+/** Roles, módulos y facultad de la cuenta en el Portal (lista de permisos de SharePoint), con el mismo token del login. */
+function accesoPortal_(correo, token) {
+  var r;
+  try { r = UrlFetchApp.fetch(portalUrl_() + 'api/roles', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ correo: correo, accessToken: token }), muteHttpExceptions: true }); }
+  catch (e) { throw new Error('No se pudo verificar su acceso en el Portal. Intente de nuevo.'); }
+  if (r.getResponseCode() === 403) return { roles: [], modulos: [], facultad: '' };
+  if (r.getResponseCode() !== 200) throw new Error('No se pudo verificar su acceso en el Portal (' + r.getResponseCode() + '). Intente de nuevo.');
+  var d = JSON.parse(r.getContentText());
+  return { roles: d.roles || [], modulos: d.modulos || [], facultad: String(d.facultad || '') };
+}
 function sesionDe_(tokenUsuario) {
-  var permitidos = String(prop_('CORREO_PERMITIDO', 'posfam@enap.edu.co,jestadisticaplen@enap.edu.co,sac@enap.edu.co')).toLowerCase().split(/[,;\s]+/).filter(Boolean);
   var token = String(tokenUsuario || '');
   if (!token) throw new Error('Este usuario no tiene acceso a este módulo. Ábralo desde el Portal ENAP.');
-  var cache = CacheService.getScriptCache(), k = 'ms_' + sha_(token), correo = cache.get(k);
-  if (!correo) {
+  var cache = CacheService.getScriptCache(), k = 'ms3_' + sha_(token), c = cache.get(k), u = null;
+  if (c) { try { u = JSON.parse(c); } catch (e) { u = null; } }
+  if (!u) {
     var r;
-    try { r = UrlFetchApp.fetch('https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName', { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }); }
+    try { r = UrlFetchApp.fetch('https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName', { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }); }
     catch (e) { throw new Error('No se pudo verificar la sesión de Microsoft. Intente de nuevo.'); }
     if (r.getResponseCode() === 401) throw new Error('La sesión de Microsoft venció. Recargue el Portal.');
     if (r.getResponseCode() !== 200) throw new Error('No se pudo verificar la sesión de Microsoft (' + r.getResponseCode() + ').');
-    var u = JSON.parse(r.getContentText());
-    correo = String(u.mail || u.userPrincipalName || '').trim().toLowerCase();
-    if (permitidos.indexOf(correo) >= 0) cache.put(k, correo, 300);
+    var m = JSON.parse(r.getContentText());
+    u = { c: String(m.mail || m.userPrincipalName || '').trim().toLowerCase(), n: String(m.displayName || '').replace(/\s+/g, ' ').trim() };
+    if (u.c.slice(-DOMINIO.length - 1) !== '@' + DOMINIO) throw new Error('Este usuario no tiene acceso a este módulo.');
+    var p = accesoPortal_(u.c, token);
+    u.f = p.facultad;
+    u.a = admins_().indexOf(u.c) >= 0 || p.roles.indexOf('ADMIN') >= 0;
+    u.o = u.a || !!p.facultad || p.modulos.indexOf(MODULO) >= 0;      // entra si está asignada a una facultad, es administradora o se le concedió el módulo
+    cache.put(k, JSON.stringify(u), 300);
   }
-  if (permitidos.indexOf(correo) < 0) throw new Error('Este usuario no tiene acceso a este módulo.');
-  return { email: correo, nombre: 'Jefe de Programa – Facultad de Administración', roles: ['jefe'], prueba: false };
+  return { email: u.c, nombre: u.n || u.c, facultad: u.f || '', roles: u.o ? ['jefe'] : [], acceso: !!u.o, admin: !!u.a, prueba: false };
 }
 
 function exigir_(token, permitidos) {
   var s = sesionDe_(token);
+  if (!s.acceso) throw new Error('Su cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Solicítelo desde el Portal.');
   if (!s.roles.some(function (r) { return permitidos.indexOf(r) >= 0; })) throw new Error('Su cuenta no tiene permiso para esta acción.');
   return s;
 }
@@ -241,6 +258,10 @@ function escribirIndice_(idx, t) {
   graph_('put', rutaItem_(rutaIndice_()) + ':/content', JSON.stringify(idx), t, { tipo: 'application/json' });
 }
 
+/** Un balance lo ve quien lo generó, el administrador y el Decano al que se envió a firma. */
+function puedeVer_(s, res) { return !!res && (s.admin || res.por === s.email || (res.dec && res.dec.correo === s.email)); }
+function puedeEditar_(s, res) { return !res || s.admin || res.por === s.email; }
+
 /** Crea o reemplaza el balance. Las imágenes de firma nunca se guardan. */
 function guardarBalance(token, key, json, resumen) {
   var s = exigir_(token, ['jefe']);
@@ -248,30 +269,143 @@ function guardarBalance(token, key, json, resumen) {
   var obj = JSON.parse(json); delete obj.firmasImg; delete obj.firmasDim;
   var contenido = JSON.stringify(obj);
   if (contenido.length > 3.5 * 1024 * 1024) throw new Error('El balance es demasiado grande para guardarlo.');
-  var res = JSON.parse(resumen || '{}'); res.key = key; res.actualizado = new Date().toISOString(); res.por = s.email || s.nombre;
+  var res = JSON.parse(resumen || '{}'); res.key = key; res.actualizado = new Date().toISOString();
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var t = tokenApp_();
     asegurarCarpeta_(t);
-    graph_('put', rutaItem_(rutaBalance_(key)) + ':/content', contenido, t, { tipo: 'application/json' });
-    var idx = leerIndice_(t); idx[key] = res; escribirIndice_(idx, t);
+    var idx = leerIndice_(t), ant = idx[key];
+    if (!puedeEditar_(s, ant)) throw new Error('Este balance lo generó otro usuario (' + (ant.por || '') + '); no se puede modificar.');
+    res.por = ant && ant.por ? ant.por : s.email;
+    var firmado = !!(obj.firmas && obj.firmas.jefe);
+    if (ant && ant.dec && firmado) res.dec = ant.dec;        // si se reabre el balance, se anula también el envío al Decano
+    if (!firmado && obj.firmas) obj.firmas.decano = null;
+    if (firmado && ant && ant.dec && ant.dec.estado === 'firmado' && !(obj.firmas.decano)) {   // el navegador pudo cargar el balance antes de la firma del Decano: se conserva
+      var viejo = graph_('get', rutaItem_(rutaBalance_(key)) + ':/content', null, t, { crudo: true, noExiste: true });
+      try { var vo = viejo ? JSON.parse(viejo.getContentText()) : null; if (vo && vo.firmas && vo.firmas.decano && vo.firmas.jefe && vo.firmas.jefe.huella === obj.firmas.jefe.huella) obj.firmas.decano = vo.firmas.decano; } catch (e) {}
+    }
+    graph_('put', rutaItem_(rutaBalance_(key)) + ':/content', JSON.stringify(obj), t, { tipo: 'application/json' });
+    idx[key] = res; escribirIndice_(idx, t);
   } finally { lock.releaseLock(); }
   return true;
 }
 
 function cargarBalance(token, key) {
-  exigir_(token, ['jefe']);
+  var s = sesionDe_(token);
   validarClave_(key);
+  var idx = leerIndice_(tokenApp_());
+  if (!puedeVer_(s, idx[key])) throw new Error('No se encontró el balance.');
   var r = graph_('get', rutaItem_(rutaBalance_(key)) + ':/content', null, tokenApp_(), { crudo: true, noExiste: true });
   if (!r) throw new Error('No se encontró el balance en OneDrive.');
   return r.getContentText();
 }
 
+/** Balances propios (o todos, si es administrador). */
 function listarBalances(token) {
-  exigir_(token, ['jefe']);
+  var s = exigir_(token, ['jefe']);
   var idx = leerIndice_(tokenApp_());
   return Object.keys(idx).map(function (k) { return idx[k]; })
+    .filter(function (e) { return s.admin || e.por === s.email; })
     .sort(function (a, b) { return String(b.actualizado).localeCompare(String(a.actualizado)); }).slice(0, 300);
+}
+
+/* ───── Firma del Decano por correo ───── */
+
+function correoValido_(c) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c || '').trim()); }
+function esc_(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function nombreEst_(e) { var x = e.estudiante || {}; return String((x.apellidos || '') + ' ' + (x.nombres || '')).replace(/\s+/g, ' ').trim().toUpperCase(); }
+function remitente_() { return prop_('CORREO_REMITENTE', 'certificaciones@enap.edu.co'); }
+function portalUrl_() { return (prop_('PORTAL_URL', 'https://enap.vercel.app') || '').replace(/\/+$/, '') + '/'; }
+
+/** Correo con el aspecto del Portal, enviado desde el buzón de Certificaciones. Devuelve '' si salió bien, o el motivo. */
+function enviarCorreo_(para, asunto, titulo, parrafos, lista) {
+  try {
+    var li = (lista || []).map(function (x) { return '<li style="margin:2px 0">' + esc_(x) + '</li>'; }).join('');
+    var cuerpo = '<div style="font-family:Aptos Display,Segoe UI,Arial,sans-serif;color:#13294b;max-width:560px;margin:0 auto;border:1px solid #d4dbe7;border-radius:10px;overflow:hidden">' +
+      '<div style="background:#12294A;color:#fff;padding:16px 22px;border-bottom:3px solid #B8892B"><div style="font-size:12px;opacity:.8">Portal de Servicios Digitales Estadística</div><div style="font-size:18px;font-weight:600">' + esc_(titulo) + '</div></div>' +
+      '<div style="padding:20px 22px;font-size:14px;line-height:1.5">' + parrafos.map(function (p) { return '<p style="margin:0 0 12px">' + p + '</p>'; }).join('') +
+      (li ? '<ul style="margin:0 0 14px;padding-left:20px">' + li + '</ul>' : '') +
+      '<p style="margin:16px 0 0"><a href="' + portalUrl_() + '" style="background:#12294A;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;display:inline-block">Ir al Portal ENAP</a></p></div>' +
+      '<div style="background:#f3f5f9;padding:10px 22px;font-size:11.5px;color:#4a5a78">Escuela Naval de Cadetes «Almirante Padilla» · Oficina de Estadística. Mensaje automático; no responda a este correo.</div></div>';
+    graph_('post', '/users/' + encodeURIComponent(remitente_()) + '/sendMail',
+      { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }] }, saveToSentItems: true }, tokenApp_());
+    return '';
+  } catch (e) { return String(e.message || e).slice(0, 160); }
+}
+
+/** El Jefe de Programa envía balances firmados al Decano; le llega un correo con la ruta para firmarlos en el Portal. */
+function enviarADecano(token, keys, correoDecano, nombreDecano) {
+  var s = exigir_(token, ['jefe']);
+  correoDecano = String(correoDecano || '').trim().toLowerCase();
+  if (!correoValido_(correoDecano)) throw new Error('Escriba un correo válido para el Decano.');
+  var nom = String(nombreDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
+  keys = (keys || []).slice(0, 60); keys.forEach(validarClave_);
+  var enviados = [], omitidos = [];
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var t = tokenApp_(), idx = leerIndice_(t);
+    keys.forEach(function (k) {
+      var e = idx[k];
+      if (!e || !puedeEditar_(s, e)) return;
+      var nombre = nombreEst_(e);
+      if (e.fase !== 'firmado') { omitidos.push(nombre + ' (aún no está firmado por el Jefe de Programa)'); return; }
+      if (e.dec && e.dec.estado === 'firmado') { omitidos.push(nombre + ' (ya lo firmó el Decano)'); return; }
+      e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nom, enviado: new Date().toISOString() };
+      enviados.push(nombre);
+    });
+    if (enviados.length) escribirIndice_(idx, t);
+  } finally { lock.releaseLock(); }
+  var aviso = '';
+  if (enviados.length) {
+    aviso = enviarCorreo_(correoDecano, 'Balances académicos para su firma (' + enviados.length + ')', 'Balances académicos para su firma',
+      ['Estimado Decano' + (nom ? ' ' + esc_(nom) : '') + ': el Jefe de Programa <b>' + esc_(s.nombre) + '</b> le envió ' + (enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos') + ' para su firma digital.',
+       'Para firmarlos, ingrese al Portal con su cuenta institucional y abra <b>Facultades › Generación de Balances Académicos</b>. Allí encontrará los balances pendientes.'], enviados);
+  }
+  return { enviados: enviados.length, omitidos: omitidos, avisoCorreo: aviso };
+}
+
+/** Balances que esperan la firma de la cuenta que inició sesión (el Decano). */
+function pendientesDecano(token) {
+  var s = sesionDe_(token);
+  var idx = leerIndice_(tokenApp_());
+  return Object.keys(idx).map(function (k) { return idx[k]; })
+    .filter(function (e) { return e.dec && e.dec.estado === 'pendiente' && e.dec.correo === s.email; })
+    .sort(function (a, b) { return String(a.dec.enviado).localeCompare(String(b.dec.enviado)); });
+}
+
+/** El Decano firma. Queda su firma digital (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
+function firmarDecano(token, keys) {
+  var s = sesionDe_(token);
+  keys = (keys || []).slice(0, 60); keys.forEach(validarClave_);
+  var firmados = [], porJefe = {};
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var t = tokenApp_(), idx = leerIndice_(t);
+    keys.forEach(function (k) {
+      var e = idx[k];
+      if (!e || !e.dec || e.dec.estado !== 'pendiente' || e.dec.correo !== s.email) return;
+      var r = graph_('get', rutaItem_(rutaBalance_(k)) + ':/content', null, t, { crudo: true, noExiste: true });
+      if (!r) return;
+      var obj = JSON.parse(r.getContentText());
+      if (!obj.firmas || !obj.firmas.jefe) return;
+      var ahora = new Date().toISOString();
+      obj.firmas.decano = { nombre: e.dec.nombre || s.nombre.toUpperCase(), cargo: 'Decano de Facultad', correo: s.email, fecha: ahora, huella: obj.firmas.jefe.huella };
+      if (obj.bitacora && obj.bitacora.push) obj.bitacora.push({ t: ahora, quien: s.email, accion: 'firmó como Decano', detalle: '' });
+      graph_('put', rutaItem_(rutaBalance_(k)) + ':/content', JSON.stringify(obj), t, { tipo: 'application/json' });
+      e.dec = { estado: 'firmado', correo: s.email, nombre: s.nombre.toUpperCase(), enviado: e.dec.enviado, firmado: ahora };
+      e.actualizado = ahora;
+      firmados.push(nombreEst_(e));
+      (porJefe[e.por] = porJefe[e.por] || []).push(nombreEst_(e));
+    });
+    if (firmados.length) escribirIndice_(idx, t);
+  } finally { lock.releaseLock(); }
+  var avisos = [];
+  Object.keys(porJefe).forEach(function (jefe) {
+    var m = enviarCorreo_(jefe, 'El Decano firmó ' + (porJefe[jefe].length === 1 ? 'un balance académico' : porJefe[jefe].length + ' balances académicos'), 'Balances firmados por el Decano',
+      ['El Decano <b>' + esc_(s.nombre) + '</b> firmó ' + (porJefe[jefe].length === 1 ? 'el siguiente balance académico' : 'los siguientes balances académicos') + '. Ya puede descargarlos con ambas firmas en el módulo <b>Generación de Balances Académicos</b>.'], porJefe[jefe]);
+    if (m) avisos.push(jefe + ': ' + m);
+  });
+  return { firmados: firmados.length, avisoCorreo: avisos.join(' · ') };
 }
 
 /* ───── Reformas de pénsum (versiones del pénsum creadas por el Jefe de Programa) ───── */
@@ -331,11 +465,13 @@ function eliminarPensum(token, id) {
 
 /** Solo el Jefe de Programa elimina. */
 function eliminarBalance(token, key) {
-  exigir_(token, ['jefe']);
+  var s = exigir_(token, ['jefe']);
   validarClave_(key);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var t = tokenApp_();
+    var ant = leerIndice_(t)[key];
+    if (ant && !puedeEditar_(s, ant)) throw new Error('Este balance lo generó otro usuario; no se puede eliminar.');
     graph_('delete', rutaItem_(rutaBalance_(key)), null, t, { noExiste: true });
     var idx = leerIndice_(t); delete idx[key]; escribirIndice_(idx, t);
   } finally { lock.releaseLock(); }
