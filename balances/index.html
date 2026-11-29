@@ -1032,6 +1032,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var f = S.form, guard = S.guardados, nSel = clavesSel().length, adm = !!S.sesion.admin, jefes = [];
     if (adm) guard.forEach(function (g) { if (g.por && jefes.indexOf(g.por) < 0) jefes.push(g.por); });
     jefes.sort();
+    if (adm && jefes.length && jefes.indexOf(S.filtroJefe) < 0) S.filtroJefe = jefes.indexOf(S.sesion.email) >= 0 ? S.sesion.email : jefes[0];   // el administrador ve un jefe de programa a la vez
+    if (adm) guard = guard.filter(function (g) { return g.por === S.filtroJefe; });
     var todos = guard.length && guard.every(function (g) { return S.sel[g.key]; });
     return '<div class="inicio"><div class="col">' +
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
@@ -1044,10 +1046,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="display:flex;gap:10px;align-items:center"><button class="btn pri" data-act="crear"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : 'Crear balance') + '</button></div>' +
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:12px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
-        (adm ? '<select id="f-jefe" style="margin-left:auto;max-width:240px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los jefes de programa</option>' + jefes.map(function (j) { return '<option value="' + h(j) + '"' + (S.filtroJefe === j ? ' selected' : '') + '>' + h(j) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
+        (adm ? '<select id="f-jefe" style="margin-left:auto;max-width:240px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px">' + jefes.map(function (j) { return '<option value="' + h(j) + '"' + (S.filtroJefe === j ? ' selected' : '') + '>' + h(j) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       (S.grupo.msg ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
-      (guard.length ? guard.map(function (g, i) {
-        if (adm && S.filtroJefe && g.por !== S.filtroJefe) return '';
+      (guard.length ? guard.map(function (g) {
+        var i = S.guardados.indexOf(g);
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
         return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (S.sel[g.key] ? ' checked' : '') + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + ' · ' + h(g.estudiante.documento) + (g.actualizado ? ' · ' + h(fecha(g.actualizado)) : '') + (adm && g.por ? ' · <b style="font-weight:600">' + h(g.por) + '</b>' : '') + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
@@ -1441,7 +1443,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   document.addEventListener('change', function (ev) {
     var t = ev.target;
     if (t.id === 'f-jefe') { S.filtroJefe = t.value; S.sel = {}; render(); return; }
-    if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { S.sel[g.key] = true; }); render(); return; }
+    if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if (!S.sesion.admin || g.por === S.filtroJefe) S.sel[g.key] = true; }); render(); return; }
     if (t.hasAttribute && t.hasAttribute('data-sel')) { var kk = t.getAttribute('data-sel'); if (t.checked) S.sel[kk] = true; else delete S.sel[kk]; render(); return; }
     if (t.id && t.id.indexOf('f-') === 0) {
       var k = t.id.slice(2); S.form[k] = t.value;
