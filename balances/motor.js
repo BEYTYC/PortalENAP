@@ -592,6 +592,11 @@
       if (l.estado === 'ok') total += l.cred;   // créditos aprobados: solo las aprobadas
       if ((l.estado === 'ok' || l.estado === 'perdida') && l.cred > 0 && l.nota != null) { suma += l.cred * l.nota; ptos += l.cred; }   // el promedio incluye también las no aprobadas
     });
+    // Oceanografía Física: siempre 60 asignaturas (58 del pénsum + 2 electivas), aunque las electivas aún no estén elegidas
+    if (e.programaId === 'oceanografia-fisica') {
+      var nOpt = lineas.filter(function (l) { return l.kind === 'opt'; }).length;
+      if (nOpt < 2) filasPensum += 2 - nOpt;
+    }
     var promedio = ptos > 0 ? suma / ptos : 0;
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
