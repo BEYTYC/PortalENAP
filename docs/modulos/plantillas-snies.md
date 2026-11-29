@@ -145,3 +145,6 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 
 ## Verificación con Participantes (27/11/2026)
 - Lo que se le muestra al responsable de la verificación con Participantes depende SIEMPRE de la opción que elige quien valida al devolver (Nada / Verificar número y tipo / La persona no aparece registrada). Ningún cruce se vuelve error por sí solo. Única excepción pedida: el tipo de documento se cambia solo por el de Participantes.
+
+## Dependencia con Balances (29/11/2026)
+- `api/snies.js` usa `tildarNombre` de `balances/motor.js` (antes `balance-academico/motor.js`). Si esa carpeta se vuelve a mover, la API de SNIES deja de cargar y todo responde «A server error has occurred»: actualizar la ruta del `require` en la línea 147.
