@@ -548,6 +548,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
 
   /* Del SMA salen el programa, la cédula, los apellidos, los nombres y las notas. Se pueden pegar varios estudiantes seguidos. */
+  /* Programas de complementación (CCP): sus notas se pegan primero y luego las de Ciencias. */
+  function esCCP(id) { return ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'].indexOf(id) >= 0; }
   function crear() {
     var texto = S.form.notas;
     if (!S.form.programaId || !PR.porId(S.form.programaId)) { S.formErr = ['Elija el programa del que se gradúa el estudiante.']; S.formAv = null; render(); return; }
@@ -607,11 +609,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           });
       }).then(function () {
         if (!nuevos.length) { S.avance = null; S.formAv = errores; render(); return; }
-        if (nuevos.length === 1 && !errores.length) { S.form.notas = ''; return abrir(nuevos[0], 'revision').then(function () { S.avance = null; render(); }); }
+        if (nuevos.length === 1 && !errores.length) {
+          S.form.notas = '';
+          return abrir(nuevos[0], 'revision').then(function () {
+            S.avance = null;
+            render();
+            if (esCCP(meta.id) && S.res && !S.res.completo) {
+              return aviso('Ahora, las notas de Ciencias', 'Ya están las notas de complementación.\nPegue ahora las notas de Ciencias en «Pegar más notas del SMA» para completar el balance con las equivalencias.').then(function () {
+                var ta = $('#mas-notas'); if (ta) { try { ta.scrollIntoView({ block: 'center' }); ta.focus(); } catch (e) {} }
+              });
+            }
+          });
+        }
         S.avance = null;
         S.sel = {}; nuevos.forEach(function (e) { S.sel[claveEstado(e)] = true; });
         S.form.notas = ''; S.formAv = errores.length ? ['No se crearon:'].concat(errores) : null;
-        S.grupo.msg = unidos.length ? { t: 'warn', x: 'Se tomó como la misma persona (mismo nombre): ' + unidos.join('; ') + '. Verifique el documento.' } : null;
+        S.grupo.msg = (nuevos.length && esCCP(meta.id)) ? { t: 'warn', x: 'Ya están las notas de complementación. Abra cada balance y pegue las notas de Ciencias en «Pegar más notas del SMA» para completar las equivalencias.' + (unidos.length ? ' Se tomó como la misma persona (mismo nombre): ' + unidos.join('; ') + '.' : '') } : unidos.length ? { t: 'warn', x: 'Se tomó como la misma persona (mismo nombre): ' + unidos.join('; ') + '. Verifique el documento.' } : null;
         render();
       });
     }).catch(function (err) { S.creando = false; S.avance = null; S.formErr = ['No se pudieron crear los balances: ' + err.message]; render(); });
@@ -1037,7 +1050,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<span class="chip warn">Sin nota</span>';
   }
   function chipOrigen(l) {
-    var m = { 'codigo': '', 'codigo-editado': 'código editado', 'equiv1': 'equivalente 1', 'equiv2': 'equivalente 2', 'manual': '', 'optativa': 'optativa' };
+    var m = { 'codigo': '', 'codigo-editado': 'código editado', 'equiv1': '', 'equiv2': '', 'manual': '', 'optativa': 'optativa' };
     var x = m[l.origen]; return x ? '<span class="chip mute" style="margin-left:6px">' + x + '</span>' : '';
   }
 
