@@ -188,7 +188,7 @@ html,body{max-width:100%;overflow-x:hidden}
 @supports (overflow:clip){html,body{overflow-x:clip}}
 img,svg,video,canvas,iframe{max-width:100%}
 </style>
-<style id="sin-dorado">.tabs{background:transparent!important;color:var(--navy)!important;border-bottom:0!important;padding:12px 24px 0!important;overflow:visible}
+<style id="sin-dorado">.pensumfila select,.pensumfila .btn{height:38px;box-sizing:border-box;font-size:14px;padding-top:0;padding-bottom:0}.gd .por{color:var(--mute);font-size:11.5px}.tabs{background:transparent!important;color:var(--navy)!important;border-bottom:0!important;padding:12px 24px 0!important;overflow:visible}
 .tabs .deco{display:none}
 .tabs .titulo{display:none}
 .tabs .est{color:var(--navy)}
@@ -366,7 +366,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function leerSesion() {
     return Backend.sesion().then(function (x) {
       S.sesion.email = x.email || ''; S.sesion.nombre = x.nombre || x.email || '';
-      S.sesion.roles = x.roles || []; S.sesion.prueba = !!x.prueba;
+      S.sesion.roles = x.roles || []; S.sesion.prueba = !!x.prueba; S.sesion.admin = !!x.admin;
       if (S.sesion.roles.length && S.sesion.roles.indexOf(S.rol) < 0) S.rol = S.sesion.roles[0];
     });
   }
@@ -664,7 +664,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (err) { S.guardandoBal = false; S.msg = { t: 'bad', x: 'No se pudo guardar: ' + err.message }; render(); });
   }
   function seleccionarTodos() { S.sel = {}; S.guardados.forEach(function (g) { S.sel[g.key] = true; }); }
-  function firmarTodos() { if (!S.guardados.length) return; seleccionarTodos(); firmarGrupo(); }
+  function propios() { return S.guardados.filter(function (g) { return !g.por || g.por === S.sesion.email; }); }   // el administrador solo firma con su nombre lo que él generó
+  function firmarTodos() { var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
     fn(); recalcular(); guardar(); render();
@@ -928,18 +929,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<span class="chip mute">En elaboración</span>';
   }
   function panelFirmaGrupo(n) {
-    var d = datosFirmante(), img = S.imgs.jefe, ocupado = S.grupo.trabajando;
+    var ocupado = S.grupo.trabajando, sel = S.guardados.filter(function (g) { return S.sel[g.key]; });
+    var todosFirmados = n > 0 && sel.every(function (g) { return g.fase === 'firmado' || g.fase === 'cerrado_jefe'; });
+    var todosDecano = n > 0 && sel.every(function (g) { return g.dec && g.dec.estado === 'firmado'; });
+    var nTot = propios().length;
     return '<div class="grupo">' + bloqueFirmantes(false) +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="descargar-grupo"' + (n && !ocupado ? '' : ' disabled') + '>Descargar en ZIP (' + n + ')</button>' +
-      '<button class="btn" data-act="enviar-decano"' + (n && !ocupado ? '' : ' disabled') + ' title="El Decano recibe un correo y firma en el Portal">Enviar al Decano (' + n + ')</button></div></div>';
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" data-act="descargar-grupo"' + (todosDecano && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando el Decano firma todos los balances seleccionados">Descargar en ZIP (' + n + ')</button>' +
+      '<button class="btn" data-act="enviar-decano"' + (todosFirmados && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando todos los balances seleccionados están firmados por el Jefe de Programa">Enviar al Decano (' + n + ')</button>' +
+      '<button class="btn pri" style="margin-left:auto" data-act="firmar-todos"' + (nTot && !ocupado ? '' : ' disabled') + '>' + (ocupado || 'Firmar todos (' + nTot + ')') + '</button></div></div>';
   }
 
   function reformasDe(programaId) { return (S.pensums || []).filter(function (p) { return p.programaId === programaId; }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); }); }
   function vSelPensum() {
     var f = S.form;
-    if (!f.programaId || !PR.porId(f.programaId)) return '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:300px;flex:1"><span class="lbl">Pénsum</span><select disabled style="margin-top:4px"><option>Elija primero el programa…</option></select></label><button class="btn sm" disabled title="Elija primero el programa">+ Agregar nueva reforma</button></div>';
+    if (!f.programaId || !PR.porId(f.programaId)) return '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:300px;flex:1"><span class="lbl">Pénsum</span><select disabled style="margin-top:4px"><option>Elija primero el programa…</option></select></label><button class="btn sm" disabled title="Elija primero el programa">+ Agregar nueva reforma</button></div>';
     var rs = reformasDe(f.programaId), act = f.pensumId && reformaPorId(f.pensumId);
-    return '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:300px;flex:1"><span class="lbl">Pénsum</span><select id="f-pensumId" style="margin-top:4px"><option value="">Vigente</option>' +
+    return '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:300px;flex:1"><span class="lbl">Pénsum</span><select id="f-pensumId" style="margin-top:4px"><option value="">Vigente</option>' +
       rs.map(function (r) { return '<option value="' + h(r.id) + '"' + (f.pensumId === r.id ? ' selected' : '') + '>' + h(r.nombre) + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn sm" data-act="pensum-nuevo" title="Crear otra versión del pénsum para estudiantes antiguos">+ Agregar nueva reforma</button>' +
       (act ? '<button class="btn sm" data-act="pensum-editar">Editar</button><button class="btn sm" data-act="pensum-eliminar">Eliminar</button>' : '') + '</div>';
@@ -1019,7 +1024,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
 
   function vInicio() {
-    var f = S.form, guard = S.guardados, nSel = clavesSel().length;
+    var f = S.form, guard = S.guardados, nSel = clavesSel().length, adm = !!S.sesion.admin, jefes = [];
+    if (adm) guard.forEach(function (g) { if (g.por && jefes.indexOf(g.por) < 0) jefes.push(g.por); });
+    jefes.sort();
     var todos = guard.length && guard.every(function (g) { return S.sel[g.key]; });
     return '<div class="inicio"><div class="col">' +
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
@@ -1031,16 +1038,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
       '<div style="display:flex;gap:10px;align-items:center"><button class="btn pri" data-act="crear"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : 'Crear balance') + '</button></div>' +
       '</div></div>' +
-      '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:12px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span></div>' +
+      '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:12px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
+        (adm ? '<select id="f-jefe" style="margin-left:auto;max-width:240px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los jefes de programa</option>' + jefes.map(function (j) { return '<option value="' + h(j) + '"' + (S.filtroJefe === j ? ' selected' : '') + '>' + h(j) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       (S.grupo.msg ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
       (guard.length ? guard.map(function (g, i) {
+        if (adm && S.filtroJefe && g.por !== S.filtroJefe) return '';
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
-        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (S.sel[g.key] ? ' checked' : '') + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + ' · ' + h(g.estudiante.documento) + (g.actualizado ? ' · ' + h(fecha(g.actualizado)) : '') + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
+        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (S.sel[g.key] ? ' checked' : '') + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + ' · ' + h(g.estudiante.documento) + (g.actualizado ? ' · ' + h(fecha(g.actualizado)) : '') + (adm && g.por ? ' · <b style="font-weight:600">' + h(g.por) + '</b>' : '') + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
           '<button class="btn sm" data-act="abrir-g" data-i="' + i + '">Visualizar</button><button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '">Editar</button><button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') +
       '<div style="flex:1"></div>' +
-      '<div style="display:flex;justify-content:flex-end;padding:10px 14px"><button class="btn pri" style="padding:11px 24px;font-size:15px;font-weight:700" data-act="firmar-todos"' + (guard.length && !S.grupo.trabajando ? '' : ' disabled') + '>' + (S.grupo.trabajando || 'Firmar todos (' + guard.length + ')') + '</button></div>' + panelFirmaGrupo(nSel) +
+      panelFirmaGrupo(nSel) +
       '</div></div></div>';
   }
 
@@ -1101,9 +1110,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var bit = S.est.bitacora.slice().reverse().map(function (b) { return '<div><time>' + h(fecha(b.t)) + ' · ' + h(b.quien) + '</time>' + h(b.accion) + (b.detalle ? ' — <span style="color:var(--mute)">' + h(b.detalle) + '</span>' : '') + '</div>'; }).join('');
 
     // sin avisos: solo el botón para guardar el balance
-    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:17px;padding:16px 20px;width:100%"' + (puedeEmitir() ? '' : ' disabled') + '>Guardar balance</button>';
+    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:15px;padding:9px 20px;width:100%"' + (puedeEmitir() ? '' : ' disabled') + '>Guardar balance</button>';
 
-    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><b>Pénsum vigente y notas</b><span class="chip mute">Mínimo para aprobar: ' + M.fmtNota(r.minimo) + '</span>' +
+    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:13px">← Atrás</button><b>Pénsum vigente y notas</b><span class="chip mute">Mínimo para aprobar: ' + M.fmtNota(r.minimo) + '</span>' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
             '<div class="scroll"><table><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
@@ -1426,6 +1435,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   document.addEventListener('change', function (ev) {
     var t = ev.target;
+    if (t.id === 'f-jefe') { S.filtroJefe = t.value; S.sel = {}; render(); return; }
     if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { S.sel[g.key] = true; }); render(); return; }
     if (t.hasAttribute && t.hasAttribute('data-sel')) { var kk = t.getAttribute('data-sel'); if (t.checked) S.sel[kk] = true; else delete S.sel[kk]; render(); return; }
     if (t.id && t.id.indexOf('f-') === 0) {
