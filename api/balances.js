@@ -155,14 +155,14 @@ const nombreEst = (e) => { const x = e.estudiante || {}; return String((x.apelli
 
 /* ------------------------------ Correo ------------------------------ */
 /** Correo con el aspecto del Portal, desde Certificaciones. Devuelve '' si salió bien, o el motivo. */
-async function enviarCorreo(para, asunto, titulo, parrafos, lista) {
+async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml) {
   try {
     const li = (lista || []).map((x) => `<li style="margin:2px 0">${esc(x)}</li>`).join('');
     const cuerpo = '<div style="font-family:Aptos Display,Segoe UI,Arial,sans-serif;color:#13294b;max-width:560px;margin:0 auto;border:1px solid #d4dbe7;border-radius:10px;overflow:hidden">' +
       `<div style="background:#12294A;color:#fff;padding:16px 22px;border-bottom:3px solid #B8892B"><div style="font-size:12px;opacity:.8">Portal de Servicios Digitales Estadística</div><div style="font-size:18px;font-weight:600">${esc(titulo)}</div></div>` +
       '<div style="padding:20px 22px;font-size:14px;line-height:1.5">' + parrafos.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join('') +
       (li ? `<ul style="margin:0 0 14px;padding-left:20px">${li}</ul>` : '') +
-      `<p style="margin:16px 0 0"><a href="${PORTAL_URL}" style="background:#12294A;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;display:inline-block">Ir al Portal ENAP</a></p></div>` +
+      (extraHtml || '') + `<p style="margin:16px 0 0"><a href="${PORTAL_URL}" style="background:#12294A;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;display:inline-block">Ir al Portal ENAP</a></p></div>` +
       '<div style="background:#f3f5f9;padding:10px 22px;font-size:11.5px;color:#4a5a78">Escuela Naval de Cadetes «Almirante Padilla» · Oficina de Estadística. Mensaje automático; no responda a este correo.</div></div>';
     const r = await g(`/users/${encodeURIComponent(REMITENTE)}/sendMail`, { method: 'POST', body: { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }] }, saveToSentItems: true } });
     if (!r.ok) return `correo ${r.status}: ${(await r.text()).slice(0, 120)}`;
@@ -172,6 +172,7 @@ async function enviarCorreo(para, asunto, titulo, parrafos, lista) {
 
 /* ------------------------------ Acciones ------------------------------ */
 const A = {};
+const CAMBIO_MANUAL = /^(aplicó equivalencia|quitó la equivalencia|cambió |agregó optativa|quitó una optativa)/i;   /* entradas de la bitácora que son cambios hechos a mano */
 
 A.infoSesion = async (s) => s;
 
@@ -240,9 +241,9 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
   if (!correoValido(correoDecano)) throw error('Escriba un correo válido para el Decano.', 400);
   const nom = String(nombreDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
-  const enviados = [], omitidos = [];
+  const enviados = [], omitidos = [], enviadosKeys = [];
   await mutar('_indice.json', () => ({}), (idx) => {
-    enviados.length = 0; omitidos.length = 0;   /* si hay que reintentar por una escritura simultánea, se vuelve a calcular */
+    enviados.length = 0; omitidos.length = 0; enviadosKeys.length = 0;   /* si hay que reintentar por una escritura simultánea, se vuelve a calcular */
     keys.forEach((k) => {
       const e = idx[k];
       if (!e || !puedeEditar(s, e)) return;
@@ -250,14 +251,25 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
       if (e.fase !== 'firmado') { omitidos.push(`${nombre} (aún no está firmado por el Jefe de Programa)`); return; }
       if (e.dec && e.dec.estado === 'firmado') { omitidos.push(`${nombre} (ya lo firmó el Decano)`); return; }
       e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nom, enviado: ahora() };
-      enviados.push(nombre);
+      enviados.push(nombre); enviadosKeys.push(k);
     });
   });
   let aviso = '';
   if (enviados.length) {
+    /* Registro de cambios: lo que el Jefe modificó a mano (equivalencias, códigos, nombres, créditos, optativas) viaja en el correo al Decano. */
+    let extra = '';
+    try {
+      const bloques = [];
+      for (let i = 0; i < enviadosKeys.length; i++) {
+        const { valor: obj } = await leerJson(nombreArchivo(enviadosKeys[i]));
+        const cambios = ((obj && obj.bitacora) || []).filter((b) => CAMBIO_MANUAL.test(String(b.accion || '')));
+        if (cambios.length) bloques.push(`<p style="margin:12px 0 4px"><b>${esc(enviados[i])}</b></p><ul style="margin:0 0 8px;padding-left:20px">${cambios.map((b) => `<li style="margin:2px 0">${esc(b.accion)}${b.detalle ? ' — ' + esc(b.detalle) : ''} <span style="color:#4a5a78">(${esc(String(b.t || '').slice(0, 10))})</span></li>`).join('')}</ul>`);
+      }
+      extra = bloques.length ? '<p style="margin:14px 0 0;font-weight:600">Cambios manuales registrados por el Jefe de Programa</p>' + bloques.join('') : '';
+    } catch (e) { extra = ''; }
     aviso = await enviarCorreo(correoDecano, `Balances académicos para su firma (${enviados.length})`, 'Balances académicos para su firma',
       [`Estimado Decano${nom ? ' ' + esc(nom) : ''}: el Jefe de Programa <b>${esc(s.nombre)}</b> le envió ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital.`,
-       'Para firmarlos, ingrese al Portal con su cuenta institucional y abra <b>Facultades › Generación de Balances Académicos</b>. Allí encontrará los balances pendientes.'], enviados);
+       'Para firmarlos, ingrese al Portal con su cuenta institucional y abra <b>Facultades › Generación de Balances Académicos</b>. Allí encontrará los balances pendientes.'], enviados, extra);
   }
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
 };
