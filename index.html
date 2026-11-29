@@ -3870,7 +3870,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!d || tiposValidos.indexOf(d.type) === -1) return;
     let host = '';
     try { host = new URL(event.origin).hostname; } catch (e) { return; }
-    if (!/\.googleusercontent\.com$/.test(host)) return;
+    const mismoOrigen = event.origin === window.location.origin && /^balances:/.test(d.type);   // el generador de balances ya vive en el Portal
+    if (!mismoOrigen && !/\.googleusercontent\.com$/.test(host)) return;
     if (d.type === 'concesiones:alto') {   // móvil: el marco toma la altura de su contenido y solo se desplaza la página
       const fr0 = document.getElementById('concesionesFrame'), mn = document.getElementById('main');
       if (fr0 && mn && window.matchMedia('(max-width:760px)').matches && +d.h > 0) fr0.style.height = Math.max(Math.ceil(+d.h) + 16, mn.clientHeight) + 'px';
