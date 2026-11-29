@@ -981,8 +981,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         '<table style="width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed"><colgroup><col style="width:17%"><col style="width:15%"><col><col style="width:9%"><col style="width:52px"></colgroup><thead><tr style="text-align:left;font-size:12px;color:var(--mute)"><th>Área</th><th>Código</th><th>Asignatura</th><th>Créd.</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="pe-add-mat">+ Asignatura</button><button class="btn sm" data-act="pe-add-slot">+ Electiva fija</button><button class="btn sm" data-act="pe-add-bloque">+ Bloque de optativas / electivas</button></div>') + '</div>' +
       (m.err ? '<div class="alert bad" style="margin:0 18px">' + m.err.map(h).join('<br>') + '</div>' : '') +
-      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="pe-cancelar">Cancelar</button><button class="btn pri" data-act="pe-guardar"' + (m.cargando ? ' disabled' : '') + '>Guardar reforma</button></div></div></div>';
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><span id="pe-total" style="margin-right:auto;align-self:center;font-size:13px;color:var(--mute)">' + (m.cargando ? '' : '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(m.items)) + '</span><button class="btn" data-act="pe-cancelar">Cancelar</button><button class="btn pri" data-act="pe-guardar"' + (m.cargando ? ' disabled' : '') + '>Guardar reforma</button></div></div></div>';
   }
+  function totalCredPensum(items) {
+    var t = 0, n = 0;
+    (items || []).forEach(function (it) {
+      var v = Number(String(it.kind === 'bloque' ? it.req : it.cred).replace(',', '.'));
+      if (isFinite(v) && v > 0) t += v;
+      if (it.kind !== 'bloque') n++;
+    });
+    return { creditos: Math.round(t * 100) / 100, asignaturas: n };
+  }
+  function textoTotalPensum(items) { var r = totalCredPensum(items); return r.asignaturas + ' asignaturas (electivas incluidas) · ' + String(r.creditos).replace('.', ',') + ' créditos'; }
   function renderPensum(alFinal) {
     var bd = $('.modal .bd'), st = bd ? bd.scrollTop : 0; render();
     bd = $('.modal .bd'); if (bd) bd.scrollTop = alFinal ? bd.scrollHeight : st;
@@ -1464,7 +1474,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   });
   document.addEventListener('input', function (ev) {
     var t = ev.target;
-    if (t.hasAttribute && t.hasAttribute('data-pe')) { S.modal.items[+t.getAttribute('data-i')][t.getAttribute('data-pe')] = t.value; return; }
+    if (t.hasAttribute && t.hasAttribute('data-pe')) { S.modal.items[+t.getAttribute('data-i')][t.getAttribute('data-pe')] = t.value; var tt = document.getElementById('pe-total'); if (tt) tt.innerHTML = '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(S.modal.items); return; }
     if (t.id === 'pe-nombre') { S.modal.nombre = t.value; return; }
     if (t.id === 'modal-q') { S.modal.q = t.value; var pos = t.selectionStart; render(); var q = $('#modal-q'); q.focus(); q.setSelectionRange(pos, pos); }
     if (t.id === 'f-notas') S.form.notas = t.value;
