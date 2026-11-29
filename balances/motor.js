@@ -547,6 +547,6 @@
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia,
     quitarEquivalencia: quitarEquivalencia, agregarOptativa: agregarOptativa, quitarOptativa: quitarOptativa,
     editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
-    minimoAprobacion: minimoAprobacion, hash: hash
+    minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
   };
 });

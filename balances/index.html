@@ -553,14 +553,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!S.form.programaId || !PR.porId(S.form.programaId)) { S.formErr = ['Elija el programa del que se gradúa el estudiante.']; S.formAv = null; render(); return; }
     if (!texto.trim()) { S.formErr = ['Pegue el historial del SMA.']; S.formAv = null; render(); return; }
     var meta = PR.porId(S.form.programaId);                   // el programa lo elige el jefe: hay estudiantes homologados y el SMA no sirve para saberlo
-    var bloques = M.separarHistorias(texto), nuevos = [], errores = [];
+    var bloques = M.separarHistorias(texto), nuevos = [], errores = [], unidos = [];
     bloques.forEach(function (b, i) {
       var d = M.estudianteDeSMA(b);
       var etq = 'Historial ' + (i + 1) + (d.apellidos || d.nombres ? ' (' + M.titulo((d.nombres + ' ' + d.apellidos).trim()) + ')' : '');
       if (!d.documento || !(d.nombres || d.apellidos)) { errores.push(etq + ': no se encontró el encabezado del estudiante (Código, N° Ident., Apellidos y Nombre). Copie el historial completo desde el SMA.'); return; }
       var est = M.nuevoEstado(meta.id, { nombres: d.nombres, apellidos: d.apellidos, tipoDoc: 'CC', documento: d.documento, nivel: meta.nivel }, quien());
       if (S.form.pensumId && reformaPorId(S.form.pensumId)) est.pensumId = S.form.pensumId;
-      var dup = nuevos.filter(function (x) { return claveEstado(x) === claveEstado(est); })[0];
+      /* Una misma persona no se cuenta dos veces: se une por documento o, si el documento cambió, por el mismo nombre completo. */
+      var fn = M.fichaNombre(d.nombres + ' ' + d.apellidos);
+      var dup = nuevos.filter(function (x) { return claveEstado(x) === claveEstado(est) || M.fichaNombre(x.estudiante.nombres + ' ' + x.estudiante.apellidos) === fn; })[0];
+      if (dup && claveEstado(dup) !== claveEstado(est)) unidos.push(M.titulo((d.nombres + ' ' + d.apellidos).trim()) + ' (documentos ' + dup.estudiante.documento + ' y ' + d.documento + ')');
+      else if (!dup) {   // ya guardado antes con otro documento: se reutiliza ese documento para no crear un segundo balance
+        var previo = S.guardados.filter(function (g) { return g.programaId === meta.id && g.estudiante && M.fichaNombre((g.estudiante.nombres || '') + ' ' + (g.estudiante.apellidos || '')) === fn; })[0];
+        if (previo && String(previo.estudiante.documento).replace(/\D+/g, '') !== String(d.documento).replace(/\D+/g, '')) { est.estudiante.documento = previo.estudiante.documento; unidos.push(M.titulo((d.nombres + ' ' + d.apellidos).trim()) + ' (ya tenía balance con el documento ' + previo.estudiante.documento + ')'); }
+      }
       var r = M.agregarNotas(dup || est, b, quien());
       if (!r.agregados && !dup) { errores.push(etq + ': no se encontraron asignaturas con nota.'); return; }
       if (!dup) nuevos.push(est);
@@ -604,7 +611,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         S.avance = null;
         S.sel = {}; nuevos.forEach(function (e) { S.sel[claveEstado(e)] = true; });
         S.form.notas = ''; S.formAv = errores.length ? ['No se crearon:'].concat(errores) : null;
-        S.grupo.msg = null;
+        S.grupo.msg = unidos.length ? { t: 'warn', x: 'Se tomó como la misma persona (mismo nombre): ' + unidos.join('; ') + '. Verifique el documento.' } : null;
         render();
       });
     }).catch(function (err) { S.creando = false; S.avance = null; S.formErr = ['No se pudieron crear los balances: ' + err.message]; render(); });
