@@ -559,6 +559,13 @@
       });
       return mejor;
     }
+    /* Electivas e Inglés: si el SMA trae el mismo código dos veces y NINGUNA se perdió, no es un error: se muestran todas.
+       Si alguna se perdió, sigue la regla de siempre (vale la última; en el mismo periodo, la nota es la de la perdida y la habilitación la de la ganada). */
+    var asignadas = {}, filasPorCod = {};
+    prog.items.forEach(function (i) { if (i.kind === 'mat' && i.cod) filasPorCod[normCode(i.cod)] = (filasPorCod[normCode(i.cod)] || 0) + 1; });
+    function esRepetible(it) { return it.kind === 'mat' && /electiv|ingl[eé]s|idiomas/i.test(normTexto(it.nombre) + ' ' + normTexto(it.area)); }
+    function repetidaSinPerdidas(lista) { return !!lista && lista.length >= 2 && lista.every(function (r) { return aprobada(r, minimo); }); }
+    function ordenCronologico(lista) { return lista.slice().sort(function (a, b) { return compararPeriodo(a.periodo, b.periodo) || a.item - b.item; }); }
     var reservados = {};        // materias elegidas a mano (electivas/equivalencias/optativas): ninguna otra fila puede tomarlas
     Object.keys(e.vinculos).forEach(function (id) { var c = keyCod(e.vinculos[id]); if (c) reservados[c] = (reservados[c] || 0) + 1; });
     e.optativas.forEach(function (o) { var c = keyCod(o.reg); if (c) reservados[c] = (reservados[c] || 0) + 1; });
@@ -591,7 +598,11 @@
           for (var i = 0; i < cand.length && !reg; i++) {
             if (reservados[cand[i].c]) continue;
             var lista = porCodigo[cand[i].c];
-            if (lista && lista.length) { reg = ultimo(lista); origen = cand[i].o; }
+            if (lista && lista.length) {
+              if (esRepetible(it) && repetidaSinPerdidas(lista)) reg = ordenCronologico(lista).filter(function (r) { return !asignadas[r.key]; })[0] || ultimo(lista);   // cada fila toma una de las repetidas
+              else reg = ultimo(lista);
+              origen = cand[i].o;
+            }
           }
         }
         var linea = {
@@ -622,6 +633,21 @@
         }
         if (linea.estado === 'falta') faltantes.push(linea);   // la cursada y no aprobada ('perdida') se incluye en el balance con su nota y no lo deja incompleto
         lineas.push(linea);
+        if (reg && esRepetible(it)) {
+          var cR = normCode(reg.cod), lR = porCodigo[cR] || [];
+          asignadas[reg.key] = true;
+          if (it.cod) filasPorCod[normCode(it.cod)] = (filasPorCod[normCode(it.cod)] || 1) - 1;
+          if (repetidaSinPerdidas(lR) && !(filasPorCod[cR] > 0)) {     // ya no quedan filas del pénsum con ese código: se muestran las demás repetidas
+            ordenCronologico(lR).filter(function (r) { return !asignadas[r.key]; }).forEach(function (r2, n2) {
+              asignadas[r2.key] = true;
+              var cl = {}; Object.keys(linea).forEach(function (k) { cl[k] = linea[k]; });
+              cl.id = it.id + '#r' + (n2 + 2); cl.origen = 'repetida'; cl.regKey = r2.key; cl.editado = false; cl.editadoVig = false;
+              cl.cod = r2.cod; cl.nombre = nombreCompleto(prog, r2.cod, r2.nombre); cl.nombreTruncado = truncado(cl.nombre);
+              cl.nota = r2.def; cl.hab = r2.hab > 0 ? r2.hab : null; cl.periodo = r2.periodo; cl.estado = 'ok'; cl.codVig = ''; cl.nombreVig = '';
+              lineas.push(cl);
+            });
+          }
+        }
       } else if (it.kind === 'bloque') {
         var sel = optPorBloque[it.id] || [];
         var credSel = 0, filas = [];
