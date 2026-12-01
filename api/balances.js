@@ -443,7 +443,7 @@ function limpiarPensum(p) {
     items: p.items.map((it) => {
       const k = it.kind === 'bloque' ? 'bloque' : (it.kind === 'slot' ? 'slot' : 'mat');
       const o = { kind: k, id: txt(it.id, 60), area: txt(it.area, 120) };
-      if (k === 'bloque') { o.label = txt(it.label, 160); o.req = num(it.req); o.cred = num(it.cred); }
+      if (k === 'bloque') { o.label = txt(it.label, 160); o.req = num(it.req); o.cred = num(it.cred); o.n = num(it.n); }
       else { o.cod = k === 'mat' ? txt(it.cod, 30) : ''; o.nombre = txt(it.nombre, 200); o.cred = num(it.cred); }
       return o;
     })

@@ -1071,7 +1071,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       items: m.items.map(function (it) {
         if (it.area && String(it.area).trim()) area = String(it.area).trim();
         var o = { kind: it.kind, id: it.id, area: (it.area && String(it.area).trim()) || area };
-        if (it.kind === 'bloque') { o.label = String(it.label).trim(); o.req = Number(String(it.req).replace(',', '.')) || 0; o.cred = Number(it.cred) || 0; }
+        if (it.kind === 'bloque') { o.label = String(it.label).trim(); o.req = Number(String(it.req).replace(',', '.')) || 0; o.cred = Number(it.cred) || 0; o.n = Number(it.n) || 0; }
         else { o.cod = it.kind === 'mat' ? String(it.cod).trim() : ''; o.nombre = String(it.nombre).trim(); o.cred = Number(String(it.cred).replace(',', '.')); }
         return o;
       })
