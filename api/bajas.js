@@ -36,6 +36,7 @@
  */
 
 const roles = require('./roles.js');
+const { errorEscritura, intentar } = require('./_cuota.js');
 const X = require('./_xlsx.js');
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
@@ -96,7 +97,7 @@ async function gj(url, op, que) {
 /* SharePoint del Portal: Bajas/*.json */
 const rutaSp = (n) => `/sites/${SITE}/drive/root:/${CARPETA}/${n}:/content`;
 async function leerJson(n) { const r = await g(rutaSp(n)); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer ${n} (${r.status}).`, 502); return r.json(); }
-async function escribirJson(n, v) { const r = await g(rutaSp(n), { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers: { 'Content-Type': 'application/json' } }); if (!r.ok) throw error(`No se pudo guardar ${n} (${r.status}).`, 502); }
+async function escribirJson(n, v) { const r = await g(rutaSp(n), { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers: { 'Content-Type': 'application/json' } }); if (!r.ok) throw errorEscritura(n, r.status); }
 async function leerJsonAnt(n) { const r = await g(`/sites/${SITE}/drive/root:/Antiguedades/${n}:/content`); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer Antiguedades/${n} (${r.status}).`, 502); return r.json(); }
 
 /* OneDrive de jestadisticaplen */
@@ -709,7 +710,7 @@ module.exports = async function handler(req, res) {
       await escribirJson('registros.json', regs);
       const hist = (await leerJson('deshechos.json')) || [];
       hist.push(Object.assign({}, r, { deshecho: ahora(), deshechoPor: yo.correo, filaBorrada: borradaFila }));
-      await escribirJson('deshechos.json', hist.slice(-500));
+      await intentar(() => escribirJson('deshechos.json', hist.slice(-300)), 'deshechos');
       res.status(200).json({ ok: true, filaBorrada: borradaFila });
       return;
     }

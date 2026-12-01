@@ -23,6 +23,7 @@
  *   solicitudes, resolver, revocar, guardar-lista -> solo ADMIN
  */
 const roles = require('./roles.js');
+const { errorEscritura, intentar } = require('./_cuota.js');
 
 const GRAPH_BASE = 'https://graph.microsoft.com/v1.0';
 const DOMINIO = '@enap.edu.co';
@@ -65,7 +66,7 @@ async function leerJson(n) {
 }
 async function escribirJson(n, v) {
   const r = await fetch(ruta(n), { method: 'PUT', headers: { Authorization: `Bearer ${appToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
-  if (!r.ok) throw error(`No se pudo guardar ${n} en SharePoint (${r.status}). ${(await r.text()).slice(0, 300)}`, 502);
+  if (!r.ok) throw errorEscritura(n, r.status, await r.text());
 }
 
 async function enviar(para, asunto, html) {
@@ -149,7 +150,7 @@ module.exports = async function handler(req, res) {
       if (!lista) throw error('Todavía no se ha cargado la lista nominal. Un administrador debe subirla.', 404);
       const d = (await leerJson('descargas.json')) || [];
       d.push({ correo: yo.correo, fecha: ahora() });
-      await escribirJson('descargas.json', d.slice(-500));
+      await intentar(() => escribirJson('descargas.json', d.slice(-300)), 'descargas');
       res.status(200).json({ cab: lista.cab, filas: lista.filas, ids: lista.ids || null });
       return;
     }

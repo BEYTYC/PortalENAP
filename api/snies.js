@@ -24,6 +24,7 @@
  */
 
 const roles = require('./roles.js');
+const { errorEscritura, intentar } = require('./_cuota.js');
 const { abrir } = require('./_xlsx.js');
 const MAESTRO = require('./_snies-maestro.json');
 
@@ -122,12 +123,12 @@ async function escribirJson(n, v, eTag) {
   const headers = { 'Content-Type': 'application/json' }; if (eTag) headers['If-Match'] = eTag;
   const r = await g(rutaSp(n) + ':/content', { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers });
   if (r.status === 412) { const e = error('Otro proceso modificó los datos al mismo tiempo.', 409); e.conflicto = true; throw e; }
-  if (!r.ok) throw error(`No se pudo guardar ${n} (${r.status}).`, 502);
+  if (!r.ok) throw errorEscritura(n, r.status);
 }
 async function leerBin(ruta) { const r = await g(ruta + ':/content'); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer el archivo (${r.status}).`, 502); return Buffer.from(await r.arrayBuffer()); }
 async function escribirBin(ruta, buf) {
   const r = await g(ruta + ':/content?@microsoft.graph.conflictBehavior=replace', { method: 'PUT', body: buf, headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
-  if (!r.ok) throw error(`No se pudo guardar el archivo (${r.status}).`, 502);
+  if (!r.ok) throw errorEscritura('el archivo', r.status);
 }
 async function mutar(nombre, porDefecto, fn) {
   for (let i = 0; i < 5; i++) {
@@ -671,7 +672,9 @@ module.exports = async function handler(req, res) {
       if ((req.query || {}).cron !== 'diario') { res.status(405).json({ error: 'Use POST.' }); return; }
       const secreto = process.env.CRON_SECRET;
       if (secreto && req.headers.authorization !== `Bearer ${secreto}`) throw error('No autorizado.', 401);
-      await ctx(); res.status(200).json(await cronDiario()); return;
+      await ctx();
+      const mant = await require('./_mantenimiento.js').ejecutar().catch((e) => ({ error: e && e.message }));   /* poda versiones antiguas de los .json: cuota de SharePoint */
+      res.status(200).json(Object.assign(await cronDiario(), { mantenimiento: mant })); return;
     }
     if (req.method !== 'POST') { res.status(405).json({ error: 'Use GET o POST.' }); return; }
     const body = typeof req.body === 'object' && req.body ? req.body : {};

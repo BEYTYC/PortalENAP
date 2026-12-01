@@ -2613,7 +2613,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     latidoCuenta = cuenta;
     if (latidoTimer) return;
     enviarLatido({ inicioTramo: true });
-    latidoTimer = setInterval(() => { if (document.visibilityState === 'visible') enviarLatido(); }, 120000);
+    latidoTimer = setInterval(() => { if (document.visibilityState === 'visible') enviarLatido(); }, 600000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') { latidoOculto = true; enviarLatido({ final: true }); }
       else if (latidoOculto) { latidoOculto = false; enviarLatido({ inicioTramo: true }); }
