@@ -3367,7 +3367,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         { nombre: 'Aprobación de Grados', status: 'ok' },
         // Solo la cuenta de Posgrados Facultad de Administración (login del Portal).
         // Entra según la cuenta del login: debe estar asignada a una facultad (lista de permisos del Portal). Si no, sale «Sin acceso» con «Solicitar acceso».
-        { nombre: 'Generación de Balances Académicos', status: 'ok', porFacultad: true, quien: 'Tu cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.' },
+        { nombre: 'Generación de Balances Académicos', etiqueta: 'Generación de Balances y Promedios', status: 'ok', porFacultad: true, quien: 'Tu cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.' },
         // Seguimiento y entrega de plantillas SNIES; cada responsable ve solo las suyas (lo verifica /api/snies).
         { nombre: 'Plantillas SNIES', status: 'ok' },
         { nombre: 'Registro Cursos de Extensión', status: 'ok' },
@@ -3475,7 +3475,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           const btnSub = document.createElement('button');
           btnSub.type = 'button';
           btnSub.setAttribute('aria-expanded', 'false');
-          btnSub.innerHTML = `<span class="label">${item.nombre}</span>
+          btnSub.innerHTML = `<span class="label">${item.etiqueta || item.nombre}</span>
             <svg class="chev-sub" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
           const lista = document.createElement('div');
           lista.className = 'subitems';
@@ -3526,8 +3526,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         if (bloqueado) {
           // Se ve normal (sin gris ni candado); al tocarlo, la ventana "Sin acceso" explica el motivo.
           btn.innerHTML = item.status === 'link'
-            ? `<span class="label">${item.nombre}</span><span class="tag" title="Sale del Portal, a la vista pública del estudiante">Enlace</span>`
-            : `<span class="label">${item.nombre}</span>`;
+            ? `<span class="label">${item.etiqueta || item.nombre}</span><span class="tag" title="Sale del Portal, a la vista pública del estudiante">Enlace</span>`
+            : `<span class="label">${item.etiqueta || item.nombre}</span>`;
           btn.addEventListener('click', async (e) => {
             e.stopPropagation();
             // Antes de decir «Sin acceso», se vuelve a consultar si le autorizaron este módulo después de iniciar sesión.
@@ -3540,10 +3540,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           continue;
         }
         btn.innerHTML = item.status === 'ok'
-          ? `<span class="label">${item.nombre}</span>`
+          ? `<span class="label">${item.etiqueta || item.nombre}</span>`
           : item.status === 'link'
-          ? `<span class="label">${item.nombre}</span><span class="tag" title="Sale del Portal, a la vista pública del estudiante">Enlace</span>`
-          : `<span class="label">${item.nombre}</span><span class="tag">${STATUS_LABEL[item.status]}</span>`;
+          ? `<span class="label">${item.etiqueta || item.nombre}</span><span class="tag" title="Sale del Portal, a la vista pública del estudiante">Enlace</span>`
+          : `<span class="label">${item.etiqueta || item.nombre}</span><span class="tag">${STATUS_LABEL[item.status]}</span>`;
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (item.status === 'ok' && item.nombre === 'Registro Cursos de Extensión') abrirSubsistema('viewRegistro', 'Registro Cursos de Extensión');
@@ -3648,7 +3648,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function abrirSubsistema(viewId, nombre) {
     try { window.PortalENAP.setModulo(nombre); window.PortalENAP.actividadModulo(nombre, 'Abrió'); } catch (e) { /* el registro no debe impedir abrir el módulo */ }
     document.querySelectorAll('main > div[id^="view"]').forEach((v) => { v.hidden = (v.id !== viewId); });
-    document.getElementById('navSubsistemaNombre').textContent = nombre;
+    document.getElementById('navSubsistemaNombre').textContent = nombre === 'Generación de Balances Académicos' ? 'Generación de Balances y Promedios' : nombre;
     document.getElementById('navSubsistema').classList.add('show');
     document.getElementById('main').classList.add('main-full');
     vistaActiva = viewId;
