@@ -4,7 +4,7 @@
 - Los módulos marcados se SUMAN al rol; nadie pierde lo que ya tenía. Las descargas de Excel siguen controladas aparte.
 - Se guardan en SharePoint (`Accesos/accesos-modulos.json`), nunca en el repositorio. Endpoint: `api/accesos-modulos.js` (solo ADMIN puede listar y guardar; verificado en el servidor con el token).
 - `api/roles.js` devuelve también `modulos`; el menú del Portal desbloquea esos módulos.
-- Verificación en servidor: Registro de bajas y Antigüedades ENAP (entra como CONSULTA). Los módulos de Apps Script (Concesiones, Certificados, Grados, Balances) validan por su cuenta: aquí solo se desbloquea el menú; si el script exige el correo en su propia lista, hay que agregarlo allí (pedir el código a la autora).
+- Verificación en servidor: Registro de bajas y Antigüedades ENAP (entra como CONSULTA; desde 01/12/2026 Antigüedades queda abierto a toda cuenta institucional @enap.edu.co como CONSULTA, salvo la lista SIN_ACCESO_ANTIGUEDADES). Los módulos de Apps Script (Concesiones, Certificados, Grados, Balances) validan por su cuenta: aquí solo se desbloquea el menú; si el script exige el correo en su propia lista, hay que agregarlo allí (pedir el código a la autora).
 - Catálogo de módulos: constante `MODULOS` en `api/accesos-modulos.js` (mismos nombres que el menú).
 
 ## Cuentas que no pueden entrar: solicitar acceso al Portal (26/11/2026)
