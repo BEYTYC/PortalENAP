@@ -1099,7 +1099,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var todos = guard.length && guard.every(function (g) { return S.sel[g.key]; });
     return '<div class="inicio"><div class="col">' +
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
-      '<div><div class="lbl">Notas del SMA</div><div style="color:var(--mute);font-size:12.5px;margin-top:4px">Copie el historial académico del estudiante tal como sale del SMA y péguelo aquí.</div></div>' +
+      '<div><div class="lbl">Notas del SMA</div><div style="color:var(--mute);font-size:12.5px;margin-top:4px">Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.</div></div>' +
       '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1.4 1 230px;min-width:200px"><span class="lbl">Programa del que se gradúa</span><select id="f-programaId" style="margin-top:4px"><option value="">Elija el programa…</option>' + PR.activos().map(function (m) { return '<option value="' + h(m.id) + '"' + (f.programaId === m.id ? ' selected' : '') + '>' + h(m.nombre) + '</option>'; }).join('') + '</select></label>' +
       vSelPensum() + '</div>' +
       '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>' +
