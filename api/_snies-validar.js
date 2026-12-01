@@ -176,6 +176,15 @@ function revisarContenido(wb, t, ctx) {
       }
     }
 
+    /* 1b. Errores que el SNIES ya devolvió para personas concretas (los sube Estadística desde el Excel de errores del SNIES; viven en SharePoint). */
+    if (ctx.conocidos && idx['NUM_DOCUMENTO'] != null) {
+      const nd = (v) => txt(v).replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, '');
+      for (const r of filasDatos) {
+        const f = filas[r], k = up(f[idx['ID_TIPO_DOCUMENTO']]) + '|' + nd(f[idx['NUM_DOCUMENTO']]);
+        for (const x of (ctx.conocidos[k] || [])) err(nombre, r + 1, idx[x.c] != null ? x.c : '(fila)', x.m);
+      }
+    }
+
     /* 2. Año y semestre = periodo que se reporta */
     if (anioRep && semRep && idx['AÑO'] != null && idx['SEMESTRE'] != null) {
       for (const r of filasDatos) {
