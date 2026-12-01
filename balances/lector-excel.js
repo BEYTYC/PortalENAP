@@ -119,7 +119,7 @@
         } else {
           var etq = conCred || C || E;
           bloque = { slots: false, area: areaB };
-          items.push({ kind: 'bloque', id: idUnico('bloque' + (items.length + 1)), area: areaB, label: etq, req: req });
+          items.push({ kind: 'bloque', id: idUnico('bloque' + (items.length + 1)), area: areaB, label: etq, req: req, cred: esNum(J) ? J : 0 });   // cred: créditos de cada electiva (define cuántas líneas se muestran)
         }
         continue;
       }

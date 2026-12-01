@@ -645,9 +645,10 @@
         var satisfecho = credSel >= it.req && it.req > 0 ? true : (it.req === 0 ? filas.length > 0 : false);
         bloques.push({ id: it.id, label: it.label, area: it.area, req: it.req, sel: credSel, ok: satisfecho });
         filas.forEach(function (f, i) { f.etiqueta = i === 0 ? it.label : ''; lineas.push(f); });
-        var ranuras = e.programaId === 'oceanografia-fisica' ? 2 : 1;   // Oceanografía Física: siempre las dos electivas a la vista
-        for (var v = filas.length; v < ranuras; v++) {
-          lineas.push({ id: it.id + ':vacia' + (v ? v : ''), kind: 'optvacia', bloque: it.id, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' });
+        // Una línea lista para agregar por cada electiva que falta: créditos exigidos ÷ créditos de cada electiva (si la plantilla no lo dice, 1; Oceanografía Física, 2)
+        var ranuras = it.req > 0 && it.cred > 0 ? Math.ceil(it.req / it.cred) : (e.programaId === 'oceanografia-fisica' ? 2 : 1);
+        for (var v = filas.length; v < ranuras && !(satisfecho && filas.length); v++) {
+          lineas.push({ id: it.id + ':vacia' + (v ? v : ''), kind: 'optvacia', bloque: it.id, ranura: v + 1, ranuras: ranuras, credRanura: it.cred || 0, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' });
         }
         if (!satisfecho) faltantes.push({ id: it.id, kind: 'bloque', nombreVig: it.label + ' (' + credSel + ' de ' + it.req + ' créditos)' });
       }
