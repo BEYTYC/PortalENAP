@@ -482,7 +482,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function aviso(titulo, texto) { return pregunta(titulo, texto, 'Entendido', null); }
   function vDialogo() {
     var d = S.dialogo;
-    return '<div class="modal"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:min(460px,94vw)"><div class="hd"><b>' + h(d.titulo) + '</b></div>' +
+    return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:min(460px,94vw)"><div class="hd"><b>' + h(d.titulo) + '</b></div>' +
       '<div style="padding:16px 18px;white-space:pre-line">' + h(d.texto) + '</div><div style="padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end">' +
       (d.cancelar ? '<button class="btn" data-act="dialogo-no">' + h(d.cancelar) + '</button>' : '') + '<button class="btn pri" data-act="dialogo-si" id="dialogo-ok">' + h(d.ok) + '</button></div></div></div>';
   }
@@ -783,9 +783,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
-      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ij && ij.pos,
+      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ij && ij.pos, fecha: firmado ? f.fecha : '',
               nombre: ((usar.grado ? usar.grado + ' ' : '') + (usar.nombre || '')).trim(), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre },
-      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: idc && idc.pos, soloLinea: !decFirmado,
+      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: idc && idc.pos, fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
                 nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: prog.firmantes.decano, programa: PR.facultadDe(est.programaId) || '' }
     };
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
@@ -1135,18 +1135,28 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<input class="cell ' + cls + (l.editadoVig ? ' edit' : '') + '" data-edit="' + campo + '" data-id="' + h(l.id) + '" data-opt="0" value="' + h(v) + '"' + (lock ? ' disabled' : '') + ' aria-label="' + etq + '"' + (ancho || true ? ' style="width:' + (ancho ? ancho + 'px' : '100%') + (campo === 'cred' ? ';text-align:center' : '') + '"' : '') + '>';
   }
   function esElectiva(l) { return l.kind === 'slot' || /electiva/i.test(l.nombreVig || ''); }
+  /* el jefe de programa elige cuántas líneas de electivas lleva el balance */
+  function ctlElectivas(b, lock) {
+    if (!b) return '';
+    var n = b.ranuras != null ? b.ranuras : 0;
+    return '<tr><td colspan="10" style="text-align:right;padding:6px 14px;background:#F6F9FD;border-top:1px solid var(--line2)"><span style="font-size:12.5px;color:var(--mute);margin-right:8px">Número de electivas</span>' +
+      '<button class="btn sm" data-act="ranura-menos" data-b="' + h(b.id) + '"' + (lock || n <= 1 ? ' disabled' : '') + ' aria-label="Una menos">−</button><b style="display:inline-block;min-width:28px;text-align:center">' + n + '</b>' +
+      '<button class="btn sm" data-act="ranura-mas" data-b="' + h(b.id) + '"' + (lock || n >= 12 ? ' disabled' : '') + ' aria-label="Una más">+</button></td></tr>';
+  }
   function vRevision() {
     var r = S.res, lock = bloqueado(), filas = '', areaPrev = null;
     var items = r.lineas;
     var ver = S.ver;
     var pendientes = r.faltantes.length + r.avisosNombre;
+    var ultimaDeBloque = {};
+    items.forEach(function (l) { if (l.bloque) ultimaDeBloque[l.bloque] = l.id; });
     items.forEach(function (l) {
       if (S.filtro === 'pendientes' && l.estado === 'ok' && !l.nombreTruncado) return;
       if (l.area !== areaPrev) { areaPrev = l.area; filas += '<tr class="area"><td colspan="10">' + h(l.area) + '</td></tr>'; }
       if (l.kind === 'optvacia') {
         var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
         filas += '<tr class="falta"><td colspan="7"><b>' + h(String(b.area || 'Electivas').replace(/s$/i, '')) + (l.ranuras > 1 ? ' ' + l.ranura + ' de ' + l.ranuras : '') + '</b>' + (l.credRanura ? ' · ' + l.credRanura + ' créditos' : '') + '</td><td colspan="3" style="text-align:right">' +
-          '<button class="btn sm" data-act="optativa" data-b="' + h(b.id) + '"' + (lock ? ' disabled' : '') + '>Agregar</button></td></tr>';
+          '<button class="btn sm" data-act="optativa" data-b="' + h(b.id) + '"' + (lock ? ' disabled' : '') + '>Agregar</button></td></tr>' + (ultimaDeBloque[l.bloque] === l.id ? ctlElectivas(b, lock) : '');
         return;
       }
       var esOpt = l.kind === 'opt';
@@ -1163,7 +1173,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + '"><td class="mono"' + (esOpt ? ' colspan="2" style="text-align:center;color:var(--mute)"' : ' style="width:70px"') + '>' + (esOpt ? 'Electivas' : inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td>' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente')) + '</td><td>' + cod + '</td><td>' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
-      if (esOpt && l.etiqueta !== undefined) { /* etiqueta ya mostrada */ }
+      if (l.bloque && ultimaDeBloque[l.bloque] === l.id) filas += ctlElectivas(r.bloques.filter(function (x) { return x.id === l.bloque; })[0], lock);
     });
     // pie de cada bloque con optativas: botón para agregar más
     var piesOpt = '';   // las líneas vacías de cada electiva ya traen su botón: el pie con «x de y créditos» se quitó
@@ -1860,6 +1870,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       });
     }
     else if (act === 'quitar-eq') { var f2 = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; aplicarCambio(function () { M.quitarEquivalencia(S.est, f2, quien()); }); }
+    else if (act === 'ranura-mas' || act === 'ranura-menos') { var bq = S.res.bloques.filter(function (x) { return x.id === t.getAttribute('data-b'); })[0]; if (bq) aplicarCambio(function () { M.fijarRanuras(S.est, bq, (bq.ranuras || 0) + (act === 'ranura-mas' ? 1 : -1), quien()); }); }
     else if (act === 'quitar-opt') { var k = t.getAttribute('data-id'), lo = S.res.lineas.filter(function (l) { return l.regKey === k; })[0]; aplicarCambio(function () { M.quitarOptativa(S.est, k, quien(), lo ? lo.cod + ' ' + lo.nombre : ''); }); }
     else if (act === 'mas-notas') {
       var ta = $('#mas-notas'); if (!ta || !ta.value.trim()) return;

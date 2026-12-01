@@ -384,7 +384,7 @@
   .cde-note{ margin-top:9px; font-size:11px; color:var(--text-muted); }
 
   /* ---------- Subsistema: Registro de Plantillas (app real incrustada) ---------- */
-  #viewRegistro, #viewTitulacion, #viewBalances, #viewConcesiones, #viewAntiguedades, #viewBajas,#viewPromedios,#viewSnies,#viewHojaVida, #viewAprobacionSac, #viewCDE, #viewProtocoloConc, #viewProtocoloAnt, #viewCertificados{
+  #viewRegistro, #viewTitulacion, #viewBalances, #viewConcesiones, #viewAntiguedades, #viewBajas,#viewPromedios,#viewSnies,#viewHojaVida, #viewAprobacionSac, #viewCDE, #viewProtocoloConc, #viewProtocoloAnt,#viewProtocoloBal, #viewCertificados{
     width:100%; height:100%; align-self:stretch; position:relative;
     display:flex; flex-direction:column;
   }
@@ -414,7 +414,7 @@
   main:has(> #viewRegistro:not([hidden])){ overflow:hidden; }
   #viewRegistro{ overflow:hidden; }
   @media (prefers-reduced-motion:reduce){ #viewRegistro:not([hidden]){ animation:none; } }
-  #viewRegistro[hidden], #viewTitulacion[hidden], #viewBalances[hidden], #viewConcesiones[hidden], #viewAntiguedades[hidden], #viewBajas[hidden], #viewPromedios[hidden], #viewSnies[hidden], #viewHojaVida[hidden], #viewAprobacionSac[hidden], #viewCDE[hidden], #viewProtocoloAnt[hidden], #viewProtocoloConc[hidden], #viewCertificados[hidden]{ display:none; }
+  #viewRegistro[hidden], #viewTitulacion[hidden], #viewBalances[hidden], #viewConcesiones[hidden], #viewAntiguedades[hidden], #viewBajas[hidden], #viewPromedios[hidden], #viewSnies[hidden], #viewHojaVida[hidden], #viewAprobacionSac[hidden], #viewCDE[hidden], #viewProtocoloAnt,#viewProtocoloBal[hidden], #viewProtocoloConc[hidden], #viewCertificados[hidden]{ display:none; }
   .registro-iframe{
     flex:1; width:100%; height:100%; border:none; display:block;
     background:transparent;
@@ -1202,8 +1202,8 @@ img,svg,video,canvas,iframe{max-width:100%}
   .nav-subsistema .name{ font-size:12px !important; font-weight:600 !important; letter-spacing:.01em !important; color:var(--navy-800) !important; font-family:inherit !important; flex:1 1 auto; text-align:left !important }
   .nav-home{ width:34px !important; height:34px !important }
   /* Antigüedades: UN solo desplazamiento (el de la página), el marco se estira a la altura de su contenido */
-  main:has(> :is(#viewAntiguedades,#viewBajas,#viewPromedios,#viewSnies,#viewHojaVida,#viewConcesiones,#viewRegistro,#viewProtocoloConc,#viewProtocoloAnt,#viewCDE):not([hidden])){ overflow-y:auto !important; overflow-x:hidden !important; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
-  main > :is(#viewAntiguedades,#viewBajas,#viewPromedios,#viewSnies,#viewHojaVida,#viewConcesiones,#viewRegistro,#viewProtocoloConc,#viewProtocoloAnt,#viewCDE):not([hidden]){ height:auto !important; min-height:100% !important; max-height:none !important; overflow:visible !important; }
+  main:has(> :is(#viewAntiguedades,#viewBajas,#viewPromedios,#viewSnies,#viewHojaVida,#viewConcesiones,#viewRegistro,#viewProtocoloConc,#viewProtocoloAnt,#viewProtocoloBal,#viewCDE):not([hidden])){ overflow-y:auto !important; overflow-x:hidden !important; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+  main > :is(#viewAntiguedades,#viewBajas,#viewPromedios,#viewSnies,#viewHojaVida,#viewConcesiones,#viewRegistro,#viewProtocoloConc,#viewProtocoloAnt,#viewProtocoloBal,#viewCDE):not([hidden]){ height:auto !important; min-height:100% !important; max-height:none !important; overflow:visible !important; }
   /* móvil: la marca de agua del escudo queda fija y centrada en la pantalla (no se mueve al desplazarse) */
   main > .watermark{ position:fixed !important; inset:auto !important; left:0 !important; right:0 !important; top:var(--wmt,0px) !important; height:var(--wmh,100dvh) !important; z-index:0 !important; }
   main > .watermark img{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:80vw; max-width:520px; }
@@ -1522,6 +1522,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   <div id="viewProtocoloAnt" hidden>
     <iframe id="protocoloAntFrame" class="registro-iframe" title="Manual Uso Antigüedades ENAP" allow="fullscreen" allowfullscreen></iframe>
+  </div>
+
+  <div id="viewProtocoloBal" hidden>
+    <iframe id="protocoloBalFrame" class="registro-iframe" title="Manual Uso Generación Balances y Promedios" allow="fullscreen" allowfullscreen></iframe>
   </div>
 
   <div id="viewAntiguedades" hidden>
@@ -3357,26 +3361,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     {
       key: 'facultades', nombre: 'Facultades', icon: 'facultades',
       items: [
-        {
-          nombre: 'Descarga de Balances Académicos', status: 'submenu',
-          sub: [
-            { nombre: 'Balance Manual', archivo: 'balances/Balance_Manual.xlsx' },
-            { nombre: 'Ciencias Navales', archivo: 'balances/Balance_Ciencias_Navales_Oficiales_Navales.xlsm' },
-            { nombre: 'Ciencias Navales · Infantería de Marina', archivo: 'balances/Balance_Ciencias_Navales_Oficiales_Infanteria_Marina.xlsm' },
-            { nombre: 'Ciencias Náuticas · Puente', archivo: 'balances/Balance_Ciencias_Nauticas_Puente.xlsm' },
-            { nombre: 'Ciencias Náuticas · Máquinas', archivo: 'balances/Balance_Ciencias_Nauticas_Maquinas.xlsm' },
-            { nombre: 'Administración', archivo: 'balances/Balance_Administracion.xlsm' },
-            { nombre: 'Administración Marítima', archivo: 'balances/Balance_Administracion_Maritima.xlsm' },
-            { nombre: 'Ingeniería Electrónica', archivo: 'balances/Balance_Ingenieria_Electronica.xlsm' },
-            { nombre: 'Ingeniería Naval', archivo: 'balances/Balance_Ingenieria_Naval.xlsm' },
-            { nombre: 'Oceanografía Física', archivo: 'balances/Balance_Oceanografia_Fisica.xlsm' },
-            { nombre: 'Especialización en Gestión Logística', archivo: 'balances/Balance_Especializacion_Gestion_Logistica.xlsm' },
-            { nombre: 'Especialización en Política y Estrategia Marítima', archivo: 'balances/Balance_Especializacion_Politica_Estrategia_Maritima.xlsm' },
-            { nombre: 'Maestría en Ingeniería Naval', archivo: 'balances/Balance_Maestria_Ingenieria_Naval.xltm' },
-            { nombre: 'Maestría en Gestión Logística', archivo: 'balances/Balance_Maestria_Gestion_Logistica.xlsm' },
-            { nombre: 'Maestría en Oceanografía', archivo: 'balances/Balance_Maestria_Oceanografia.xlsm' },
-          ],
-        },
         // Abre embebido aquí mismo (viewTitulacion/iframe) el formulario de
         // "Solicitud de Grado" que Beyty construyó en Google Apps Script
         // (ver el src del iframe #titulacionFrame más arriba).
@@ -3384,8 +3368,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         // Solo la cuenta de Posgrados Facultad de Administración (login del Portal).
         // Entra según la cuenta del login: debe estar asignada a una facultad (lista de permisos del Portal). Si no, sale «Sin acceso» con «Solicitar acceso».
         { nombre: 'Generación de Balances Académicos', status: 'ok', porFacultad: true, quien: 'Tu cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.' },
-        // Certificado de promedio desde cédula + balance. Estadística; /api/promedios valida además a los usuarios autorizados en Ajustes.
-        { nombre: 'Generación de Promedios Académicos', status: 'ok' },
         // Seguimiento y entrega de plantillas SNIES; cada responsable ve solo las suyas (lo verifica /api/snies).
         { nombre: 'Plantillas SNIES', status: 'ok' },
         { nombre: 'Registro Cursos de Extensión', status: 'ok' },
@@ -3416,6 +3398,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         { nombre: 'Manual Uso Aprobación de Grados', status: 'soon' },
         { nombre: 'Manual Uso Solicitud Concesiones Especiales', status: 'ok' },
         { nombre: 'Manual Uso Antigüedades ENAP', status: 'ok' },
+        { nombre: 'Manual Uso Generación Balances y Promedios', status: 'ok' },
       ],
     },
   ];
@@ -3586,6 +3569,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           }
           else if (item.status === 'ok' && item.nombre === 'Aprobación de Concesiones') { abrirSubsistema('viewConcesiones', 'Aprobación de Concesiones'); cargarConcesiones(); }
           else if (item.status === 'ok' && item.nombre === 'Manual Uso Solicitud Concesiones Especiales') { abrirSubsistema('viewProtocoloConc', 'Manual Uso · Concesiones Especiales'); cargarProtocoloConc(); }
+          else if (item.status === 'ok' && item.nombre === 'Manual Uso Generación Balances y Promedios') { abrirSubsistema('viewProtocoloBal', 'Manual Uso · Generación Balances y Promedios'); cargarProtocoloBal(); }
           else if (item.status === 'ok' && item.nombre === 'Manual Uso Antigüedades ENAP') { abrirSubsistema('viewProtocoloAnt', 'Manual Uso · Antigüedades ENAP'); cargarProtocoloAnt(); }
           else if (item.status === 'ok' && item.nombre === 'Gestión de Ceremonias de Grado') abrirSubsistema('viewAprobacionSac', 'Gestión de Ceremonias de Grado');
           else if (item.status === 'ok' && item.nombre === 'Centro de Datos ENAP') abrirSubsistema('viewCDE', 'Centro de Datos ENAP');
@@ -3825,6 +3809,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     const f = document.getElementById('protocoloConcFrame');
     if (f.dataset.cargado) return;
     f.src = 'protocolos/concesiones-especiales.html';
+    f.dataset.cargado = '1';
+  }
+
+  function cargarProtocoloBal() {
+    const f = document.getElementById('protocoloBalFrame');
+    if (f.dataset.cargado) return;
+    f.src = 'protocolos/generacion-balances-promedios.html';
     f.dataset.cargado = '1';
   }
 
