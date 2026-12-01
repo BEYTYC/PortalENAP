@@ -19,3 +19,11 @@ Precarga por enlace (para la integración futura):
 
 ---
 Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadística, Escuela Naval de Cadetes "Almirante Padilla". Derechos morales de autor reservados (Ley 23 de 1982, art. 30).
+
+## Vista del Decano, grado y Promedio (actualización)
+- **Firmar Balances Académicos**: el Decano ve una pantalla completa dentro del Portal (no una ventana): lista a la izquierda, balance a la derecha con zoom (−, +, Ajustar). «Cerrar» lo lleva al inicio del Portal cuando entró por el enlace del correo.
+- **Enlace directo** `/firmar-balances` (reescritura en `vercel.json`, ruta en el `index.html` del Portal): abre el módulo directo en esa pantalla. El correo al Decano trae el botón «Firmar Balances Académicos».
+- **Grado**: cada persona lo escribe en «Mi firma» (obligatorio; se guarda en `firma_<hash>.json`). Jefe de Programa y Decano salen siempre como «GRADO NOMBRE» en el PDF y en los correos. El grado y nombre del Decano los escribe el Jefe al enviar a firma.
+- **Correos**: el botón por defecto es «Ingrese al Portal»; el del Decano es «Firmar Balances Académicos».
+- **Promedio**: cédula por estudiante (`cedula_<programa>_<documento>.json`) y botón «Generar promedio» cuando el Decano ya firmó; usa el motor del módulo Promedios (mismo código PA y QR).
+- **Filtro por programa** en la lista (administradora ve todos).

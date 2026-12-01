@@ -3767,10 +3767,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   // Enlace directo: enap.vercel.app/SNIES y enap.vercel.app/promedios abren el módulo apenas hay sesión iniciada. El destino se recuerda
   // en la pestaña porque, tras iniciar sesión (sobre todo en celular), Microsoft devuelve al inicio y se perdería la ruta.
   (function () {
-    const m = window.location.pathname.match(/^\/(snies|promedios)\/?$/i);
+    const m = window.location.pathname.match(/^\/(snies|promedios|firmar-balances)\/?$/i);
     if (m) { try { sessionStorage.setItem('PortalENAP_destino', m[1].toLowerCase()); } catch (_) {} }
     let destino = ''; try { destino = sessionStorage.getItem('PortalENAP_destino') || ''; } catch (_) {}
-    const abrir = { snies: function () { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }, promedios: function () { try { sessionStorage.setItem('PortalENAP_vistaPromedios', 'consulta'); } catch (_) {} abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); } }[destino];
+    const abrir = { snies: function () { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }, promedios: function () { try { sessionStorage.setItem('PortalENAP_vistaPromedios', 'consulta'); } catch (_) {} abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); },
+      /* Enlace del correo al Decano: abre Generación de Balances Académicos directo en su lista de balances por firmar. */
+      'firmar-balances': function () { try { sessionStorage.setItem('PortalENAP_firmarBalances', '1'); } catch (_) {} abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); } }[destino];
     if (!abrir) return;
     let intentos = 0;
     const espera = setInterval(function () {

@@ -13,6 +13,7 @@
  *   _indice.json                          resumen de cada balance (fase, quién lo generó, estado de la firma del Decano)
  *   _pensums.json                         reformas de pénsum
  *   _ajustes.json                         nombre del Decano
+ *   cedula_<programa>_<documento>.json    cédula del estudiante (texto leído e imágenes) para generar su certificado de promedio
  *   firma_<huella-del-correo>.json        imagen de la firma de cada Jefe de Programa y del Decano, con su ubicación en el PDF
  * Quién entra (verificado aquí con el token de Microsoft, no solo en pantalla): cuenta @enap.edu.co que sea administradora,
  *   posfam@, tenga una facultad en la lista de permisos del Portal o tenga concedido el módulo.
@@ -151,19 +152,20 @@ const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || (res.de
 const puedeEditar = (s, res) => !res || s.admin || res.por === s.email;
 const validarClave = (k) => { if (!CLAVE_BALANCE.test(String(k))) throw error('Identificador de balance no válido.', 400); };
 const nombreArchivo = (k) => k.replace(/:/g, '_') + '.json';
+const archivoCedula = (k) => 'cedula_' + k.replace(/^balance:/, '').replace(/:/g, '_') + '.json';
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c || '').trim());
 const nombreEst = (e) => { const x = e.estudiante || {}; return String((x.apellidos || '') + ' ' + (x.nombres || '')).replace(/\s+/g, ' ').trim().toUpperCase(); };
 
 /* ------------------------------ Correo ------------------------------ */
 /** Correo con el aspecto del Portal, desde Certificaciones. Devuelve '' si salió bien, o el motivo. */
-async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml) {
+async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, boton) {
   try {
     const li = (lista || []).map((x) => `<li style="margin:2px 0">${esc(x)}</li>`).join('');
-    const cuerpo = '<div style="font-family:Aptos Display,Segoe UI,Arial,sans-serif;color:#13294b;max-width:560px;margin:0 auto;border:1px solid #d4dbe7;border-radius:10px;overflow:hidden">' +
+    const cuerpo = '<div style="font-family:Aptos Display,Segoe UI,Arial,sans-serif;color:#13294b;width:100%;box-sizing:border-box;margin:0;border:1px solid #d4dbe7;border-radius:10px;overflow:hidden">' +
       `<div style="background:#12294A;color:#fff;padding:16px 22px;border-bottom:3px solid #B8892B"><div style="font-size:12px;opacity:.8">Portal de Servicios Digitales Estadística</div><div style="font-size:18px;font-weight:600">${esc(titulo)}</div></div>` +
       '<div style="padding:20px 22px;font-size:14px;line-height:1.5">' + parrafos.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join('') +
       (li ? `<ul style="margin:0 0 14px;padding-left:20px">${li}</ul>` : '') +
-      (extraHtml || '') + `<p style="margin:16px 0 0"><a href="${PORTAL_URL}" style="background:#12294A;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;display:inline-block">Ir al Portal ENAP</a></p></div>` +
+      (extraHtml || '') + `<p style="margin:16px 0 0"><a href="${esc((boton && boton.url) || PORTAL_URL)}" style="background:#12294A;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;display:inline-block">${esc((boton && boton.texto) || 'Ingrese al Portal')}</a></p></div>` +
       '<div style="background:#f3f5f9;padding:10px 22px;font-size:11.5px;color:#4a5a78">Escuela Naval de Cadetes «Almirante Padilla» · Oficina de Estadística. Mensaje automático; no responda a este correo.</div></div>';
     const r = await g(`/users/${encodeURIComponent(REMITENTE)}/sendMail`, { method: 'POST', body: { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }] }, saveToSentItems: true } });
     if (!r.ok) return `correo ${r.status}: ${(await r.text()).slice(0, 120)}`;
@@ -173,7 +175,6 @@ async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml) {
 
 /* ------------------------------ Acciones ------------------------------ */
 const A = {};
-const CAMBIO_MANUAL = /^(aplicó equivalencia|quitó la equivalencia|cambió |agregó optativa|quitó una optativa)/i;   /* entradas de la bitácora que son cambios hechos a mano */
 
 A.infoSesion = async (s) => s;
 
@@ -198,6 +199,8 @@ A.guardarBalance = async (s, key, json, resumen) => {
     if (!puedeEditar(s, ant)) throw error(`Este balance lo generó otro usuario (${ant.por || ''}); no se puede modificar.`, 403);
     res.por = ant && ant.por ? ant.por : s.email;
     const firmado = !!(obj.firmas && obj.firmas.jefe);
+    if (ant && ant.ced) res.ced = ant.ced;       /* cédula cargada y promedio emitido los maneja el servidor */
+    if (ant && ant.prom) res.prom = ant.prom;
     if (ant && ant.dec && firmado) res.dec = ant.dec;   /* si se reabre el balance, se anula también el envío al Decano */
     if (!firmado && obj.firmas) obj.firmas.decano = null;
     if (firmado && ant && ant.dec && ant.dec.estado === 'firmado' && !obj.firmas.decano) {   /* el navegador pudo cargar el balance antes de la firma del Decano: se conserva */
@@ -231,6 +234,7 @@ A.eliminarBalance = async (s, key) => {
     const ant = idx[key];
     if (ant && !puedeEditar(s, ant)) throw error('Este balance lo generó otro usuario; no se puede eliminar.', 403);
     await borrarArchivo(nombreArchivo(key));
+    await borrarArchivo(archivoCedula(key));
     delete idx[key];
   });
   return true;
@@ -257,20 +261,10 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
   });
   let aviso = '';
   if (enviados.length) {
-    /* Registro de cambios: lo que el Jefe modificó a mano (equivalencias, códigos, nombres, créditos, optativas) viaja en el correo al Decano. */
-    let extra = '';
-    try {
-      const bloques = [];
-      for (let i = 0; i < enviadosKeys.length; i++) {
-        const { valor: obj } = await leerJson(nombreArchivo(enviadosKeys[i]));
-        const cambios = ((obj && obj.bitacora) || []).filter((b) => CAMBIO_MANUAL.test(String(b.accion || '')));
-        if (cambios.length) bloques.push(`<p style="margin:12px 0 4px"><b>${esc(enviados[i])}</b></p><ul style="margin:0 0 8px;padding-left:20px">${cambios.map((b) => `<li style="margin:2px 0">${esc(b.accion)}${b.detalle ? ' — ' + esc(b.detalle) : ''} <span style="color:#4a5a78">(${esc(String(b.t || '').slice(0, 10))})</span></li>`).join('')}</ul>`);
-      }
-      extra = bloques.length ? '<p style="margin:14px 0 0;font-weight:600">Cambios manuales registrados por el Jefe de Programa</p>' + bloques.join('') : '';
-    } catch (e) { extra = ''; }
+    const extra = '';
     aviso = await enviarCorreo(correoDecano, `Balances académicos para su firma (${enviados.length})`, 'Balances académicos para su firma',
-      [`Estimado Decano${nom ? ' ' + esc(nom) : ''}: el Jefe de Programa <b>${esc(s.nombre)}</b> le envió ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital.`,
-       'Para firmarlos, ingrese al Portal con su cuenta institucional y pulse el botón <b>Firmar Balances Académicos</b>. Allí encontrará la lista de balances pendientes para revisarlos y firmarlos.'], enviados, extra);
+      [`Estimado Decano${nom ? ' ' + esc(nom) : ''}: el Jefe de Programa <b>${esc(await conGrado(s.email, s.nombre))}</b> le envió ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital.`,
+       'Para revisarlos y firmarlos, pulse el botón <b>Firmar Balances Académicos</b>: ingresa con su cuenta institucional y llega directo a los balances.'], enviados, extra, { texto: 'Firmar Balances Académicos', url: PORTAL_URL + 'firmar-balances' });
   }
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
 };
@@ -285,29 +279,30 @@ A.pendientesDecano = async (s) => {
 A.firmarDecano = async (s, keys) => {
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
   if (!datosFirma((await leerJson(archivoFirma(s.email))).valor)) throw error('Cargue la imagen de su firma (botón «Mi firma») antes de firmar los balances.', 400);
-  const firmados = [], porJefe = {};
+  const firmados = [], porJefe = {}, nombresDec = new Set();
   await mutar('_indice.json', () => ({}), async (idx) => {
-    firmados.length = 0; Object.keys(porJefe).forEach((j) => delete porJefe[j]);
+    nombresDec.clear(); firmados.length = 0; Object.keys(porJefe).forEach((j) => delete porJefe[j]);
     for (const k of keys) {
       const e = idx[k];
       if (!e || !e.dec || e.dec.estado !== 'pendiente' || e.dec.correo !== s.email) continue;
       const { valor: obj } = await leerJson(nombreArchivo(k));
       if (!obj || !obj.firmas || !obj.firmas.jefe) continue;
       const f = ahora();
-      obj.firmas.decano = { nombre: e.dec.nombre || s.nombre.toUpperCase(), cargo: 'Decano de Facultad', correo: s.email, fecha: f, huella: obj.firmas.jefe.huella };
+      const nomDec = e.dec.nombre || await conGrado(s.email, s.nombre);
+      obj.firmas.decano = { nombre: nomDec, cargo: 'Decano de Facultad', correo: s.email, fecha: f, huella: obj.firmas.jefe.huella };
       if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: f, quien: s.email, accion: 'firmó como Decano', detalle: '' });
       await escribirJson(nombreArchivo(k), obj);
-      e.dec = { estado: 'firmado', correo: s.email, nombre: s.nombre.toUpperCase(), enviado: e.dec.enviado, firmado: f };
+      e.dec = { estado: 'firmado', correo: s.email, nombre: nomDec, enviado: e.dec.enviado, firmado: f };
       e.actualizado = f;
       firmados.push(nombreEst(e));
-      (porJefe[e.por] = porJefe[e.por] || []).push(nombreEst(e));
+      (porJefe[e.por] = porJefe[e.por] || []).push(nombreEst(e)); nombresDec.add(nomDec);
     }
   });
   const avisos = [];
   for (const jefe of Object.keys(porJefe)) {
     const n = porJefe[jefe].length;
     const m = await enviarCorreo(jefe, `El Decano firmó ${n === 1 ? 'un balance académico' : n + ' balances académicos'}`, 'Balances firmados por el Decano',
-      [`El Decano <b>${esc(s.nombre)}</b> firmó ${n === 1 ? 'el siguiente balance académico' : 'los siguientes balances académicos'}. Ya puede descargarlos con ambas firmas en el módulo <b>Generación de Balances Académicos</b>.`], porJefe[jefe]);
+      [`El Decano <b>${esc([...nombresDec][0] || await conGrado(s.email, s.nombre))}</b> firmó ${n === 1 ? 'el siguiente balance académico' : 'los siguientes balances académicos'}. Ya puede descargarlos con ambas firmas en el módulo <b>Generación de Balances Académicos</b>.`], porJefe[jefe]);
     if (m) avisos.push(`${jefe}: ${m}`);
   }
   return { firmados: firmados.length, avisoCorreo: avisos.join(' · ') };
@@ -321,16 +316,25 @@ const limpiarPos = (p) => {
   p = p && typeof p === 'object' ? p : {};
   return { dx: n(p.dx, -140, 140, 0), dy: n(p.dy, -90, 60, 0), k: n(p.k, 0.2, 3, 1) };
 };
-const datosFirma = (v) => (v && v.uri ? { uri: v.uri, w: v.w, h: v.h, pos: limpiarPos(v.pos) } : null);
+const limpiarGrado = (g) => String(g || '').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ.\/ ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 12);
+const datosFirma = (v) => (v && v.uri ? { uri: v.uri, w: v.w, h: v.h, pos: limpiarPos(v.pos), grado: limpiarGrado(v.grado) } : null);
+/** “CN NOMBRE APELLIDO”: el grado que la persona registró en «Mi firma» va siempre antes del nombre. */
+const conGrado = async (email, nombre) => {
+  const nom = String(nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  const g = email ? limpiarGrado(((await leerJson(archivoFirma(email))).valor || {}).grado) : '';
+  return (g && nom.indexOf(g + ' ') !== 0 ? g + ' ' : '') + nom;
+};
 A.miFirma = async (s) => datosFirma((await leerJson(archivoFirma(s.email))).valor);
-A.guardarFirma = async (s, uri, w, h, pos) => {
+A.guardarFirma = async (s, uri, w, h, pos, grado) => {
   uri = String(uri || '');
   if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(uri)) throw error('La firma debe ser una imagen PNG o JPG.', 400);
   if (uri.length > 700 * 1024) throw error('La imagen de la firma es demasiado pesada. Use una más pequeña.', 413);
   w = Math.round(Number(w)); h = Math.round(Number(h));
   if (!(w > 0 && h > 0 && w <= 4000 && h <= 4000)) throw error('Dimensiones de la firma no válidas.', 400);
+  grado = limpiarGrado(grado);
+  if (!grado) throw error('Escriba su grado (por ejemplo CN, CC o DO): sale antes de su nombre en el balance.', 400);
   await asegurarCarpeta();
-  const v = { email: s.email, uri, w, h, pos: limpiarPos(pos), actualizado: ahora() };
+  const v = { email: s.email, uri, w, h, pos: limpiarPos(pos), grado, actualizado: ahora() };
   await escribirJson(archivoFirma(s.email), v);
   return datosFirma(v);
 };
@@ -347,6 +351,52 @@ A.firmasDe = async (s, key) => {
   if (jefe) out.jefe = datosFirma((await leerJson(archivoFirma(jefe))).valor);
   if (dec) out.decano = datosFirma((await leerJson(archivoFirma(dec))).valor);
   return out;
+};
+
+
+/* ───── Cédula del estudiante y promedio (certificado de promedio académico, módulo Promedios) ───── */
+A.guardarCedula = async (s, key, json) => {
+  validarClave(key);
+  const o = JSON.parse(json || '{}');
+  const imgs = (Array.isArray(o.imagenes) ? o.imagenes : []).slice(0, 4).filter((x) => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(String(x)));
+  const v = { texto: String(o.texto || '').slice(0, 6000), escaneado: !!o.escaneado, imagenes: imgs, por: s.email, fecha: ahora() };
+  if (!v.texto.trim() && !imgs.length) throw error('No se pudo leer la cédula.', 400);
+  if (JSON.stringify(v).length > 3.6 * 1024 * 1024) throw error('Los archivos de la cédula pesan demasiado.', 413);
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    const e = idx[key];
+    if (!e || !puedeEditar(s, e)) throw error('No se encontró el balance.', 404);
+    await escribirJson(archivoCedula(key), v);
+    e.ced = { fecha: v.fecha, n: imgs.length };
+  });
+  return true;
+};
+A.cedulaDe = async (s, key) => {
+  validarClave(key);
+  const { valor: idx } = await leerJson('_indice.json');
+  if (!puedeEditar(s, (idx || {})[key]) || !(idx[key] || {}).ced) throw error('Este balance no tiene cédula cargada.', 404);
+  const { valor } = await leerJson(archivoCedula(key));
+  if (!valor) throw error('No se encontró la cédula.', 404);
+  return JSON.stringify(valor);
+};
+A.quitarCedula = async (s, key) => {
+  validarClave(key);
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    const e = idx[key];
+    if (!e || !puedeEditar(s, e)) throw error('No se encontró el balance.', 404);
+    if (e.prom) throw error('Ya se generó el promedio de este estudiante.', 409);
+    await borrarArchivo(archivoCedula(key)); delete e.ced;
+  });
+  return true;
+};
+A.marcarPromedio = async (s, key, codigo) => {
+  validarClave(key);
+  if (!/^PA-\d{4}-\d{6}$/.test(String(codigo || ''))) throw error('Código no válido.', 400);
+  await mutar('_indice.json', () => ({}), (idx) => {
+    const e = idx[key];
+    if (!e || !puedeEditar(s, e)) throw error('No se encontró el balance.', 404);
+    e.prom = { codigo: String(codigo), fecha: ahora() };
+  });
+  return true;
 };
 
 /* ───── Reformas de pénsum ───── */

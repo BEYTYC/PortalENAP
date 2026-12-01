@@ -53,6 +53,10 @@
     {
       "source": "/Promedios",
       "destination": "/index.html"
+    },
+    {
+      "source": "/firmar-balances",
+      "destination": "/index.html"
     }
   ]
 }
