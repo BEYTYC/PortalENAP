@@ -294,6 +294,26 @@ function revisarContenido(wb, t, ctx) {
         if (!OPS[op][1](x, y)) err(nombre, r + 1, a, `${OPS[op][0]} ${b}`);
       }
     }
+    /* HECaa-5508 (Participante): coherencia entre fecha de nacimiento, de expedición y edad (pedido de la autora, 01/12/2026). SNIES lo tiene registrado de otra manera: se pide revisar el campo. */
+    if (idx['FECHA_NACIMIENTO'] != null && /^participante$/.test(t.id)) {
+      const REV = ' Revise este campo: en el SNIES está registrado de otra manera (HECaa-5508).';
+      const hd = ctx.hoy ? new Date(Math.round((ctx.hoy - 25569) * 86400000)) : null;
+      for (const r of filasDatos) {
+        const f = filas[r], nac = fechaNum(f[idx['FECHA_NACIMIENTO']]), exp = idx['FECHA_EXPEDICION'] != null ? fechaNum(f[idx['FECHA_EXPEDICION']]) : null;
+        if (nac != null && hd) {
+          const d = new Date(Math.round((nac - 25569) * 86400000));
+          let edad = hd.getUTCFullYear() - d.getUTCFullYear(); if (hd.getUTCMonth() < d.getUTCMonth() || (hd.getUTCMonth() === d.getUTCMonth() && hd.getUTCDate() < d.getUTCDate())) edad--;
+          if (edad < 14 || edad > 90) err(nombre, r + 1, 'FECHA_NACIMIENTO', `la edad del participante debe estar entre 14 y 90 años (con esta fecha tiene ${edad}).` + REV);
+        }
+        if (nac != null && exp != null) {
+          if (exp < nac) err(nombre, r + 1, 'FECHA_EXPEDICION', 'la fecha de expedición no puede ser menor a la fecha de nacimiento.' + REV);
+          else if (/^CC$/i.test(txt(f[idx['ID_TIPO_DOCUMENTO']]))) {
+            const d = new Date(Math.round((nac - 25569) * 86400000));
+            if (exp < serialDe(d.getUTCFullYear() + 18, d.getUTCMonth() + 1, d.getUTCDate())) err(nombre, r + 1, 'FECHA_EXPEDICION', 'la fecha de expedición de la cédula debe ser por lo menos 18 años después de la fecha de nacimiento.' + REV);
+          }
+        }
+      }
+    }
     if (idx['FECHA_SNP_SABER_PRO'] != null) {
       const lim = serialDe(2009, 10, 14);
       for (const r of filasDatos) { const x = fechaNum(filas[r][idx['FECHA_SNP_SABER_PRO']]); if (x != null && x <= lim) err(nombre, r + 1, 'FECHA_SNP_SABER_PRO', 'debe ser posterior al 14/10/2009'); }
@@ -360,7 +380,7 @@ function revisarContenido(wb, t, ctx) {
         const v = filas[r][idx[c]]; if (vacia(v) || !esNum(v)) continue;
         if (c === 'ID_PAIS_FINANCIADOR' && aNum(v) === 0 && idx['ID_FUENTE_INTERNACIONAL'] != null && up(filas[r][idx['ID_FUENTE_INTERNACIONAL']]) === '7') continue;   /* Organismo Multilateral: el país es 0 */
         const k = tb[0] === 'cine_especifico' ? String(Math.floor(aNum(v) / 10)) : String(Math.round(aNum(v)));
-        if (!S.has(k)) err(nombre, r + 1, c, tb[0] === 'cine_especifico' ? `no corresponde a ningún campo CINE (su campo específico ${k} no existe)` : `el código ${txt(v)} no existe en la tabla de ${tb[1]}`);
+        if (!S.has(k) && !(tb[0] === 'paises' && S.has(k.padStart(3, '0')))) err(nombre, r + 1, c, tb[0] === 'cine_especifico' ? `no corresponde a ningún campo CINE (su campo específico ${k} no existe)` : `el código ${txt(v)} no existe en la tabla de ${tb[1]}`);
       }
     }
 

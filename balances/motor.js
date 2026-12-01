@@ -502,6 +502,16 @@
         // mismo periodo repetido en el SMA: gana el de mayor nota; si empatan, el último listado
         if (!mejor || cmp > 0 || (cmp === 0 && (notaMax(r) > notaMax(mejor) || (notaMax(r) === notaMax(mejor) && r.item > mejor.item)))) mejor = r;
       });
+      /* Materia repetida en el MISMO semestre (regla de la autora, 01/12/2026): la NOTA (con la que se promedia) es la de la asignatura perdida (<mínimo)
+         y la habilitación es la nota de la ganada. Ej.: 5.690 y habilitación 7.150. Si hay varias perdidas, vale la de mayor nota. */
+      if (mejor) {
+        var mismos = lista.filter(function (r) { return compararPeriodo(r.periodo, mejor.periodo) === 0; });
+        if (mismos.length > 1) {
+          var perd = mismos.filter(function (r) { return !aprobada(r, minimo); }).sort(function (x, y) { return (y.def || 0) - (x.def || 0); });
+          var gan = mismos.filter(function (r) { return aprobada(r, minimo); }).sort(function (x, y) { return notaMax(y) - notaMax(x); });
+          if (perd.length && gan.length) { var c = {}; Object.keys(perd[0]).forEach(function (k) { c[k] = perd[0][k]; }); c.hab = Math.max(gan[0].def || 0, gan[0].hab || 0); return c; }
+        }
+      }
       return mejor;
     }
 
