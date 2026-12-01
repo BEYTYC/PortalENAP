@@ -382,6 +382,14 @@
     registrar(e, quien, 'agregó optativa a ' + bloque.label, reg.cod + ' ' + reg.nombre);
     return true;
   }
+  function fijarRanuras(e, bloque, n, quien) {
+    n = Math.max(0, Math.min(12, Math.round(Number(n) || 0)));
+    e.ranuras = e.ranuras || {};
+    if (e.ranuras[bloque.id] === n) return false;
+    e.ranuras[bloque.id] = n;
+    registrar(e, quien, 'cambió el número de electivas de ' + bloque.label, String(n));
+    return true;
+  }
   function quitarOptativa(e, regKey, quien, nombre) {
     e.optativas = e.optativas.filter(function (o) { return o.reg !== regKey; });
     registrar(e, quien, 'quitó una optativa', nombre || regKey);
@@ -673,7 +681,10 @@
         filas.forEach(function (f, i) { f.etiqueta = i === 0 ? it.label : ''; lineas.push(f); });
         // Una línea lista para agregar por cada electiva que falta: créditos exigidos ÷ créditos de cada electiva (si la plantilla no lo dice, 1; Oceanografía Física, 2)
         var ranuras = it.n > 0 ? it.n : (it.req > 0 && it.cred > 0 ? Math.ceil(it.req / it.cred) : (e.programaId === 'oceanografia-fisica' ? 2 : 1));
-        var tope = satisfecho ? filas.length : Math.max(ranuras, filas.length + 1);   // si faltan créditos y ya se usaron todas las líneas, queda una más para agregar
+        var elegido = e.ranuras && e.ranuras[it.id] != null ? Number(e.ranuras[it.id]) : null;   // el jefe de programa decide cuántas electivas pone
+        if (elegido != null) ranuras = Math.max(elegido, filas.length);
+        bloques[bloques.length - 1].ranuras = ranuras;
+        var tope = elegido != null ? ranuras : (satisfecho ? filas.length : Math.max(ranuras, filas.length + 1));   // si faltan créditos y ya se usaron todas las líneas, queda una más para agregar
         for (var v = filas.length; v < tope; v++) {
           lineas.push({ id: it.id + ':vacia' + (v ? v : ''), kind: 'optvacia', bloque: it.id, ranura: v + 1, ranuras: ranuras, credRanura: it.cred || 0, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' });
         }
@@ -740,7 +751,7 @@
     parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia,
-    quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, quitarOptativa: quitarOptativa,
+    quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
     agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
   };
