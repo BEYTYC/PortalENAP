@@ -161,3 +161,10 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 - Recursos histórico: ahora tiene código 110 (se valida la hoja INFO y las columnas) y regla de obligatorios tomada de la plantilla oficial con errores del SNIES: AÑO, SEMESTRE, CODIGO_UNIDAD_ORGANIZACIONAL, CANT_PERSONAL_*, TIENE_RED_INALAMBRICA, PLATAFORMA_VIRTUAL_*, OTRA_PLATAFORMA_VIRTUAL, TIENE_INTRANET, TIENE_BANCO_CONTENIDOS_DIGITAL, TIENE_PLAN_ESTRETAGIC_USO_TICS, TIENE_ALIANZA_OTRAS_BIBLIOTECA y TIENE_BIBLIOTECA_DIGITAL. Mensaje igual al del SNIES: «El valor es obligatorio. No puede estar vacío».
 - Todo campo obligatorio vacío usa ese mismo mensaje.
 - Visor: cuando hay filas en blanco aparece el botón «Eliminar las N filas en blanco», que las marca todas de una vez (en todas las hojas).
+
+## Errores del SNIES por persona (01/12/2026)
+- Panel de Estadística → «Errores del SNIES»: se sube el Excel que devuelve el SNIES (columnas TABLA, LLAVE, DESCRIPCION_ERROR). Acción `errores-snies` (solo Estadística). Se guarda en SharePoint como `errores-snies-<periodo>.json` (nunca en el repositorio, porque trae cédulas).
+- Cada error se ubica por tipo y número de documento en la plantilla de esa tabla (p. ej. PARTICIPANTE) y sale con el MISMO texto del SNIES en la columna que corresponde: `(primer_nombre)`, `(primer_apellido)`, `(fecha_nacimiento)` → esa columna; HECaa-5508 y «18 años» → FECHA_EXPEDICION; «edad» → FECHA_NACIMIENTO; HECaa-5511 → NUM_DOCUMENTO.
+- Las advertencias («no bloquea el cargue», p. ej. HECaa-5501) se omiten.
+- Se muestran al abrir o devolver la plantilla y al «Revisar cargadas de nuevo». Al cargar NO bloquean: muchos (los de «reportado por otra IES») solo se resuelven enviando soporte a la mesa de ayuda.
+- Volver a subir el Excel reemplaza la lista anterior del periodo.
