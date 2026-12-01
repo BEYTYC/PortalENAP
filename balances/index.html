@@ -209,6 +209,18 @@ html,body{max-width:100%;overflow-x:hidden}
 @supports (overflow:clip){html,body{overflow-x:clip}}
 img,svg,video,canvas,iframe{max-width:100%}
 </style>
+<style id="rev-sin-lateral">
+.rev{grid-template-columns:minmax(0,1fr) 300px}
+.scroll{overflow-x:hidden!important}
+table.revtab{table-layout:fixed;width:100%}
+table.revtab td,table.revtab th{padding-left:5px!important;padding-right:5px!important}
+table.revtab td:nth-child(2),table.revtab td:nth-child(4){min-width:0!important}
+table.revtab th{white-space:normal;line-height:1.15}
+table.revtab .cell{text-overflow:ellipsis;min-width:0}
+table.revtab td:nth-child(8){white-space:normal}
+table.revtab td:last-child{white-space:normal;text-align:right}
+table.revtab td:last-child .btn{margin:1px 0}
+</style>
 <style id="sin-dorado">th{background:#fff!important;z-index:6!important;opacity:1!important}.tablewrap thead th,.tablewrap .tbar,.tablewrap th{background:#fff!important}.tbar .seg{margin-left:auto}.tbar{flex-wrap:wrap;row-gap:6px}.tbar .btn,.tbar .est,.tbar .est *{white-space:nowrap}.tbar .est>span:nth-of-type(2){font-weight:700;color:var(--navy)}.card{border:1px solid #C4CCD8!important;box-shadow:0 0 14px rgba(15,35,70,.07)!important}main{padding-top:14px!important}.tabs,.top{border-bottom:0!important;box-shadow:none!important}.tabs:empty,.tabs:not(:has(.navbtns>*)):not(:has(.est)){display:none}html,body,#app,main,.inicio,.rev,.firma,.col{background:transparent!important}
 .card,.card.tablewrap,.card.guardados{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .grupo{background:rgba(243,246,250,.55)!important}
@@ -1196,7 +1208,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:13px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:14px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-            '<div class="scroll"><table><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+            '<div class="scroll"><table class="revtab"><colgroup><col style="width:7.5%"><col style="width:21%"><col style="width:7.5%"><col style="width:22%"><col style="width:5%"><col style="width:6.5%"><col style="width:6%"><col style="width:11%"><col style="width:13.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi"><b>' + r.cruzadas + '<span style="font-size:14px;color:var(--mute);font-weight:400"> / ' + r.totalFilas + '</span></b><span>Asignaturas con nota (electivas incluidas)</span></div>' +
       '<div class="kpi"><b' + (r.creditosCargados < r.creditosPrograma ? ' style="color:#8B1A1A"' : '') + '>' + r.creditosCargados + '<span style="font-size:14px;color:' + (r.creditosCargados < r.creditosPrograma ? '#8B1A1A' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (r.creditosCargados < r.creditosPrograma ? ' (incompleto)' : '') + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
