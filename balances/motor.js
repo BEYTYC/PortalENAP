@@ -376,7 +376,8 @@
     registrar(e, quien, 'quitó la equivalencia de ' + fila.nombreVig);
   }
   function agregarOptativa(e, bloque, reg, quien) {
-    if (codigoTomado(e, reg, null)) return false;
+    /* una electiva/optativa puede cursarse dos veces con el mismo código (ej. Electiva III): se bloquea solo el mismo registro, no el código */
+    if (e.optativas.some(function (o) { return o.reg === reg.key; }) || Object.keys(e.vinculos).some(function (id) { return e.vinculos[id] === reg.key; })) return false;
     e.optativas.push({ bloque: bloque.id, reg: reg.key });
     registrar(e, quien, 'agregó optativa a ' + bloque.label, reg.cod + ' ' + reg.nombre);
     return true;
@@ -655,7 +656,6 @@
           var r = porClave[o.reg];
           if (!r) return;
           regsUsados[r.key] = true; usados[normCode(r.cod)] = true;
-          (porCodigo[normCode(r.cod)] || []).forEach(function (x) { regsUsados[x.key] = true; });
           var cat = prog.catalogo[normCode(r.cod)];
           var cred = cat && cat.cred > 0 ? cat.cred : r.crd;
           var okOpt = aprobada(r, minimo);
@@ -694,11 +694,13 @@
     });
 
     // asignaturas del SMA que no entraron: candidatas para equivalencias u optativas (la más reciente de cada código)
-    var sinUsar = [], vistoCod = {};
+    var sinUsar = [], vistoCod = {}, optCod = {};
+    e.optativas.forEach(function (o) { var c = keyCod(o.reg); if (c) optCod[c] = true; });
     registros.slice().sort(function (a, b) { return compararPeriodo(b.periodo, a.periodo) || b.item - a.item; }).forEach(function (r) {
       if (regsUsados[r.key]) return;
       var c = normCode(r.cod);
-      if (usados[c] || vistoCod[c]) return;
+      if (usados[c] && !optCod[c]) return;      // un código ya usado como electiva sigue ofreciendo sus otros registros (cursada dos veces)
+      if (vistoCod[c] && !optCod[c]) return;
       vistoCod[c] = true; sinUsar.push(r);
     });
 
