@@ -866,13 +866,18 @@ module.exports = async function handler(req, res) {
       for (const f of filas.slice(1)) {
         const tabla = limpio(f[iT], 80).toUpperCase(), llave = String(f[iL] == null ? '' : f[iL]), m = limpio(f[iD], 600).replace(/\s+/g, ' ').trim();
         if (!tabla || !m) continue;
-        if (/advertencia/i.test(m)) { advertencias++; continue; }   /* «no bloquea el cargue» */
+        const yaExiste = /HECaa-5501|HECaa-5511|ya existe en el SNIES/i.test(m);
+        if (/advertencia/i.test(m) && !yaExiste) { advertencias++; continue; }   /* «no bloquea el cargue» (salvo que la persona ya exista: esa se pide eliminar) */
         const tp = (/ID_TIPO_DOCUMENTO\s*=\s*([A-Za-z]+)/.exec(llave) || [])[1], nu = (/NUM_DOCUMENTO\s*=\s*([0-9A-Za-z]+)/.exec(llave) || [])[1];
         const pl = TEMPLATES.find((x) => COLUMNAS[String(x.codigo)] && COLUMNAS[String(x.codigo)][tabla]);
         if (!pl || !tp || !nu) { sinPlantilla++; continue; }
         const ref = (/\(([a-z_]+)\)/i.exec(m) || [])[1];
         const c = ref ? ref.toUpperCase() : /5508|expedici[oó]n/i.test(m) ? 'FECHA_EXPEDICION' : /edad/i.test(m) ? 'FECHA_NACIMIENTO' : /5511/.test(m) ? 'NUM_DOCUMENTO' : '(fila)';
-        items.push({ p: pl.id, tipo: tp.toUpperCase(), num: nu.replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, ''), c, m });
+        const num = nu.replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, '');
+        let it = { p: pl.id, tipo: tp.toUpperCase(), num, c, m };
+        if (yaExiste) it = { ...it, c: '(fila)', m: 'ya está en Participantes del SNIES: no se debe cargar de nuevo; elimine la fila' };   /* la autora, 01/12/2026 */
+        else if (/no coincide con la registrado/i.test(m)) it = { ...it, m: `Revise bien este dato${ref ? ' (' + ref.toLowerCase() + ')' : ''}: no coincide con lo registrado en el SNIES. Si está correcto, informe a la Oficina de Estadística.` };
+        if (!items.some((x) => x.p === it.p && x.tipo === it.tipo && x.num === it.num && x.c === it.c && x.m === it.m)) items.push(it);
       }
       if (!items.length) throw error('No se encontraron errores para cargar (las advertencias que no bloquean se omiten).', 400);
       await mutar(`errores-snies-${periodo}.json`, () => ({}), (v) => { v.fecha = ahora(); v.por = yo.nombre; v.items = items; });
