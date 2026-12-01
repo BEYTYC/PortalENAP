@@ -289,7 +289,8 @@ A.firmarDecano = async (s, keys) => {
       if (!obj || !obj.firmas || !obj.firmas.jefe) continue;
       const f = ahora();
       const nomDec = e.dec.nombre || await conGrado(s.email, s.nombre);
-      obj.firmas.decano = { nombre: nomDec, cargo: 'Decano de Facultad', correo: s.email, fecha: f, huella: obj.firmas.jefe.huella };
+      const imgDec = datosFirma((await leerJson(archivoFirma(s.email))).valor);   /* copia de su firma: el balance firmado no cambia si luego la actualiza o la quita */
+      obj.firmas.decano = { nombre: nomDec, cargo: 'Decano de Facultad', correo: s.email, fecha: f, huella: obj.firmas.jefe.huella, img: imgDec };
       if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: f, quien: s.email, accion: 'firmó como Decano', detalle: '' });
       await escribirJson(nombreArchivo(k), obj);
       e.dec = { estado: 'firmado', correo: s.email, nombre: nomDec, enviado: e.dec.enviado, firmado: f };

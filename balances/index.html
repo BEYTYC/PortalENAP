@@ -559,7 +559,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!GAS || !est.firmas || !(est.firmas.jefe || est.firmas.decano)) return Promise.resolve();
     var k = claveEstado(est), c = S.firmasBal[k];
     if (c && Date.now() - c.t < 30000 && !(est.firmas.decano && !c.decano)) return Promise.resolve();
-    return Backend.firmasDe(k).then(function (r) { S.firmasBal[k] = { t: Date.now(), jefe: r && r.jefe, decano: r && r.decano }; }).catch(function () {});
+    function pedir() { return Backend.firmasDe(k).then(function (r) { S.firmasBal[k] = { t: Date.now(), jefe: r && r.jefe, decano: r && r.decano }; }); }
+    return pedir().catch(function () { return new Promise(function (ok) { setTimeout(ok, 800); }).then(pedir); }).catch(function () {});   // un reintento si falla la red
   }
   function evaluar(est) {
     var meta = PR.porId(est.programaId);
@@ -729,7 +730,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function requiereImagen() { return true; }   // todo Jefe de Programa y el Decano firman con la imagen de su firma
   function firmaDe(est, rol) {        // imagen (y ubicación) de la firma de quien firmó ese rol en ese balance
     var c = S.firmasBal[claveEstado(est)] || {}, f = est.firmas && est.firmas[rol];
-    if (rol === 'decano') return c.decano || null;
+    if (rol === 'decano') return (f && f.img) || c.decano || null;
     var mia = !f || (f.correo ? f.correo === S.sesion.email : f.nombre === datosFirmante().nombre);
     if (mia && S.imgs.jefe) return { uri: S.imgs.jefe, w: (S.dims.jefe || {}).w, h: (S.dims.jefe || {}).h, pos: S.firma && S.firma.pos };
     if (c.jefe) return c.jefe;
@@ -966,7 +967,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
 
   function chipLista(g) {
-    if (g.prom) return '<span class="chip ok" title="' + h(g.prom.codigo) + '">Promedio generado</span>';
+    if (g.prom) return '<span class="chip ok" title="Certificado ' + h(g.prom.codigo) + '. También está en Generación de Promedios Académicos y le llegó a su correo.">Promedio generado</span><button class="btn sm" data-act="prom-bajar" data-k="' + h(g.key) + '" title="Descargar el certificado de promedio ' + h(g.prom.codigo) + '">Descargar promedio</button>';
     if (g.dec && g.dec.estado === 'firmado') return g.ced ? '<span class="chip ok">Listo para el promedio</span>' : '<span class="chip warn">Falta la cédula</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado</span>';
@@ -1611,6 +1612,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function generarPromedios() {
     var sel = S.guardados.filter(function (g) { return S.sel[g.key] && g.dec && g.dec.estado === 'firmado' && g.ced && !g.prom; }); if (!sel.length) return;
     if (!GAS) { aviso('Solo dentro del Portal', 'El certificado de promedio solo se genera dentro del Portal.'); return; }
+    if (sel.length > 20) { aviso('Máximo 20 por vez', 'Seleccionó ' + sel.length + ' balances. Genere el promedio de máximo 20 a la vez: quite la selección de los demás y repita con el resto.'); return; }
+    window.onbeforeunload = function () { return 'Se están generando certificados de promedio. Si cierra la pestaña ahora, los que faltan no se generan.'; };
     var a = S.avance = { titulo: 'Generando certificados de promedio', hecho: 0, total: sel.length, actual: '', lineas: [], fin: false };
     var loteId = 'L' + Date.now().toString(36), hechos = 0, aj = null;
     S.grupo.msg = null; S.grupo.trabajando = 'Generando…';
@@ -1642,10 +1645,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).then(function () { return hechos ? apiProm('enviar-lote', { loteId: loteId }).catch(function (e) { a.lineas.push({ ok: false, t: 'Los certificados se generaron, pero el correo no pudo salir: ' + e.message }); }) : null; })
       .then(function () { return avanzar(a, sel.length, ''); }).then(refrescarGuardados).then(function () {
         if (window.Lector && window.Lector.terminar) window.Lector.terminar();
-        S.grupo.trabajando = false; a.fin = true;
-        S.grupo.msg = { t: hechos ? 'ok' : 'warn', x: hechos ? hechos + (hechos === 1 ? ' certificado de promedio generado y enviado a su correo.' : ' certificados de promedio generados y enviados a su correo.') : 'No se generó ningún certificado de promedio.' };
+        window.onbeforeunload = null; S.grupo.trabajando = false; a.fin = true;
+        S.grupo.msg = { t: hechos ? 'ok' : 'warn', x: hechos ? hechos + (hechos === 1 ? ' certificado de promedio generado: descárguelo con «Descargar promedio» en la lista, está en Generación de Promedios Académicos y se envió a su correo.' : ' certificados de promedio generados: descárguelos con «Descargar promedio» en la lista, están en Generación de Promedios Académicos y se enviaron a su correo.') : 'No se generó ningún certificado de promedio.' };
         render();
-      }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.modal = null; S.grupo.msg = { t: 'bad', x: 'No se pudo generar el promedio: ' + err.message }; render(); });
+      }).catch(function (err) { window.onbeforeunload = null; S.grupo.trabajando = false; S.avance = null; S.modal = null; S.grupo.msg = { t: 'bad', x: 'No se pudo generar el promedio: ' + err.message }; render(); });
   }
 
 
@@ -1721,6 +1724,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'ed-enviar') { enviarDecano(); return; }
     if (act === 'abrir-decano') { abrirDecano(); return; }
     if (act === 'dec-cerrar') { var alInicio = S.modal.directo || !S.sesion.roles.length; S.modal = null; if (alInicio && window.parent !== window) { try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} } render(); return; }
+    if (act === 'prom-bajar') { var kp = t.getAttribute('data-k'), gp = S.guardados.filter(function (z) { return z.key === kp; })[0]; if (!gp || !gp.prom) return; t.disabled = true;
+      apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })
+        .catch(function (e) { S.grupo.msg = { t: 'bad', x: 'No se pudo descargar el promedio: ' + e.message }; render(); }).then(function () { t.disabled = false; }); return; }
     if (act === 'dec-zoom') { decanoZoom(+t.getAttribute('data-z')); return; }
     if (act === 'dec-sel') { var kk = t.getAttribute('data-k'); S.modal.sel[kk] = !S.modal.sel[kk]; render(); return; }
     if (act === 'dec-elegir') { if (S.modal.cur !== t.getAttribute('data-k')) decanoElegir(t.getAttribute('data-k')); return; }
