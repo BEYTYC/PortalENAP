@@ -168,3 +168,7 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 - Las advertencias («no bloquea el cargue», p. ej. HECaa-5501) se omiten.
 - Se muestran al abrir o devolver la plantilla y al «Revisar cargadas de nuevo». Al cargar NO bloquean: muchos (los de «reportado por otra IES») solo se resuelven enviando soporte a la mesa de ayuda.
 - Volver a subir el Excel reemplaza la lista anterior del periodo.
+
+## Participante: quien ya está en Participantes (01/12/2026)
+- En la plantilla Participante, toda persona cuyo documento ya esté en la base de Participantes del SNIES (botón «Base de Participantes») es un error de fila: «ya está en Participantes del SNIES: no se debe cargar de nuevo; elimine la fila». Bloquea la carga y se resuelve con «Eliminar fila» (o «Eliminar» en el visor).
+- Se compara por número de documento. Si Estadística vuelve a subir la base después de cargar Participante al SNIES, quienes entregó esa plantilla también quedarán en la base: sube la base nueva solo cuando toque un periodo nuevo.

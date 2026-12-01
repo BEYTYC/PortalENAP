@@ -185,6 +185,12 @@ function revisarContenido(wb, t, ctx) {
       }
     }
 
+    /* 1c. Participante: quien ya está en Participantes del SNIES no se carga de nuevo (la autora, 01/12/2026): se pide eliminar la fila. */
+    if (ctx.existentes && idx['NUM_DOCUMENTO'] != null) {
+      const nd = (v) => txt(v).replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, '');
+      for (const r of filasDatos) if (ctx.existentes.has(nd(filas[r][idx['NUM_DOCUMENTO']]))) err(nombre, r + 1, '(fila)', 'ya está en Participantes del SNIES: no se debe cargar de nuevo; elimine la fila');
+    }
+
     /* 2. Año y semestre = periodo que se reporta */
     if (anioRep && semRep && idx['AÑO'] != null && idx['SEMESTRE'] != null) {
       for (const r of filasDatos) {
