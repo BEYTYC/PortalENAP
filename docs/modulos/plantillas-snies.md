@@ -172,3 +172,6 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 ## Participante: quien ya está en Participantes (01/12/2026)
 - En la plantilla Participante, toda persona cuyo documento ya esté en la base de Participantes del SNIES (botón «Base de Participantes») es un error de fila: «ya está en Participantes del SNIES: no se debe cargar de nuevo; elimine la fila». Bloquea la carga y se resuelve con «Eliminar fila» (o «Eliminar» en el visor).
 - Se compara por número de documento. Si Estadística vuelve a subir la base después de cargar Participante al SNIES, quienes entregó esa plantilla también quedarán en la base: sube la base nueva solo cuando toque un periodo nuevo.
+
+## Recursos histórico: todos los campos obligatorios (01/12/2026)
+- Decisión de la autora: las 59 columnas de Recursos histórico son obligatorias (no solo las marcadas «Obligatorio» en la plantilla). Si un valor no aplica, se escribe 0 (o N en los S/N).
