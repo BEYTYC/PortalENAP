@@ -206,7 +206,7 @@ async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, bo
 /* ------------------------------ Acciones ------------------------------ */
 const A = {};
 
-A.infoSesion = async (s) => s;
+A.infoSesion = async (s) => (s.admin ? Object.assign({}, s, { cuentas: FACULTAD_DE_CUENTA }) : s);   /* la administradora puede ver el módulo como cada jefe de programa */
 
 A.obtenerDecano = async (s) => { const { valor } = await leerJson('_ajustes.json'); return (valor && valor.decano) || ''; };
 A.guardarDecano = async (s, nombre) => {

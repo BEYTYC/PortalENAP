@@ -404,7 +404,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function leerSesion() {
     return Backend.sesion().then(function (x) {
       S.sesion.email = x.email || ''; S.sesion.nombre = x.nombre || x.email || '';
-      S.sesion.roles = x.roles || []; S.sesion.prueba = !!x.prueba; S.sesion.admin = !!x.admin;
+      S.sesion.roles = x.roles || []; S.sesion.prueba = !!x.prueba; S.sesion.admin = !!x.admin; S.sesion.cuentas = x.cuentas || null;
       if (S.sesion.roles.length && S.sesion.roles.indexOf(S.rol) < 0) S.rol = S.sesion.roles[0];
     });
   }
@@ -744,7 +744,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:2px"><div class="lbl">' + rol + '</div><b>' + nombre + '</b><span>' + cargo + '</span>' + (extra || '') + '</div>';
     }
     var decano = col('Decano de Facultad', decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Lo indica al enviarlo a firma</span>', h(cargoDec));
-    var miFirma = '<button class="btn sm" data-act="firma-abrir" style="align-self:flex-start;margin-top:4px">' + (S.firma ? 'Mi firma' : 'Cargar mi firma') + '</button>';
+    var miFirma = '<button class="btn sm" data-act="firma-abrir" style="align-self:flex-start;margin-top:4px">' + 'Cargar mi firma' + '</button>';
     return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start">' + col('Jefe de Programa', h(d.grado + ' ' + d.nombre), h(d.cargo), miFirma) + decano + '</div>';
   }
   function firmaLista() { return !requiereImagen() || !!S.imgs.jefe; }
@@ -1085,6 +1085,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   function vInicio() {
     var f = S.form, guard = S.guardados, nSel = clavesSel().length, adm = !!S.sesion.admin, progs = [];
+    if (adm && S.verComo && S.sesion.cuentas && S.sesion.cuentas[S.verComo]) guard = guard.filter(function (g) { return g.por === S.verComo || PR.facultadDe(g.programaId) === S.sesion.cuentas[S.verComo]; });   // la administradora ve el módulo como esa cuenta
     guard.forEach(function (g) { if (g.programaId && progs.indexOf(g.programaId) < 0) progs.push(g.programaId); });
     progs.sort(function (x, y) { var a = PR.porId(x), b = PR.porId(y); return String(a ? a.nombre : x).localeCompare(String(b ? b.nombre : y), 'es'); });
     var fil = adm ? true : progs.length > 1;    // filtro por programa: la administradora y quien ve más de un programa de su facultad
@@ -1102,6 +1103,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="display:flex;gap:10px;align-items:center"><button class="btn pri" data-act="crear"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : 'Crear balance') + '</button></div>' +
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:12px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
+        (adm && S.sesion.cuentas ? '<select id="f-vercomo" title="Ver el módulo como un Jefe de Programa" style="margin-left:auto;max-width:300px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Ver como: mi cuenta (todos)</option>' + Object.keys(S.sesion.cuentas).map(function (c) { return '<option value="' + h(c) + '"' + (S.verComo === c ? ' selected' : '') + '>' + h(c + ' · ' + S.sesion.cuentas[c]) + '</option>'; }).join('') + '</select>' : '') +
         (fil ? '<select id="f-programa" style="margin-left:auto;max-width:260px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los programas</option>' + progs.map(function (j) { var m = PR.porId(j); return '<option value="' + h(j) + '"' + (S.filtroPrograma === j ? ' selected' : '') + '>' + h(m ? m.nombre : j) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       (S.grupo.msg && S.grupo.msg.t === 'bad' ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
       (guard.length ? guard.map(function (g) {
@@ -1219,7 +1221,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       montarDecano(); return;
     }
     if (!S.sesion.roles.length) {
-      app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(480px,100%);padding:28px;text-align:center"><div class="lbl">Sin acceso</div><div style="font-size:20px;font-weight:600;color:#062a4a;margin:6px 0 10px">Generación de Balances Académicos</div><p style="color:var(--mute);line-height:1.55;margin:0 0 16px">La cuenta <b>' + h(S.sesion.email || '') + '</b> no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="solicitar-acceso">Solicitar acceso</button>' + (S.pendDec.length ? '<button class="btn" data-act="abrir-decano">Firmar Balances Académicos (' + S.pendDec.length + ')</button>' : '') + '<button class="btn" data-act="firma-abrir">Mi firma</button>' + '</div></div></div>' + (S.modal ? vModal() : '') + (S.firmaEd ? vMiFirma() : '');
+      app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(480px,100%);padding:28px;text-align:center"><div class="lbl">Sin acceso</div><div style="font-size:20px;font-weight:600;color:#062a4a;margin:6px 0 10px">Generación de Balances Académicos</div><p style="color:var(--mute);line-height:1.55;margin:0 0 16px">La cuenta <b>' + h(S.sesion.email || '') + '</b> no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="solicitar-acceso">Solicitar acceso</button>' + (S.pendDec.length ? '<button class="btn" data-act="abrir-decano">Firmar Balances Académicos (' + S.pendDec.length + ')</button>' : '') + '<button class="btn" data-act="firma-abrir">Cargar mi firma</button>' + '</div></div></div>' + (S.modal ? vModal() : '') + (S.firmaEd ? vMiFirma() : '');
       if (S.firmaEd) pintarFirmaEd();
       if (S.modal && S.modal.tipo === 'decano') montarDecano();
       return;
@@ -1371,7 +1373,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var actual = l.filter(function (g) { return g.key === m.cur; })[0];
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
     return '<div class="decpage">' +
-      '<div class="dechd"><div style="min-width:0"><b>Firmar Balances Académicos</b><div style="color:var(--mute);font-size:12px">Elija un balance de la lista para revisarlo. Su firma queda con la imagen que usted cargó, su nombre, fecha y hora; el Jefe de Programa recibe un correo.</div></div><span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" data-act="firma-abrir">' + (S.firma ? 'Mi firma' : 'Cargar mi firma') + '</button>' + cerrar.replace('class="btn"', 'class="btn sm"') + '</span></div>' +
+      '<div class="dechd"><div style="min-width:0"><b>Firmar Balances Académicos</b><div style="color:var(--mute);font-size:12px">Elija un balance de la lista para revisarlo. Su firma queda con la imagen que usted cargó, su nombre, fecha y hora; el Jefe de Programa recibe un correo.</div></div><span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" data-act="firma-abrir">' + 'Cargar mi firma' + '</button>' + cerrar.replace('class="btn"', 'class="btn sm"') + '</span></div>' +
       '<div class="decgrid"><div class="declista">' +
         (S.firma ? '' : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn sm" data-act="firma-abrir" style="margin-top:6px">Cargar mi firma</button></div>') +
         '<div class="decfilas">' + filas + '</div>' +
@@ -1444,7 +1446,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function nombreFirmante() { var d = datosFirmante(); return ((d.grado ? d.grado + ' ' : '') + d.nombre).trim(); }
   function vMiFirma() {
     var e = S.firmaEd, sc = escalaEd(), W = ED.W * sc, Hh = ED.H * sc;
-    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Mi firma</b><div style="color:var(--mute);font-size:12px">Cargue una imagen de su firma (PNG o JPG) y arrástrela hasta dejarla sobre la línea. Así saldrá en todos los balances que usted firme.</div></div></div>' +
+    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar mi firma</b><div style="color:var(--mute);font-size:12px">Cargue una imagen de su firma (PNG o JPG) y arrástrela hasta dejarla sobre la línea. Así saldrá en todos los balances que usted firme.</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto">' +
       '<div id="fe-box" class="febox" style="width:' + W + 'px;height:' + Hh + 'px;max-width:100%">' +
         '<div class="feline" style="left:' + ((ED.W / 2 - 100.7) * sc) + 'px;width:' + (201.4 * sc) + 'px;top:' + ((96.2 - ED.Y0) * sc) + 'px"></div>' +
@@ -1891,6 +1893,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.getAttribute && t.getAttribute('data-ced')) { cargarCedula(t.getAttribute('data-ced'), t.files); t.value = ''; return; }
     if (t.id === 'fe-file') { cargarFirma(t.files && t.files[0]); return; }
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
+    if (t.id === 'f-vercomo') { S.verComo = t.value; S.filtroPrograma = ''; S.sel = {}; render(); return; }
     if (t.id === 'f-programa') { S.filtroPrograma = t.value; S.sel = {}; render(); return; }
     if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if (!S.filtroPrograma || g.programaId === S.filtroPrograma) S.sel[g.key] = true; }); render(); return; }
     if (t.hasAttribute && t.hasAttribute('data-sel')) { var kk = t.getAttribute('data-sel'); if (t.checked) S.sel[kk] = true; else delete S.sel[kk]; render(); return; }
