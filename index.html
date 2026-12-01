@@ -3439,7 +3439,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return window.PortalENAP.sesion.modulos.indexOf(nombre) >= 0;
     } catch (err) { diagModulos = 'No se pudo consultar los accesos: ' + String(err && err.message || err); return false; }
   }
-  function tieneFacultad() { const se = (window.PortalENAP && window.PortalENAP.sesion) || {}; return !!se.facultad || (se.roles || []).includes('ADMIN') || correoSesion() === 'posfam@enap.edu.co'; }
+  /* Jefes de Programa que entran siempre a Generación de Balances Académicos (misma lista que api/balances.js). */
+  const CUENTAS_BALANCES = ['posfam@enap.edu.co', 'cpadm@enap.edu.co', 'jpfof@enap.edu.co', 'maestriaoceanografia@enap.edu.co', 'maestriaingnaval@enap.edu.co', 'jdiv.electronica@enap.edu.co', 'jdivmecanica@enap.edu.co', 'jpcn@enap.edu.co', 'cpmim@enap.edu.co', 'jpfim@enap.edu.co', 'cadoctoradocm@enap.edu.co', 'jpcna@enap.edu.co', 'jcley@enap.edu.co'];
+  function tieneFacultad() { const se = (window.PortalENAP && window.PortalENAP.sesion) || {}; return !!se.facultad || (se.roles || []).includes('ADMIN') || CUENTAS_BALANCES.includes(correoSesion()); }
   function modConcedido(nombre) { const m = (window.PortalENAP && window.PortalENAP.sesion && window.PortalENAP.sesion.modulos) || []; return m.indexOf(nombre) >= 0; }
   function correoSesion() {
     const p = (window.PortalENAP && window.PortalENAP.sesion && window.PortalENAP.sesion.perfil) || {};

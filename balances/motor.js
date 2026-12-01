@@ -234,6 +234,7 @@
       ediciones: {},       // idFila -> {cod, nombre}  (solo código y nombre cursado, nunca notas)
       vinculos: {},        // idFila -> key de registro SMA (equivalencia aplicada por el jefe)
       optativas: [],       // [{bloque, reg, cod?, nombre?}]
+      manuales: [],        // asignaturas homologadas o notas que no están en el SMA, que el jefe agrega a mano: [{id, cod, nombre, crd, nota, periodo?, tipo}]
       requisitos: { pago: false, cumple: false },   // el jefe confirma: pagó el balance previo / cumplió los requisitos del pénsum para graduarse
       observaciones: '',   // texto libre del jefe que sale en el recuadro OBSERVACIONES del PDF
       creado: new Date().toISOString(),
@@ -252,7 +253,7 @@
   function huella(e) {
     return hash(JSON.stringify({
       p: e.programaId, s: e.estudiante, t: e.textos.map(function (x) { return hash(x); }),
-      d: e.ediciones, v: e.vinculos, o: e.optativas, f: (e.fisica && Object.keys(e.fisica).length) ? e.fisica : undefined,
+      d: e.ediciones, v: e.vinculos, o: e.optativas, m: (e.manuales && e.manuales.length) ? e.manuales : undefined, f: (e.fisica && Object.keys(e.fisica).length) ? e.fisica : undefined,
       q: (e.requisitos && (e.requisitos.pago || e.requisitos.cumple)) ? e.requisitos : undefined,
       b: e.observaciones || undefined      // vacío no cambia la huella: los balances anteriores siguen válidos
     }));
@@ -310,6 +311,40 @@
     if (valor === '') delete ed[campo]; else ed[campo] = valor;
     registrar(e, quien, 'cambió ' + ETQ_CAMPO[campo] + ' de ' + (etiqueta || fila.nombreVig),
       '“' + (antes === '' ? '—' : antes) + '” → “' + (valor || 'original') + '”');
+    return true;
+  }
+
+  /* Asignaturas que no vienen del SMA (homologadas o con la nota registrada a mano): se tratan como una nota más. */
+  function registrosManuales(e) {
+    return (e.manuales || []).map(function (m, i) {
+      var per = m.periodo || ('0000 - ' + (i + 1)), nota = +m.nota;
+      return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: m.nombre, crd: +m.crd,
+               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, mid: m.id };
+    });
+  }
+  /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
+  function agregarManual(e, d, quien) {
+    var cod = String(d.cod || '').replace(/\s+/g, ' ').trim().toUpperCase(), nombre = String(d.nombre || '').replace(/\s+/g, ' ').trim();
+    var crd = parseFloat(String(d.crd).replace(',', '.')), nota = parseFloat(String(d.nota).replace(',', '.'));
+    var per = String(d.periodo || '').replace(/\s+/g, '').trim();
+    if (!cod) return { ok: false, error: 'Escriba el código de la asignatura.' };
+    if (!nombre) return { ok: false, error: 'Escriba el nombre de la asignatura.' };
+    if (!isFinite(crd) || crd <= 0 || crd > 20) return { ok: false, error: 'Los créditos deben ser un número mayor que 0.' };
+    if (!isFinite(nota) || nota < 0 || nota > 10) return { ok: false, error: 'La nota debe estar entre 0 y 10.' };
+    if (per) { var mp = per.match(/^(\d{4})-?([1-4])$/); if (!mp) return { ok: false, error: 'El periodo se escribe así: 2023-1 (o se deja vacío).' }; per = mp[1] + ' - ' + mp[2]; }
+    e.manuales = e.manuales || [];
+    var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    var tipo = d.tipo === 'homologada' ? 'homologada' : 'manual';
+    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo });
+    registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura homologada' : 'agregó nota manual', cod + ' ' + nombre + ' · ' + crd + ' créd. · nota ' + nota.toFixed(3));
+    return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
+  }
+  function quitarManual(e, id, quien) {
+    var m = (e.manuales || []).filter(function (x) { return x.id === id; })[0]; if (!m) return false;
+    e.manuales = e.manuales.filter(function (x) { return x.id !== id; });
+    Object.keys(e.vinculos).forEach(function (f) { if (/\|m/.test(e.vinculos[f]) && e.vinculos[f].slice(-id.length - 2) === '|m' + id) delete e.vinculos[f]; });
+    e.optativas = e.optativas.filter(function (o) { return o.reg.slice(-id.length - 2) !== '|m' + id; });
+    registrar(e, quien, 'quitó asignatura manual', m.cod + ' ' + m.nombre);
     return true;
   }
 
@@ -451,7 +486,7 @@
   /* prog: resultado de LectorExcel.parsePrograma · e: estado del balance */
   function calcular(prog, e) {
     var sma = unirSMA(e.textos);
-    var todos = sma.registros;
+    var todos = sma.registros.concat(registrosManuales(e));   // las manuales entran al mismo fondo que las del SMA
     // Oceanografía Física: las dos electivas habituales se ponen solas (una sola vez por balance) y el jefe las puede cambiar
     if (e.programaId === 'oceanografia-fisica' && !e.electivasDef && !(e.firmas && (e.firmas.jefe || e.firmas.decano))) {
       var blq = prog.items.filter(function (i) { return i.kind === 'bloque'; })[0], puestas = 0;
@@ -669,7 +704,7 @@
     verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, quitarOptativa: quitarOptativa,
-    editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
   };
 });

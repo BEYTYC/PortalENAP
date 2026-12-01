@@ -71,7 +71,9 @@
   function estaActivo(p) { return !!p && LISTA.indexOf(p) >= 0; }
   /* Facultad que dice el certificado. Solo están las confirmadas por la Oficina de Estadística; el resto queda vacío
      (el certificado no se genera) hasta que se complete aquí: 'id-del-programa': 'Nombre de la facultad'. */
-  var FACULTADES = { 'administracion': 'Administración', 'esp-logistica': 'Administración', 'mae-logistica': 'Administración' };
+  var FACULTADES = { 'administracion': 'Administración', 'administracion-maritima': 'Administración', 'esp-logistica': 'Administración', 'mae-logistica': 'Administración',
+    'oceanografia-fisica': 'Oceanografía', 'mae-oceanografia': 'Oceanografía', 'ing-naval': 'Ingeniería', 'ing-electronica': 'Ingeniería', 'mae-ing-naval': 'Ingeniería',
+    'cn-puente': 'Marina Mercante', 'cn-maquinas': 'Marina Mercante', 'cn-infanteria': 'Infantería de Marina', 'cn-navales': 'Ciencias Navales' };
   function facultadDe(id) { return FACULTADES[id] || ''; }
   function esManual(n) { var x = norm(n); return MANUALES.some(function (m) { return norm(m) === x; }); }
 
