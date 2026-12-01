@@ -175,3 +175,8 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 
 ## Recursos histórico: todos los campos obligatorios (01/12/2026)
 - Decisión de la autora: las 59 columnas de Recursos histórico son obligatorias (no solo las marcadas «Obligatorio» en la plantilla). Si un valor no aplica, se escribe 0 (o N en los S/N).
+
+## Errores del SNIES: mensajes para el responsable (01/12/2026)
+- HECaa-5501 (ya existe en el SNIES) y HECaa-5511 se convierten en «ya está en Participantes del SNIES: no se debe cargar de nuevo; elimine la fila» (una sola vez por persona).
+- «La información asociada al documento no coincide… reportado por otra IES» se muestra al responsable como «Revise bien este dato (campo): no coincide con lo registrado en el SNIES. Si está correcto, informe a la Oficina de Estadística.»; el soporte a la mesa de ayuda lo gestiona Estadística.
+- Para que apliquen hay que volver a subir el Excel en «Errores del SNIES».
