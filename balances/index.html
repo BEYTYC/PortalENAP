@@ -1085,7 +1085,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   function vInicio() {
     var f = S.form, guard = S.guardados, nSel = clavesSel().length, adm = !!S.sesion.admin, progs = [];
-    if (adm && S.verComo && S.sesion.cuentas && S.sesion.cuentas[S.verComo]) guard = guard.filter(function (g) { return g.por === S.verComo || PR.facultadDe(g.programaId) === S.sesion.cuentas[S.verComo]; });   // la administradora ve el módulo como esa cuenta
+    if (adm && S.verComo && S.sesion.cuentas && S.sesion.cuentas[S.verComo]) guard = guard.filter(function (g) { return g.por === S.verComo; });   // la administradora ve el módulo como esa cuenta: solo lo que esa cuenta generó
     guard.forEach(function (g) { if (g.programaId && progs.indexOf(g.programaId) < 0) progs.push(g.programaId); });
     progs.sort(function (x, y) { var a = PR.porId(x), b = PR.porId(y); return String(a ? a.nombre : x).localeCompare(String(b ? b.nombre : y), 'es'); });
     var fil = adm ? true : progs.length > 1;    // filtro por programa: la administradora y quien ve más de un programa de su facultad
