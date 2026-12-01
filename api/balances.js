@@ -178,8 +178,9 @@ async function exigir(token) {
   return s;
 }
 const delPrograma = (s, res) => !!(res && s.programas && s.programas.indexOf(res.programaId) >= 0);   /* es de un programa de su facultad */
-const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || delPrograma(s, res) || (res.dec && res.dec.correo === s.email));
-const puedeEditar = (s, res) => !res || s.admin || res.por === s.email || delPrograma(s, res);
+/* Cada Jefe de Programa ve y trabaja solo los balances que él generó (decisión de la autora, 01/12/2026); la administradora ve todos. */
+const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || (res.dec && res.dec.correo === s.email));
+const puedeEditar = (s, res) => !res || s.admin || res.por === s.email;
 const validarClave = (k) => { if (!CLAVE_BALANCE.test(String(k))) throw error('Identificador de balance no válido.', 400); };
 const nombreArchivo = (k) => k.replace(/:/g, '_') + '.json';
 const archivoCedula = (k) => 'cedula_' + k.replace(/^balance:/, '').replace(/:/g, '_') + '.json';
@@ -254,7 +255,7 @@ A.cargarBalance = async (s, key) => {
 
 A.listarBalances = async (s) => {
   const { valor } = await leerJson('_indice.json'); const idx = valor || {};
-  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email || delPrograma(s, e))
+  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email)
     .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))).slice(0, 300);
 };
 
