@@ -160,7 +160,7 @@
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<style id="sin-mapa">.mapa,.hero{display:none!important}.ph-nav{top:16px!important;max-height:calc(100vh - 32px)!important}</style>
+<style id="sin-mapa">.hero{display:none!important}.step{scroll-margin-top:150px}</style>
 <style id="sin-desplazamiento-lateral">
 /* Móvil: la página nunca se desplaza hacia los lados */
 html,body{max-width:100%;overflow-x:hidden}
@@ -384,7 +384,7 @@ document.addEventListener('click',function(e){
   if((b=t.closest('[data-hecho]'))){ var id3=b.dataset.hecho; ST.hecho[id3]=true; guardar(); refrescar(); siguiente(id3); return; }
   if((b=t.closest('[data-undo]'))){ var id4=b.dataset.undo; ST.hecho[id4]=false; guardar(); refrescar(); return; }
   if((b=t.closest('[data-go]'))){ var d=$('f_'+b.dataset.go)||$(b.dataset.go); if(d) d.scrollIntoView({behavior:'smooth',block:'start'}); var f=FASES.filter(function(x){return x.id===b.dataset.go;})[0]; if(f){ abrir(f.pasos[0].id,false); } return; }
-  if((b=t.closest('.tab'))){ marcarTab(b.dataset.k); return; }
+  if((b=t.closest('.tab'))){ var kt=b.dataset.k, pt=todos.filter(function(x){return x.tab===kt;})[0]; if(pt){ abrir(pt.id,true); } marcarTab(kt); return; }
   if((b=t.closest('[data-faq]'))){ var q=$('q'+b.dataset.faq), on=!q.classList.contains('open'); q.classList.toggle('open',on); b.setAttribute('aria-expanded',on); return; }
 });
 document.addEventListener('keydown',function(e){
