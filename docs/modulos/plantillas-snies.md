@@ -148,3 +148,11 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 
 ## Dependencia con Balances (29/11/2026)
 - `api/snies.js` usa `tildarNombre` de `balances/motor.js` (antes `balance-academico/motor.js`). Si esa carpeta se vuelve a mover, la API de SNIES deja de cargar y todo responde «A server error has occurred»: actualizar la ruta del `require` en la línea 147.
+
+## Tanda del 01/12/2026
+- Tarjetas: ya no muestran «Responsable del diligenciamiento»; solo el de la entrega.
+- Al cargar, las reglas definidas se revisan en el momento y el archivo con errores no se entrega (visor de corrección); solo quedan pendientes la verificación con Participantes y las reglas que el SNIES aplica y no están definidas aquí.
+- Países: los códigos con cero a la izquierda (p. ej. `076` Brasil) son válidos; el catálogo guarda 3 dígitos y se compara con y sin ceros.
+- Participante (HECaa-5508): fecha de expedición no menor a la de nacimiento; para CC, expedición al menos 18 años después del nacimiento; edad entre 14 y 90 años (a la fecha de reporte). Cada error pide revisar ese campo porque en el SNIES está registrado de otra manera.
+- Mensaje del SNIES «La información asociada al documento no coincide con lo registrado en el sistema (primer_nombre | primer_apellido | fecha_nacimiento) y actualmente se encuentra reportado por otra IES»: solo el SNIES conoce lo que la otra IES reportó, por lo que el Portal NO puede detectarlo al cargar. Qué hacer: enviar soporte a la Mesa de Ayuda del MEN indicando documento y campo; no se corrige en la plantilla.
+- Saber Pro: el código EK trae el año y el semestre de la prueba (EK + AAAA + 1/2), no el día exacto; por eso la fecha de presentación (`FECHA_SNP_SABER_PRO`) no se autocompleta desde el código sin riesgo de inventarla.
