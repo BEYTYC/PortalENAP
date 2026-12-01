@@ -175,7 +175,7 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pick{display:flex;gap:10px;align-items:center;padding:7px 18px;border-top:1px solid var(--line2)}
 .pick .t{flex:1;min-width:0}.pick .t span{display:block;color:var(--mute);font-size:12px}
 .vacío{padding:30px;text-align:center;color:var(--mute)}
-@media (max-width:1100px){.rev{grid-template-columns:1fr}.inicio,.firma{grid-template-columns:1fr}main{overflow:auto}}
+@media (max-width:1100px){.rev{grid-template-columns:1fr}.inicio,.firma{grid-template-columns:1fr}main{overflow:auto}.inicio,.rev,.firma{height:auto;min-height:0;grid-auto-rows:auto;align-content:start}.inicio .col,.rev>*,.firma>*{min-height:auto}.inicio textarea{flex:none;min-height:180px}tr.area td{text-align:left!important}.tbar>*{min-width:0;max-width:100%}.tbar>div,.tbar>span{flex-wrap:wrap!important}.tbar .est{flex:1 1 100%;display:flex!important;flex-wrap:wrap!important;gap:4px 8px}.tbar .est .chip{white-space:normal;max-width:100%;line-height:1.3}}
 
 /* ───── Apariencia de Concesiones Especiales (paleta, botones, campos, chips, tarjetas y ventanas) ───── */
 :root{--navy:#0b3d66;--navy2:#0e4a7d;--gold:#c9a227;--bg:#f4f7fa;--line:#c9d5e1;--line2:#e3eaf1;--ink:#212529;--mute:#566370;
@@ -230,7 +230,7 @@ img,svg,video,canvas,iframe{max-width:100%}
 .btn.gold:hover,.tabs .btn.nav.dorado:hover{background:#D3E4F8}
 tr.area td{background:#EEF4FC;color:#1F4F8F;border-left-color:#5E8FCB}
 .pie,.lbl{--gold:#1F4F8F}</style>
-<style id="movil">html.embebido footer.pie{display:none}.inicio>*,.rev>*,.firma>*,.col,.card{min-width:0}textarea,select,input{max-width:100%}@media (max-width:760px){.tabs{padding:12px 14px;gap:8px}.tabs .tit,.tabs h1{font-size:16px}.tabs .btn.nav{padding:8px 10px}.navbtns{flex-wrap:wrap}header .btn.nav,.navbtns .btn{max-width:100%}}</style>
+<style id="movil2">@media (max-width:760px){.atras-fijo{position:static!important;margin:8px 14px 0 auto!important;align-self:flex-end}.gd{flex-wrap:wrap}.gd .t{flex:1 1 calc(100% - 40px)}.gd .chip,.gd .btn{flex:none}}</style><style id="movil">html.embebido footer.pie{display:none}.inicio>*,.rev>*,.firma>*,.col,.card{min-width:0}textarea,select,input{max-width:100%}@media (max-width:760px){.tabs{padding:12px 14px;gap:8px}.tabs .tit,.tabs h1{font-size:16px}.tabs .btn.nav{padding:8px 10px}.navbtns{flex-wrap:wrap}header .btn.nav,.navbtns .btn{max-width:100%}}</style>
 <style>@media (max-width:760px){html,body{overflow-x:clip!important;overscroll-behavior-x:none!important;max-width:100%}}</style><style id="sin-resorte">html,body,*{overscroll-behavior:none !important}html,body{overscroll-behavior-y:none !important;overscroll-behavior-x:none !important}@media (hover:hover) and (pointer:fine){*{overscroll-behavior:auto !important}html,body{overscroll-behavior:none !important}}/* Texto seleccionable y sin cursor de escritura (el cursor de texto solo en campos editables) */
 html,body{caret-color:transparent}
 body{cursor:default;-webkit-user-select:text;user-select:text}
