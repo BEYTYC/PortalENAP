@@ -233,7 +233,12 @@
       }
       negro(x0, TS + 96.2, x1, TS + 96.9);
       texto(((f1 && f1.nombre) || '').toUpperCase(), cx, TS + 106.5, 7.6, true, 'center', x1 - x0 + 20);
-      texto((f1 && f1.cargo) || '', cx, TS + 115.7, 7.6, false, 'center', x1 - x0 + 40);
+      var cg = (f1 && f1.cargo) || '', prg = (f1 && f1.programa) || '', ancho = x1 - x0 + 40;
+      if (prg) {                                  // “Jefe de Programa Oceanografía Física”: en una línea si cabe, si no en dos
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.6);
+        if (doc.getTextWidth(cg + ' ' + prg) <= ancho) texto(cg + ' ' + prg, cx, TS + 115.7, 7.6, false, 'center', ancho);
+        else { texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho); texto(prg, cx, TS + 123.9, 7.6, false, 'center', ancho); }
+      } else texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho);
     }
     bloqueFirma('jefe', f.jefe, 181.6, 80.9, 282.3);
     bloqueFirma('decano', f.decano, 442.1, 349.6, 534.6);

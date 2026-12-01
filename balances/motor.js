@@ -336,7 +336,7 @@
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     var tipo = d.tipo === 'homologada' ? 'homologada' : 'manual';
     e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo });
-    registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura homologada' : 'agregó nota manual', cod + ' ' + nombre + ' · ' + crd + ' créd. · nota ' + nota.toFixed(3));
+    registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · nota ' + nota.toFixed(3));
     return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
   }
   function quitarManual(e, id, quien) {
