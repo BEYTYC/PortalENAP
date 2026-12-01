@@ -162,7 +162,7 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dprev{flex:1;min-height:0;display:flex;padding:16px;overflow:auto}
 .decpag{box-shadow:0 4px 18px rgba(15,35,70,.18);background:#fff;flex:none;margin:auto}
 .decpie{display:flex;justify-content:flex-end;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
-.febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center}
+.febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
 .fenom{position:absolute;left:0;right:0;text-align:center;line-height:1.25;color:#222}
 .feimg{position:absolute;cursor:move;touch-action:none;outline:1.5px dashed var(--gold);user-select:none}
@@ -312,7 +312,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   var VER_RESUMEN = 16;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
-    return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, completo: info.completo, pendientes: info.pendientes, actualizado: new Date().toISOString() };
+    return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, actualizado: new Date().toISOString() };
   }
   var Backend = {
     sesion: function () {
@@ -966,6 +966,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div>';
   }
 
+  /* fecha y hora de la firma digital de cada documento firmado */
+  function firmasLista(g) {
+    var jf = g.firmadoJefe || (g.fase === 'firmado' && !(g.dec && g.dec.estado === 'firmado') ? g.actualizado : ''), df = g.dec && g.dec.estado === 'firmado' ? g.dec.firmado : '';
+    return (jf ? ' · Jefe firmó ' + h(fecha(jf)) : '') + (df ? ' · Decano firmó ' + h(fecha(df)) : '');
+  }
   function chipLista(g) {
     if (g.prom) return '<span class="chip ok" title="Certificado ' + h(g.prom.codigo) + '. También está en Generación de Promedios Académicos y le llegó a su correo.">Promedio generado</span><button class="btn sm" data-act="prom-bajar" data-k="' + h(g.key) + '" title="Descargar el certificado de promedio ' + h(g.prom.codigo) + '">Descargar promedio</button>';
     if (g.dec && g.dec.estado === 'firmado') return g.ced ? '<span class="chip ok">Listo para el promedio</span>' : '<span class="chip warn">Falta la cédula</span>';
@@ -1110,7 +1115,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var i = S.guardados.indexOf(g);
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
-        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (S.sel[g.key] ? ' checked' : '') + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + ' · ' + h(g.estudiante.documento) + (g.actualizado ? ' · ' + h(fecha(g.actualizado)) : '') + (adm && g.por ? ' · <b style="font-weight:600">' + h(g.por) + '</b>' : '') + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
+        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (S.sel[g.key] ? ' checked' : '') + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + firmasLista(g) + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
           (!g.prom && g.dec && g.dec.estado === 'firmado' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer">' + (g.ced ? 'Cambiar cédula' : 'Cargar cédula') + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '">Visualizar</button><button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '">Editar</button><button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') +
       '<div style="flex:1"></div>' +
