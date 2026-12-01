@@ -118,8 +118,9 @@
           bloque = { slots: true, area: areaB };
         } else {
           var etq = conCred || C || E;
-          bloque = { slots: false, area: areaB };
-          items.push({ kind: 'bloque', id: idUnico('bloque' + (items.length + 1)), area: areaB, label: etq, req: req, cred: esNum(J) ? J : 0 });   // cred: créditos de cada electiva (define cuántas líneas se muestran)
+          var itB = { kind: 'bloque', id: idUnico('bloque' + (items.length + 1)), area: areaB, label: etq, req: req, cred: esNum(J) ? J : 0, n: txt(row[6]) ? 1 : 0 };   // n: cuántas electivas trae la plantilla (sus filas de ejemplo) = cuántas líneas se muestran
+          items.push(itB);
+          bloque = { slots: false, area: areaB, item: itB };
         }
         continue;
       }
@@ -129,7 +130,8 @@
         continue;
       }
       if (!D && !E && C && !bloque) { area = C; continue; }   // rótulo de área suelto
-      // el resto son filas de ejemplo del bloque (códigos cursados de otro estudiante): se ignoran
+      if (bloque && bloque.item && !D && !E && txt(row[6])) bloque.item.n++;   // fila de ejemplo del bloque: una electiva más
+      // el resto son filas de ejemplo del bloque (códigos cursados de otro estudiante): no entran al pénsum
     }
 
     // Maestría Gestión Logística: el último bloque de slots no lleva etiqueta de créditos
