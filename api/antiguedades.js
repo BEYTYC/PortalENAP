@@ -34,6 +34,7 @@
  */
 
 const roles = require('./roles.js');
+const { errorEscritura, intentar } = require('./_cuota.js');
 const XLSX = require('./_xlsx.js');
 
 const GRAPH_BASE = 'https://graph.microsoft.com/v1.0';
@@ -87,7 +88,7 @@ async function escribirJson(nombre, valor) {
     headers: { Authorization: `Bearer ${appToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(valor),
   });
-  if (!resp.ok) throw error(`No se pudo guardar ${nombre} en SharePoint (${resp.status}). ${(await resp.text()).slice(0, 300)}`, 502);
+  if (!resp.ok) throw errorEscritura(nombre, resp.status, await resp.text());
 }
 
 async function leerBinario(nombre) {
@@ -103,7 +104,7 @@ async function escribirBinario(nombre, buffer) {
     headers: { Authorization: `Bearer ${appToken}`, 'Content-Type': 'application/octet-stream' },
     body: buffer,
   });
-  if (!resp.ok) throw error(`No se pudo guardar ${nombre} en SharePoint (${resp.status}). ${(await resp.text()).slice(0, 300)}`, 502);
+  if (!resp.ok) throw errorEscritura(nombre, resp.status, await resp.text());
 }
 
 /* Cédulas verificadas (ciudad de expedición y nombres contrastados con la cédula).
@@ -230,14 +231,14 @@ module.exports = async function handler(req, res) {
         const intentos = (await leerJson('intentos.json')) || {};
         const previo = intentos[yo.correo] || { intentos: 0 };
         intentos[yo.correo] = { intentos: previo.intentos + 1, ultimo: ahora(), nombre: yo.nombre };
-        await escribirJson('intentos.json', intentos);
+        await intentar(() => escribirJson('intentos.json', intentos), 'intentos');
         res.status(200).json({ correo: yo.correo, nombre: yo.nombre, rol: null });
         return;
       }
       const ultimo = accesos.vistos[yo.correo];
       if (!ultimo || Date.now() - Date.parse(ultimo) > 10 * 60 * 1000) {
         accesos.vistos[yo.correo] = ahora();
-        await escribirJson('accesos.json', accesos);
+        await intentar(() => escribirJson('accesos.json', accesos), 'accesos.vistos');
       }
       res.status(200).json({ correo: yo.correo, nombre: yo.nombre, rol, descarga: puedeDescargar(yo.correo, accesos) });
       return;
@@ -272,7 +273,7 @@ module.exports = async function handler(req, res) {
       if (!puedeDescargar(yo.correo, accesos)) throw error('No tiene permiso para descargar el Excel.', 403);
       const d = (await leerJson('descargas.json')) || [];
       d.push({ correo: yo.correo, fecha: ahora() });
-      await escribirJson('descargas.json', d.slice(-500));
+      await intentar(() => escribirJson('descargas.json', d.slice(-300)), 'descargas');
       const bin = await leerBinario('BD.xlsx');
       res.status(200).json({ ok: true, fecha: ahora(), correo: yo.correo, xlsx: bin ? bin.toString('base64') : null });
       return;

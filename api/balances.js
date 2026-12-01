@@ -22,6 +22,7 @@
 
 const crypto = require('crypto');
 const roles = require('./roles.js');
+const { errorEscritura, intentar } = require('./_cuota.js');
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const DOMINIO = 'enap.edu.co';
@@ -91,7 +92,7 @@ async function escribirJson(nombre, v, eTag) {
   if (eTag) headers['If-Match'] = eTag;
   const r = await g(rutaItem(`${CARPETA}/${nombre}`) + ':/content', { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers });
   if (r.status === 412) { const e = error('Otro usuario modificó los datos al mismo tiempo.', 409); e.conflicto = true; throw e; }
-  if (!r.ok) throw error(`No se pudo guardar ${nombre} (${r.status}).`, 502);
+  if (!r.ok) throw errorEscritura(nombre, r.status);
 }
 /* Lee-modifica-escribe con control de versión: reintenta si otro proceso escribió en medio. */
 async function mutar(nombre, porDefecto, fn) {

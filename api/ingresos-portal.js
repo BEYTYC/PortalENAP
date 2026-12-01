@@ -23,10 +23,11 @@
  *
  * Se guarda en SharePoint (carpeta PortalAccesos/ingresos.json), nunca en el repo.
  * Un mismo resultado de la misma cuenta se registra una sola vez cada 10 minutos
- * para que recargar la página no llene la bitácora. Se conservan los últimos 5000.
+ * para que recargar la página no llene la bitácora. Se conservan los últimos 2000 (cuota de SharePoint: ver docs/mantenimiento-cuota.md).
  */
 
 const roles = require('./roles.js');
+const { errorEscritura, intentar } = require('./_cuota.js');
 
 const GRAPH_BASE = 'https://graph.microsoft.com/v1.0';
 const DOMINIO = '@enap.edu.co';
@@ -34,11 +35,11 @@ const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co'];
 const RUTA = 'PortalAccesos/ingresos.json';
 const RUTA_SESIONES = 'PortalAccesos/sesiones.json';
 const RUTA_MODULOS = 'PortalAccesos/modulos.json';
-const MAX_SESIONES = 3000;
-const MAX_MODULOS = 5000;
-const MAX_SALTO_S = 180;      // un latido suma como máximo 3 min (si la pestaña estuvo oculta no cuenta)
+const MAX_SESIONES = 1000;
+const MAX_MODULOS = 2000;
+const MAX_SALTO_S = 720;      // un latido (cada ~10 min) suma como máximo 12 min (si la pestaña estuvo oculta no cuenta)
 const RESULTADOS_MODULO = ['Abrió', 'Sin permiso', 'No disponible', 'Solicitó acceso'];
-const MAX_EVENTOS = 5000;
+const MAX_EVENTOS = 2000;
 const VENTANA_MS = 10 * 60 * 1000;
 
 function error(mensaje, status) {
@@ -70,7 +71,7 @@ async function escribir(token, siteId, eventos) {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ eventos }),
   });
-  if (!r.ok) throw error(`No se pudo guardar la bitácora (${r.status}).`, 502);
+  if (!r.ok) throw errorEscritura('la bitácora', r.status);
 }
 
 async function leerJson(token, siteId, ruta, campo) {
@@ -87,7 +88,7 @@ async function escribirJson(token, siteId, ruta, campo, lista) {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ [campo]: lista }),
   });
-  if (!r.ok) throw error(`No se pudo guardar ${ruta} (${r.status}).`, 502);
+  if (!r.ok) throw errorEscritura(ruta, r.status);
 }
 
 const limpio = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
@@ -137,7 +138,7 @@ module.exports = async function handler(req, res) {
       const repetido = eventos.some((e) => e.correo === yo.correo && e.resultado === resultado && ahora - Date.parse(e.fecha) < VENTANA_MS);
       if (!repetido) {
         eventos.push({ fecha: new Date(ahora).toISOString(), correo: yo.correo, nombre: yo.nombre, resultado });
-        await escribir(token, siteId, eventos.slice(-MAX_EVENTOS));
+        await intentar(() => escribir(token, siteId, eventos.slice(-MAX_EVENTOS)), 'ingresos');
       }
       res.status(200).json({ ok: true });
       return;
@@ -159,9 +160,10 @@ module.exports = async function handler(req, res) {
         const delta = inicioTramo ? 0 : Math.max(0, Math.min(MAX_SALTO_S, Math.round((ahora - Date.parse(ses.ultimo)) / 1000)));
         ses.seg = (ses.seg || 0) + delta;
         if (mod) { ses.mods = ses.mods || {}; ses.mods[mod] = (ses.mods[mod] || 0) + delta; }
+        if (ahora - Date.parse(ses.ultimo) < 90000 && !inicioTramo) { res.status(200).json({ ok: true, omitido: true }); return; }   /* guardado hace <90 s: no reescribir el archivo */
         ses.ultimo = new Date(ahora).toISOString();
       }
-      await escribirJson(token, siteId, RUTA_SESIONES, 'sesiones', sesiones.slice(-MAX_SESIONES));
+      await intentar(() => escribirJson(token, siteId, RUTA_SESIONES, 'sesiones', sesiones.slice(-MAX_SESIONES)), 'sesiones');
       res.status(200).json({ ok: true });
       return;
     }
@@ -176,7 +178,7 @@ module.exports = async function handler(req, res) {
       const repetido = eventos.some((e) => e.correo === yo.correo && e.modulo === mod && e.resultado === resultado && ahora - Date.parse(e.fecha) < ventana);
       if (!repetido) {
         eventos.push({ fecha: new Date(ahora).toISOString(), correo: yo.correo, nombre: yo.nombre, modulo: mod, resultado });
-        await escribirJson(token, siteId, RUTA_MODULOS, 'eventos', eventos.slice(-MAX_MODULOS));
+        await intentar(() => escribirJson(token, siteId, RUTA_MODULOS, 'eventos', eventos.slice(-MAX_MODULOS)), 'modulos');
         if (resultado === 'Solicitó acceso') await avisarSolicitud(token, yo, mod);
       }
       res.status(200).json({ ok: true });
