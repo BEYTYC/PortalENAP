@@ -33,7 +33,35 @@ const CARPETA = (process.env.BALANCES_CARPETA || process.env.ONEDRIVE_CARPETA ||
 const REMITENTE = process.env.CORREO_REMITENTE || 'certificaciones@enap.edu.co';
 const PORTAL_URL = (process.env.PORTAL_URL || 'https://enap.vercel.app').replace(/\/+$/, '') + '/';
 const ADMINS = String(process.env.BALANCES_CORREOS_ADMIN || 'jestadisticaplen@enap.edu.co,sea@enap.edu.co,sac@enap.edu.co').toLowerCase().split(/[,;\s]+/).filter(Boolean);
-const SIEMPRE = ['posfam@enap.edu.co'];   /* Posgrados, Facultad de Administración: entra siempre */
+/* Cuentas de los Jefes de Programa y su facultad (decisión de la autora, 01/12/2026): entran siempre al módulo y ven los programas de su facultad. */
+const FACULTAD_DE_CUENTA = {
+  'posfam@enap.edu.co': 'Administración',
+  'cpadm@enap.edu.co': 'Administración',
+  'jpfof@enap.edu.co': 'Oceanografía',
+  'maestriaoceanografia@enap.edu.co': 'Oceanografía',
+  'maestriaingnaval@enap.edu.co': 'Ingeniería',
+  'jdiv.electronica@enap.edu.co': 'Ingeniería',
+  'jdivmecanica@enap.edu.co': 'Ingeniería',
+  'jpcn@enap.edu.co': 'Marina Mercante',
+  'cpmim@enap.edu.co': 'Infantería de Marina',
+  'jpfim@enap.edu.co': 'Infantería de Marina',
+  'cadoctoradocm@enap.edu.co': 'Ciencias Navales',
+  'jpcna@enap.edu.co': 'Ciencias Navales',
+  'jcley@enap.edu.co': 'Ciencias Navales'
+};
+const SIEMPRE = Object.keys(FACULTAD_DE_CUENTA);
+
+/* Programas de cada facultad (ids de balances/programas.js). Cada Jefe de Programa ve y trabaja los balances de los programas de su facultad (la que tiene en la lista de permisos del Portal). */
+const PROGRAMAS_FACULTAD = {
+  'administracion': ['administracion', 'administracion-maritima', 'esp-logistica', 'mae-logistica'],
+  'oceanografia': ['oceanografia-fisica', 'mae-oceanografia'],
+  'ingenieria': ['ing-naval', 'ing-electronica', 'mae-ing-naval'],
+  'marina mercante': ['cn-puente', 'cn-maquinas'],
+  'infanteria de marina': ['cn-infanteria'],
+  'ciencias navales': ['cn-navales']
+};
+const normFac = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const programasDeFacultad = (f) => { const k = normFac(f); const e = Object.keys(PROGRAMAS_FACULTAD).find((x) => k === x || k.indexOf(x) >= 0); return e ? PROGRAMAS_FACULTAD[e] : []; };
 
 function error(m, s) { const e = new Error(m); e.status = s || 500; return e; }
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -138,7 +166,8 @@ async function sesionDe(token) {
   const admin = ADMINS.includes(email) || rls.includes('ADMIN');
   if (fallo && !admin && !SIEMPRE.includes(email) && !modulos.includes(MODULO)) throw error('No se pudo verificar su facultad en la lista de permisos del Portal. Intente de nuevo en un momento.', 502);
   const acceso = admin || SIEMPRE.includes(email) || !!facultad || modulos.includes(MODULO);
-  const u = { email, nombre: nombre || email, facultad, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false };
+  const programas = admin ? null : programasDeFacultad(facultad || FACULTAD_DE_CUENTA[email] || '');
+  const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false };
   SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 30 * 1000 : 5 * 60 * 1000) });
   if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
   return u;
@@ -148,8 +177,9 @@ async function exigir(token) {
   if (!s.acceso) throw error('Su cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Solicítelo desde el Portal.', 403);
   return s;
 }
-const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || (res.dec && res.dec.correo === s.email));
-const puedeEditar = (s, res) => !res || s.admin || res.por === s.email;
+const delPrograma = (s, res) => !!(res && s.programas && s.programas.indexOf(res.programaId) >= 0);   /* es de un programa de su facultad */
+const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || delPrograma(s, res) || (res.dec && res.dec.correo === s.email));
+const puedeEditar = (s, res) => !res || s.admin || res.por === s.email || delPrograma(s, res);
 const validarClave = (k) => { if (!CLAVE_BALANCE.test(String(k))) throw error('Identificador de balance no válido.', 400); };
 const nombreArchivo = (k) => k.replace(/:/g, '_') + '.json';
 const archivoCedula = (k) => 'cedula_' + k.replace(/^balance:/, '').replace(/:/g, '_') + '.json';
@@ -224,7 +254,7 @@ A.cargarBalance = async (s, key) => {
 
 A.listarBalances = async (s) => {
   const { valor } = await leerJson('_indice.json'); const idx = valor || {};
-  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email)
+  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email || delPrograma(s, e))
     .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))).slice(0, 300);
 };
 
