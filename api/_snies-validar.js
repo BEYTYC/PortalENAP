@@ -166,7 +166,7 @@ function revisarContenido(wb, t, ctx) {
       for (const c of Object.keys(R)) {
         const i = idx[c.toUpperCase()]; if (i == null) continue;
         const K = R[c], v = f[i], n = r + 1;
-        if (vacia(v)) { if (K.o) err(nombre, n, c, 'está vacía'); continue; }
+        if (vacia(v)) { if (K.o) err(nombre, n, c, 'El valor es obligatorio. No puede estar vacío'); continue; }
         const tx = txt(v);
         if (K.t === 'n' && !esNum(v)) { err(nombre, n, c, 'debe ser un número'); continue; }
         if (K.t === 'f' && fechaNum(v) == null) { err(nombre, n, c, 'debe ser una fecha con formato dd/mm/aaaa'); continue; }

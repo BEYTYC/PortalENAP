@@ -156,3 +156,8 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 - Participante (HECaa-5508): fecha de expedición no menor a la de nacimiento; para CC, expedición al menos 18 años después del nacimiento; edad entre 14 y 90 años (a la fecha de reporte). Cada error pide revisar ese campo porque en el SNIES está registrado de otra manera.
 - Mensaje del SNIES «La información asociada al documento no coincide con lo registrado en el sistema (primer_nombre | primer_apellido | fecha_nacimiento) y actualmente se encuentra reportado por otra IES»: solo el SNIES conoce lo que la otra IES reportó, por lo que el Portal NO puede detectarlo al cargar. Qué hacer: enviar soporte a la Mesa de Ayuda del MEN indicando documento y campo; no se corrige en la plantilla.
 - Saber Pro: el código EK trae el año y el semestre de la prueba (EK + AAAA + 1/2), no el día exacto; por eso la fecha de presentación (`FECHA_SNP_SABER_PRO`) no se autocompleta desde el código sin riesgo de inventarla.
+
+## Tanda del 01/12/2026 (2)
+- Recursos histórico: ahora tiene código 110 (se valida la hoja INFO y las columnas) y regla de obligatorios tomada de la plantilla oficial con errores del SNIES: AÑO, SEMESTRE, CODIGO_UNIDAD_ORGANIZACIONAL, CANT_PERSONAL_*, TIENE_RED_INALAMBRICA, PLATAFORMA_VIRTUAL_*, OTRA_PLATAFORMA_VIRTUAL, TIENE_INTRANET, TIENE_BANCO_CONTENIDOS_DIGITAL, TIENE_PLAN_ESTRETAGIC_USO_TICS, TIENE_ALIANZA_OTRAS_BIBLIOTECA y TIENE_BIBLIOTECA_DIGITAL. Mensaje igual al del SNIES: «El valor es obligatorio. No puede estar vacío».
+- Todo campo obligatorio vacío usa ese mismo mensaje.
+- Visor: cuando hay filas en blanco aparece el botón «Eliminar las N filas en blanco», que las marca todas de una vez (en todas las hojas).
