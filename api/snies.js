@@ -361,8 +361,8 @@ async function avisar(cfg, t, tipo, extra) {   /* extra.adjuntos: [{nombre, dato
 /* ------------------------------ Validación del contenido ------------------------------ */
 /* Las reglas viven en api/_snies-validar.js (manual V9.1 + reglas de la Oficina de Estadística). Aquí solo se conecta con el periodo del ciclo. */
 const VALIDAR = require('./_snies-validar');
-function revisarContenido(wb, t, periodo, conDetalle, cursos, conocidos) {
-  const res = VALIDAR.revisarContenido(wb, t, { cursos, conocidos, periodoRep: periodoReporte(t, periodo || CICLO_DEFECTO), hoy: Math.floor(Date.now() / 86400000) + 25569, hojas: COLUMNAS[String(t.codigo)] ? Object.keys(COLUMNAS[String(t.codigo)]) : null, columnas: COLUMNAS[String(t.codigo)] || null });
+function revisarContenido(wb, t, periodo, conDetalle, cursos, conocidos, existentes) {
+  const res = VALIDAR.revisarContenido(wb, t, { cursos, conocidos, existentes, periodoRep: periodoReporte(t, periodo || CICLO_DEFECTO), hoy: Math.floor(Date.now() / 86400000) + 25569, hojas: COLUMNAS[String(t.codigo)] ? Object.keys(COLUMNAS[String(t.codigo)]) : null, columnas: COLUMNAS[String(t.codigo)] || null });
   const textos = VALIDAR.resumenTextos(res.errores);
   textos.detalle = res.errores.length || conDetalle ? VALIDAR.detalleVisor(res) : null;
   return textos;
@@ -533,6 +533,11 @@ async function faltantesParticipante(periodo, est, t, buf) {
   if (!base && !bufP) return [];
   return cruceParticipantes(buf, t, bufP, base).filas;
 }
+/* Participante: documentos que ya están en Participantes del SNIES (base que sube Estadística); esas personas no se cargan de nuevo. Solo aplica a la plantilla Participante. */
+async function yaEnParticipantes(t) {
+  if (t.id !== 'participante') return null;
+  try { const b = (await leerJson('participantes-base.json')).valor; return b && Array.isArray(b.docs) && b.docs.length ? new Set(b.docs) : null; } catch (e) { return null; }
+}
 /* Errores que el SNIES devolvió para personas concretas (los sube Estadística con «Errores del SNIES»). Se leen por periodo y plantilla: { 'CC|123': [{ c: columna, m: mensaje }] }.
    Solo se muestran al abrir o devolver la plantilla; al cargar no bloquean (muchos solo se resuelven por la mesa de ayuda). */
 async function erroresConocidos(periodo, t) {
@@ -589,7 +594,7 @@ async function actualizarCruce(periodo, ids, bufs) {
   }
   if (Object.keys(res).length) await mutar(`estado-${periodo}.json`, () => ({}), (st) => { for (const id of Object.keys(res)) { const x = st[id] = st[id] || {}; x.cruce = res[id]; if (fix[id]) (x.historial = x.historial || []).push({ f: ahora(), por: 'Portal', t: `El Portal cambió automáticamente el tipo de documento en ${fix[id]} fila${fix[id] === 1 ? '' : 's'} para que coincida con Participantes.` }); } });
 }
-function revisarArchivo(buf, t, oficial, periodo, conDetalle, cursos, conocidos) {
+function revisarArchivo(buf, t, oficial, periodo, conDetalle, cursos, conocidos, existentes) {
   const errores = [];
   if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) return ['El archivo no es un Excel (.xlsx).'];
   let wb;
@@ -627,7 +632,7 @@ function revisarArchivo(buf, t, oficial, periodo, conDetalle, cursos, conocidos)
     }
     const conDatos = filas.slice(1).filter((f) => f.some((c) => !vacio(c)));
     if (!conDatos.length) errores.push('La plantilla no tiene filas diligenciadas. Si no hay registros en el semestre, use «No aplica».');
-    else if (!errores.length) { try { const r = revisarContenido(wb, t, periodo, conDetalle, cursos, conocidos); errores.push(...r); errores.detalle = r.detalle; } catch (e) { /* si una regla falla por un formato inesperado, no se bloquea la entrega por eso */ } }
+    else if (!errores.length) { try { const r = revisarContenido(wb, t, periodo, conDetalle, cursos, conocidos, existentes); errores.push(...r); errores.detalle = r.detalle; } catch (e) { /* si una regla falla por un formato inesperado, no se bloquea la entrega por eso */ } }
   }
   return errores;
 }
@@ -731,7 +736,7 @@ module.exports = async function handler(req, res) {
       let autoTipo = 0;
       const ct = await corregirTipoDoc(periodo, est, t, buf).catch(() => null);   /* tipo de documento distinto al de Participantes: se cambia solo, sin preguntar */
       if (ct) { buf = ct.buf; autoTipo = ct.n; nota += ` El Portal cambió automáticamente el tipo de documento en ${ct.n} fila${ct.n === 1 ? '' : 's'} para que coincida con Participantes.`; }
-      const errores = revisarArchivo(buf, t, oficial, periodo, false, await codigosCursos(periodo, est, t));
+      const errores = revisarArchivo(buf, t, oficial, periodo, false, await codigosCursos(periodo, est, t), null, await yaEnParticipantes(t));
       if (errores.length && (porEstadistica || (admin && body.guardarNovedades))) {   /* «Guardar y enviar novedades» desde la corrección en pantalla: también al actuar en nombre de otra persona */
         /* Cargada por la Oficina de Estadística en nombre del responsable y con novedades: el archivo SE GUARDA, la plantilla queda Devuelta y NO se envía correo;
            la administradora decide cuándo avisar (botón «Enviar correo»); el correo lleva un enlace que abre las novedades de una. */
@@ -779,7 +784,7 @@ module.exports = async function handler(req, res) {
         }
       }
       const buf = normalizarUnidad(buf0, t);   /* correcciones automáticas también en archivos guardados antes */
-      const errores = revisarArchivo(buf, t, oficial, periodo, true, await codigosCursos(periodo, est, t), await erroresConocidos(periodo, t));
+      const errores = revisarArchivo(buf, t, oficial, periodo, true, await codigosCursos(periodo, est, t), await erroresConocidos(periodo, t), await yaEnParticipantes(t));
       /* el cruce con Participantes (lee una base grande) solo se hace si Estadística lo está viendo o si eligió un caso para esta plantilla */
       const falt = (admin && body.vista) || ['verificar', 'ausente'].includes(e.cruceModo) ? await faltantesParticipante(periodo, est, t, buf).catch(() => []) : [];
       if (errores.detalle) mezclarCruce(errores.detalle, falt, e.cruceModo, !!(admin && body.vista));   /* Estadística las ve como candidatas; el responsable solo las que ella eligió */
@@ -824,7 +829,7 @@ module.exports = async function handler(req, res) {
               const ct = await corregirTipoDoc(periodo, est, t, buf0, bufPr, baseP).catch(() => null);
               if (ct) { await escribirBin(rutaOd(`${periodo}/${e.archivo}`), ct.buf); buf0 = ct.buf; arregladas.push({ id, n: ct.n }); }
             }
-            const er = revisarArchivo(normalizarUnidad(buf0, t), t, ofi, periodo, false, await codigosCursos(periodo, est, t), await erroresConocidos(periodo, t));
+            const er = revisarArchivo(normalizarUnidad(buf0, t), t, ofi, periodo, false, await codigosCursos(periodo, est, t), await erroresConocidos(periodo, t), await yaEnParticipantes(t));
             const n = er.detalle && er.detalle.total ? er.detalle.total : er.length;
             resu.push({ id, nombre: t.nombre, estado: e.estado, n, motivoAuto: /^La plataforma encontró/.test(e.motivo || '') });
           } catch (x) { resu.push({ id, nombre: t.nombre, estado: e.estado, error: 'No se pudo revisar' }); }
@@ -984,7 +989,7 @@ module.exports = async function handler(req, res) {
             const bufE = await leerBin(rutaOd(`${periodo}/${e0.archivo}`));
             if (bufE) {
               const ofi = cfg.oficiales[t.id] ? await leerBin(rutaSp(`oficiales/${t.id}.xlsx`)) : null;
-              const er = revisarArchivo(normalizarUnidad(bufE, t), t, ofi, periodo, false, await codigosCursos(periodo, est, t), await erroresConocidos(periodo, t));
+              const er = revisarArchivo(normalizarUnidad(bufE, t), t, ofi, periodo, false, await codigosCursos(periodo, est, t), await erroresConocidos(periodo, t), await yaEnParticipantes(t));
               if (er.length) { hayNovedades = true; if (!motivo) motivo = `La plataforma encontró ${er.detalle && er.detalle.total ? er.detalle.total : er.length} error${(er.detalle && er.detalle.total ? er.detalle.total : er.length) > 1 ? 'es' : ''} en el archivo cargado. Corríjalos en pantalla.`; }
             }
           } catch (e) { /* si no se puede revisar, se exige el motivo escrito */ }
