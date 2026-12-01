@@ -151,7 +151,8 @@ function puedeDescargar(correo, accesos) {
 const SIN_ACCESO_ANTIGUEDADES = ['guardia.baena@enap.edu.co'];
 const ACCESO_TEMPORAL = true;
 const ROLES_TEMPORALES = ['DECANO', 'JEFE_PROGRAMA'];
-const CORREOS_TEMPORALES = ['cben@enap.edu.co', 'sac@enap.edu.co', 'daen@enap.edu.co', 'denap@enap.edu.co', 'aspapen@enap.edu.co'];
+const CORREOS_TEMPORALES = ['cben@enap.edu.co', 'sac@enap.edu.co', 'daen@enap.edu.co', 'denap@enap.edu.co', 'aspapen@enap.edu.co',
+  'posfam@enap.edu.co', 'cpadm@enap.edu.co', 'jpfof@enap.edu.co', 'maestriaoceanografia@enap.edu.co', 'maestriaingnaval@enap.edu.co', 'jdiv.electronica@enap.edu.co', 'jdivmecanica@enap.edu.co', 'jpcn@enap.edu.co', 'cpmim@enap.edu.co', 'jpfim@enap.edu.co', 'cadoctoradocm@enap.edu.co', 'jpcna@enap.edu.co', 'jcley@enap.edu.co', 'mauro.herrera@enap.edu.co'];   /* 01/12/2026: cuentas de los Jefes de Programa y Mauro Herrera (consulta) */
 
 async function rolTemporal(correo) {
   if (!ACCESO_TEMPORAL) return null;
