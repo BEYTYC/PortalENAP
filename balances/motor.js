@@ -714,11 +714,18 @@
       var nOpt = lineas.filter(function (l) { return l.kind === 'opt'; }).length;
       if (nOpt < 2) filasPensum += 2 - nOpt;
     }
+    // Créditos del programa (pénsum + los que exigen los bloques de electivas) y cuántos van cargados y aprobados: 58 / 60
+    var credPrograma = 0, credCargados = 0;
+    lineas.forEach(function (l) {
+      if (l.absorbida || l.origen === 'repetida' || (l.kind !== 'mat' && l.kind !== 'slot')) return;
+      credPrograma += l.cred || 0; if (l.estado === 'ok') credCargados += l.cred || 0;
+    });
+    bloques.forEach(function (b) { credPrograma += b.req || 0; credCargados += Math.min(b.sel || 0, b.req || 0); });
     var promedio = ptos > 0 ? suma / ptos : 0;
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: total, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: total, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma
