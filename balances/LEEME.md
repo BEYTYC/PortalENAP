@@ -29,3 +29,9 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 - **Filtro por programa** en la lista (administradora ve todos y puede firmar todos; el botón de firma solo firma lo seleccionado). Botón «Actualizar» para el administrador. Tras firmar, el Decano ve cuántos balances firmó y vuelve al inicio del Portal.
 - **Créditos**: el total del programa sale del TOTAL del Excel (`totalCreditosExcel` en `lector-excel.js`); electivas con un solo botón «+ Añadir electiva».
 - **Pénsum vigente** editable (con «Restablecer»). Sin animaciones en esta pantalla.
+
+## Acta de aprobación del Diplomado de Actualización
+- Solo aplica a Ciencias Navales e Infantería de Marina (`conDipl`). Se carga en la pantalla de revisión (tarjeta junto a las notas automáticas, visible si hay asignaturas por Diplomado) o al crear el balance manual.
+- Acepta PDF (hasta ~2,5 MB) o imagen (se reduce a JPEG). Es opcional y no bloquea nada.
+- Se guarda en SharePoint junto al balance (`acta-diplomado.json`) mediante las acciones `guardarActa`, `actaDe` y `quitarActa` de `api/balances.js`; en el índice solo queda `e.acta` (nombre y fecha). Nunca entra al repo.
+- Al firmar el Jefe de Programa el balance se bloquea y el acta ya no se puede cambiar ni quitar.
