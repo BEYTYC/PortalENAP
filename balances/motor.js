@@ -688,7 +688,7 @@
         var elegido = e.ranuras && e.ranuras[it.id] != null ? Number(e.ranuras[it.id]) : null;   // el jefe de programa decide cuántas electivas pone
         if (elegido != null) ranuras = Math.max(elegido, filas.length);
         bloques[bloques.length - 1].ranuras = ranuras;
-        var tope = elegido != null ? ranuras : (satisfecho ? filas.length : Math.max(ranuras, filas.length + 1));   // si faltan créditos y ya se usaron todas las líneas, queda una más para agregar
+        var tope = elegido != null ? ranuras : Math.max(ranuras, satisfecho ? filas.length : filas.length + 1);   // las electivas que trae el Excel salen siempre (autora, 02/12/2026)   // si faltan créditos y ya se usaron todas las líneas, queda una más para agregar
         for (var v = filas.length; v < tope; v++) {
           lineas.push({ id: it.id + ':vacia' + (v ? v : ''), kind: 'optvacia', bloque: it.id, ranura: v + 1, ranuras: ranuras, credRanura: it.cred || 0, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' });
         }
