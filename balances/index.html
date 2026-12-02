@@ -161,7 +161,7 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .deczoom{display:flex;gap:4px;align-items:center;margin-right:6px}.deczoom span{min-width:46px;text-align:center;font-size:12px;color:var(--mute)}
 .dprev{flex:1;min-height:0;display:flex;padding:16px;overflow:auto}
 .decpag{box-shadow:0 4px 18px rgba(15,35,70,.18);background:#fff;flex:none;margin:auto}
-.decpie{display:flex;justify-content:flex-end;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
+.decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
 .febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
 .fenom{position:absolute;left:0;right:0;text-align:center;line-height:1.25;color:#222}
@@ -218,8 +218,9 @@ table.revtab td:nth-child(2),table.revtab td:nth-child(4){min-width:0!important}
 table.revtab th{white-space:normal;line-height:1.15}
 table.revtab .cell{text-overflow:ellipsis;min-width:0}
 table.revtab td:nth-child(8){white-space:normal}
-table.revtab td:last-child{white-space:normal;text-align:right}
-table.revtab td:last-child .btn{margin:1px 0}
+table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
+table.revtab tr.area td{text-align:center!important}
+table.revtab tr:not(.area) td:last-child .btn{margin:1px 0}
 </style>
 <style id="sin-dorado">th{background:#fff!important;z-index:6!important;opacity:1!important}.tablewrap thead th,.tablewrap .tbar,.tablewrap th{background:#fff!important}.tbar .seg{margin-left:auto}.tbar{flex-wrap:wrap;row-gap:6px}.tbar .btn,.tbar .est,.tbar .est *{white-space:nowrap}.tbar .est>span:nth-of-type(2){font-weight:700;color:var(--navy)}.card{border:1px solid #C4CCD8!important;box-shadow:0 0 14px rgba(15,35,70,.07)!important}main{padding-top:14px!important}.tabs,.top{border-bottom:0!important;box-shadow:none!important}.tabs:empty,.tabs:not(:has(.navbtns>*)):not(:has(.est)){display:none}html,body,#app,main,.inicio,.rev,.firma,.col{background:transparent!important}
 .card,.card.tablewrap,.card.guardados{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -1401,16 +1402,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var actual = l.filter(function (g) { return g.key === m.cur; })[0];
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
     return '<div class="decpage">' +
-      '<div class="dechd"><div style="min-width:0"><b>Firmar Balances Académicos</b><div style="color:var(--mute);font-size:12px">Elija un balance de la lista para revisarlo. Su firma queda con la imagen que usted cargó, su nombre, fecha y hora; el Jefe de Programa recibe un correo.</div></div><span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" data-act="firma-abrir">' + 'Cargar mi firma' + '</button>' + cerrar.replace('class="btn"', 'class="btn sm"') + '</span></div>' +
       '<div class="decgrid"><div class="declista">' +
         (S.firma ? '' : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn sm" data-act="firma-abrir" style="margin-top:6px">Cargar mi firma</button></div>') +
         '<div class="decfilas">' + filas + '</div>' +
         (l.length ? '<div style="padding:8px 12px;border-top:1px solid var(--line)"><button class="btn sm" data-act="dec-todos">' + (n === l.length ? 'Quitar selección' : 'Seleccionar todos') + '</button></div>' : '') +
-      '</div><div class="decder"><div class="decbarra"><b>' + (actual ? h(nomLista(actual)) : '') + '</b><span style="flex:1"></span>' +
-        (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span><button class="btn sm" data-act="dec-bajar">Descargar PDF</button><button class="btn sm pri" data-act="dec-firmar-uno"' + (S.firma && !m.trabajando ? '' : ' disabled') + '>Firmar este balance</button>' : '') + '</div>' +
+      '</div><div class="decder"><div class="decbarra"><b style="font-size:15px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
+        (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
         '<div id="dprev" class="dprev"></div></div></div>' +
       (m.msg ? '<div class="alert ' + m.msg.t + '" style="margin:8px 20px 0">' + h(m.msg.x) + '</div>' : '') +
-      '<div class="decpie">' + cerrar + '<button class="btn pri" data-act="dec-firmar"' + (n && !m.trabajando && S.firma ? '' : ' disabled') + '>' + (m.trabajando ? 'Firmando…' : 'Firmar seleccionados (' + n + ')') + '</button></div></div>';
+      '<div class="decpie">' + cerrar + '<span style="flex:1"></span>' + (actual && m.doc ? '<button class="btn" data-act="dec-bajar">Descargar PDF</button>' : '') + '<button class="btn" data-act="firma-abrir">Cargar mi firma</button><button class="btn pri" data-act="dec-firmar"' + (n && !m.trabajando && S.firma ? '' : ' disabled') + '>' + (m.trabajando ? 'Firmando…' : 'Firmar seleccionados (' + n + ')') + '</button></div></div>';
   }
   /* Después de pintar: deja en el panel derecho el PDF ya armado (o el aviso que corresponda). */
   function montarDecano() {
@@ -1441,8 +1441,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
       return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer') }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
         if (mio !== m.tok) return;
-        m.page = page; m.zoom = 1;
-        return decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; m.cargando = false; render(); });
+        m.page = page; m.zoom = 3;
+        return decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; m.cargando = false; render(); var c = document.getElementById('dprev'); if (c) { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; c.scrollTop = 0; } });
       });
     }).catch(function (err) { if (mio !== m.tok) return; m.cargando = false; m.err = 'No se pudo abrir el balance: ' + err.message; render(); });
   }

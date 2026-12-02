@@ -231,20 +231,22 @@
         doc.setFont('helvetica', 'italic'); doc.setFontSize(7.6); doc.setTextColor(150, 150, 150);
         doc.text('Pendiente de firma', cx, TS + 87.8, { align: 'center' }); doc.setTextColor(0, 0, 0);
       }
-      if (f1 && f1.img && f1.fecha) {             // fecha y hora de la firma digital, justo encima de la línea
+      negro(x0, TS + 96.2, x1, TS + 96.9);
+      texto(((f1 && f1.nombre) || '').toUpperCase(), cx, TS + 106.5, 7.6, true, 'center', x1 - x0 + 20);
+      var dy = 0;
+      if (f1 && f1.img && f1.fecha) {             // fecha y hora de la firma digital, pegada debajo del nombre
         var fd = new Date(f1.fecha), ft = '';
         try { ft = fd.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); } catch (err) { ft = String(f1.fecha); }
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(150, 150, 150);
-        doc.text('Firmado digitalmente: ' + ft, cx, TS + 94.2, { align: 'center' }); doc.setTextColor(0, 0, 0);
+        doc.text('Firmado digitalmente: ' + ft, cx, TS + 112.2, { align: 'center' }); doc.setTextColor(0, 0, 0);
+        dy = 5.2;
       }
-      negro(x0, TS + 96.2, x1, TS + 96.9);
-      texto(((f1 && f1.nombre) || '').toUpperCase(), cx, TS + 106.5, 7.6, true, 'center', x1 - x0 + 20);
       var cg = (f1 && f1.cargo) || '', prg = (f1 && f1.programa) || '', ancho = x1 - x0 + 40;
       if (prg) {                                  // “Jefe de Programa Oceanografía Física”: en una línea si cabe, si no en dos
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7.6);
-        if (doc.getTextWidth(cg + ' ' + prg) <= ancho) texto(cg + ' ' + prg, cx, TS + 115.7, 7.6, false, 'center', ancho);
-        else { texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho); texto(prg, cx, TS + 123.9, 7.6, false, 'center', ancho); }
-      } else texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho);
+        if (doc.getTextWidth(cg + ' ' + prg) <= ancho) texto(cg + ' ' + prg, cx, TS + 115.7 + dy, 7.6, false, 'center', ancho);
+        else { texto(cg, cx, TS + 115.7 + dy, 7.6, false, 'center', ancho); texto(prg, cx, TS + 123.9 + dy, 7.6, false, 'center', ancho); }
+      } else texto(cg, cx, TS + 115.7 + dy, 7.6, false, 'center', ancho);
     }
     bloqueFirma('jefe', f.jefe, 181.6, 80.9, 282.3);
     bloqueFirma('decano', f.decano, 442.1, 349.6, 534.6);
