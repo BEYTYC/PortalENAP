@@ -36,3 +36,12 @@ El lugar de expedición de la cédula **no se usa**: no sale en el certificado, 
 
 ## Copia en OneDrive de programacion.ditic
 Cada certificado emitido se copia además a `Promedios Académicos/<año>/<año-periodo>/<SIGLA - APELLIDOS NOMBRES>.pdf` en el OneDrive de programacion.ditic@enap.edu.co, dentro de la carpeta donde están "Concesiones Especiales" y "Titulación" (el servidor busca esa carpeta; alternativa: variable `PROMEDIOS_ONEDRIVE_RUTA`, o la raíz). Año y periodo salen de la fecha de emisión (enero a julio = 1, agosto a diciembre = 2, hora de Colombia). Si la copia falla, la emisión sigue y el registro guarda `copiaError`. La copia principal (verificación QR y consulta) sigue en `Promedios/` del sitio de SharePoint.
+
+## Dónde se guardan los archivos (desde 01/12/2026)
+El sitio de SharePoint tiene una cuota de solo 1 GB, así que los archivos pesados ya no se guardan allí:
+- **OneDrive de programacion.ditic**, carpeta fija `Promedios Académicos/_Sistema/`: `Certificados/<código>.pdf`, `Originales/<código>/cedula.* y balance.*`, `Revision/<código>/*.jpg`. No mover ni renombrar esa carpeta; el servidor la busca por esa ruta.
+- **SharePoint `Promedios/`**: solo `registros.json` y `ajustes.json` (índice y configuración, pesan poco).
+- **Archivos anteriores a la fecha** (≈41 MB) siguen en SharePoint `Promedios/`; el servidor los lee de ahí si no los encuentra en OneDrive. Para liberar ese espacio hay que moverlos (pendiente, no urgente).
+- **Si OneDrive falla al guardar**, el archivo se guarda en SharePoint para no frenar la emisión (queda aviso en el log de Vercel).
+- Al borrar (p. ej. imágenes de revisión ya resueltas) se borra en ambos sitios.
+Esto es aparte de la copia ordenada por año y periodo (`Promedios Académicos/<año>/<año-periodo>/…`) descrita arriba, que no cambia.
