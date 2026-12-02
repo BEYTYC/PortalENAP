@@ -331,12 +331,14 @@
     if (!nombre) return { ok: false, error: 'Escriba el nombre de la asignatura.' };
     if (!isFinite(crd) || crd <= 0 || crd > 20) return { ok: false, error: 'Los créditos deben ser un número mayor que 0.' };
     if (!isFinite(nota) || nota < 0 || nota > 10) return { ok: false, error: 'La nota debe estar entre 0 y 10.' };
-    if (per) { var mp = per.match(/^(\d{4})-?([1-4])$/); if (!mp) return { ok: false, error: 'El periodo se escribe así: 2023-1 (o se deja vacío).' }; per = mp[1] + ' - ' + mp[2]; }
+    var mp = per.match(/^(\d{4})-?([1-4])$/); if (!per) return { ok: false, error: 'Escriba el periodo, por ejemplo 2023-1.' }; if (!mp) return { ok: false, error: 'El periodo se escribe así: 2023-1.' }; per = mp[1] + ' - ' + mp[2];
+    var desde = String(d.desde || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (d.tipo === 'homologada' && !desde) return { ok: false, error: 'Indique desde qué programa se homologa la asignatura.' };
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     var tipo = d.tipo === 'homologada' ? 'homologada' : 'manual';
-    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo });
-    registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · nota ' + nota.toFixed(3));
+    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: tipo === 'homologada' ? desde : '' });
+    registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · nota ' + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : ''));
     return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
   }
   function quitarManual(e, id, quien) {
