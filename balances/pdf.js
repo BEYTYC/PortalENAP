@@ -42,6 +42,11 @@
     // Carta si cabe; si no, Oficio. Solo si ni así cabe, se aprietan los renglones.
     var H = topDe(PITCH) + lineasPre * PITCH + BAJOX <= CARTA ? CARTA : OFICIO;
     var doc = new JsPDF({ unit: 'pt', format: [612, H], orientation: 'portrait', compress: true });
+    (function (d) {   // los nombres escritos con tilde «descompuesta» (I + ´) salían mal en el PDF: se normalizan siempre a una sola letra (Í)
+      var t0 = d.text, w0 = d.getTextWidth, nf = function (s) { return typeof s === 'string' ? s.normalize('NFC') : Array.isArray(s) ? s.map(nf) : s; };
+      d.text = function (s) { var a = Array.prototype.slice.call(arguments); a[0] = nf(s); return t0.apply(d, a); };
+      d.getTextWidth = function (s) { return w0.call(d, nf(s)); };
+    })(doc);
     doc.setProperties({ title: 'Balance Académico - ' + (e.estudiante.nombres + ' ' + e.estudiante.apellidos).trim(), creator: 'Portal ENAP' });
     var lineas = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; });
     var N = lineas.length;
