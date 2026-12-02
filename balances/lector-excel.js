@@ -111,13 +111,15 @@
         var req = 0, m = (C + ' ' + E).match(/(\d+)\s*cr[eé]ditos?/i);
         if (m) req = +m[1];
         var areaB = C.replace(/[:\s]*\d+\s*cr[eé]ditos?.*$/i, '').trim() || 'Electivas';
+        var esElec = /optativ|electiv/i.test(C + ' ' + E);
+        if (esElec) areaB = 'Electivas';   // sin los créditos del rótulo: en todos los balances dice solo «Electivas»
         var slotAqui = E && !/cr[eé]ditos/i.test(E) && esNum(J);
         if (slotAqui) {                               // Maestría Gestión Logística: “Electiva I… III” fijas
           cuentaSlots++;
           items.push({ kind: 'slot', id: 'slot' + cuentaSlots, area: areaB, cod: '', nombre: fn(E), cred: J });
           bloque = { slots: true, area: areaB };
         } else {
-          var etq = conCred || C || E;
+          var etq = esElec ? 'Electivas' : (conCred || C || E);
           var itB = { kind: 'bloque', id: idUnico('bloque' + (items.length + 1)), area: areaB, label: etq, req: req, cred: esNum(J) ? J : 0, n: txt(row[6]) ? 1 : 0 };   // n: cuántas electivas trae la plantilla (sus filas de ejemplo) = cuántas líneas se muestran
           items.push(itB);
           bloque = { slots: false, area: areaB, item: itB };
