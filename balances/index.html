@@ -756,7 +756,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (err) { S.guardandoBal = false; S.msg = { t: 'bad', x: 'No se pudo guardar: ' + err.message }; render(); });
   }
   function seleccionarTodos() { S.sel = {}; S.guardados.forEach(function (g) { S.sel[g.key] = true; }); }
-  function propios() { return S.guardados.filter(function (g) { return !g.por || g.por === S.sesion.email; }); }   // el administrador solo firma con su nombre lo que él generó
+  function propios() { var yo = String(S.sesion.email || '').trim().toLowerCase(); return S.guardados.filter(function (g) { return !g.por || String(g.por).trim().toLowerCase() === yo; }); }   // el administrador solo firma con su nombre lo que él generó
   function firmarTodos() { var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
@@ -1036,7 +1036,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" data-act="descargar-grupo"' + (todosDecano && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando el Decano firma todos los balances seleccionados">Descargar en ZIP (' + n + ')</button>' +
       '<button class="btn" data-act="generar-promedios"' + (paraPromedio && !ocupado ? '' : ' disabled') + ' title="Se habilita para los balances firmados por el Decano que ya tienen la cédula cargada">Generar promedio (' + paraPromedio + ')</button>' +
       '<button class="btn" data-act="enviar-decano"' + (todosFirmados && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando todos los balances seleccionados están firmados por el Jefe de Programa">Enviar al Decano (' + n + ')</button>' +
-      '<button class="btn pri" style="margin-left:auto" data-act="firmar-todos"' + (nTot && !ocupado ? '' : ' disabled') + '>' + (ocupado || 'Firmar todos (' + nTot + ')') + '</button></div></div>';
+      '<button class="btn pri" style="margin-left:auto" data-act="firmar-todos"' + (nTot && !ocupado ? '' : ' disabled') + (nTot ? '' : ' title="' + (S.guardados.length ? 'Estos balances los generó otra cuenta' + ((S.guardados[0] && S.guardados[0].por) ? ' (' + h(S.guardados[0].por) + ')' : '') + '; cada cuenta firma solo los suyos.' : 'No hay balances para firmar.') + '"') + '>' + (ocupado || 'Firmar todos (' + nTot + ')') + '</button></div></div>';
   }
 
   function esVigenteEd(p) { return /^vigente-/.test(String(p.id || '')); }
