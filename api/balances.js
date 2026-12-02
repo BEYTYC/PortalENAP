@@ -455,6 +455,7 @@ A.guardarCedula = async (s, key, json) => {
   const o = JSON.parse(json || '{}');
   const imgs = (Array.isArray(o.imagenes) ? o.imagenes : []).slice(0, 4).filter((x) => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(String(x)));
   const v = { texto: String(o.texto || '').slice(0, 6000), escaneado: !!o.escaneado, imagenes: imgs, por: s.email, fecha: ahora() };
+  if (o.apellidos && o.nombres) { v.apellidos = String(o.apellidos).slice(0, 80); v.nombres = String(o.nombres).slice(0, 80); }   // nombre leído y verificado en la cédula
   if (!v.texto.trim() && !imgs.length) throw error('No se pudo leer la cédula.', 400);
   if (JSON.stringify(v).length > 3.6 * 1024 * 1024) throw error('Los archivos de la cédula pesan demasiado.', 413);
   await mutar('_indice.json', () => ({}), async (idx) => {
