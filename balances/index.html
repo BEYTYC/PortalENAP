@@ -1440,6 +1440,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).join('') : '<div class="vacío" style="padding:18px">No tiene balances pendientes de firma.</div>';
     var actual = l.filter(function (g) { return g.key === m.cur; })[0];
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
+    if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:42px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:20px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:14px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><div style="margin-top:12px;color:var(--mute);font-size:13px">Volviendo al inicio del Portal…</div><button class="btn sm" data-act="dec-cerrar" style="margin-top:14px">Ir al inicio ahora</button></div></div>';
     return '<div class="decpage">' +
       '<div class="decgrid"><div class="declista">' +
         (S.firma ? '' : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn sm" data-act="firma-abrir" style="margin-top:6px">Cargar mi firma</button></div>') +
@@ -1497,7 +1498,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var sigue = S.pendDec.some(function (g) { return g.key === m.cur; });
         if (sigue) { render(); return; }
         m.cur = null; m.canvas = null; m.doc = null;
-        if (S.pendDec.length) { var aviso = m.msg; decanoElegir(S.pendDec[0].key); m.msg = aviso; render(); } else render();
+        if (S.pendDec.length) { var aviso = m.msg; decanoElegir(S.pendDec[0].key); m.msg = aviso; render(); return; }
+        if (r.firmados) {   // no queda nada por firmar: mensaje al centro y vuelta al inicio del Portal
+          m.fin = { t: m.msg.t, x: m.msg.x, n: r.firmados }; render();
+          setTimeout(function () { if (S.modal && S.modal.tipo === 'decano' && S.modal.fin) { S.modal = null; try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} render(); } }, 3500);
+        } else render();
       });
     }).catch(function (err) { m.trabajando = false; m.msg = { t: 'bad', x: 'No se pudo firmar: ' + err.message }; render(); });
   }
@@ -1851,7 +1856,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'ed-cancelar') { S.modal = null; render(); return; }
     if (act === 'ed-enviar') { enviarDecano(); return; }
     if (act === 'abrir-decano') { abrirDecano(); return; }
-    if (act === 'dec-cerrar') { var alInicio = S.modal.directo || !S.sesion.roles.length; S.modal = null; if (alInicio && window.parent !== window) { try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} } render(); return; }
+    if (act === 'dec-cerrar') { var alInicio = S.modal.directo || S.modal.fin || !S.sesion.roles.length; S.modal = null; if (alInicio && window.parent !== window) { try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} } render(); return; }
     if (act === 'prom-bajar') { var kp = t.getAttribute('data-k'), gp = S.guardados.filter(function (z) { return z.key === kp; })[0]; if (!gp || !gp.prom) return; t.disabled = true;
       apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })
         .catch(function (e) { S.grupo.msg = { t: 'bad', x: 'No se pudo descargar el promedio: ' + e.message }; render(); }).then(function () { t.disabled = false; }); return; }
