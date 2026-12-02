@@ -357,7 +357,7 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
   if (enviados.length) {
     const extra = '';
     aviso = await enviarCorreo(correoDecano, `Balances académicos para su firma (${enviados.length})`, 'Balances académicos para su firma',
-      [`Estimado Decano${nom ? ' ' + esc(nom) : ''}: el Jefe de Programa <b>${esc(await conGrado(s.email, s.nombre))}</b> le envió ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital.`,
+      [`Ha recibido ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital, ${enviados.length === 1 ? 'enviado' : 'enviados'} por el Jefe de Programa <b>${esc(await conGrado(s.email, s.nombre))}</b>.`,
        'Para revisarlos y firmarlos, pulse el botón <b>Firmar Balances Académicos</b>: ingresa con su cuenta institucional y llega directo a los balances.'], enviados, extra, { texto: 'Firmar Balances Académicos', url: PORTAL_URL + 'firmar-balances' });
   }
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
