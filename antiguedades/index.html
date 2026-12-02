@@ -1623,6 +1623,10 @@ function calcM(s){
 const M_rank=arr=>{const R=arr.filter(s=>!(s.e==='Aplazado'||s.e==='Retirado'||(s.e==='Comisión'&&s.p==null))&&s.f!=null).map((s,i)=>[s,i]).sort((a,b)=>b[0].f-a[0].f||(a[0].p??1e9)-(b[0].p??1e9)||a[1]-b[1]).map(x=>x[0]);
   arr.forEach(s=>{if(!R.includes(s))s.p=null});R.forEach((s,i)=>{s.p=i+1;(s.hp||[]).forEach(e=>{if(e[0]===(window.__PER||'2026-1')){e[2]=s.p;e[3]=R.length}})})};
 M_rank((D.sheets&&D.sheets.MRE)||[]);
+/* premios de «primer puesto» de Mercantes: se reasignan al Mercante que hoy ocupa el primer puesto del promedio final */
+function premM(){const P=D.premios;if(!P||!P.a)return;const top=((D.sheets&&D.sheets.MRE)||[]).find(s=>s.p===1);
+  P.a.forEach(a=>{const tx=[a.t,a.r,a.o].join(' ');if(/primer\s+puesto/i.test(tx)&&/mercante/i.test(tx)){const m=a.w&&a.w[0]?a.w[0][1]:null;a.w=top?[[top.c,m]]:[]}})}
+premM();
 {const g={};((D.sheets&&D.sheets.MER)||[]).forEach(s=>{const m=String(s.cu||'').match(/^(\d)\.(\d)/),k=m?m[0]:'';(g[k]=g[k]||[]).push(s)});Object.values(g).forEach(M_rank)}
 /* sin novedades de "asignatura < 6,0": solo se conservan los demás motivos de riesgo */
 const RK_OK=x=>/^(Aptitud naval|Disciplina|Cultura física|Perdió|Concepto de Sanidad|Consejo|Curso Instructor|Novedad financiera)/.test(x[0]);
@@ -2263,6 +2267,7 @@ function rerank(){
     const R=arr.filter(s=>!OUT(s)&&s.f!=null).map((s,i)=>[s,i]).sort((a,b)=>b[0].f-a[0].f||(a[0].p??1e9)-(b[0].p??1e9)||a[1]-b[1]).map(x=>x[0]);
     arr.forEach(s=>{if(OUT(s)||s.f==null)s.p=null});R.forEach((s,i)=>s.p=i+1);
     arr.forEach(s=>(s.hp||[]).forEach(e=>{if(e[0]===PER){e[2]=s.p;e[3]=R.length}}))});
+  premM();
 }
 function editor(el,s){
   const iv=v=>v==null?'':String(Math.round(v*1000)/1000).replace('.',',');
@@ -2537,7 +2542,7 @@ function armarBD(E,D0,quien){
     var a2=ws.getCell(3,1);a2.value=texto;a2.font={name:FN,size:10,italic:true,color:{argb:'FF5E6B7D'}};a2.alignment={horizontal:'left',vertical:'middle'};var a3=ws.getCell(4,1);a3.value=FUENTE;a3.font={name:FN,size:10,italic:true,color:{argb:'FF1F3A5F'}};a3.alignment={horizontal:'left',vertical:'top'};a1.alignment={horizontal:'left',vertical:'bottom'};ws.getRow(1).height=14.4;ws.getRow(2).height=16;ws.getRow(3).height=13;ws.getRow(4).height=13;
     ws.getRow(5).height=14.4;ws.getRow(6).height=32;
     cols.forEach(function(c,i){var x=ws.getCell(6,i+1);x.value=c[0];x.font={name:FN,size:10,bold:true,color:{argb:AZ}};fill(x,'FFDCE9F7');x.alignment={horizontal:(i===8||i===11)?'left':'center',vertical:'middle',wrapText:true};bd(x,i===0,i===cols.length-1,true,false)});
-    var pool=(D.esc||[]).concat(D.sheets.PR||[],D.sheets.CDPRIM||[],D.sheets.CDP||[]),r=7,nn=0,ord=['Medallas y condecoraciones','Espadas','Premios extranjeros','Premios nacionales','Placas'];
+    var pool=(D.esc||[]).concat(D.sheets.PR||[],D.sheets.CDPRIM||[],D.sheets.CDP||[],D.sheets.MRE||[]),r=7,nn=0,ord=['Medallas y condecoraciones','Espadas','Premios extranjeros','Premios nacionales','Placas'];
     P.a.slice().sort(function(a,b){return ord.indexOf(pcat(a.t))-ord.indexOf(pcat(b.t))}).forEach(function(a){a.w.forEach(function(w){
       var s=pool.filter(function(z){return z.c===w[0]})[0];if(!s)return;nn++;
       var v=[nn,pcat(a.t),a.t,a.o,a.r,s.p,s.cu,s.g,s.n,s.c,s.ce,lxOf(s.ce),w[1]];
