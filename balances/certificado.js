@@ -40,6 +40,11 @@
 
   function generar(JsPDF, d) {
     var doc = new JsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+    (function (d) {   // los nombres escritos con tilde «descompuesta» (I + ´) salían mal en el PDF: se normalizan siempre a una sola letra (Í)
+      var t0 = d.text, w0 = d.getTextWidth, nf = function (s) { return typeof s === 'string' ? s.normalize('NFC') : Array.isArray(s) ? s.map(nf) : s; };
+      d.text = function (s) { var a = Array.prototype.slice.call(arguments); a[0] = nf(s); return t0.apply(d, a); };
+      d.getTextWidth = function (s) { return w0.call(d, nf(s)); };
+    })(doc);
     doc.setProperties({ title: 'Certificado - ' + d.nombre, creator: 'Portal ENAP' });
     var CX = 306, X0 = 54, ANCHO = 504;
     function img(src, tipo, x, y, w, h) { if (!src) return; try { doc.addImage(src, tipo, x, y, w, h, undefined, 'FAST'); } catch (e) {} }
