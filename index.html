@@ -1828,6 +1828,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return ejecucion;
   }
 
+  function mostrarAvisoRenovarSesion() {
+    if (document.getElementById('avisoRenovarSesion')) return;
+    const d = document.createElement('div');
+    d.id = 'avisoRenovarSesion';
+    d.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;gap:12px;align-items:center;justify-content:center;padding:8px 14px;background:#EAF2FB;border-bottom:1px solid #C9D5E1;color:#0A2540;font:14px/1.3 Aptos Display,Segoe UI,sans-serif');
+    d.innerHTML = '<span>La renovación de su sesión de Microsoft necesita su confirmación.</span><button type="button" style="cursor:pointer;border:1px solid #0A2540;background:#0A2540;color:#fff;border-radius:8px;padding:5px 14px;font:inherit">Renovar sesión</button>';
+    d.querySelector('button').addEventListener('click', () => { if (window.__renovarSesion) window.__renovarSesion(); });
+    document.body.appendChild(d);
+  }
+
   async function adquirirToken(scopes, cuenta) {
     const instance = await getMsal();
     try {
@@ -1843,13 +1853,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           const rs = await instance.ssoSilent({ scopes, loginHint: cuenta && cuenta.username, redirectUri: BRIDGE_REDIRECT_URI });
           if (rs && rs.accessToken) return rs.accessToken;
         } catch (_) { /* si no se puede en silencio, se sigue con la ventana */ }
-        try {
-          const r0 = await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup({ ...base, prompt: 'none' }));
-          return r0.accessToken;
-        } catch (e0) {
-          const r = await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup(base));
-          return r.accessToken;
-        }
+        /* Ya no se abre ninguna ventana por sí sola (era el cuadro «Selección de la cuenta» que salía al reiniciar el equipo):
+           se avisa con una barra y la ventana solo se abre cuando la persona pulsa «Renovar sesión». */
+        window.__renovarSesion = async () => {
+          try {
+            try { const r0 = await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup({ ...base, prompt: 'none' })); if (r0 && r0.accessToken) return location.reload(); } catch (_) {}
+            await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup(base));
+            location.reload();
+          } catch (_) { /* la persona cerró la ventana: la barra sigue visible */ }
+        };
+        mostrarAvisoRenovarSesion();
+        throw new Error('Su sesión de Microsoft venció. Pulse «Renovar sesión» en la barra de arriba.');
       }
       throw new Error('No se pudo obtener el token de acceso: ' + e.message);
     }
