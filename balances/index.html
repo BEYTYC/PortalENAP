@@ -795,9 +795,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad', di = decInfo();
     var nomDec = di ? h((di.grado + ' ' + di.nombre).trim()) : (decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Sin definir</span>');
     function col(rol, boton, nombre, cargo, extra, izq) {
-      return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:3px"><div style="display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:28px"><div class="lbl">' + rol + '</div>' + boton + '</div><b>' + nombre + '</b><span>' + cargo + '</span><span style="color:var(--mute);min-height:16px">' + (extra || '') + '</span></div>';
+      return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:3px"><div style="display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:38px"><div class="lbl">' + rol + '</div>' + boton + '</div><b>' + nombre + '</b><span>' + cargo + '</span><span style="color:var(--mute);min-height:16px">' + (extra || '') + '</span></div>';
     }
-    var miFirma = '<button class="btn sm" data-act="firma-abrir" style="flex:none">Cargar mi firma</button>';
+    var miFirma = '<button class="btn" data-act="firma-abrir" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:13.5px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Cargar mi firma</button>';
     var editar = '<button class="btn sm" data-act="dec-info" style="flex:none">' + (di ? 'Editar' : 'Definir') + '</button>';
     return '<div style="display:grid;grid-template-columns:auto auto;justify-content:start;gap:44px;align-items:start">' + col('Jefe de Programa', miFirma, h(d.grado + ' ' + d.nombre), h(d.cargo), '') + col('Decano de Facultad', editar, nomDec, h(cargoDec), di && di.correo ? h(di.correo) : '', true) + '</div>';
   }
