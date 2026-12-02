@@ -389,13 +389,9 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 function plantillaCorreo(titulo, intro, cab, filas, cierre) {
   const th = cab.map((h) => `<th style="text-align:left;padding:8px 10px;font-size:12px;color:#64748B;border-bottom:1px solid #E2E8F0">${esc(h)}</th>`).join('');
   const tr = filas.map((f) => `<tr>${f.map((c) => `<td style="padding:8px 10px;font-size:13px;color:#071C3C;border-bottom:1px solid #E2E8F0">${esc(c)}</td>`).join('')}</tr>`).join('');
-  return `<div style="font-family:Aptos,'Segoe UI',Arial,sans-serif;max-width:720px;color:#071C3C">
-<div style="font-size:12px;letter-spacing:.16em;color:#A8861D;font-weight:600">OFICINA DE ESTADÍSTICA · ENAP</div>
-<h2 style="margin:6px 0 10px;font-size:20px">${esc(titulo)}</h2><p style="font-size:14px;color:#334155">${intro}</p>
-<table style="border-collapse:collapse;width:100%;margin:12px 0">${'<thead><tr>' + th + '</tr></thead>'}<tbody>${tr}</tbody></table>
-<p style="font-size:14px;color:#334155">${cierre}</p>
-<p><a href="${esc(PORTAL_URL)}" style="display:inline-block;background:#0B2A5B;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px">Abrir el Portal</a></p>
-<p style="font-size:12px;color:#94A3B8">Mensaje automático del Portal de servicios digitales Estadística. Se repetirá cada día hasta que la información quede cargada.</p></div>`;
+  const { correoPortal, P } = require('./_correo-portal.js');
+  const tabla = `<table role="presentation" style="border-collapse:collapse;width:100%;margin:4px 0 14px">${'<thead><tr>' + th + '</tr></thead>'}<tbody>${tr}</tbody></table>`;
+  return correoPortal({ modulo: 'Registro de bajas', titulo, cuerpo: P(intro) + tabla + P(cierre), pie: 'Se repetirá cada día hasta que la información quede cargada.' });
 }
 
 const diasDesde = (iso) => Math.floor((Date.now() - Date.parse(iso)) / 86400000);

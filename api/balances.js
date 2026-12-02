@@ -253,13 +253,8 @@ const nombreEst = (e) => { const x = e.estudiante || {}; return String((x.apelli
 /** Correo con el aspecto del Portal, desde Certificaciones. Devuelve '' si salió bien, o el motivo. */
 async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, boton) {
   try {
-    const li = (lista || []).map((x) => `<li style="margin:2px 0">${esc(x)}</li>`).join('');
-    const cuerpo = '<div style="font-family:Aptos Display,Segoe UI,Arial,sans-serif;color:#13294b;width:100%;box-sizing:border-box;margin:0;border:1px solid #d4dbe7;border-radius:10px;overflow:hidden">' +
-      `<div style="background:#12294A;color:#fff;padding:16px 22px;border-bottom:3px solid #B8892B"><div style="font-size:12px;opacity:.8">Portal de Servicios Digitales Estadística</div><div style="font-size:18px;font-weight:600">${esc(titulo)}</div></div>` +
-      '<div style="padding:20px 22px;font-size:14px;line-height:1.5">' + parrafos.map((p) => `<p style="margin:0 0 12px">${p}</p>`).join('') +
-      (li ? `<ul style="margin:0 0 14px;padding-left:20px">${li}</ul>` : '') +
-      (extraHtml || '') + `<p style="margin:16px 0 0"><a href="${esc((boton && boton.url) || PORTAL_URL)}" style="background:#12294A;color:#fff;text-decoration:none;padding:9px 18px;border-radius:8px;display:inline-block">${esc((boton && boton.texto) || 'Ingrese al Portal')}</a></p></div>` +
-      '<div style="background:#f3f5f9;padding:10px 22px;font-size:11.5px;color:#4a5a78">Escuela Naval de Cadetes «Almirante Padilla» · Oficina de Estadística. Mensaje automático; no responda a este correo.</div></div>';
+    const { correoPortal, P } = require('./_correo-portal.js');
+    const cuerpo = correoPortal({ modulo: 'Generación de Balances Académicos', titulo, saludo: false, cuerpo: parrafos.map((p) => P(p)).join(''), lista, extra: extraHtml, boton: { texto: (boton && boton.texto) || 'Ingrese al Portal', url: (boton && boton.url) || PORTAL_URL }, pre: asunto });
     const r = await g(`/users/${encodeURIComponent(REMITENTE)}/sendMail`, { method: 'POST', body: { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }] }, saveToSentItems: true } });
     if (!r.ok) return `correo ${r.status}: ${(await r.text()).slice(0, 120)}`;
     return '';

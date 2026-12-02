@@ -77,23 +77,14 @@ async function enviar(para, asunto, html) {
   return r.ok;
 }
 async function avisarResolucion(s, aprobada) {
-  const html = `<div style="font-family:Aptos,'Segoe UI',Arial,sans-serif;max-width:640px;color:#071C3C">
-<div style="font-size:12px;letter-spacing:.16em;color:#A8861D;font-weight:600">OFICINA DE ESTADÍSTICA · ENAP</div>
-<h2 style="margin:6px 0 10px;font-size:20px">Su solicitud de descarga fue ${aprobada ? 'aprobada' : 'rechazada'}</h2>
-<p style="font-size:14px;color:#334155">${aprobada ? 'Ya puede descargar las bases de datos del Centro de Datos desde el Portal, con su cuenta institucional.' : 'La Oficina de Estadística no autorizó la descarga. Si necesita el acceso, comuníquese con la Oficina.'}</p>
-${aprobada ? `<p><a href="${esc(PORTAL_URL)}" style="display:inline-block;background:#0B2A5B;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px">Abrir el Portal</a></p>` : ''}
-<p style="font-size:12px;color:#94A3B8">Mensaje automático del Portal de servicios digitales Estadística.</p></div>`;
+  const { correoPortal, P } = require('./_correo-portal.js');
+  const html = correoPortal({ modulo: 'Centro de Datos', titulo: `Su solicitud de descarga fue ${aprobada ? 'aprobada' : 'rechazada'}`, cuerpo: P(aprobada ? 'Ya puede descargar las bases de datos del Centro de Datos desde el Portal, con su cuenta institucional.' : 'La Oficina de Estadística no autorizó la descarga. Si necesita el acceso, comuníquese con la Oficina.'), boton: aprobada ? { texto: 'Abrir el Portal', url: PORTAL_URL } : false });
   return enviar(s.correo, 'Solicitud de descarga ' + (aprobada ? 'aprobada' : 'rechazada'), html);
 }
 
 async function avisar(solicitud) {
-  const html = `<div style="font-family:Aptos,'Segoe UI',Arial,sans-serif;max-width:640px;color:#071C3C">
-<div style="font-size:12px;letter-spacing:.16em;color:#A8861D;font-weight:600">OFICINA DE ESTADÍSTICA · ENAP</div>
-<h2 style="margin:6px 0 10px;font-size:20px">Solicitud de descarga de bases de datos</h2>
-<p style="font-size:14px;color:#334155"><b>${esc(solicitud.nombre)}</b> (${esc(solicitud.correo)}) pide autorización para descargar las bases de datos con nombres y cédulas del Centro de Datos (${esc(solicitud.base || 'egresados no graduados')}).</p>
-<p style="font-size:14px;color:#334155">Para aprobarla o rechazarla, entre al Centro de Datos, vista "Egresados no graduados": en la parte inferior aparece el panel de solicitudes.</p>
-<p><a href="${esc(PORTAL_URL)}" style="display:inline-block;background:#0B2A5B;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px">Abrir el Portal</a></p>
-<p style="font-size:12px;color:#94A3B8">Mensaje automático del Portal de servicios digitales Estadística.</p></div>`;
+  const { correoPortal, P } = require('./_correo-portal.js');
+  const html = correoPortal({ modulo: 'Centro de Datos', titulo: 'Solicitud de descarga de bases de datos', cuerpo: P(`<b>${esc(solicitud.nombre)}</b> (${esc(solicitud.correo)}) pide autorización para descargar las bases de datos con nombres y cédulas del Centro de Datos (${esc(solicitud.base || 'egresados no graduados')}).`) + P('Para aprobarla o rechazarla, entre al Centro de Datos, vista "Egresados no graduados": en la parte inferior aparece el panel de solicitudes.'), boton: { texto: 'Abrir el Portal', url: PORTAL_URL } });
   const r = await fetch(`${GRAPH_BASE}/users/${encodeURIComponent(REMITENTE)}/sendMail`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${appToken}`, 'Content-Type': 'application/json' },
