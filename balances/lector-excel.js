@@ -141,6 +141,10 @@
       }
     });
 
+    // total de créditos del programa: el que trae la fila TOTAL CRÉDITOS del Excel
+    var totalExcel = 0;
+    if (fin < rows.length) rows[fin].forEach(function (v, ci) { if (ci > 3 && esNum(v) && v > totalExcel) totalExcel = v; });
+
     // firmantes
     var jefe = '', decano = '';
     for (var k = fin; k < rows.length; k++) {
@@ -193,7 +197,7 @@
 
     return {
       meta: meta, id: meta.id, nombre: meta.nombre, nivel: meta.nivel,
-      encabezado: encabezado, items: items, equivalencias: eq, catalogo: catalogo, optativasPred: optPred,
+      encabezado: encabezado, totalCreditosExcel: totalExcel, items: items, equivalencias: eq, catalogo: catalogo, optativasPred: optPred,
       firmantes: { jefe: jefe || 'Jefe de Programa', decano: decano || 'Decano de Facultad' }
     };
   }

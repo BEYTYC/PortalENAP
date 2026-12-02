@@ -737,6 +737,13 @@
       credPrograma += l.cred || 0; if (l.estado === 'ok') credCargados += l.cred || 0;
     });
     bloques.forEach(function (b) { credPrograma += b.req || 0; credCargados += Math.min(b.sel || 0, b.req || 0); });
+    // El total de créditos del programa es el de la fila TOTAL CRÉDITOS del Excel del balance (autora, 01/12/2026); si el jefe cambia créditos de una fila, se ajusta la diferencia
+    if (prog.totalCreditosExcel > 0) {
+      var delta = 0;
+      prog.items.forEach(function (it) { var ed = e.ediciones[it.id]; if ((it.kind === 'mat' || it.kind === 'slot') && ed && ed.cred != null && ed.cred !== '') delta += Number(ed.cred) - (it.cred || 0); });
+      credPrograma = prog.totalCreditosExcel + delta;
+      credCargados = Math.min(credCargados, credPrograma);
+    }
     var promedio = ptos > 0 ? suma / ptos : 0;
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
