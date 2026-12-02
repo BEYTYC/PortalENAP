@@ -760,21 +760,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return S.guardados.filter(function (g) { return !g.por || String(g.por).trim().toLowerCase() === yo; }); }   // el administrador solo firma con su nombre lo que él generó
   function firmarTodos() { if (clavesSel().length) { firmarGrupo(); return; }   // con balances marcados, solo se firman esos
     var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
-  /* Homologación con créditos distintos: se toman los del balance, con aviso y constancia en el registro (autora, 02/12/2026) */
-  function equivalenciaConCreditos(fila, reg, hacer, alCancelar) {
-    var cb = Number(reg.crd), cp = Number(fila.cred), cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
-    if (!(cb > 0) || !(cp > 0) || cb === cp || fila.editadoVig) { aplicarCambio(hacer); return; }
-    /* Siempre quedan los créditos del plan de estudios (el balance); la diferencia se avisa y queda en el registro (autora, 02/12/2026) */
-    pregunta('Créditos distintos al plan de estudios',
-      '«' + reg.nombre + '» tiene ' + cr(cb) + ' y «' + fila.nombreVig + '» tiene ' + cr(cp) + ' en el plan de estudios.\n\nSe mantienen los ' + cp + (cp === 1 ? ' crédito' : ' créditos') + ' del plan de estudios y la diferencia quedará en el registro del balance.\n\n¿Desea continuar?',
-      'Sí, continuar', 'Cancelar', true).then(function (ok) {
-      if (!ok) { if (alCancelar) alCancelar(); return; }
-      aplicarCambio(function () {
-        hacer();
-        M.registrar(S.est, quien(), 'homologó con créditos distintos al plan de estudios', fila.nombreVig + ': plan ' + cp + ', materia cursada ' + cb + ' (se mantienen los del plan)');
-      });
-    });
-  }
+  /* Homologación con créditos distintos: siempre quedan los créditos del plan de estudios, sin aviso ni diálogo; la diferencia
+     (plan mayor que lo visto) solo sale en OBSERVACIONES del PDF (autora, 02/12/2026) */
+  function equivalenciaConCreditos(fila, reg, hacer, alCancelar) { aplicarCambio(hacer); }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
     fn(); recalcular(); guardar(); render();
