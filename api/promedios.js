@@ -7,11 +7,15 @@
  * api/promedios.js — servidor del módulo "Generación de Promedios Académicos".
  *
  * Los certificados se generan en el navegador (jsPDF); aquí se guarda todo y se envían los correos.
- * Datos (SharePoint del Portal, carpeta Promedios/; nunca en el repo):
- *   registros.json            un registro por certificado (clave única: cédula + programa)
- *   ajustes.json              firmante, tabla programa/sigla/facultad, usuarios autorizados
- *   Certificados/<código>.pdf PDF emitido
- *   Revision/<código>/*.jpg   imágenes de los escaneados mientras esperan revisión (se borran al resolver)
+ * Datos (nunca en el repo):
+ *   SharePoint del Portal, carpeta Promedios/:
+ *     registros.json            un registro por certificado (clave única: cédula + programa)
+ *     ajustes.json              firmante, tabla programa/sigla/facultad, usuarios autorizados
+ *   OneDrive de programacion.ditic, carpeta "Promedios Académicos/_Sistema/" (no gasta la cuota de 1 GB del sitio):
+ *     Certificados/<código>.pdf PDF emitido
+ *     Originales/<código>/      cédula y balance tal como se cargaron
+ *     Revision/<código>/*.jpg   imágenes de los escaneados mientras esperan revisión (se borran al resolver)
+ *   Lo anterior al 01/12/2026 sigue leyéndose de SharePoint Promedios/ (respaldo de lectura).
  *
  * Quién entra: Estadística (jestadisticaplen@) y los usuarios que esta agregue en Ajustes (solo cargar y consultar).
  * Ajustes, revisión y correcciones: solo Estadística.
@@ -73,9 +77,29 @@ async function escribirJson(n, v, eTag) {
   if (r.status === 412) { const e = error('Otro proceso modificó los datos al mismo tiempo.', 409); e.conflicto = true; throw e; }
   if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text());
 }
-async function leerBin(n) { const r = await g(rutaSp(n) + ':/content'); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer ${n} (${r.status}).`, 502); return Buffer.from(await r.arrayBuffer()); }
-async function escribirBin(n, buf, tipo) { const r = await g(rutaSp(n) + ':/content', { method: 'PUT', body: buf, headers: { 'Content-Type': tipo } }); if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text()); }
-async function borrar(n) { const r = await g(rutaSp(n), { method: 'DELETE' }); if (!r.ok && r.status !== 404) throw error(`No se pudo borrar ${n} (${r.status}).`, 502); }
+/* Archivos binarios (cédulas, balances, certificados PDF, imágenes de revisión): se guardan en el OneDrive de programacion.ditic,
+   carpeta fija "Promedios Académicos/_Sistema/…", para no gastar la cuota del sitio de SharePoint (1 GB). Los .json (registros, ajustes) siguen en SharePoint.
+   - Lectura: primero OneDrive; si no está (archivos anteriores a este cambio), SharePoint.
+   - Escritura: OneDrive; si falla por cualquier motivo, se guarda en SharePoint para no frenar la emisión.
+   - Borrado: en ambos sitios. */
+const RAIZ_BIN_OD = 'Promedios Académicos/_Sistema';
+const rutaOd = (n) => `/users/${encodeURIComponent('programacion.ditic@enap.edu.co')}/drive/root:/${[RAIZ_BIN_OD, n].join('/').split('/').filter(Boolean).map(encodeURIComponent).join('/')}`;
+async function leerBin(n) {
+  try { const o = await g(rutaOd(n) + ':/content'); if (o.ok) return Buffer.from(await o.arrayBuffer()); } catch (e) { /* se intenta SharePoint */ }
+  const r = await g(rutaSp(n) + ':/content'); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer ${n} (${r.status}).`, 502); return Buffer.from(await r.arrayBuffer());
+}
+async function escribirBin(n, buf, tipo) {
+  try {
+    const o = await g(rutaOd(n) + ':/content', { method: 'PUT', body: buf, headers: { 'Content-Type': tipo } });
+    if (o.ok) return;
+    console.error(`Promedios: OneDrive no guardó ${n} (${o.status}); se guarda en SharePoint.`);
+  } catch (e) { console.error(`Promedios: OneDrive no guardó ${n} (${e.message}); se guarda en SharePoint.`); }
+  const r = await g(rutaSp(n) + ':/content', { method: 'PUT', body: buf, headers: { 'Content-Type': tipo } }); if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text());
+}
+async function borrar(n) {
+  try { await g(rutaOd(n), { method: 'DELETE' }); } catch (e) { /* si no estaba en OneDrive no pasa nada */ }
+  const r = await g(rutaSp(n), { method: 'DELETE' }); if (!r.ok && r.status !== 404) throw error(`No se pudo borrar ${n} (${r.status}).`, 502);
+}
 
 /* Lee-modifica-escribe con control de versión (reintenta si otro proceso escribió en medio). */
 async function mutar(nombre, porDefecto, fn) {

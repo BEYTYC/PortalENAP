@@ -8,7 +8,7 @@ Reglas de negocio: `docs/modulos/promedios-academicos.md`. Autora: Oficina de Es
 - `js/nucleo.js`: reglas puras (nombres, programas, vigencia, promedio ponderado, lectura de balance y cédula). Se prueba igual en Node.
 - `js/certificado.js`: PDF del certificado (jsPDF) con QR.
 - `vendor/`: librerías locales (sin CDN). `assets/`: escudo, marca de agua y firma por defecto.
-- `api/promedios.js`: guarda en SharePoint `Promedios/` (`registros.json`, `ajustes.json`, `Certificados/`, `Revision/`), bloquea duplicados, arma el ZIP y envía el correo desde certificaciones@enap.edu.co; `GET ?verificar=CÓDIGO` es público. Página pública: `verificar/index.html`.
+- `api/promedios.js`: guarda `registros.json` y `ajustes.json` en SharePoint `Promedios/`, y los archivos (`Certificados/`, `Originales/`, `Revision/`) en el OneDrive de programacion.ditic, carpeta `Promedios Académicos/_Sistema/` (ver `docs/modulos/promedios-academicos.md`), bloquea duplicados, arma el ZIP y envía el correo desde certificaciones@enap.edu.co; `GET ?verificar=CÓDIGO` es público. Página pública: `verificar/index.html`.
 
 ## Seguridad
 Ninguna cédula, balance ni certificado entra al repo. Acceso: Estadística (`jestadisticaplen@`) y usuarios agregados en Ajustes; el servidor lo verifica contra el token.
