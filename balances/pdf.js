@@ -34,7 +34,7 @@
 
   function generar(JsPDF, o) {
     var prog = o.prog, e = o.estado, res = o.res;
-    var obsTodas = ((res && res.notasAuto) || []).concat([e.observaciones || '']).join(' ').replace(/\s+/g, ' ').trim();   // notas automáticas + texto del jefe
+    var obsTodas = ((res && res.notasAuto) || []).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
     var BAJOX = hayObs ? BAJO : BAJO - SIN_OBS;
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
@@ -213,19 +213,17 @@
     texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6, 6.1, true, 'right');
     texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8, 6.8, true, 'center');
     if (hayObs) {
-    negro(37.0, TS + 47.9, 574.9, TS + 48.6);
-    negro(36.2, TS + 19.7, 37.0, TS + 48.6); negro(574.2, TS + 19.7, 574.9, TS + 48.6);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1);
+    var x0 = 47.3 + doc.getTextWidth('OBSERVACIONES:') + 4, anchoObs = 570.5 - x0, lsObs = [];
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1);
+    obsTodas.split('\n').forEach(function (seg) { lsObs = lsObs.concat(doc.splitTextToSize(seg, anchoObs)); });
+    if (lsObs.length > 7) { lsObs = lsObs.slice(0, 7); var u = lsObs[6]; while (u.length > 1 && doc.getTextWidth(u + '…') > anchoObs) u = u.slice(0, -1); lsObs[6] = u.replace(/\s+$/, '') + '…'; }
+    var extraObs = Math.max(0, lsObs.length - 3) * 7.4;     // cada renglón de más agranda el cuadro y baja las firmas
+    negro(37.0, TS + 47.9 + extraObs, 574.9, TS + 48.6 + extraObs);
+    negro(36.2, TS + 19.7, 37.0, TS + 48.6 + extraObs); negro(574.2, TS + 19.7, 574.9, TS + 48.6 + extraObs);
     texto('OBSERVACIONES:', 47.3, TS + 27.1, 6.1, true);
-    (function () {                             // texto libre del jefe: hasta 3 renglones alineados después de la etiqueta
-      var obs = obsTodas;
-      if (!obs) return;
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1);
-      var x0 = 47.3 + doc.getTextWidth('OBSERVACIONES:') + 4, ancho = 570.5 - x0;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1);
-      var ls = doc.splitTextToSize(obs, ancho);
-      if (ls.length > 3) { ls = ls.slice(0, 3); var u = ls[2]; while (u.length > 1 && doc.getTextWidth(u + '…') > ancho) u = u.slice(0, -1); ls[2] = u.replace(/\s+$/, '') + '…'; }
-      ls.forEach(function (l, i) { texto(l, x0, TS + 27.1 + i * 7.4, 6.1, false); });
-    })();
+    lsObs.forEach(function (l, i) { texto(l, x0, TS + 27.1 + i * 7.4, 6.1, false); });
+    TS += extraObs;
     } else TS -= SIN_OBS;                        // sin cuadro de observaciones: las firmas suben ese espacio
 
     /* firmas */
