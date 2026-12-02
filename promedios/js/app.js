@@ -18,7 +18,7 @@
   }
   function api(accion, extra) {
     return tok().then(function (t) {
-      return fetch('/api/promedios', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ accessToken: t, accion: accion }, extra || {})) })
+      return fetch('/api/promedios', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ accessToken: t, accion: accion, origen: 'modulo' }, extra || {})) })
         .catch(function () { throw new Error('No se pudo conectar con el servidor (paso: ' + accion + '). Revise la conexión e intente de nuevo.'); })
         .then(function (r) { return r.text().then(function (tx) { var j = null; try { j = JSON.parse(tx); } catch (_) {} if (!r.ok || !j) { var e = new Error(j && j.error ? j.error : 'Error ' + r.status + ' del servidor.'); e.http = r.status; e.datos = j; throw e; } return j; }); });
     });

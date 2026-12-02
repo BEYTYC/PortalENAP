@@ -132,6 +132,7 @@ async function puedeEntrar(correo) {
   return (await modulosDe(c)).includes('Acceso al Portal');
 }
 module.exports.puedeEntrar = puedeEntrar;
+module.exports.esAdmin = esAdmin;
 module.exports.modulosDe = modulosDe;
 module.exports.tieneModulo = tieneModulo;
 module.exports.MODULOS = MODULOS;
