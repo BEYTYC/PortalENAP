@@ -794,12 +794,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function bloqueFirmantes(firmado) {
     var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad', di = decInfo();
     var nomDec = di ? h((di.grado + ' ' + di.nombre).trim()) : (decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Sin definir</span>');
-    function col(rol, boton, nombre, cargo, extra) {
-      return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:3px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px"><div class="lbl">' + rol + '</div>' + boton + '</div><b>' + nombre + '</b><span>' + cargo + '</span><span style="color:var(--mute);min-height:16px">' + (extra || '') + '</span></div>';
+    function col(rol, boton, nombre, cargo, extra, izq) {
+      return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:3px"><div style="display:flex;align-items:center;justify-content:' + (izq ? 'flex-start' : 'space-between') + ';gap:12px;min-height:28px"><div class="lbl">' + rol + '</div>' + boton + '</div><b>' + nombre + '</b><span>' + cargo + '</span><span style="color:var(--mute);min-height:16px">' + (extra || '') + '</span></div>';
     }
     var miFirma = '<button class="btn sm" data-act="firma-abrir" style="flex:none">Cargar mi firma</button>';
     var editar = '<button class="btn sm" data-act="dec-info" style="flex:none">' + (di ? 'Editar' : 'Definir') + '</button>';
-    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start">' + col('Jefe de Programa', miFirma, h(d.grado + ' ' + d.nombre), h(d.cargo), '') + col('Decano de Facultad', editar, nomDec, h(cargoDec), di && di.correo ? h(di.correo) : '') + '</div>';
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start">' + col('Jefe de Programa', miFirma, h(d.grado + ' ' + d.nombre), h(d.cargo), '') + col('Decano de Facultad', editar, nomDec, h(cargoDec), di && di.correo ? h(di.correo) : '', true) + '</div>';
   }
   function firmaLista() { return !requiereImagen() || !!S.imgs.jefe; }
   function sellar(est, fs) {   // pone la firma del Jefe en un estado
