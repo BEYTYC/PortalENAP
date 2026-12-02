@@ -1838,7 +1838,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         /* Al recargar, si la renovación silenciosa no alcanza, NO se muestra el selector de cuentas: se pide el token a la
            cuenta ya iniciada (loginHint) y sin pantalla (prompt none). Solo si Microsoft exige interacción de verdad,
            se abre la ventana, igualmente con la cuenta indicada para que no pregunte cuál. */
-        const base = { scopes, account: cuenta, loginHint: cuenta && cuenta.username, redirectUri: BRIDGE_REDIRECT_URI };
+        const base = { scopes, loginHint: cuenta && cuenta.username, redirectUri: BRIDGE_REDIRECT_URI };   /* sin "account": con varias sesiones de Microsoft abiertas (sea@, certificaciones@…) solo el loginHint hace que Microsoft no pregunte cuál */
+        try {   /* 1.º renovación en un iframe oculto con la misma cuenta: sin ninguna ventana */
+          const rs = await instance.ssoSilent({ scopes, loginHint: cuenta && cuenta.username, redirectUri: BRIDGE_REDIRECT_URI });
+          if (rs && rs.accessToken) return rs.accessToken;
+        } catch (_) { /* si no se puede en silencio, se sigue con la ventana */ }
         try {
           const r0 = await conInteraccionMsalExclusiva(() => instance.acquireTokenPopup({ ...base, prompt: 'none' }));
           return r0.accessToken;
