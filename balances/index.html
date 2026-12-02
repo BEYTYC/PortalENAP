@@ -587,14 +587,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var p = Object.assign({}, base), cat = Object.assign({}, base.catalogo);
     p.items = JSON.parse(JSON.stringify(rf.items));
     p.items.forEach(function (it) { if (it.kind === 'mat' && it.cod) cat[M.normCode(it.cod)] = { cod: it.cod, nombre: it.nombre, cred: it.cred || 0 }; });
-    p.catalogo = cat; p.pensumId = esVigenteEd(rf) ? '' : rf.id; p.pensumNombre = esVigenteEd(rf) ? '' : rf.nombre; p._extraTilde = null; p.totalCreditosExcel = 0;
+    p.catalogo = cat; p.pensumId = esVigenteEd(rf) ? '' : rf.id; p.pensumNombre = esVigenteEd(rf) ? (nombreVigenteOpc(rf.programaId)) : rf.nombre; p._extraTilde = null; p.totalCreditosExcel = 0;
     return p;
   }
   function progDe(est) {
     var meta = PR.porId(est.programaId);
     if (!meta) return Promise.reject(new Error('El programa de este balance ya no tiene plantilla.'));
     return LE.cargarPrograma(meta, './', null).then(function (base) {
-      if (!est.pensumId) { var ov = vigenteEd(est.programaId); return ov ? derivarPrograma(base, ov) : base; }
+      if (!est.pensumId) { var ov = vigenteEd(est.programaId); if (ov) return derivarPrograma(base, ov); if (meta.vigenteNombre) base.pensumNombre = meta.vigenteNombre; return base; }
       var rf = reformaPorId(est.pensumId);
       if (!rf) throw new Error('La reforma de pénsum de este balance ya no existe.');
       return derivarPrograma(base, rf);
@@ -1052,6 +1052,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<button class="btn pri" style="display:inline-flex;align-items:center;gap:7px;margin-left:auto" data-act="firmar-todos"' + ((n || nTot) && !(n && todosDecano) && !ocupado ? '' : ' disabled') + (n && todosDecano ? ' title="Estos balances ya los firmaron el Jefe y el Decano"' : nTot ? '' : ' title="' + (S.guardados.length ? 'Estos balances los generó otra cuenta' + ((S.guardados[0] && S.guardados[0].por) ? ' (' + h(S.guardados[0].por) + ')' : '') + '; cada cuenta firma solo los suyos.' : 'No hay balances para firmar.') + '"') + '>' + (ocupado || (n ? (n === 1 ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 17c2-5 4-9 6-9s0 8 2 8 2-5 4-5 1 3 3 3"/><path d="M3 21h18"/></svg> Firmar balance (1)' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 17c2-5 4-9 6-9s0 8 2 8 2-5 4-5 1 3 3 3"/><path d="M3 21h18"/></svg> Firmar balances (' + n + ')') : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 17c2-5 4-9 6-9s0 8 2 8 2-5 4-5 1 3 3 3"/><path d="M3 21h18"/></svg> Firmar todos (' + nTot + ')')) + '</button></div></div>';
   }
 
+  function nombreVigenteOpc(programaId) { var m = PR.porId(programaId); return (m && m.vigenteNombre) || ''; }
+  function nombreVigente(programaId) { var m = PR.porId(programaId); return (m && m.vigenteNombre) || 'Vigente'; }   // Ing. Naval = Reforma 2025-1; Ing. Electrónica = Reforma 2021-1 (autora, 02/12/2026)
   function esVigenteEd(p) { return /^vigente-/.test(String(p.id || '')); }
   function vigenteEd(programaId) { return (S.pensums || []).filter(function (p) { return esVigenteEd(p) && p.programaId === programaId; })[0] || null; }
   function reformasDe(programaId) { return (S.pensums || []).filter(function (p) { return p.programaId === programaId && !esVigenteEd(p); }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); }); }
@@ -1060,7 +1062,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var lblP = '<label class="f" style="flex:1 1 170px;min-width:150px"><span class="lbl">Pénsum</span>';
     if (!f.programaId || !PR.porId(f.programaId)) return lblP + '<select disabled style="margin-top:4px"><option>Elija primero el programa…</option></select></label><button class="btn sm" disabled title="Elija primero el programa">+ Nueva reforma</button>';
     var rs = reformasDe(f.programaId), act = f.pensumId && reformaPorId(f.pensumId);
-    return lblP + '<select id="f-pensumId" style="margin-top:4px"><option value="">Vigente</option>' +
+    return lblP + '<select id="f-pensumId" style="margin-top:4px"><option value="">' + h(nombreVigente(f.programaId)) + '</option>' +
       rs.map(function (r) { return '<option value="' + h(r.id) + '"' + (f.pensumId === r.id ? ' selected' : '') + '>' + h(r.nombre) + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn sm" data-act="pensum-nuevo" title="Crear otra versión del pénsum para estudiantes antiguos">+ Nueva reforma</button>' +
       (act ? '<button class="btn sm" data-act="pensum-editar">Editar</button><button class="btn sm" data-act="pensum-eliminar">Eliminar</button>'
