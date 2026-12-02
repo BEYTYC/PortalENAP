@@ -690,7 +690,7 @@
         for (var v = filas.length; v < tope; v++) {
           lineas.push({ id: it.id + ':vacia' + (v ? v : ''), kind: 'optvacia', bloque: it.id, ranura: v + 1, ranuras: ranuras, credRanura: it.cred || 0, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' });
         }
-        if (!satisfecho) faltantes.push({ id: it.id, kind: 'bloque', nombreVig: it.label + ' (' + credSel + ' de ' + it.req + ' créditos)' });
+        if (!satisfecho) faltantes.push({ id: it.id, kind: 'bloque', nombreVig: it.label });
       }
     });
 
