@@ -210,7 +210,6 @@ img,svg,video,canvas,iframe{max-width:100%}
 <div class="wrap">
   <nav class="ph-nav" id="phNav" aria-label="Fases del protocolo"></nav>
   <main>
-    <div class="cards" id="cards"></div>
     <div class="tl" id="tl" aria-label="Ciclo del semestre"></div>
     <div class="search"><input id="q" type="search" placeholder="Buscar en el protocolo (por ejemplo: devolver, correo, matrícula cero, resolución)…" aria-label="Buscar en el protocolo"></div>
     <div class="vacio" id="vacio">No se encontró nada con esa búsqueda.</div>
@@ -393,25 +392,10 @@ function render(){
   $('tl').innerHTML=FASES.map(function(f){ return '<button type="button" data-go="'+f.id+'" id="tl_'+f.id+'"><div class="dot">'+f.n+'</div>'+f.t+'</button>'; }).join('');
   $('faq').innerHTML=FAQ.map(function(x,i){ return '<div class="faq" id="q'+i+'"><button class="faq-q" type="button" aria-expanded="false" data-faq="'+i+'">'+x.q+CHEV+'</button><div class="faq-a">'+x.a+'</div></div>'; }).join('');
   $('finalList').innerHTML=FINAL.map(function(t,i){ return '<label><input type="checkbox" data-fin="'+i+'"'+(ST.final[i]?' checked':'')+'><span>'+t+'</span></label>'; }).join('');
-  cuadro(); refrescar();
+  refrescar();
 }
 
 /* Tarjetas de fechas: próximo cierre calculado con las fechas habituales */
-function cuadro(){
-  var hoy=new Date(); hoy.setHours(0,0,0,0); var y=hoy.getFullYear(), c=[];
-  [y-1,y,y+1].forEach(function(a){
-    c.push({d:new Date(a,10,30),t:'Batallón',p:(a+1)+'-1'},{d:new Date(a,11,10),t:'Aspirantes',p:(a+1)+'-1'},{d:new Date(a,4,30),t:'Batallón',p:a+'-2'},{d:new Date(a,5,10),t:'Aspirantes',p:a+'-2'});
-  });
-  c=c.filter(function(x){return x.d>=hoy;}).sort(function(a,b){return a.d-b.d;});
-  var n=c[0], ms=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  var dias=Math.round((n.d-hoy)/864e5), ab=new Date(n.d.getFullYear(),n.d.getMonth()-2,n.d.getDate()), abre=hoy>=ab;
-  function f(d){ return d.getDate()+' de '+ms[d.getMonth()]+' de '+d.getFullYear(); }
-  $('cards').innerHTML=
-    '<div class="card gold"><div class="k">Próximo cierre habitual</div><div class="v">'+f(n.d)+'</div><div class="s">'+n.t+' · periodo '+n.p+' · '+(dias===0?'es hoy':'faltan '+dias+' días')+'</div></div>'
-   +'<div class="card"><div class="k">Apertura automática</div><div class="v">'+(abre?'Ya abierta':f(ab))+'</div><div class="s">La convocatoria abre sola 2 meses antes del cierre. Si el cierre cae en fin de semana o festivo, pasa al día hábil siguiente.</div></div>'
-   +'<div class="card"><div class="k">Plazo de correcciones</div><div class="v">5 días hábiles</div><div class="s">Desde el envío de los correos con el resultado (o desde la devolución, si el plazo ya había vencido).</div></div>';
-}
-
 function refrescar(){
   var hechos=0, primera=null;
   todos.forEach(function(p){
