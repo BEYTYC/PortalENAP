@@ -992,7 +992,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   function vTop() { return ''; }   // sin franja superior
   function estHtml() {   // estudiante, programa y estado
-    return '<div class="est" style="margin-left:12px"><span style="font-weight:700;color:var(--navy)">' + h((S.est.estudiante.apellidos + ' ' + S.est.estudiante.nombres).replace(/\s+/g, ' ').trim().toUpperCase()) + '</span><span class="chip mute">' + h((S.prog ? S.prog.nombre : '').toUpperCase()) + (S.prog && S.prog.pensumNombre ? ' · ' + h(String(S.prog.pensumNombre).toUpperCase()) : '') + '</span></div>';
+    return '<div class="est" style="margin-left:12px"><span style="font-weight:700;color:var(--navy)">' + h((S.est.estudiante.apellidos + ' ' + S.est.estudiante.nombres).replace(/\s+/g, ' ').trim().toUpperCase()) + '</span><span class="chip mute" style="margin-left:14px">' + h((S.prog ? S.prog.nombre : '').toUpperCase()) + (S.prog && S.prog.pensumNombre ? ' · ' + h(String(S.prog.pensumNombre).toUpperCase()) : '') + '</span></div>';
   }
   function vTabs() {
     var hay = !!S.est;
