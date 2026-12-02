@@ -762,26 +762,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
   /* Homologación con créditos distintos: se toman los del balance, con aviso y constancia en el registro (autora, 02/12/2026) */
   function equivalenciaConCreditos(fila, reg, hacer, alCancelar) {
-    var cb = Number(reg.crd), cp = Number(fila.cred);
+    var cb = Number(reg.crd), cp = Number(fila.cred), cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     if (!(cb > 0) || !(cp > 0) || cb === cp || fila.editadoVig) { aplicarCambio(hacer); return; }
-    if (cb < cp) {   // el balance trae menos créditos que el plan de estudios: queda el del plan y se deja constancia en Observaciones (autora, 02/12/2026)
-      aplicarCambio(function () {
-        hacer();
-        var cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
-        var nota = 'Se homologó la materia ' + reg.nombre + ' con ' + cr(cb) + ' por la materia ' + fila.nombreVig + ' de ' + cr(cp) + '. Hay una discrepancia en el número de créditos aprobada por el Jefe de Programa.';
-        var obs = String(S.est.observaciones || '').trim();
-        if (obs.indexOf(nota) < 0) { var nueva = obs ? obs + ' ' + nota : nota; if (nueva.length <= M.MAX_OBSERVACIONES) S.est.observaciones = nueva; }
-      });
-      return;
-    }
-    pregunta('Créditos distintos al pénsum',
-      '«' + reg.nombre + '» tiene ' + cb + ' créditos y «' + fila.nombreVig + '» tiene ' + cp + (cp === 1 ? ' crédito' : ' créditos') + ' en el plan de estudios.\n\n' + 'Se tomarán los ' + cb + ' créditos de la materia cursada y el cambio quedará en el registro del balance.\n\n¿Desea continuar?',
+    /* Siempre quedan los créditos del plan de estudios (el balance); la diferencia se avisa y queda en el registro (autora, 02/12/2026) */
+    pregunta('Créditos distintos al plan de estudios',
+      '«' + reg.nombre + '» tiene ' + cr(cb) + ' y «' + fila.nombreVig + '» tiene ' + cr(cp) + ' en el plan de estudios.\n\nSe mantienen los ' + cp + (cp === 1 ? ' crédito' : ' créditos') + ' del plan de estudios y la diferencia quedará en el registro del balance.\n\n¿Desea continuar?',
       'Sí, continuar', 'Cancelar', true).then(function (ok) {
       if (!ok) { if (alCancelar) alCancelar(); return; }
       aplicarCambio(function () {
         hacer();
-        M.editarCursado(S.est, fila, 'cred', String(cb), quien(), fila.nombreVig);
-        M.registrar(S.est, quien(), 'tomó los créditos del balance en la homologación', fila.nombreVig + ': ' + cb + ' (el pénsum decía ' + cp + ')');
+        M.registrar(S.est, quien(), 'homologó con créditos distintos al plan de estudios', fila.nombreVig + ': plan ' + cp + ', materia cursada ' + cb + ' (se mantienen los del plan)');
       });
     });
   }
@@ -1300,7 +1290,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" class="chk" data-req="pago"' + (S.est.requisitos && S.est.requisitos.pago ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>El estudiante pagó el balance previo</span></label>' +
         '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" class="chk" data-req="cumple"' + (S.est.requisitos && S.est.requisitos.cumple ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>Cumplió los requisitos del pénsum para su graduación</span></label>' +
         '<div style="font-size:10.5px;color:var(--mute)">Balance vencido: el estudiante terminó hace más de 3 años (periodo de terminación: ' + h(r.periodoTerm || '—') + ').</div></div>') +
-      '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:150px"><span class="lbl">Observaciones del balance</span>' +
+      ((r.notasAuto && r.notasAuto.length) ? '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Notas automáticas del balance</span><div style="font-size:12px;line-height:1.45;color:var(--ink)">' + r.notasAuto.map(function (x) { return '<p style="margin:0 0 6px">' + h(x) + '</p>'; }).join('') + '</div><div style="font-size:10.5px;color:var(--mute)">Salen siempre en OBSERVACIONES del PDF.</div></div>' : '') +
+      '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:150px"><span class="lbl">Observaciones adicionales</span>' +
         '<textarea id="obs" rows="3" maxlength="' + M.MAX_OBSERVACIONES + '" placeholder="Opcional. Sale en el recuadro OBSERVACIONES del PDF." style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;resize:none;flex:1 1 auto;min-height:70px" ' + (lock ? 'disabled' : '') + '>' + h(S.est.observaciones || '') + '</textarea>' +
         '<div style="font-size:10.5px;color:var(--mute)"><span id="obs-n">' + (S.est.observaciones || '').length + '</span> / ' + M.MAX_OBSERVACIONES + ' caracteres (caben unos 3 renglones)</div></div>' +
       '</div></div>';
