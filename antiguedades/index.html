@@ -1615,8 +1615,10 @@ function calcM(s){
   s.h=(s.h||[]).map(r=>{if(Array.isArray(r)&&/^4\.2/.test(String(r[0]))){const q=r.slice();q[2]=null;q[3]=null;q[4]=null;return q}return r});
   const H=s.h.filter(r=>Array.isArray(r));
   s.an=mnM(H.map(r=>r[2]));s.di=mnM(H.map(r=>r[3]));s.cf=mnM(H.map(r=>r[4]));
-  const A=H.filter(r=>r[1]!=null&&r[5]!=null&&r[5]>0);
-  s.as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):mnM(H.map(r=>r[1]));
+  /* promedio académico de Mercantes: ponderado por los créditos oficiales de cada semestre (1.1 a 4.1), no por los que traiga la base */
+  const CRM={'1.1':19,'1.2':21,'2.1':18,'2.2':19,'3.1':15,'3.2':13,'4.1':18},cr=r=>CRM[String(r[0]).replace(/A$/,'').match(/^\d\.\d/)?.[0]];
+  const A=H.filter(r=>r[1]!=null&&cr(r)>0);
+  s.as=A.length?A.reduce((x,r)=>x+r[1]*cr(r),0)/A.reduce((x,r)=>x+cr(r),0):mnM(H.map(r=>r[1]));
   s.ac=s.as!=null?s.as*(s.pf||1):null;
   s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;s.dis=false;s.dst=[]}
 ['MRE','MER'].forEach(k=>(D.sheets&&D.sheets[k]||[]).forEach(s=>{s.g='PLT';calcM(s)}));
