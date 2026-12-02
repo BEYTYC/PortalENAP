@@ -181,7 +181,11 @@ function revisarContenido(wb, t, ctx) {
       const nd = (v) => txt(v).replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, '');
       for (const r of filasDatos) {
         const f = filas[r], k = up(f[idx['ID_TIPO_DOCUMENTO']]) + '|' + nd(f[idx['NUM_DOCUMENTO']]);
-        for (const x of (ctx.conocidos[k] || [])) err(nombre, r + 1, idx[x.c] != null ? x.c : '(fila)', x.m);
+        for (const x of (ctx.conocidos[k] || [])) {
+          /* Las fechas (HECaa-5508) se revisan con el dato actual: si ya se corrigió y es coherente, el error del SNIES no vuelve a salir (autora, 02/12/2026). */
+          if (idx['FECHA_NACIMIENTO'] != null && /^participante$/.test(t.id) && (x.c === 'FECHA_EXPEDICION' || x.c === 'FECHA_NACIMIENTO') && /5508|edad/i.test(x.m)) continue;
+          err(nombre, r + 1, idx[x.c] != null ? x.c : '(fila)', x.m);
+        }
       }
     }
 

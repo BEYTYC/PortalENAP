@@ -299,6 +299,25 @@ b[style*="#14233a"]{font-weight:500}
       if (INS) return mostrar();
       fetch('instructivos/datos.json').then(function (r) { return r.json(); }).then(function (d) { INS = d; mostrar(); }).catch(function () { pie = '<div class="mu">No se pudo cargar el instructivo.</div>'; pintaPie(); });
     }
+    /* Fechas ligadas (HECaa-5508): el error de coherencia entre nacimiento y expedición se puede corregir en cualquiera de las dos fechas (autora, 02/12/2026). */
+    function aSerial(t) { var q = String(t == null ? '' : t).trim(), x = q.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/); if (x) return Date.UTC(+x[3], +x[2] - 1, +x[1]) / 86400000 + 25569; if (/^\d{5}$/.test(q)) return +q; return null; }
+    function valCel(H, f, c) { var k = H.nombre + '|' + f.n + '|' + c, i = H.cols.indexOf(c); return cambios[k] ? cambios[k].v : (i < 0 ? null : f.v[i]); }
+    function ligada(e) { return /HECaa-5508/.test(e.m || '') && (e.c === 'FECHA_EXPEDICION' || e.c === 'FECHA_NACIMIENTO'); }
+    function coherente(H, f) {
+      var nac = aSerial(valCel(H, f, 'FECHA_NACIMIENTO')), exp = aSerial(valCel(H, f, 'FECHA_EXPEDICION')); if (nac == null || exp == null) return true;
+      if (exp < nac) return false;
+      var ti = String(valCel(H, f, 'ID_TIPO_DOCUMENTO') || '').trim().toUpperCase();
+      if (ti === 'CC') { var d = new Date(Math.round((nac - 25569) * 86400000)); if (exp < Date.UTC(d.getUTCFullYear() + 18, d.getUTCMonth(), d.getUTCDate()) / 86400000 + 25569) return false; }
+      return true;
+    }
+    function revisaLigadas(h, fn) {
+      D.hojas.forEach(function (x) { if (x.nombre === h) x.filas.forEach(function (fl) { if (fl.n !== fn) return;
+        var okc = coherente(x, fl);
+        fl.e.forEach(function (e) { if (ligada(e) && e.c === 'FECHA_EXPEDICION') e.ok = okc ? 1 : 0; });
+        var nac = aSerial(valCel(x, fl, 'FECHA_NACIMIENTO'));
+        fl.e.forEach(function (e) { if (ligada(e) && e.c === 'FECHA_NACIMIENTO' && /edad/.test(e.m)) { var hoy = Date.now() / 86400000 + 25569, ed = nac == null ? 30 : (hoy - nac) / 365.25; e.ok = ed >= 14 && ed <= 90 ? 1 : 0; } });
+      }); });
+    }
     function quedan() { var n = 0; D.hojas.forEach(function (h) { h.filas.forEach(function (f) { if (!borrar[h.nombre + '|' + f.n]) f.e.forEach(function (e) { if (activo(e)) n++;   /* cada error cuenta, aunque la cédula se repita */ }); }); }); return n; }
     /* errores por corregir de una hoja: se cuentan igual que el total de arriba, así las hojas suman ese total */
     function conteoHoja(h) { var c = 0, vs = {}; h.filas.forEach(function (f) { if (borrar[h.nombre + '|' + f.n]) return; f.e.forEach(function (e) { if (activo(e)) c++; }); }); return c; }
@@ -314,6 +333,7 @@ b[style*="#14233a"]{font-weight:500}
         var filaMal = f.e.some(function (e) { return e.c === '(fila)' && activo(e); });
         var td = f.v.map(function (v, i) {
           var c = H.cols[i], mal = malas[c], k = H.nombre + '|' + f.n + '|' + c, val = cambios[k] ? cambios[k].v : v;
+          if (!mal && (c === 'FECHA_NACIMIENTO' || c === 'FECHA_EXPEDICION')) { var par = f.e.filter(function (e) { return ligada(e) && activo(e); })[0]; if (par) mal = ['Fecha ligada a «' + par.c + '»: ' + par.m + ' Puede corregirla aquí o en la otra fecha.']; }
           var attrs = 'data-h="' + esc(H.nombre) + '" data-f="' + f.n + '" data-c="' + esc(c) + '"';
           if (cands[c] && !modoSel) return '<td class="xc crc" data-fila="' + f.n + '" data-col="' + esc(c) + '" data-m="' + esc(cands[c].m1) + '">' + esc(val) + '</td>';
           if (mal) return '<td class="xc mal" data-fila="' + f.n + '" data-col="' + esc(c) + '" data-m="' + esc(mal.join(' · ')) + '"><input class="inp" style="min-width:' + (/^FECHA/.test(c) ? 110 : 90) + 'px;font-weight:400;background:#fff3a8;border-color:#d9b92e" ' + attrs + (ver ? ' readonly' : '') + ' value="' + esc(val) + '"></td>';
@@ -335,7 +355,7 @@ b[style*="#14233a"]{font-weight:500}
       m.innerHTML = '<div class="card" style="max-width:min(1200px,96vw);max-height:94vh;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div style="font-size:19px">' + (ver ? 'Esto verá el responsable al abrir las novedades' : 'Corrige tu archivo en pantalla') + '</div><a href="instructivo.html?p=' + id + '" target="_blank" rel="noopener" style="color:#1b4c92;font-weight:500;font-size:14px">↗ Instructivo de diligenciamiento</a></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + tabs + cnt + '</div>' + banda + barra + mas
         + '<div style="overflow:auto;border:1px solid #e3eaf2;border-radius:10px;flex:1"><table class="xl" style="--xb:130px"><thead><tr>' + cab + '</tr></thead><tbody>' + cuerpo + '</tbody></table></div>'
         + '<div id="pie" style="display:none;background:#fffbe0;border:1px solid #e6d48a;border-radius:10px;padding:8px 12px"></div>'
-        + '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button class="btn sec" id="cancelar">Cancelar</button>' + (ver ? '<button class="btn sec" id="guardarfilas"' + (Object.keys(borrar).length ? '' : ' disabled title="Elimina alguna fila para activar este botón"') + '>Guardar eliminación de filas</button><button class="btn y" id="devolverya">Devolver</button>' : (S.admin ? '<button class="btn y" id="enviarnov" title="Guarda el archivo tal como está y le envía al responsable un correo para que vea estas novedades en pantalla">Guardar y enviar novedades al responsable</button>' : '') + '<button class="btn" id="revisar"' + (n ? ' disabled title="Disponible cuando corrijas todos los errores"' : '') + '>Revisar y entregar</button>') + '</div></div>';
+        + '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button class="btn sec" id="cancelar">Cancelar</button>' + (ver ? '<button class="btn sec" id="guardarfilas"' + (Object.keys(borrar).length || Object.keys(cambios).length ? '' : ' disabled title="Corrige un dato o elimina una fila para activar este botón"') + '>Guardar cambios</button><button class="btn y" id="devolverya">Devolver</button>' : (S.admin ? '<button class="btn y" id="enviarnov" title="Guarda el archivo tal como está y le envía al responsable un correo para que vea estas novedades en pantalla">Guardar y enviar novedades al responsable</button>' : '') + '<button class="btn" id="revisar"' + (n ? ' disabled title="Disponible cuando corrijas todos los errores"' : '') + '>Revisar y entregar</button>') + '</div></div>';
       var dbl = m.querySelector('#delblancas'); if (dbl) dbl.onclick = function () { blancas.forEach(function (k) { borrar[k] = 1; }); pie = ''; pinta(); };
       m.querySelectorAll('[data-solo]').forEach(function (b) { b.onclick = function (ev) { ev.preventDefault(); soloErr = !soloErr; pie = ''; pinta(); }; });
       m.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { hojaAct = +b.getAttribute('data-t'); pinta(); }; });
@@ -344,7 +364,8 @@ b[style*="#14233a"]{font-weight:500}
         i.addEventListener('change', function () {
           var h = i.getAttribute('data-h'), f = +i.getAttribute('data-f'), c = i.getAttribute('data-c');
           cambios[h + '|' + f + '|' + c] = { h: h, f: f, c: c, v: i.value, num: /^FECHA/.test(c) };
-          D.hojas.forEach(function (x) { if (x.nombre === h) x.filas.forEach(function (fl) { if (fl.n === f) fl.e.forEach(function (e) { if (e.c === c) e.ok = 1; }); }); });
+          D.hojas.forEach(function (x) { if (x.nombre === h) x.filas.forEach(function (fl) { if (fl.n === f) fl.e.forEach(function (e) { if (e.c === c && !ligada(e)) e.ok = 1; }); }); });
+          if (c === 'FECHA_NACIMIENTO' || c === 'FECHA_EXPEDICION' || c === 'ID_TIPO_DOCUMENTO') { revisaLigadas(h, f); nota(null); pinta(); return; }
           i.style.background = '#fff'; i.style.borderColor = ''; i.parentNode.style.background = ''; i.parentNode.removeAttribute('data-m'); nota(null);
           var t = m.querySelector('#cnt'); if (t) { var q = quedan(); t.textContent = q ? q + ' error' + (q > 1 ? 'es' : '') + ' por corregir' : 'Sin errores pendientes'; t.style.color = q ? '#7a5200' : '#1b7a4f'; }
           var rv = m.querySelector('#revisar'); if (rv) { var q2 = quedan(); rv.disabled = q2 > 0; rv.title = q2 ? 'Disponible cuando corrijas todos los errores' : ''; }
@@ -378,7 +399,8 @@ b[style*="#14233a"]{font-weight:500}
       m.querySelector('#cancelar').onclick = function () { nota(null); m.remove(); };
       var gf = m.querySelector('#guardarfilas'); if (gf) gf.onclick = function () {
         var bo = Object.keys(borrar).map(function (k) { var p = k.split('|'); return { h: p[0], f: +p[1] }; });
-        nota(null); m.remove(); enviarArchivo(id, nombre, b64, true, [], bo);   /* se guarda el archivo sin esas filas y se revisa de nuevo */
+        var chs = Object.keys(cambios).map(function (k) { return cambios[k]; });
+        nota(null); m.remove(); enviarArchivo(id, nombre, b64, true, chs, bo);   /* se guarda el archivo sin esas filas y se revisa de nuevo */
       };
       var dy = m.querySelector('#devolverya');
       if (dy) dy.onclick = function () {
