@@ -802,6 +802,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     est.firmas.jefe = { grado: d.grado.trim(), nombre: d.nombre.trim(), cargo: d.cargo.trim(), correo: S.sesion.email || '', fecha: new Date().toISOString(), huella: fs.huella };
   }
   function firmar() {
+    if (S.est.firmas && S.est.firmas.decano) { S.msg = { t: 'bad', x: 'Este balance ya lo firmó el Decano; no se puede volver a firmar.' }; render(); return; }
     if (!puedeEmitir()) return;
     if (requiereImagen() && !S.imgs.jefe) { S.msg = { t: 'bad', x: 'Cargue la imagen de su firma antes de firmar.' }; abrirFirmaEd(); return; }
     if (!esOlga() && !datosFirmante().grado) { S.msg = { t: 'bad', x: 'Indique su grado en «Mi firma» para que salga antes de su nombre.' }; abrirFirmaEd(); return; }
@@ -812,6 +813,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     recalcular(); guardar().then(refrescarGuardados); render();
   }
   function reabrir() {
+    if (S.est.firmas && (S.est.firmas.jefe || S.est.firmas.decano)) { S.msg = { t: 'bad', x: 'Este balance ya está firmado; no se puede reabrir ni editar.' }; render(); return; }
     pregunta('Reabrir el balance', 'Reabrir borra la firma; tendrá que firmar de nuevo. ¿Continuar?', 'Reabrir').then(function (si) {
       if (!si) return;
       S.est.firmas = { jefe: null };
