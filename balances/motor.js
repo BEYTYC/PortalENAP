@@ -317,9 +317,9 @@
   /* Asignaturas que no vienen del SMA (homologadas o con la nota registrada a mano): se tratan como una nota más. */
   function registrosManuales(e) {
     return (e.manuales || []).map(function (m, i) {
-      var per = m.periodo || ('0000 - ' + (i + 1)), nota = +m.nota;
+      var per = m.periodo || ('0000 - ' + (i + 1)), dipl = m.tipo === 'diplomado', nota = +m.nota;
       return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: m.nombre, crd: +m.crd,
-               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, mid: m.id };
+               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, mid: m.id, dipl: dipl };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
     });
   }
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
@@ -330,15 +330,16 @@
     if (!cod) return { ok: false, error: 'Escriba el código de la asignatura.' };
     if (!nombre) return { ok: false, error: 'Escriba el nombre de la asignatura.' };
     if (!isFinite(crd) || crd <= 0 || crd > 20) return { ok: false, error: 'Los créditos deben ser un número mayor que 0.' };
+    var dipl = d.tipo === 'diplomado';
     if (!isFinite(nota) || nota < 0 || nota > 10) return { ok: false, error: 'La nota debe estar entre 0 y 10.' };
     var mp = per.match(/^(\d{4})-?([1-4])$/); if (!per) return { ok: false, error: 'Escriba el periodo, por ejemplo 2023-1.' }; if (!mp) return { ok: false, error: 'El periodo se escribe así: 2023-1.' }; per = mp[1] + ' - ' + mp[2];
     var desde = String(d.desde || '').replace(/\s+/g, ' ').trim().slice(0, 100);
     if (d.tipo === 'homologada' && !desde) return { ok: false, error: 'Indique desde qué programa se homologa la asignatura.' };
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-    var tipo = d.tipo === 'homologada' ? 'homologada' : 'manual';
+    var tipo = dipl ? 'diplomado' : d.tipo === 'homologada' ? 'homologada' : 'manual';
     e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: tipo === 'homologada' ? desde : '' });
-    registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · nota ' + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : ''));
+    if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : ''));;
     return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
   }
   function quitarManual(e, id, quien) {
@@ -627,7 +628,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida';
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo;
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true;
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -674,7 +675,7 @@
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
             estado: okOpt ? 'ok' : 'perdida', cod: o.cod || r.cod, nombre: nombre,
-            nota: r.def, hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key,
+            nota: r.def, dipl: !!r.dipl, hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key,
             nombreTruncado: truncado(nombre), editado: !!(o.cod || o.nombre)
           });
         });
