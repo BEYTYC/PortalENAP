@@ -767,7 +767,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (cb < cp) {   // el balance trae menos créditos que el plan de estudios: queda el del plan y se deja constancia en Observaciones (autora, 02/12/2026)
       aplicarCambio(function () {
         hacer();
-        var nota = 'Homologación: ' + fila.nombreVig + ' con ' + reg.nombre + ', ' + cb + (cb === 1 ? ' crédito visto' : ' créditos vistos') + ' (el plan de estudios indica ' + cp + ').';
+        var cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
+        var nota = 'Se homologó la materia ' + reg.nombre + ' con ' + cr(cb) + ' por la materia ' + fila.nombreVig + ' de ' + cr(cp) + '. Hay una discrepancia en el número de créditos aprobada por el Jefe de Programa.';
         var obs = String(S.est.observaciones || '').trim();
         if (obs.indexOf(nota) < 0) { var nueva = obs ? obs + ' ' + nota : nota; if (nueva.length <= M.MAX_OBSERVACIONES) S.est.observaciones = nueva; }
       });
