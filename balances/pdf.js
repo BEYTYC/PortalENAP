@@ -14,8 +14,8 @@
 
   var X = { area0: 36.6, area1: 50.2, cod0: 50.4, cod1: 80.5, vig0: 81.2, vig1: 251.0, ccod0: 251.7, ccod1: 281.8,
             cnom0: 282.5, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
-  var LEFT = 36.6, RIGHT = 574.9, G = 9, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
-  var CARTA = 792, OFICIO = 936, BAJO = 140;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
+  var LEFT = 36.6, RIGHT = 574.9, G = 6, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
+  var CARTA = 792, OFICIO = 936, BAJO = 150, SIN_OBS = 24;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
   var AZUL = [226, 238, 250], AZUL2 = [218, 233, 248], GRIS = [242, 242, 242];
 
   function fmt(n) { return (Math.round(Number(n) * 1000) / 1000).toFixed(3).replace('.', ','); }
@@ -34,17 +34,19 @@
 
   function generar(JsPDF, o) {
     var prog = o.prog, e = o.estado, res = o.res;
+    var hayObs = !!String(e.observaciones || '').replace(/\s+/g, ' ').trim();   // sin observaciones no se dibuja el cuadro y las firmas suben
+    var BAJOX = hayObs ? BAJO : BAJO - SIN_OBS;
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
     var lineasPre = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; }).length;
     // Carta si cabe; si no, Oficio. Solo si ni así cabe, se aprietan los renglones.
-    var H = topDe(PITCH) + lineasPre * PITCH + BAJO <= CARTA ? CARTA : OFICIO;
+    var H = topDe(PITCH) + lineasPre * PITCH + BAJOX <= CARTA ? CARTA : OFICIO;
     var doc = new JsPDF({ unit: 'pt', format: [612, H], orientation: 'portrait', compress: true });
     doc.setProperties({ title: 'Balance Académico - ' + (e.estudiante.nombres + ' ' + e.estudiante.apellidos).trim(), creator: 'Portal ENAP' });
     var lineas = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; });
     var N = lineas.length;
     var HR = PITCH_MAX, pitch = PITCH_MAX;
-    for (var it0 = 0; it0 < 6; it0++) { pitch = Math.min(PITCH_MAX, (H - BAJO - (2 * pitch - 19.7) - topDe(HR)) / Math.max(N, 1)); HR = pitch; }
+    for (var it0 = 0; it0 < 6; it0++) { pitch = Math.min(PITCH_MAX, (H - BAJOX - (2 * pitch - 19.7) - topDe(HR)) / Math.max(N, 1)); HR = pitch; }
     var E1 = HR - 11, GB = G + 2 * E1, GC = GB + (G - 0.8 - 3.3), GT = GC + (HR - 12.4), TOP = topDe(HR);
     var T = TOP + N * pitch;                   // fin de la tabla
     var fs = 6.1 * Math.min(1.1, pitch / PITCH * 1.04);
@@ -181,7 +183,7 @@
       var w = doc.getTextWidth(t), disp = (b - a) - 3;
       if (w > disp) { size = size * disp / w; doc.setFontSize(size); w = doc.getTextWidth(t); }
       doc.setTextColor(0, 0, 0);
-      doc.text(t, (X.area0 + X.area1) / 2 + 0.36 * size + 0.4, (a + b) / 2 + w / 2, { angle: 90 });
+      if (!esOpt) doc.text(t, (X.area0 + X.area1) / 2 + 0.36 * size + 0.4, (a + b) / 2 + w / 2, { angle: 90 });
       if (b < T - 0.5) negro(37.0, b - 0.6, 574.9, b + 0.1);          // límite entre áreas
       i = j + 1;
     }
@@ -204,6 +206,7 @@
     texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8, 6.8, true, 'center');
     texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6, 6.1, true, 'right');
     texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8, 6.8, true, 'center');
+    if (hayObs) {
     negro(37.0, TS + 47.9, 574.9, TS + 48.6);
     negro(36.2, TS + 19.7, 37.0, TS + 48.6); negro(574.2, TS + 19.7, 574.9, TS + 48.6);
     texto('OBSERVACIONES:', 47.3, TS + 27.1, 6.1, true);
@@ -217,6 +220,7 @@
       if (ls.length > 3) { ls = ls.slice(0, 3); var u = ls[2]; while (u.length > 1 && doc.getTextWidth(u + '…') > ancho) u = u.slice(0, -1); ls[2] = u.replace(/\s+$/, '') + '…'; }
       ls.forEach(function (l, i) { texto(l, x0, TS + 27.1 + i * 7.4, 6.1, false); });
     })();
+    } else TS -= SIN_OBS;                        // sin cuadro de observaciones: las firmas suben ese espacio
 
     /* firmas */
     var f = o.firmas || {};
