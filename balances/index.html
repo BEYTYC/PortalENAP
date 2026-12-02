@@ -1200,7 +1200,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     items.forEach(function (l) {
       if (S.filtro === 'pendientes' && l.estado === 'ok' && !l.nombreTruncado) return;
       var esBloqueOpt = l.kind === 'opt' || l.kind === 'optvacia';
-      if (l.area !== areaPrev) { areaPrev = l.area; filas += '<tr class="area' + (esBloqueOpt ? ' elec' : '') + '"><td colspan="10">' + h(l.area || (esBloqueOpt ? 'Electivas' : '')) + '</td></tr>'; }
+      if (l.area !== areaPrev) { areaPrev = l.area; filas += '<tr class="area' + (esBloqueOpt ? ' elec' : '') + '"><td colspan="9">' + h(l.area || (esBloqueOpt ? 'Electivas' : '')) + '</td></tr>'; }
       if (l.kind === 'optvacia') {
         var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
         filas += '<tr class="sinfranja"><td colspan="7"></td><td colspan="3" style="text-align:right">' +
@@ -1245,7 +1245,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div class="kpi"><b' + (r.creditosCargados < r.creditosPrograma ? ' style="color:#8B1A1A"' : '') + '>' + r.creditosCargados + '<span style="font-size:14px;color:' + (r.creditosCargados < r.creditosPrograma ? '#8B1A1A' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (r.creditosCargados < r.creditosPrograma ? ' (incompleto)' : '') + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
       alertas +
       '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><span class="lbl">Asignaturas manuales</span><div style="font-size:12px;color:var(--mute)">Homologaciones o asignaturas cargadas fuera del SMA.</div>' +
-        (S.est.manuales || []).map(function (x) { return '<div style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span style="flex:1;min-width:0"><b class="mono">' + h(x.cod) + '</b> ' + h(x.nombre) + '<br><span style="color:var(--mute)">' + (x.tipo === 'homologada' ? 'Homologación' : 'Cargue fuera del SMA') + ' · ' + x.crd + ' créd. · nota ' + M.fmtNota(x.nota) + '</span></span><button class="btn sm" data-act="manual-quitar" data-id="' + h(x.id) + '" aria-label="Quitar"' + (lock ? ' disabled' : '') + '>✕</button></div>'; }).join('') +
+        (S.est.manuales || []).map(function (x) { return '<div style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span style="flex:1;min-width:0"><b class="mono">' + h(x.cod) + '</b> ' + h(x.nombre) + '<br><span style="color:var(--mute)">' + (x.tipo === 'homologada' ? 'Homologación' + (x.desde ? ' desde ' + h(x.desde) : '') : 'Cargue fuera del SMA') + ' · ' + x.crd + ' créd. · nota ' + M.fmtNota(x.nota) + '</span></span><button class="btn sm" data-act="manual-quitar" data-id="' + h(x.id) + '" aria-label="Quitar"' + (lock ? ' disabled' : '') + '>✕</button></div>'; }).join('') +
         '<button class="btn sm" data-act="manual-abrir"' + (lock ? ' disabled' : '') + '>+ Agregar manualmente</button></div>' +
       '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><span class="lbl">Pegar más notas del SMA</span><textarea id="mas-notas" rows="3" spellcheck="false" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-family:ui-monospace,Consolas,monospace;font-size:11px;resize:none" ' + (lock ? 'disabled' : '') + '></textarea><button class="btn sm" data-act="mas-notas"' + (lock ? ' disabled' : '') + ' style="align-self:flex-start">Agregar notas</button></div>' +
       (vigencia(r.periodoTerm).ok ? '' : '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><span class="lbl">Requisitos del balance vencido</span>' +
@@ -1747,6 +1747,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (todas.length ? '' : '<div class="vacío">No hay asignaturas del SMA disponibles' + (q ? ' con esa búsqueda' : '') + '.</div>') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" id="opt-agregar" data-act="opt-agregar"' + (n ? '' : ' disabled') + '>Agregar' + (n ? ' (' + n + ')' : '') + '</button></div></div></div>';
   }
+  /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
+  function desdeProgramaHtml(f) {
+    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico', 'Curso Comando', 'Otro']), sel = f.desdeSel || '';
+    return '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 260px"><span class="lbl">Homologada desde el programa</span><select id="mm-desde" style="margin-top:4px"><option value="">Seleccione…</option>' +
+      ops.map(function (n) { return '<option value="' + h(n) + '"' + (sel === n ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('') + '</select></label>' +
+      (sel === 'Otro' ? '<label class="f" style="flex:1 1 260px"><span class="lbl">¿Cuál programa o curso?</span><input id="mm-desde-otro" value="' + h(f.desdeOtro || '') + '" placeholder="Escriba el programa o curso" autocomplete="off" style="margin-top:4px"></label>' : '') + '</div>';
+  }
   function recordadasChips() {
     var o = (S.electivas && S.est && S.electivas[S.est.programaId]) || {}, l = Object.keys(o).sort().map(function (k) { return o[k]; });
     if (!l.length) return '';
@@ -1755,7 +1762,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function leerManual() {
     function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
-    return { tipo: v('mm-tipo'), cod: v('mm-cod'), nombre: v('mm-nombre'), crd: v('mm-crd'), nota: v('mm-nota'), periodo: v('mm-periodo') };
+    var dd = v('mm-desde'), d = { tipo: v('mm-tipo'), cod: v('mm-cod'), nombre: v('mm-nombre'), crd: v('mm-crd'), nota: v('mm-nota'), periodo: v('mm-periodo'), desdeSel: dd, desdeOtro: v('mm-desde-otro') };
+    d.desde = dd === 'Otro' ? d.desdeOtro : dd;
+    return d;
   }
   function rellenarManual(cod, forzar) {
     var m = S.modal; if (!m || m.tipo !== 'manual') return;
@@ -1771,16 +1780,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:12px">Para una homologación o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option></select></label>' +
+      (f.tipo !== 'manual' ? desdeProgramaHtml(f) : '') +
       recordadasChips() +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo (opcional)', f.periodo, 'Ej.: 2023-1') + '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo', f.periodo, 'Ej.: 2023-1') + '</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="manual-cerrar">Cancelar</button><button class="btn pri" data-act="manual-guardar">Agregar</button></div></div></div>';
   }
   function guardarManual() {
     var m = S.modal; if (!m || m.tipo !== 'manual' || bloqueado()) return;
     function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
-    var d = { tipo: v('mm-tipo'), cod: v('mm-cod'), nombre: v('mm-nombre'), crd: v('mm-crd'), nota: v('mm-nota'), periodo: v('mm-periodo') };
+    var d = leerManual();
     m.f = d;
     var r = M.agregarManual(S.est, d, quien());
     if (!r.ok) { m.err = r.error; render(); return; }
@@ -1972,6 +1982,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.getAttribute && t.getAttribute('data-ced')) { cargarCedula(t.getAttribute('data-ced'), t.files); t.value = ''; return; }
     if (t.id === 'fe-file') { cargarFirma(t.files && t.files[0]); return; }
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
+    if (t.id === 'mm-tipo' || t.id === 'mm-desde') { if (S.modal && S.modal.tipo === 'manual') { S.modal.f = leerManual(); render(); } return; }
     if (t.id === 'mm-cod') { rellenarManual(t.value, false); return; }
     if (t.id === 'f-vercomo') { S.verComo = t.value; S.filtroPrograma = ''; S.sel = {}; render(); return; }
     if (t.id === 'f-programa') { S.filtroPrograma = t.value; S.sel = {}; render(); return; }
