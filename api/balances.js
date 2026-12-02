@@ -491,43 +491,6 @@ A.quitarCedula = async (s, key) => {
   });
   return true;
 };
-/* ───── Acta de aprobación del Diplomado de Actualización (PDF o imagen), junto al balance del estudiante ───── */
-const archivoActaDe = (e) => `${e.ruta}/acta-diplomado.json`;
-A.guardarActa = async (s, key, json) => {
-  validarClave(key);
-  const o = JSON.parse(json || '{}');
-  const datos = String(o.datos || '');
-  if (!/^data:(application\/pdf|image\/jpeg);base64,[A-Za-z0-9+/=]+$/.test(datos)) throw error('El acta debe ser un PDF o una imagen.', 400);
-  const v = { nombre: String(o.nombre || 'Acta del Diplomado').slice(0, 120), datos, por: s.email, fecha: ahora() };
-  if (JSON.stringify(v).length > 3.6 * 1024 * 1024) throw error('El acta pesa demasiado (máximo 3 MB).', 413);
-  await mutar('_indice.json', () => ({}), async (idx) => {
-    const e = idx[key];
-    if (!e || !puedeEditar(s, e)) throw error('No se encontró el balance.', 404);
-    if (!e.ruta) await moverAEstudiante(key, e);
-    await escribirJson(archivoActaDe(e), v);
-    e.acta = { fecha: v.fecha, nombre: v.nombre };
-  });
-  return true;
-};
-A.actaDe = async (s, key) => {
-  validarClave(key);
-  const { valor: idx } = await leerJson('_indice.json');
-  const e = (idx || {})[key];
-  if (!puedeEditar(s, e) || !e.acta || !e.ruta) throw error('Este balance no tiene acta cargada.', 404);
-  const { valor } = await leerJson(archivoActaDe(e));
-  if (!valor) throw error('No se encontró el acta.', 404);
-  return JSON.stringify(valor);
-};
-A.quitarActa = async (s, key) => {
-  validarClave(key);
-  await mutar('_indice.json', () => ({}), async (idx) => {
-    const e = idx[key];
-    if (!e || !puedeEditar(s, e)) throw error('No se encontró el balance.', 404);
-    if (e.ruta) await borrarArchivo(archivoActaDe(e));
-    delete e.acta;
-  });
-  return true;
-};
 A.marcarPromedio = async (s, key, codigo) => {
   validarClave(key);
   if (!/^PA-\d{4}-\d{6}$/.test(String(codigo || ''))) throw error('Código no válido.', 400);

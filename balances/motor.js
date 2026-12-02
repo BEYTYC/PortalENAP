@@ -271,6 +271,12 @@
   }
 
   var MAX_OBSERVACIONES = 400;
+  function editarActaDipl(e, numero, fecha, quien) {
+    numero = String(numero || '').trim().slice(0, 30); fecha = /^\d{4}-\d{2}-\d{2}$/.test(fecha || '') ? fecha : '';
+    var a = e.actaDipl || {}; if (a.numero === numero && (a.fecha || '') === fecha) return;
+    if (!numero && !fecha) delete e.actaDipl; else e.actaDipl = { numero: numero, fecha: fecha };
+    registrar(e, quien, 'editó el acta de aprobación del Diplomado', (numero ? 'acta ' + numero : 'sin número') + (fecha ? ', ' + fecha : ''));
+  }
   function editarObservaciones(e, texto, quien) {
     var t = String(texto == null ? '' : texto).replace(/\s+/g, ' ').trim().slice(0, MAX_OBSERVACIONES);
     if (t === (e.observaciones || '')) return false;
@@ -765,7 +771,7 @@
     var disc = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && /^(manual|equiv|codigo-editado)/.test(l.origen); });
     if (disc.length) notasAuto.push(disc.map(function (l) { return 'Se homologó la materia ' + (l.nombre || l.cod) + ' con ' + cr(l.credVisto) + ' por la materia ' + l.nombreVig + ' de ' + cr(l.cred) + '.'; }).join(' ') + ' Hay una diferencia en el número de créditos aprobada por el Jefe de Programa.');
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
-    if (dp.length) notasAuto.push('Cubiertas por el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + '): ' + (dp.length <= 8 ? dp.map(function (l) { return l.codVig || l.nombreVig; }).join(', ') : dp.length + ' asignaturas') + '.');
+    if (dp.length) notasAuto.push('Cubiertas por el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + e.actaDipl.fecha.split('-').reverse().join('/') : '') + '): ' + (dp.length <= 8 ? dp.map(function (l) { return l.codVig || l.nombreVig; }).join(', ') : dp.length + ' asignaturas') + '.');
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
@@ -782,7 +788,7 @@
     verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
   };
 });
