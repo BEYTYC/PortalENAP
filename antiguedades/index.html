@@ -2369,8 +2369,8 @@ function premRender(){
   const el=document.getElementById('prem');if(!el)return;
   const pw=document.getElementById('plegw');if(pw){pw.hidden=true;pw.innerHTML=''}
   const P=D.premios;
-  if(!isE(cur)||cur==='MRE'||q||sel||!P||!P.a||!P.a.length){el.hidden=true;el.innerHTML='';return}
-  const POOL=ls(cur).filter(s=>!esM(s)),PC=new Set(POOL.map(s=>s.c)),PA=P.a.map(a=>({...a,w:a.w.filter(([c])=>PC.has(c))})).filter(a=>a.w.length);
+  if(!isE(cur)||q||sel||!P||!P.a||!P.a.length){el.hidden=true;el.innerHTML='';return}
+  const POOL=ls(cur),PC=new Set(POOL.map(s=>s.c)),PA=P.a.map(a=>({...a,w:a.w.filter(([c])=>PC.has(c))})).filter(a=>a.w.length);
   if(!PA.length){el.hidden=true;el.innerHTML='';return}
   const M=new Map();
   PA.forEach(a=>a.w.forEach(([c,m])=>{if(!M.has(c))M.set(c,[]);M.get(c).push({a,m})}));
