@@ -63,12 +63,8 @@
   function inicio() {
     CENTRAR = true;
     ancho(1000);
-    var rev = PEND ? '<span class="cnt">' + PEND + '</span>' : '';
     vista('<div style="text-align:center"><div class="gold">Oficina de Estadística</div><h1>Generación de Promedios Académicos</h1><div class="rule"></div></div>' +
-      '<div class="card" style="max-width:640px;margin:26px auto 0;padding:30px 34px;text-align:center;background:#fff;border:1px solid #cfdcf0;border-radius:16px;box-shadow:0 8px 24px rgba(11,61,102,.08)"><div style="font-size:19px;font-weight:600;color:#0b3d66;margin-bottom:8px">Este módulo ya no se usa</div><p style="margin:0 0 20px;color:#475569;font-size:14.5px;line-height:1.5">Para generar el balance académico y el certificado de promedio debe entrar al módulo <b>Generación de Balances y Promedios</b>. Allí se generan de forma automática y se descargan juntos en un ZIP.</p><button type="button" class="btn" data-ir-bal style="width:auto;display:inline-flex;justify-content:center;padding:10px 26px;font-size:14.5px">Ir al módulo Generación de Balances y Promedios</button></div>' +
-      '<div class="ops" style="margin-top:22px">' +
-      (YO.estadistica ? '<button class="op" data-go="revision"><div class="ib">' + IC.ojo + rev + '</div><b>Revisión de escaneados</b><span>Verifique los datos leídos de los documentos escaneados antes de emitir.</span></button>' +
-        '<button class="op" data-go="ajustes"><div class="ib">' + IC.eng + '</div><b>Ajustes</b><span>Firmante del certificado, programas, siglas y facultades, y usuarios.</span></button>' : '') + '</div>');
+      '<div class="card" style="max-width:640px;margin:26px auto 0;padding:30px 34px;text-align:center;background:#fff;border:1px solid #cfdcf0;border-radius:16px;box-shadow:0 8px 24px rgba(11,61,102,.08)"><div style="font-size:19px;font-weight:600;color:#0b3d66;margin-bottom:8px">Este módulo ya no se usa</div><p style="margin:0 0 20px;color:#475569;font-size:14.5px;line-height:1.5">Para generar el balance académico y el certificado de promedio debe entrar al módulo <b>Generación de Balances y Promedios</b>. Allí se generan de forma automática y se descargan juntos en un ZIP.</p><button type="button" class="btn" data-ir-bal style="width:auto;display:inline-flex;justify-content:center;padding:10px 26px;font-size:14.5px">Ir al módulo Generación de Balances y Promedios</button></div>');
     document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { ir(b.dataset.go); }; });
     var ib = document.querySelector('[data-ir-bal]'); if (ib) ib.onclick = function () { try { window.parent.postMessage({ type: 'promedios:ir-balances' }, window.location.origin); } catch (_) {} };
   }
@@ -601,6 +597,8 @@
   }
 
   /* ------------------------------ Arranque ------------------------------ */
+  var vOrg = ''; try { vOrg = sessionStorage.getItem('PortalENAP_vistaPromedios') || ''; } catch (_) {}
+  if (vOrg !== 'consulta') { gate(false); inicio(); return; }   // el inicio es solo la tarjeta hacia Balances: sale al instante, sin esperar al servidor (autora, 02/12/2026)
   gate(true, 'Cargando sesión…');
   api('sesion').then(function (s) {
     YO = s; AJ = { firmante: s.ajustes.firmante, programas: s.ajustes.programas, enlaceVerificacion: s.ajustes.enlaceVerificacion, usuarios: s.ajustes.usuarios || [] };
