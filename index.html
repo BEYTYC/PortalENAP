@@ -3702,6 +3702,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (event.data.type === 'centrodatos:pantalla-completa') document.body.classList.toggle('cdi-fs', !!event.data.fs);
       else if (event.data.type === 'centrodatos:abrir') { window.__cdiTab = event.data.tab; abrirSubsistema('viewCDE', 'Centro de Datos ENAP'); }
       else if (event.data.type === 'centrodatos:inicio') volverAlPortal();
+      else if (event.data.type === 'promedios:ir-balances') { abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); }   // aviso del módulo Promedios
     }
   });
 
