@@ -799,7 +799,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     var miFirma = '<button class="btn" data-act="firma-abrir" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:13.5px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Cargar firma</button>';
     var editar = '<button class="btn" data-act="dec-info" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:13.5px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' + (di ? 'Editar' : 'Definir') + '</button>';
-    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 22px;align-items:start">' + col('Jefe de Programa', miFirma, h(d.grado + ' ' + d.nombre), h(d.cargo), '') + col('Decano de Facultad', editar, nomDec, h(cargoDec), '', true) + '</div>';
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px 22px;align-items:start">' + col('Jefe de Programa', miFirma, h(d.grado + ' ' + d.nombre), h(d.cargo), '') + col('Decano de Facultad', editar, nomDec, h(cargoDec), '', true) + '</div>';
   }
   function firmaLista() { return !requiereImagen() || !!S.imgs.jefe; }
   function sellar(est, fs) {   // pone la firma del Jefe en un estado
@@ -1047,8 +1047,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var todosDecano = n > 0 && sel.every(function (g) { return g.dec && g.dec.estado === 'firmado'; });
     var paraPromedio = sel.filter(function (g) { return g.dec && g.dec.estado === 'firmado' && g.ced && !g.prom; }).length;
     var nTot = propios().length;
-    return '<div class="grupo">' + bloqueFirmantes(false) +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><button class="btn pri" data-act="descargar-grupo"' + (todosDecano && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando el Decano firma todos los balances seleccionados">Descargar en ZIP (' + n + ')</button>' +
+    return '<div class="grupo" style="padding-top:12px">' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" data-act="descargar-grupo"' + (todosDecano && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando el Decano firma todos los balances seleccionados">Descargar en ZIP (' + n + ')</button>' +
       '<button class="btn pri" data-act="enviar-decano"' + (todosFirmados && !todosDecano && !ocupado ? '' : ' disabled') + ' title="' + (todosDecano ? 'Estos balances ya los firmó el Decano' : 'Se habilita cuando todos los balances seleccionados están firmados por el Jefe de Programa') + '">Enviar al Decano (' + n + ')</button>' +
       '<button class="btn pri" style="margin-left:auto" data-act="firmar-todos"' + ((n || nTot) && !(n && todosDecano) && !ocupado ? '' : ' disabled') + (n && todosDecano ? ' title="Estos balances ya los firmaron el Jefe y el Decano"' : nTot ? '' : ' title="' + (S.guardados.length ? 'Estos balances los generó otra cuenta' + ((S.guardados[0] && S.guardados[0].por) ? ' (' + h(S.guardados[0].por) + ')' : '') + '; cada cuenta firma solo los suyos.' : 'No hay balances para firmar.') + '"') + '>' + (ocupado || (n ? (n === 1 ? 'Firmar balance (1)' : 'Firmar balances (' + n + ')') : 'Firmar todos (' + nTot + ')')) + '</button></div></div>';
   }
@@ -1163,13 +1163,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var todos = guard.length && guard.every(function (g) { return S.sel[g.key]; });
     return '<div class="inicio"><div class="col">' +
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
-      '<div><div class="lbl">Notas del SMA</div><div style="color:var(--mute);font-size:12.5px;margin-top:4px">Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.</div></div>' +
       '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1.4 1 230px;min-width:200px"><span class="lbl">Programa del que se gradúa</span><select id="f-programaId" style="margin-top:4px"><option value="">Elija el programa…</option>' + PR.activos().map(function (m) { return '<option value="' + h(m.id) + '"' + (f.programaId === m.id ? ' selected' : '') + '>' + h(m.nombre) + '</option>'; }).join('') + '</select></label>' +
       vSelPensum() + '</div>' +
-      '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>' +
+      '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>' +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
       '<div style="display:flex;gap:10px;align-items:center"><button class="btn pri" data-act="crear"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : 'Crear balance') + '</button></div>' +
+      '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f6f9fd">' + bloqueFirmantes(false) + '</div>' +
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:12px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
         (adm && S.sesion.cuentas ? '<select id="f-vercomo" title="Ver el módulo como un Jefe de Programa" style="margin-left:auto;max-width:300px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Ver como: mi cuenta (todos)</option>' + Object.keys(S.sesion.cuentas).map(function (c) { return '<option value="' + h(c) + '"' + (S.verComo === c ? ' selected' : '') + '>' + h(c + ' · ' + S.sesion.cuentas[c]) + '</option>'; }).join('') + '</select>' : '') +
@@ -1305,7 +1305,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (S.modal && S.modal.tipo === 'decano') montarDecano();
       return;
     }
-    app.innerHTML = vTop() + vTabs() + '<main>' + cuerpo + '</main><footer class="pie">© 2026 Escuela Naval de Cadetes "Almirante Padilla"<br><em>Desarrollado por la Oficina de Estadística | PD02 Beyty P. Camargo M.</em></footer>' + (S.modal ? vModal() : '') + (S.firmaEd ? vMiFirma() : '') + (S.dialogo ? vDialogo() : '') + (S.avance ? vAvance() : '') + (S.guardandoBal ? vGuardando() : '');
+    app.innerHTML = vTop() + vTabs() + '<main>' + cuerpo + '</main>' + (S.modal ? vModal() : '') + (S.firmaEd ? vMiFirma() : '') + (S.dialogo ? vDialogo() : '') + (S.avance ? vAvance() : '') + (S.guardandoBal ? vGuardando() : '');
     if (S.vista === 'firma' && S.est) pintarPrevia();
     if (S.modal) { var q = $('#modal-q'); if (q) q.focus(); }
     if (S.dialogo) { var ok = $('#dialogo-ok'); if (ok) ok.focus(); }
