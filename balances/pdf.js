@@ -57,6 +57,12 @@
     var T = TOP + N * pitch;                   // fin de la tabla
     var fs = 6.1 * Math.min(1.1, pitch / PITCH * 1.04);
 
+    function textoEl(s, x, y, size, maxW) {   // nombres de asignaturas: mismo tamaño de letra; si no caben se cortan con puntos suspensivos
+      s = String(s == null ? '' : s); if (!s) return;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(size);
+      if (doc.getTextWidth(s) > maxW) { while (s.length > 1 && doc.getTextWidth(s + '…') > maxW) s = s.slice(0, -1); s = s.replace(/[\s,;:(]+$/, '') + '…'; }
+      texto(s, x, y, size, false, 'left');
+    }
     function negro(x0, y0, x1, y1) { doc.setFillColor(LINEA[0], LINEA[1], LINEA[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
     function gris(x0, y0, x1, y1) { doc.setFillColor(GRIS[0], GRIS[1], GRIS[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
     function fondo(c, x0, y0, x1, y1) { doc.setFillColor(c[0], c[1], c[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
@@ -157,10 +163,10 @@
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
         texto(l.codVig, 65.5, y, fs, false, 'center');
-        texto(l.nombreVig, 82.2, y, fs, false, 'left', X.vig1 - 82.2 - 2);
+        textoEl(l.nombreVig, 82.2, y, fs, X.vig1 - 82.2 - 2);
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.cod, 266.7, y, fs, false, 'center', 29);
-      texto(l.nombre, 283.5, y, fs, false, 'left', X.cnom1 - 283.5 - 2);
+      textoEl(l.nombre, 283.5, y, fs, X.cnom1 - 283.5 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
