@@ -1619,7 +1619,7 @@ function calcM(s){
   const CRM={'1.1':19,'1.2':21,'2.1':18,'2.2':19,'3.1':15,'3.2':13,'4.1':18},cr=r=>CRM[String(r[0]).replace(/A$/,'').match(/^\d\.\d/)?.[0]];
   const A=H.filter(r=>r[1]!=null&&cr(r)>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*cr(r),0)/A.reduce((x,r)=>x+cr(r),0):mnM(H.map(r=>r[1]));
-  s.ac=s.as!=null?s.as*(s.pf||1):null;
+  s.pf=null;s.ac=s.as; /* los Mercantes no llevan factor de ponderación */
   s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;s.dis=false;s.dst=[]}
 ['MRE','MER'].forEach(k=>(D.sheets&&D.sheets[k]||[]).forEach(s=>{s.g='PLT';calcM(s)}));
 const M_rank=arr=>{const R=arr.filter(s=>!(s.e==='Aplazado'||s.e==='Retirado'||(s.e==='Comisión'&&s.p==null))&&s.f!=null).map((s,i)=>[s,i]).sort((a,b)=>b[0].f-a[0].f||(a[0].p??1e9)-(b[0].p??1e9)||a[1]-b[1]).map(x=>x[0]);
