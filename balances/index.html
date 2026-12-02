@@ -1203,13 +1203,20 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var pendientes = r.faltantes.length + r.avisosNombre;
     var ultimaDeBloque = {};
     items.forEach(function (l) { if (l.bloque) ultimaDeBloque[l.bloque] = l.id; });
+    var nFilasBloque = {}, primeraDeBloque = {};
+    items.forEach(function (l) { if (l.kind === 'opt' || l.kind === 'optvacia') { nFilasBloque[l.bloque] = (nFilasBloque[l.bloque] || 0) + 1; if (!primeraDeBloque[l.bloque]) primeraDeBloque[l.bloque] = l.id; } });
+    function celdaAnadir(l) {   // un solo botón centrado en el hueco de las filas de electivas (columnas del pénsum vigente)
+      if (primeraDeBloque[l.bloque] !== (l.kind === 'opt' ? l.id : l.id)) return '';
+      var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
+      return '<td colspan="2" rowspan="' + nFilasBloque[l.bloque] + '" style="text-align:center;vertical-align:middle;background:#F6F9FD"><button class="btn sm pri" data-act="optativa" data-b="' + h(l.bloque) + '"' + (lock || !b ? ' disabled' : '') + '>+ Añadir electiva</button></td>';
+    }
     items.forEach(function (l) {
       if (S.filtro === 'pendientes' && l.estado === 'ok' && !l.nombreTruncado) return;
       var esBloqueOpt = l.kind === 'opt' || l.kind === 'optvacia';
       if (l.area !== areaPrev) { areaPrev = l.area; filas += '<tr class="area' + (esBloqueOpt ? ' elec' : '') + '"><td colspan="9">' + h(l.area || (esBloqueOpt ? 'Electivas' : '')) + '</td></tr>'; }
       if (l.kind === 'optvacia') {
         var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
-        filas += '<tr class="sinfranja"><td colspan="10" style="height:34px"></td></tr>' + (ultimaDeBloque[l.bloque] === l.id ? ctlElectivas(b, lock) : '');
+        filas += '<tr class="sinfranja" style="height:34px">' + celdaAnadir(l) + '<td colspan="8"></td></tr>';
         return;
       }
       var esOpt = l.kind === 'opt';
@@ -1223,10 +1230,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (l.origen === 'manual') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar equiv.</button>';
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
       }
-      filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '"><td class="mono"' + (esOpt ? ' colspan="2"' : ' style="width:70px"') + '>' + (esOpt ? '' : inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td>' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente')) + '</td><td>' + cod + '</td><td>' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
+      filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td>' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td>' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
-      if (l.bloque && ultimaDeBloque[l.bloque] === l.id) filas += ctlElectivas(r.bloques.filter(function (x) { return x.id === l.bloque; })[0], lock);
     });
     // pie de cada bloque con optativas: botón para agregar más
     var piesOpt = '';   // las líneas vacías de cada electiva ya traen su botón: el pie con «x de y créditos» se quitó
