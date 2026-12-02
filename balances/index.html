@@ -772,6 +772,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         hacer();
         M.editarCursado(S.est, fila, 'cred', String(cb), quien(), fila.nombreVig);
         M.registrar(S.est, quien(), 'tomó los créditos del balance en la homologación', fila.nombreVig + ': ' + cb + ' (el pénsum decía ' + cp + ')');
+        var nota = 'Homologación: ' + fila.nombreVig + ' con ' + cb + (cb === 1 ? ' crédito' : ' créditos') + ' (el pénsum indica ' + cp + ').';   // queda escrito en Observaciones (autora, 02/12/2026)
+        var obs = String(S.est.observaciones || '').trim();
+        if (obs.indexOf(nota) < 0) { var nueva = obs ? obs + ' ' + nota : nota; if (nueva.length <= M.MAX_OBSERVACIONES) S.est.observaciones = nueva; }
       });
     });
   }
