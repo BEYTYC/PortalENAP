@@ -854,12 +854,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
-  var ETIQ_PROG = { 'esp-logistica': 'ESP LOGÍSTICA', 'mae-logistica': 'MSC LOGÍSTICA' };
+  var ETIQ_PROG = { 'administracion': 'CCPAD', 'administracion-maritima': 'CCPAM', 'ing-electronica': 'CCPEL', 'ing-naval': 'CCPIN', 'oceanografia-fisica': 'CCPOF', 'cn-navales': 'NAV', 'cn-infanteria': 'IM', 'cn-puente': 'MC', 'cn-maquinas': 'MM', 'esp-logistica': 'ESP LOGÍSTICA', 'esp-politica': 'ESP POLÍTICA', 'mae-logistica': 'MSC LOGÍSTICA', 'mae-ing-naval': 'MSC INGENIERÍA NAVAL', 'mae-oceanografia': 'MSC OCEANOGRAFÍA', 'doctorado-mar': 'PHD' };   // siglas de los archivos: BALANCE - CCPAM - APELLIDOS NOMBRES
   /* “ESP LOGÍSTICA - APELLIDOS NOMBRES.pdf” (o “MSC LOGÍSTICA - …”); el certificado lleva “CERTIFICADO ” delante. */
   function nombreArchivo(est, usados, prefijo) {
     var m = PR.porId(est.programaId), et = ETIQ_PROG[est.programaId] || String(m ? m.nombre : est.programaId).toUpperCase();
     var n = (est.estudiante.apellidos + ' ' + est.estudiante.nombres).replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
-    var base = (prefijo || '') + et + ' - ' + n, f = base + '.pdf', k = 1;
+    var base = (prefijo ? prefijo + ' - ' : '') + et + ' - ' + n, f = base + '.pdf', k = 1;
     while (usados && usados[f]) { k++; f = base + ' (' + k + ').pdf'; }
     if (usados) usados[f] = 1;
     return f;
@@ -869,7 +869,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!S.fs || !S.fs.jefe) { S.msg = { t: 'bad', x: 'Firme el balance antes de descargar el PDF.' }; render(); return; }
     if (!puedeEmitir()) return;
     if (S.fs.jefe && requiereImagen() && !S.imgs.jefe) { faltaImagenFirmada(); return; }
-    bajar(construirPDF().output('blob'), nombreArchivo(S.est, null, 'BALANCE '));
+    bajar(construirPDF().output('blob'), nombreArchivo(S.est, null, 'BALANCE'));
     M.registrar(S.est, quien(), 'descargó el PDF', S.fs.jefe ? 'firmado' : 'sin firma'); guardar();
   }
 
@@ -935,7 +935,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var partes = ruta.split('/'), acc = '';
       for (var k = 0; k < partes.length - 1; k++) { acc += partes[k] + '/'; if (!hechasC[acc]) { hechasC[acc] = 1; entrada(acc, new Uint8Array(0)); } }
     }
-    archivos.forEach(function (a) { var ruta = carpeta + '/' + a.nombre; carpetas(ruta); entrada(ruta, a.datos); });
+    archivos.forEach(function (a) { var ruta = carpeta ? carpeta + '/' + a.nombre : a.nombre; carpetas(ruta); entrada(ruta, a.datos); });
     var tamC = central.reduce(function (t, x) { return t + x.length; }, 0), n = central.length / 2;
     var fin = [0x50, 0x4B, 5, 6].concat(u16(0), u16(0), u16(n), u16(n), u32(tamC), u32(desde), u16(0));
     return new Blob(partes.concat(central, [new Uint8Array(fin)]), { type: 'application/zip' });
@@ -957,7 +957,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function descargarCertificado() {
     if (!S.fs || !S.fs.jefe || !puedeEmitir()) { S.msg = { t: 'bad', x: 'El certificado se genera de un balance completo y firmado.' }; render(); return; }
     if (!facultadDe(S.est.programaId)) { aviso('Falta la facultad del programa', 'La facultad de este programa aún no está definida; Estadística debe completarla para generar el certificado.'); return; }
-    bajar(certificadoDe(S.est, S.prog, S.res).output('blob'), nombreArchivo(S.est, null, 'CERTIFICADO '));
+    bajar(certificadoDe(S.est, S.prog, S.res).output('blob'), nombreArchivo(S.est, null, 'CERTIFICADO'));
     M.registrar(S.est, quien(), 'descargó el certificado'); guardar();
   }
 
@@ -976,13 +976,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               if (!x.ok) { var rz = razonIncompleto(est, x); omitidos.push(nom + ': ' + rz); a.lineas.push({ ok: false, t: nom + ': incompleto (' + rz + '), se omitió' }); return; }
               if (!x.fs.jefe) { omitidos.push(nom + ': falta firmarlo'); a.lineas.push({ ok: false, t: nom + ': falta firmarlo, se omitió' }); return; }
               if (requiereImagen() && !S.imgs.jefe) { omitidos.push(nom + ': falta la imagen de la firma'); a.lineas.push({ ok: false, t: nom + ': falta la imagen de la firma' }); return; }
-              var sub = nombreArchivo(est, usados).replace(/\.pdf$/, '');
+              var sub = nombreArchivo(est, usados).replace(/\.pdf$/, ''), dir = unaClave ? '' : sub + '/';   // nombre corto: BALANCE - CCPAM - APELLIDOS NOMBRES
               if (!facultadDe(est.programaId)) { omitidos.push(nom + ': falta definir la facultad del programa'); a.lineas.push({ ok: false, t: nom + ': falta definir la facultad del programa, se omitió' }); return; }
               var bal = pdfDe(est, x.prog, x.res, x.fs, false), cer = certificadoDe(est, x.prog, x.res);
-              archivos.push({ datos: new Uint8Array(bal.output('arraybuffer')), nombre: sub + '/BALANCE ' + sub + '.pdf' });
-              archivos.push({ datos: new Uint8Array(cer.output('arraybuffer')), nombre: sub + '/CERTIFICADO ' + sub + '.pdf' });
+              archivos.push({ datos: new Uint8Array(bal.output('arraybuffer')), nombre: dir + 'BALANCE - ' + sub + '.pdf' });
+              archivos.push({ datos: new Uint8Array(cer.output('arraybuffer')), nombre: dir + 'CERTIFICADO - ' + sub + '.pdf' });
               var gz = S.guardados.filter(function (z) { return z.key === key; })[0], pp = Promise.resolve();
-              if (gz && gz.prom && GAS) pp = apiProm('descargar', { codigo: gz.prom.codigo }).then(function (r) { archivos.push({ datos: Uint8Array.from(atob(r.pdf), function (ch) { return ch.charCodeAt(0); }), nombre: sub + '/PROMEDIO ' + sub + '.pdf' }); }).catch(function () { a.lineas.push({ ok: false, t: nom + ': no se pudo incluir el promedio' }); });
+              if (gz && gz.prom && GAS) pp = apiProm('descargar', { codigo: gz.prom.codigo }).then(function (r) { archivos.push({ datos: Uint8Array.from(atob(r.pdf), function (ch) { return ch.charCodeAt(0); }), nombre: dir + 'PROMEDIO - ' + sub + '.pdf' }); }).catch(function () { a.lineas.push({ ok: false, t: nom + ': no se pudo incluir el promedio' }); });
               return pp.then(function () {
                 M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;
                 a.lineas.push({ ok: true, t: nom + ': balance, certificado' + (gz && gz.prom ? ' y promedio' : '') + ' listos' });
@@ -993,8 +993,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         });
       }, Promise.resolve());
     }).then(function () {
-      var carpeta = 'Balances firmados ' + fechaISO();
-      if (archivos.length) bajar(crearZip(carpeta, archivos), carpeta + '.zip');
+      var carpeta = unaClave && archivos.length ? archivos[0].nombre.replace(/^BALANCE - /, '').replace(/\.pdf$/, '') : 'Balances firmados ' + fechaISO();
+      if (archivos.length) bajar(crearZip('', archivos), carpeta + '.zip');
       S.grupo.trabajando = false; a.fin = true;
       S.grupo.msg = { t: hechos ? 'ok' : 'warn', x: (hechos ? 'ZIP descargado con ' + hechos + (hechos === 1 ? ' estudiante' : ' estudiantes') + ' (balance y certificado de cada uno). ' : 'No se descargó nada. ') + (omitidos.length ? 'Omitidos: ' + omitidos.join(' · ') + '.' : '') };
       render();
