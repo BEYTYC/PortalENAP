@@ -1021,7 +1021,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return (jf ? ' · Jefe firmó ' + h(fecha(jf)) : '') + (df ? ' · Decano firmó ' + h(fecha(df)) : '');
   }
   function chipLista(g) {
-    if (g.prom) return '<span class="chip ok" title="Certificado ' + h(g.prom.codigo) + '. También está en Generación de Promedios Académicos y le llegó a su correo.">Promedio generado</span><button class="btn sm" data-act="prom-bajar" data-k="' + h(g.key) + '" title="Descargar el certificado de promedio ' + h(g.prom.codigo) + '">Descargar promedio</button>';
+    if (g.prom) return '<button class="btn sm" data-act="prom-bajar" data-k="' + h(g.key) + '" title="Descargar el certificado de promedio ' + h(g.prom.codigo) + '">Descargar promedio</button>';
     if (g.dec && g.dec.estado === 'firmado') return g.ced ? '<span class="chip ok">Listo para el promedio</span>' : '<span class="chip warn">Falta la cédula</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado</span>';
