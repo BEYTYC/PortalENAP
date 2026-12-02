@@ -35,6 +35,9 @@
     },
     "api/snies.js": {
       "maxDuration": 60
+    },
+    "api/mantenimiento.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

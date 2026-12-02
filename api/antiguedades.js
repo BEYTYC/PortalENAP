@@ -87,7 +87,7 @@ async function escribirJson(nombre, valor) {
     headers: { Authorization: `Bearer ${appToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(valor),
   });
-  if (!resp.ok) throw error(`No se pudo guardar ${nombre} en SharePoint (${resp.status}). ${(await resp.text()).slice(0, 300)}`, 502);
+  if (!resp.ok) throw require('./_almacenamiento.js').falloGuardar(nombre, resp.status, await resp.text());
 }
 
 async function leerBinario(nombre) {
@@ -103,7 +103,7 @@ async function escribirBinario(nombre, buffer) {
     headers: { Authorization: `Bearer ${appToken}`, 'Content-Type': 'application/octet-stream' },
     body: buffer,
   });
-  if (!resp.ok) throw error(`No se pudo guardar ${nombre} en SharePoint (${resp.status}). ${(await resp.text()).slice(0, 300)}`, 502);
+  if (!resp.ok) throw require('./_almacenamiento.js').falloGuardar(nombre, resp.status, await resp.text());
 }
 
 /* Cédulas verificadas (ciudad de expedición y nombres contrastados con la cédula).

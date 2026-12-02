@@ -65,7 +65,7 @@ async function leerJson(n) {
 }
 async function escribirJson(n, v) {
   const r = await fetch(ruta(n), { method: 'PUT', headers: { Authorization: `Bearer ${appToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
-  if (!r.ok) throw error(`No se pudo guardar ${n} en SharePoint (${r.status}). ${(await r.text()).slice(0, 300)}`, 502);
+  if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text());
 }
 
 async function enviar(para, asunto, html) {
