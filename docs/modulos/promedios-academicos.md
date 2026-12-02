@@ -46,3 +46,7 @@ El sitio de SharePoint tiene una cuota de solo 1 GB, así que los archivos pesad
 - **Si OneDrive falla al guardar**, el archivo se guarda en SharePoint para no frenar la emisión (queda aviso en el log de Vercel).
 - Al borrar (p. ej. imágenes de revisión ya resueltas) se borra en ambos sitios.
 Esto es aparte de la copia ordenada por año y periodo (`Promedios Académicos/<año>/<año-periodo>/…`) descrita arriba, que no cambia.
+
+## Solo administradores (02/12/2026)
+- El módulo «Generación de Promedios Académicos» (menú) es solo para el rol ADMIN (y las cuentas de Estadística): el resto ve el candado y «Sin acceso». En el servidor, las llamadas del propio módulo (`origen: modulo`) exigen ADMIN o Estadística.
+- Balances sigue usando `/api/promedios` para el certificado de promedio de los jefes de programa y no se ve afectado.
