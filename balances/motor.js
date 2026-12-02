@@ -331,6 +331,7 @@
     if (!nombre) return { ok: false, error: 'Escriba el nombre de la asignatura.' };
     if (!isFinite(crd) || crd <= 0 || crd > 20) return { ok: false, error: 'Los créditos deben ser un número mayor que 0.' };
     var dipl = d.tipo === 'diplomado';
+    if (!/^\d{1,2}[.,]\d{3}$/.test(String(d.nota).trim())) return { ok: false, error: 'La nota se escribe siempre con 3 decimales, por ejemplo 7,500.' };   // regla de la autora (01/12/2026)
     if (!isFinite(nota) || nota < 0 || nota > 10) return { ok: false, error: 'La nota debe estar entre 0 y 10.' };
     var mp = per.match(/^(\d{4})-?([1-4])$/); if (!per) return { ok: false, error: 'Escriba el periodo, por ejemplo 2023-1.' }; if (!mp) return { ok: false, error: 'El periodo se escribe así: 2023-1.' }; per = mp[1] + ' - ' + mp[2];
     var desde = String(d.desde || '').replace(/\s+/g, ' ').trim().slice(0, 100);
