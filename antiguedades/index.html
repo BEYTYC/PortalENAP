@@ -1642,6 +1642,11 @@ const BASE=({'2026-2':{ac:8.2739,an:9.2330,di:9.4161,cf:8.6069,f:8.7275,med:8.69
 (function(){const M=new Set();(D.sheets.MER||[]).forEach(s=>{if(s.c!=null)M.add(s.c);if(s.ce!=null)M.add(s.ce)});if(!M.size)return;
   const out=s=>M.has(s.c)||M.has(s.ce),fix=a=>{const n=a.filter(s=>!out(s));if(n.length!==a.length)n.filter(s=>s.p!=null).sort((x,y)=>x.p-y.p).forEach((s,i)=>{s.p=i+1});return n};
   Object.keys(D.sheets).forEach(k=>{if(k!=='MER')D.sheets[k]=fix(D.sheets[k])});if(D.esc)D.esc=fix(D.esc)})();
+/* Todos los promedios (académico ponderado por créditos, AN, disciplina, C. física y final) se recalculan con las notas de cada estudiante; los puestos se rehacen con ese promedio */
+(function(){const all=[...(D.esc||[]),...Object.entries(D.sheets||{}).filter(([k])=>k!=='MER'&&k!=='MRE').flatMap(([,L])=>L||[])],seen=new Set();window.__dif=[];
+  all.forEach(s=>{if(seen.has(s)||!Array.isArray(s.h)||!s.h.length)return;seen.add(s);const o={f:s.f,ac:s.ac,as:s.as,an:s.an,di:s.di,cf:s.cf,rk:s.rk};
+    recalc(s);if(s.f==null){Object.assign(s,o);return}if(o.f!=null&&Math.abs(o.f-s.f)>5e-4)window.__dif.push([s.n,o.f,s.f])});
+  rerank();try{console.info('Antigüedades: promedios recalculados con las notas de cada estudiante; cambiaron',window.__dif.length)}catch(e){}})();
 /* Vista por curso cursado: cada estudiante figura en el curso que cursó en 2026-1 (aprobado o reprobado) y el puesto se recalcula por promedio final.
    La descarga conserva la organización por programa a cursar (D.dl). */
 (function(){
@@ -2254,9 +2259,10 @@ const ESTS=['Normal','Retardado','Aplazado','Reingresado','Comisión','Retirado'
 const num=v=>{v=String(v).trim().replace(',','.');if(v==='')return null;const x=parseFloat(v);return isNaN(x)?undefined:x};
 const mn=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 function recalc(s){
-  s.an=mn(s.h.map(r=>r[2]));s.di=mn(s.h.map(r=>r[3]));s.cf=mn(s.h.map(r=>r[4]));
+  if(esM(s)){calcM(s);return}
+  s.an=mnM(s.h.map(r=>r[2]));s.di=mnM(s.h.map(r=>r[3]));s.cf=mnM(s.h.map(r=>r[4]));
   const A=s.h.filter(r=>r[1]!=null&&r[5]!=null&&r[5]>0);
-  s.as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):mn(s.h.map(r=>r[1]));
+  s.as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):mnM(s.h.map(r=>r[1]));
   const pf=s.pf||1;s.ac=s.as!=null?s.as*pf:null;
   s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;
   if(esM(s))s.dis=false;
