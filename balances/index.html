@@ -756,7 +756,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (err) { S.guardandoBal = false; S.msg = { t: 'bad', x: 'No se pudo guardar: ' + err.message }; render(); });
   }
   function seleccionarTodos() { S.sel = {}; S.guardados.forEach(function (g) { S.sel[g.key] = true; }); }
-  function propios() { var yo = String(S.sesion.email || '').trim().toLowerCase(); return S.guardados.filter(function (g) { return !g.por || String(g.por).trim().toLowerCase() === yo; }); }   // el administrador solo firma con su nombre lo que él generó
+  function propios() { var yo = String(S.sesion.email || '').trim().toLowerCase(); if (S.sesion.admin) return S.guardados.filter(function (g) { return !S.verComo || g.por === S.verComo; });   /* Estadística (administrador) firma todos los balances (autora, 01/12/2026) */
+    return S.guardados.filter(function (g) { return !g.por || String(g.por).trim().toLowerCase() === yo; }); }   // el administrador solo firma con su nombre lo que él generó
   function firmarTodos() { var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
