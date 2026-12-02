@@ -3786,17 +3786,23 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       /* Enlace del correo al Decano: abre Generación de Balances Académicos directo en su lista de balances por firmar. */
       'firmar-balances': function () { try { sessionStorage.setItem('PortalENAP_firmarBalances', '1'); } catch (_) {} abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); } }[destino];
     if (!abrir) return;
-    /* Mientras se verifica la sesión y se abre el módulo, se cubre el inicio con una pantalla de espera (el Decano no ve el Centro de Datos). */
-    const cubierta = document.createElement('div');
-    cubierta.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#eef3fb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Aptos Display,Aptos,Segoe UI,sans-serif;color:#0b3d66;transition:opacity .25s';
-    cubierta.innerHTML = '<img src="assets/escudo-sm.webp" alt="" style="width:74px;height:auto"><div style="font-size:18px;font-weight:600">Abriendo Generación de Balances Académicos…</div><div style="width:150px;height:4px;border-radius:4px;background:#d6e2f3;overflow:hidden"><div style="width:40%;height:100%;background:#2f6fb5;border-radius:4px;animation:cubMov 1.1s ease-in-out infinite alternate"></div></div><style>@keyframes cubMov{from{margin-left:0}to{margin-left:60%}}</style>';
-    const quitarCubierta = function () { cubierta.style.opacity = '0'; setTimeout(function () { cubierta.remove(); }, 300); };
-    if (destino === 'firmar-balances') { document.body.appendChild(cubierta); setTimeout(quitarCubierta, 9000); }
+    /* El inicio de sesión sale primero. Ya con sesión se ve el encabezado y el menú, y solo el centro muestra «Abriendo…» mientras carga el módulo (el Decano no ve el Centro de Datos). */
+    let cubierta = null;
+    const quitarCubierta = function () { if (!cubierta) return; const c = cubierta; cubierta = null; c.style.opacity = '0'; setTimeout(function () { c.remove(); }, 300); };
+    const ponerCubierta = function () {
+      if (destino !== 'firmar-balances') return;
+      const mn = document.getElementById('main'), top = mn ? Math.max(0, Math.round(mn.getBoundingClientRect().top)) : 0;
+      cubierta = document.createElement('div');
+      cubierta.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:' + top + 'px;z-index:99999;background:#eef3fb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Aptos Display,Aptos,Segoe UI,sans-serif;color:#0b3d66;transition:opacity .25s;padding:0 16px;text-align:center';
+      cubierta.innerHTML = '<div style="font-size:18px;font-weight:600">Abriendo Generación de Balances Académicos…</div><div style="width:150px;height:4px;border-radius:4px;background:#d6e2f3;overflow:hidden"><div style="width:40%;height:100%;background:#2f6fb5;border-radius:4px;animation:cubMov 1.1s ease-in-out infinite alternate"></div></div><style>@keyframes cubMov{from{margin-left:0}to{margin-left:60%}}</style>';
+      document.body.appendChild(cubierta); setTimeout(quitarCubierta, 9000);
+    };
     let intentos = 0;
     const espera = setInterval(function () {
       intentos++;
       if (window.PortalENAP && window.PortalENAP.sesion) {
         clearInterval(espera);
+        ponerCubierta();
         setTimeout(function () { try { sessionStorage.removeItem('PortalENAP_destino'); } catch (_) {} abrir(); setTimeout(quitarCubierta, 1800); }, 300);
       } else if (intentos > 240) clearInterval(espera);
     }, 500);
