@@ -65,7 +65,7 @@
     ancho(1000);
     var rev = PEND ? '<span class="cnt">' + PEND + '</span>' : '';
     vista('<div style="text-align:center"><div class="gold">Oficina de Estadística</div><h1>Generación de Promedios Académicos</h1><div class="rule"></div><p class="sub" style="margin-top:16px;font-size:14.5px">¿Qué desea hacer?</p></div>' +
-      '<div class="aviso-bal"><div><b>Para generar el balance y el promedio, vaya al módulo Generación de Balances y Promedios.</b><span>Allí se generan el balance académico y el certificado de promedio digital, de forma automática.</span></div><button class="btn pri" data-ir-bal>Ir a Generación de Balances y Promedios</button></div>' +
+      '<button type="button" class="aviso-bal" data-ir-bal><div><b>Para generar el balance y el promedio, vaya al módulo Generación de Balances y Promedios</b><span>Allí se generan el balance académico y el certificado de promedio digital, de forma automática. Haga clic aquí para ir.</span></div><span class="ir">Ir al módulo ›</span></button>' +
       '<div class="ops"><button class="op" data-go="carga"><div class="ib">' + IC.doc + '</div><b>Generar certificados de promedio</b><span>Cargue la cédula y el balance académico de uno o varios estudiantes.</span></button>' +
       '<button class="op" data-go="consulta"><div class="ib">' + IC.lista + '</div><b>Consultar promedios generados</b><span>Revise los certificados emitidos. Una corrección solo la hace la Oficina de Estadística.</span></button>' +
       (YO.estadistica ? '<button class="op" data-go="revision"><div class="ib">' + IC.ojo + rev + '</div><b>Revisión de escaneados</b><span>Verifique los datos leídos de los documentos escaneados antes de emitir.</span></button>' +
