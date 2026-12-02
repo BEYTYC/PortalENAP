@@ -224,7 +224,6 @@ function htmlCorreo({ titulo, cuerpo, entrega, plantillas, ids, fecha, filas: it
 <tr><td style="padding:26px 28px 8px">
 <div style="font-size:12px;letter-spacing:.2em;color:#8a6d0b;font-weight:700">PLANTILLAS SNIES</div>
 <h2 style="margin:8px 0 14px;font-size:21px;color:#062a4a;font-weight:600">${titulo}</h2>
-<p style="font-size:14.5px;color:#334155;margin:0 0 10px">Cordial saludo.</p>
 ${P(cuerpo)}
 ${datos}
 ${urlAbrir || sinAccion ? '' : `<p style="font-size:14.5px;color:#334155;margin:0 0 18px">Para gestionar sus plantillas, ingrese al módulo Plantillas SNIES del Portal de Servicios Digitales - Oficina de Estadística.</p>`}

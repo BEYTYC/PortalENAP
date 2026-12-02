@@ -188,7 +188,6 @@ function htmlCorreo(o) {
 <tr><td style="padding:26px 28px 8px">
 <div style="font-size:12px;letter-spacing:.2em;color:#8a6d0b;font-weight:700">GENERACIÓN DE PROMEDIOS ACADÉMICOS</div>
 <h2 style="margin:8px 0 14px;font-size:21px;color:#062a4a;font-weight:600">${titulo}</h2>
-<p style="font-size:14.5px;color:#334155;margin:0 0 10px">Cordial saludo.</p>
 ${cuerpo}
 <p style="font-size:14.5px;color:#334155;margin:0 0 18px">Si desea generar más certificados, ingrese al módulo Generación de Promedios Académicos del Portal de Servicios Digitales - Oficina de Estadística.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px"><tr><td>
