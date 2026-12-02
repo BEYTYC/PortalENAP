@@ -180,3 +180,8 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 - HECaa-5501 (ya existe en el SNIES) y HECaa-5511 se convierten en «ya está en Participantes del SNIES: no se debe cargar de nuevo; elimine la fila» (una sola vez por persona).
 - «La información asociada al documento no coincide… reportado por otra IES» se muestra al responsable como «Revise bien este dato (campo): no coincide con lo registrado en el SNIES. Si está correcto, informe a la Oficina de Estadística.»; el soporte a la mesa de ayuda lo gestiona Estadística.
 - Para que apliquen hay que volver a subir el Excel en «Errores del SNIES».
+
+## Docentes Universidad Pública: DOCENTE_CONTRATO (autora, 02/12/2026)
+- Del Excel de errores del SNIES (2026-2): `ID_DEDICACION` solo admite 1, 2 o 4 (el código 3 no es válido) y `ASIGNACION_BASICA_MENSUAL` es obligatoria.
+- Reglas añadidas a la hoja según el manual: `ID_TIPO_CONTRATO` (1–5), `ID_DEDICACION` (1, 2, 4), `ID_METODOLOGIA` (1–4), `ID_NIVEL` (1–3), `HORAS_DEDICACION_SEMESTRE`, `ASIGNACION_BASICA_MENSUAL` y los cinco `PORCENTAJE_*` obligatorios.
+- El mensaje de valor fuera de lista ahora es el del SNIES para todas las plantillas: «El código 'X' no es válido para la columna Y. Revise los valores permitidos (…)».

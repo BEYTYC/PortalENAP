@@ -18,35 +18,35 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 html.embebido,html.embebido body{background:transparent}
-body{font-family:'Aptos Display','Aptos','Segoe UI Variable Text','Segoe UI','Libre Franklin',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.4}
+body{font-family:'Aptos Display','Aptos','Segoe UI Variable Text','Segoe UI','Libre Franklin',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:13px;line-height:1.4}
 button,input,select,textarea{font:inherit;color:inherit}
 #app{height:100%;display:flex;flex-direction:column}
 .top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:0 24px;height:52px;border-bottom:3px solid var(--gold);flex-shrink:0}
-.top b{font-size:16px}.top .sep{opacity:.5}
-.top .quien{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
+.top b{font-size:15px}.top .sep{opacity:.5}
+.top .quien{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px}
 .top select{background:var(--navy2);color:#fff;border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
-.top .prueba{font-size:11px;opacity:.7}
+.top .prueba{font-size:10px;opacity:.7}
 .tabs{display:flex;gap:4px;padding:10px 24px 0;border-bottom:1px solid var(--line);background:#fff;flex-shrink:0;align-items:flex-end}
 .tab{border:0;background:none;padding:9px 16px;font-weight:600;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;display:flex;gap:8px;align-items:center}
 .tab[aria-selected=true]{color:var(--navy);border-bottom-color:var(--gold)}
 .tab:disabled{opacity:.45;cursor:not-allowed}
-.tab .n{width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
-.tabs .cred{margin-left:auto;align-self:center;padding:0 0 6px 18px;font-size:12px;color:var(--mute);white-space:nowrap;font-weight:500}
+.tab .n{width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+.tabs .cred{margin-left:auto;align-self:center;padding:0 0 6px 18px;font-size:11px;color:var(--mute);white-space:nowrap;font-weight:500}
 .tabs .est + .cred{margin-left:0}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #cfd7e6;border-top-color:var(--navy,#12284C);border-radius:50%;animation:giro .7s linear infinite;vertical-align:-2px;flex-shrink:0}
 @keyframes giro{to{transform:rotate(360deg)}}
 #ocupado{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(18,41,74,.45)}
 #ocupado.on{display:flex}
 #ocupado .box{background:#fff;border-radius:12px;width:min(380px,92vw);border-top:4px solid var(--gold)}
-#ocupado .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px;color:var(--navy,#12284C)}
-#ocupado .bd{padding:22px 18px;display:flex;align-items:center;gap:14px;font-size:14px}
+#ocupado .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px;color:var(--navy,#12284C)}
+#ocupado .bd{padding:22px 18px;display:flex;align-items:center;gap:14px;font-size:13px}
 #ocupado .spin{width:26px;height:26px;border-width:3px}
 .gd.borrando{opacity:.55;pointer-events:none}
 .tabs{position:relative;overflow:hidden;align-items:center;gap:14px;padding:14px 24px;color:#fff;border-bottom:5px solid #5E8FCB;background:radial-gradient(120% 220% at 50% 45%,#123A73 0%,#0B2A5B 32%,#071142 62%,#04142E 100%)}
 .tabs>*{position:relative;z-index:1}
 .tabs .deco{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .tabs .deco svg{width:100%;height:100%}
-.tabs .titulo{font-size:17px;font-weight:600;white-space:nowrap}
+.tabs .titulo{font-size:16px;font-weight:600;white-space:nowrap}
 .tabs .navbtns{display:flex;gap:10px;margin-left:auto}
 .tabs .chip.mute{background:rgba(255,255,255,.12);color:#fff}
 .tabs .btn.nav{background:#fff;color:#0B2A5B;border:1px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
@@ -54,36 +54,36 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs .btn.nav.dorado{background:#5E8FCB;border-color:#5E8FCB;color:#071142}
 .tabs .btn.nav.dorado:hover:not(:disabled){background:#E8C662}
 .tabs .btn.nav:disabled{background:#95AECF;border-color:#95AECF;color:#4C6386;box-shadow:none;cursor:default}
-.btn.nav{display:inline-flex;align-items:center;gap:8px;font-size:15px;padding:7px 18px;font-weight:600}
+.btn.nav{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:7px 18px;font-weight:600}
 .tabs .est{margin-left:4px;padding-bottom:0;display:flex;gap:8px;align-items:center;font-weight:600}
 main{flex:1;min-height:0;padding:16px 24px 8px;overflow:hidden}
-.pie{flex-shrink:0;text-align:center;font-size:11.5px;color:var(--mute);padding:3px 24px 2px}
+.pie{flex-shrink:0;text-align:center;font-size:10.5px;color:var(--mute);padding:3px 24px 2px}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px}
-.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600;white-space:nowrap}
 .ok{background:var(--ok-bg);color:var(--ok)}.warn{background:var(--warn-bg);color:var(--warn)}.bad{background:var(--bad-bg);color:var(--bad)}.mute{background:var(--mute-bg);color:var(--mute2)}
-.btn{font-weight:600;border-radius:8px;padding:7px 14px;border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer}
+.btn{font-weight:600;border-radius:8px;padding:5px 11px;border:1px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer}
 .btn:hover:not(:disabled){background:#EEF2F9}
 .btn.pri{background:var(--navy);color:#fff}.btn.pri:hover:not(:disabled){background:var(--navy2)}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:#1B1400}
-.btn.sm{padding:3px 10px;font-size:12px}
+.btn.sm{padding:2px 8px;font-size:11px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-label.f{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
-label.f input,label.f select,label.f textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;font-weight:400;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+label.f{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+label.f input,label.f select,label.f textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;font-weight:400;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
 label.f input:focus,label.f select:focus,label.f textarea:focus,.cell:focus{outline:2px solid var(--gold);outline-offset:-1px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.alert{border-radius:8px;padding:9px 12px;font-size:13px}
+.alert{border-radius:8px;padding:9px 12px;font-size:12px}
 .alert.bad{background:var(--bad-bg);color:var(--bad)}.alert.warn{background:var(--warn-bg);color:var(--warn)}.alert.ok{background:var(--ok-bg);color:var(--ok)}.alert.mute{background:var(--mute-bg);color:var(--mute2)}
 
 /* inicio */
 .inicio{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .inicio .col{display:flex;flex-direction:column;gap:12px;min-height:0}
-.inicio textarea{flex:1;min-height:120px;resize:none;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.inicio textarea{flex:1;min-height:120px;resize:none;font-family:ui-monospace,Consolas,monospace;font-size:11px}
 .guardados{overflow:auto;display:flex;flex-direction:column}
 .gd{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line2)}
 .gd:last-child{border-bottom:0}
 .gd .t{flex:1;min-width:0}.gd .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gd .t span{color:var(--mute);font-size:12px}
+.gd .t span{color:var(--mute);font-size:11px}
 .gd .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 
 /* revisión */
@@ -95,9 +95,9 @@ label.f input:focus,label.f select:focus,label.f textarea:focus,.cell:focus{outl
 .tbar .seg button[aria-pressed=true]{background:var(--navy);color:#fff}
 .scroll{overflow:auto;flex:1;min-height:0}
 table{border-collapse:collapse;width:100%}
-th{position:sticky;top:0;background:#F7F9FC;text-align:left;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);padding:7px 8px;border-bottom:1px solid var(--line);z-index:1;white-space:nowrap}
+th{position:sticky;top:0;background:#F7F9FC;text-align:left;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);padding:7px 8px;border-bottom:1px solid var(--line);z-index:1;white-space:nowrap}
 td{padding:3px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
-tr.area td{background:#FBF6EA;color:#6B4E10;font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase;border-left:3px solid var(--gold);padding:5px 8px}
+tr.area td{background:#FBF6EA;color:#6B4E10;font-weight:700;font-size:11px;letter-spacing:.03em;text-transform:uppercase;border-left:3px solid var(--gold);padding:5px 8px}
 tr.area td .chip{margin-left:8px;text-transform:none;letter-spacing:0}
 tr.falta td{background:#FFFBF1}
 tr.perdida td{background:#FEF3F1}
@@ -106,7 +106,7 @@ tr.perdida td{background:#FEF3F1}
 .cell:disabled{color:var(--ink)}
 .cell.edit{background:#FFF8E8}
 .cell.falta-nombre{border-color:var(--bad);background:#FEF3F1}
-table{font-size:13px}
+table{font-size:12px}
 td:nth-child(2){min-width:230px}
 .tablewrap th:nth-child(1),.tablewrap th:nth-child(3),.tablewrap th:nth-child(5),.tablewrap th:nth-child(6),.tablewrap th:nth-child(7),.tablewrap th:nth-child(8),
 .tablewrap td:nth-child(1),.tablewrap td:nth-child(3),.tablewrap td:nth-child(5),.tablewrap td:nth-child(6),.tablewrap td:nth-child(7),.tablewrap td:nth-child(8){text-align:center}
@@ -115,11 +115,11 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mono{font-variant-numeric:tabular-nums}
 .side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
-.kpi b{display:block;font-size:22px;color:var(--navy);line-height:1.15}.kpi span{font-size:12px;color:var(--mute)}
+.kpi b{display:block;font-size:21px;color:var(--navy);line-height:1.15}.kpi span{font-size:11px;color:var(--mute)}
 .bar{height:8px;border-radius:99px;background:var(--line2);overflow:hidden;margin:0 14px 14px}.bar i{display:block;height:100%;background:var(--gold)}
-.log{max-height:230px;overflow:auto;font-size:12px}
+.log{max-height:230px;overflow:auto;font-size:11px}
 .log div{padding:6px 14px;border-bottom:1px solid var(--line2)}
-.log time{color:var(--mute);display:block;font-size:11px}
+.log time{color:var(--mute);display:block;font-size:10px}
 
 /* firma */
 .firma{height:100%;display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px}
@@ -127,10 +127,10 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prevbox{height:100%;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#E9EDF4;padding:12px;display:flex;justify-content:center;align-items:flex-start}
 .prevbox canvas{box-shadow:0 2px 12px rgba(18,41,74,.25);background:#fff;display:block}
 .pgwrap{position:relative;flex:none}
- #f-notas{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:none;width:100%;background:#fff}
+ #f-notas{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:11px;resize:none;width:100%;background:#fff}
 .chk{width:17px;height:17px;accent-color:var(--navy);cursor:pointer;flex:none}
 .grupo{border-top:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#FAFBFD}
-.sigmini{border:1px dashed var(--line);border-radius:8px;height:56px;display:flex;align-items:center;justify-content:center;color:var(--mute);background:#fff;overflow:hidden;font-size:12px}
+.sigmini{border:1px dashed var(--line);border-radius:8px;height:56px;display:flex;align-items:center;justify-content:center;color:var(--mute);background:#fff;overflow:hidden;font-size:11px}
 .sigmini img{max-height:52px;max-width:100%}
 .sigdrag{position:absolute;cursor:move;outline:1.5px dashed var(--gold);outline-offset:0;touch-action:none;background:rgba(184,137,43,.07);user-select:none}
 .sigdrag:focus-visible{outline:2px solid var(--navy)}
@@ -142,23 +142,23 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sigprev img{max-height:66px;max-width:100%}
 .steps{display:flex;flex-direction:column;gap:8px}
 .steps .s{display:flex;gap:10px;align-items:center}
-.dot{width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--mute2);font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--line);color:var(--mute2);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .dot.ok{background:var(--ok);color:#fff}
 
 /* modal */
 .decpage{height:100%;display:flex;flex-direction:column;background:#f1f5fb;min-height:0}
 .dechd{display:flex;gap:10px;align-items:center;padding:12px 20px;background:rgba(255,255,255,.9);border-bottom:1px solid var(--line)}
-.dechd b{font-size:16px;color:var(--navy)}
+.dechd b{font-size:15px;color:var(--navy)}
 .decgrid{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr)}
 .declista{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:rgba(255,255,255,.55)}
 .decfilas{flex:1;overflow:auto}
 .dl{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .15s}
 .dl:hover{background:#eef3fb}.dl.on{background:#e3edfb;box-shadow:inset 3px 0 0 var(--navy)}
-.dl .t{flex:1;min-width:0}.dl .t b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dl .t span{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.dl .t{flex:1;min-width:0}.dl .t b{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl .t span{display:block;color:var(--mute);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 .decder{display:flex;flex-direction:column;min-width:0;min-height:0}
-.decbarra{display:flex;gap:8px;align-items:center;padding:8px 16px;background:rgba(255,255,255,.7);border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
-.deczoom{display:flex;gap:4px;align-items:center;margin-right:6px}.deczoom span{min-width:46px;text-align:center;font-size:12px;color:var(--mute)}
+.decbarra{display:flex;gap:8px;align-items:center;padding:8px 16px;background:rgba(255,255,255,.7);border-bottom:1px solid var(--line);font-size:12px;flex-wrap:wrap}
+.deczoom{display:flex;gap:4px;align-items:center;margin-right:6px}.deczoom span{min-width:46px;text-align:center;font-size:11px;color:var(--mute)}
 .dprev{flex:1;min-height:0;display:flex;padding:16px;overflow:auto}
 .decpag{box-shadow:0 4px 18px rgba(15,35,70,.18);background:#fff;flex:none;margin:auto}
 .decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
@@ -173,23 +173,23 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .modal .bd{overflow:auto}
 .modal input.q{margin:10px 18px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:calc(100% - 36px)}
 .pick{display:flex;gap:10px;align-items:center;padding:7px 18px;border-top:1px solid var(--line2)}
-.pick .t{flex:1;min-width:0}.pick .t span{display:block;color:var(--mute);font-size:12px}
+.pick .t{flex:1;min-width:0}.pick .t span{display:block;color:var(--mute);font-size:11px}
 .vacío{padding:30px;text-align:center;color:var(--mute)}
 @media (max-width:1100px){.rev{grid-template-columns:1fr}.inicio,.firma{grid-template-columns:1fr}main{overflow:auto}.inicio,.rev,.firma{height:auto;min-height:0;grid-auto-rows:auto;align-content:start}.inicio .col,.rev>*,.firma>*{min-height:auto}.inicio textarea{flex:none;min-height:180px}tr.area td{text-align:left!important}.tbar>*{min-width:0;max-width:100%}.tbar>div,.tbar>span{flex-wrap:wrap!important}.tbar .est{flex:1 1 100%;display:flex!important;flex-wrap:wrap!important;gap:4px 8px}.tbar .est .chip{white-space:normal;max-width:100%;line-height:1.3}}
 
 /* ───── Apariencia de Concesiones Especiales (paleta, botones, campos, chips, tarjetas y ventanas) ───── */
 :root{--navy:#0b3d66;--navy2:#0e4a7d;--gold:#c9a227;--bg:#f4f7fa;--line:#c9d5e1;--line2:#e3eaf1;--ink:#212529;--mute:#566370;
   --ok-bg:#e3f3ef;--ok:#0b5f56;--warn-bg:#fdf1d6;--warn:#7a5200;--bad-bg:#fdeceb;--bad:#a3281d;--mute-bg:#e6eff8;--mute2:#0b3d66}
-body{font-family:"Aptos Display",Aptos,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.45;color:#212529}
+body{font-family:"Aptos Display",Aptos,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:12px;line-height:1.45;color:#212529}
 .card{border-radius:14px;border-color:#c9d5e1;box-shadow:0 10px 24px -18px rgba(6,42,74,.45);animation:ent .35s ease both}
 @keyframes ent{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.lbl{font-size:11px;font-weight:700;letter-spacing:.14em;color:#1F4F8F}
-.btn{font-weight:600;border-radius:9px;padding:8px 16px;border:1px solid #0b3d66;background:#fff;color:#0b3d66;transition:transform .15s,background .15s,box-shadow .15s}
+.lbl{font-size:10px;font-weight:700;letter-spacing:.14em;color:#1F4F8F}
+.btn{font-weight:600;border-radius:9px;padding:6px 12px;border:1px solid #0b3d66;background:#fff;color:#0b3d66;transition:transform .15s,background .15s,box-shadow .15s}
 .btn:hover:not(:disabled){background:#f1f6fb;transform:translateY(-1px)}
 .btn.pri{background:#0b3d66;color:#fff;box-shadow:0 6px 14px -8px rgba(6,42,74,.6)}.btn.pri:hover:not(:disabled){background:#0e4a7d}
-.btn.sm{padding:4px 11px;border-radius:8px}
+.btn.sm{padding:3px 9px;border-radius:8px}
 .btn:disabled{background:#c8d3de;border-color:#c8d3de;color:#fff;opacity:1;box-shadow:none}
-.chip{font-weight:600;padding:4px 10px;font-size:11.5px}
+.chip{font-weight:600;padding:4px 10px;font-size:10.5px}
 .chip.ok{background:#e3f3ef;color:#0b5f56}.chip.warn{background:#fdf1d6;color:#7a5200}.chip.bad{background:#fdeceb;color:#a3281d}.chip.mute{background:#e6eff8;color:#0b3d66}
 input,select,textarea{font:inherit;border:1px solid #c9d5e1;border-radius:8px;padding:7px 11px;background:#fff;color:#212529;outline:none;transition:border .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{border-color:#0b3d66;box-shadow:0 0 0 3px rgba(11,61,102,.14)}
@@ -221,7 +221,7 @@ table.revtab td:nth-child(8){white-space:normal}
 table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
 table.revtab tr.area td{text-align:center!important}
 table.revtab tr.sinfranja td{background:transparent!important;border-bottom:1px solid var(--line2)}
-table.revtab tr.area.elec td{font-size:15px;padding-top:9px!important;padding-bottom:9px!important}
+table.revtab tr.area.elec td{font-size:14px;padding-top:9px!important;padding-bottom:9px!important}
 table.revtab td.nomc,table.revtab td.nomv,table.revtab td.nomc input,table.revtab td.nomv input{text-align:left!important}
 table.revtab tr.optf td:nth-child(2) input{text-align:center!important}
 table.revtab tr.optf td:nth-child(3) input{text-align:left!important}
@@ -233,7 +233,7 @@ table.revtab tr:not(.area) td:last-child .btn{margin:1px 0}
 .grupo{background:rgba(243,246,250,.55)!important}
 .tablewrap thead th,.tablewrap .tbar{background:#fff!important}
 .modal .box{background:#fff!important}
-.pensumfila select,.pensumfila .btn{height:38px;box-sizing:border-box;font-size:14px;padding-top:0;padding-bottom:0}.gd .por{color:var(--mute);font-size:11.5px}.tabs{background:transparent!important;color:var(--navy)!important;border-bottom:0!important;padding:12px 24px 0!important;overflow:visible}
+.pensumfila select,.pensumfila .btn{height:34px;box-sizing:border-box;font-size:13px;padding-top:0;padding-bottom:0}.gd .por{color:var(--mute);font-size:10.5px}.tabs{background:transparent!important;color:var(--navy)!important;border-bottom:0!important;padding:12px 24px 0!important;overflow:visible}
 .tabs .deco{display:none}
 .tabs .titulo{display:none}
 .tabs .est{color:var(--navy)}
@@ -249,7 +249,7 @@ table.revtab tr:not(.area) td:last-child .btn{margin:1px 0}
 .btn.gold:hover,.tabs .btn.nav.dorado:hover{background:#D3E4F8}
 tr.area td{background:#EEF4FC;color:#1F4F8F;border-left-color:#5E8FCB}
 .pie,.lbl{--gold:#1F4F8F}</style>
-<style id="movil2">@media (max-width:760px){.atras-fijo{position:static!important;margin:8px 14px 0 auto!important;align-self:flex-end}.gd{flex-wrap:wrap}.gd .t{flex:1 1 calc(100% - 40px)}.gd .chip,.gd .btn{flex:none}}</style><style id="movil">html.embebido footer.pie{display:none}.inicio>*,.rev>*,.firma>*,.col,.card{min-width:0}textarea,select,input{max-width:100%}@media (max-width:760px){.tabs{padding:12px 14px;gap:8px}.tabs .tit,.tabs h1{font-size:16px}.tabs .btn.nav{padding:8px 10px}.navbtns{flex-wrap:wrap}header .btn.nav,.navbtns .btn{max-width:100%}}</style>
+<style id="movil2">@media (max-width:760px){.atras-fijo{position:static!important;margin:8px 14px 0 auto!important;align-self:flex-end}.gd{flex-wrap:wrap}.gd .t{flex:1 1 calc(100% - 40px)}.gd .chip,.gd .btn{flex:none}}</style><style id="movil">html.embebido footer.pie{display:none}.inicio>*,.rev>*,.firma>*,.col,.card{min-width:0}textarea,select,input{max-width:100%}@media (max-width:760px){.tabs{padding:12px 14px;gap:8px}.tabs .tit,.tabs h1{font-size:15px}.tabs .btn.nav{padding:8px 10px}.navbtns{flex-wrap:wrap}header .btn.nav,.navbtns .btn{max-width:100%}}</style>
 <style>@media (max-width:760px){html,body{overflow-x:clip!important;overscroll-behavior-x:none!important;max-width:100%}}</style><style id="sin-resorte">html,body,*{overscroll-behavior:none !important}html,body{overscroll-behavior-y:none !important;overscroll-behavior-x:none !important}@media (hover:hover) and (pointer:fine){*{overscroll-behavior:auto !important}html,body{overscroll-behavior:none !important}}/* Texto seleccionable y sin cursor de escritura (el cursor de texto solo en campos editables) */
 html,body{caret-color:transparent}
 body{cursor:default;-webkit-user-select:text;user-select:text}
@@ -540,15 +540,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var a = S.avance, pct = a.total ? Math.round(a.hecho * 100 / a.total) : 0;
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="' + h(a.titulo) + '" style="width:min(520px,94vw)"><div class="hd"><b>' + h(a.titulo) + '</b></div>' +
       '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">' +
-      '<div style="display:flex;justify-content:space-between;font-size:13px"><span>' + (a.fin ? 'Terminado' : h(a.actual || 'Preparando…')) + '</span><b>' + a.hecho + ' de ' + a.total + ' · ' + pct + '%</b></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (a.fin ? 'Terminado' : h(a.actual || 'Preparando…')) + '</span><b>' + a.hecho + ' de ' + a.total + ' · ' + pct + '%</b></div>' +
       '<div style="height:12px;border-radius:99px;background:var(--line2);overflow:hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div style="height:100%;width:' + pct + '%;background:' + (a.fin ? 'var(--ok,#1F7A4D)' : 'var(--gold,#C9A227)') + ';transition:width .25s"></div></div>' +
-      '<div style="max-height:220px;overflow:auto;font-size:12.5px;display:flex;flex-direction:column;gap:3px">' + a.lineas.map(function (l) { return '<div style="display:flex;gap:6px"><span style="color:' + (l.ok ? '#1F7A4D' : '#B45309') + ';font-weight:700">' + (l.ok ? '✓' : '!') + '</span><span>' + h(l.t) + '</span></div>'; }).join('') + '</div>' +
+      '<div style="max-height:220px;overflow:auto;font-size:11.5px;display:flex;flex-direction:column;gap:3px">' + a.lineas.map(function (l) { return '<div style="display:flex;gap:6px"><span style="color:' + (l.ok ? '#1F7A4D' : '#B45309') + ';font-weight:700">' + (l.ok ? '✓' : '!') + '</span><span>' + h(l.t) + '</span></div>'; }).join('') + '</div>' +
       (a.fin ? '<div style="display:flex;justify-content:flex-end"><button class="btn pri" data-act="avance-cerrar" id="avance-ok">Cerrar</button></div>' : '') +
       '</div></div></div>';
   }
   function vGuardando() {
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="Guardando balance" style="width:min(380px,92vw)"><div class="hd"><b>Guardando balance</b></div>' +
-      '<div style="padding:22px 18px;display:flex;align-items:center;gap:14px;font-size:14px"><span class="spin" style="width:26px;height:26px;border-width:3px"></span><span>Guardando en OneDrive… no cierre la pantalla.</span></div></div></div>';
+      '<div style="padding:22px 18px;display:flex;align-items:center;gap:14px;font-size:13px"><span class="spin" style="width:26px;height:26px;border-width:3px"></span><span>Guardando en OneDrive… no cierre la pantalla.</span></div></div></div>';
   }
   function avanzar(a, hecho, actual, linea) { a.hecho = hecho; a.actual = actual; if (linea) a.lineas.push(linea); render(); return new Promise(function (ok) { setTimeout(ok, 40); }); }
 
@@ -794,11 +794,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad', di = decInfo();
     var nomDec = di ? h((di.grado + ' ' + di.nombre).trim()) : (decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Sin definir</span>');
     function col(rol, boton, nombre, cargo, extra, izq) {
-      return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-height:34px"><div class="lbl">' + rol + '</div>' + boton + '</div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b>' + nombre + '</b><span>' + cargo + '</span></div></div>';
+      return '<div style="font-size:11.5px;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-height:34px"><div class="lbl">' + rol + '</div>' + boton + '</div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b>' + nombre + '</b><span>' + cargo + '</span></div></div>';
     }
-    var miFirma = '<button class="btn" data-act="firma-abrir" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:13.5px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Cargar firma</button>';
-    var editar = '<button class="btn" data-act="dec-info" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:13.5px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' + (di ? 'Editar' : 'Definir') + '</button>';
-    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap"><div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:1px"><div class="lbl" style="margin-bottom:2px">Jefe de Programa</div><b>' + h(d.grado + ' ' + d.nombre) + '</b><span>' + h(d.cargo) + '</span></div>' + miFirma + '</div>';   // aquí solo el Jefe de Programa; el botón va centrado en vertical (autora, 01/12/2026)
+    var miFirma = '<button class="btn" data-act="firma-abrir" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:12.5px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Cargar firma</button>';
+    var editar = '<button class="btn" data-act="dec-info" style="flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;font-size:12.5px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' + (di ? 'Editar' : 'Definir') + '</button>';
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap"><div style="font-size:11.5px;min-width:0;display:flex;flex-direction:column;gap:1px"><div class="lbl" style="margin-bottom:2px">Jefe de Programa</div><b>' + h(d.grado + ' ' + d.nombre) + '</b><span>' + h(d.cargo) + '</span></div>' + miFirma + '</div>';   // aquí solo el Jefe de Programa; el botón va centrado en vertical (autora, 01/12/2026)
   }
   function firmaLista() { return !requiereImagen() || !!S.imgs.jefe; }
   function sellar(est, fs) {   // pone la firma del Jefe en un estado
@@ -1086,17 +1086,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function ce(i, campo, v, ph, num) { return '<input class="cell" data-pe="' + campo + '" data-i="' + i + '" value="' + h(v == null ? '' : v) + '" placeholder="' + h(ph || '') + '" style="width:100%;border-color:var(--line)"' + (num ? ' inputmode="decimal"' : '') + '>'; }
     var filas = m.items.map(function (it, i) {
       var x = '<button class="btn sm" data-act="pe-del" data-i="' + i + '" title="Quitar esta fila" aria-label="Quitar fila">✕</button>';
-      if (it.kind === 'bloque') return '<tr style="background:#F6F1E0"><td>' + ce(i, 'area', it.area, 'Área') + '</td><td colspan="2"><div style="display:flex;gap:8px;align-items:center"><b style="font-size:12px;color:var(--mute);white-space:nowrap">Bloque de electivas / optativas</b>' + ce(i, 'label', it.label, 'Ej.: Optativas: 8 créditos') + '</div></td><td>' + ce(i, 'req', it.req, 'Créd.', true) + '</td><td>' + x + '</td></tr>';
+      if (it.kind === 'bloque') return '<tr style="background:#F6F1E0"><td>' + ce(i, 'area', it.area, 'Área') + '</td><td colspan="2"><div style="display:flex;gap:8px;align-items:center"><b style="font-size:11px;color:var(--mute);white-space:nowrap">Bloque de electivas / optativas</b>' + ce(i, 'label', it.label, 'Ej.: Optativas: 8 créditos') + '</div></td><td>' + ce(i, 'req', it.req, 'Créd.', true) + '</td><td>' + x + '</td></tr>';
       if (it.kind === 'slot') return '<tr style="background:#F6F1E0"><td>' + ce(i, 'area', it.area, 'Área') + '</td><td><span class="chip mute">Electiva fija</span></td><td>' + ce(i, 'nombre', it.nombre, 'Nombre de la electiva') + '</td><td>' + ce(i, 'cred', it.cred, 'Créd.', true) + '</td><td>' + x + '</td></tr>';
       return '<tr><td>' + ce(i, 'area', it.area, 'Área') + '</td><td>' + ce(i, 'cod', it.cod, 'Código') + '</td><td>' + ce(i, 'nombre', it.nombre, 'Nombre de la asignatura') + '</td><td>' + ce(i, 'cred', it.cred, 'Créd.', true) + '</td><td>' + x + '</td></tr>';
     }).join('');
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(1020px,96vw)"><div class="hd"><div><b>' + (m.vigente ? 'Editar el pénsum vigente' : m.id ? 'Editar reforma del pénsum' : 'Agregar nueva reforma del pénsum') + '</b><div style="color:var(--mute);font-size:12px">' + h(meta.nombre) + ' · ' + (m.vigente ? 'los cambios aplican a todos los balances nuevos de este programa; «Restablecer» devuelve el pénsum del Excel.' : m.id ? 'los cambios aplican a los balances que usen esta reforma.' : 'se parte del pénsum vigente: agregue, quite o cambie las asignaturas que haga falta.') + '</div></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(1020px,96vw)"><div class="hd"><div><b>' + (m.vigente ? 'Editar el pénsum vigente' : m.id ? 'Editar reforma del pénsum' : 'Agregar nueva reforma del pénsum') + '</b><div style="color:var(--mute);font-size:11px">' + h(meta.nombre) + ' · ' + (m.vigente ? 'los cambios aplican a todos los balances nuevos de este programa; «Restablecer» devuelve el pénsum del Excel.' : m.id ? 'los cambios aplican a los balances que usen esta reforma.' : 'se parte del pénsum vigente: agregue, quite o cambie las asignaturas que haga falta.') + '</div></div></div>' +
       '<div style="padding:12px 18px 0"><label class="f" style="max-width:420px"><span class="lbl">Nombre de la reforma</span><input id="pe-nombre" value="' + h(m.nombre) + '"' + (m.vigente ? ' readonly' : '') + ' placeholder="Ej.: Reforma Pénsum 2023" style="margin-top:4px"></label></div>' +
       '<div class="bd" style="padding:10px 18px">' + (m.cargando ? '<div class="vacío">Leyendo el pénsum vigente…</div>' :
-        '<table style="width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed"><colgroup><col style="width:17%"><col style="width:15%"><col><col style="width:9%"><col style="width:52px"></colgroup><thead><tr style="text-align:left;font-size:12px;color:var(--mute)"><th>Área</th><th>Código</th><th>Asignatura</th><th>Créd.</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+        '<table style="width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed"><colgroup><col style="width:17%"><col style="width:15%"><col><col style="width:9%"><col style="width:52px"></colgroup><thead><tr style="text-align:left;font-size:11px;color:var(--mute)"><th>Área</th><th>Código</th><th>Asignatura</th><th>Créd.</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="pe-add-mat">+ Asignatura</button><button class="btn sm" data-act="pe-add-slot">+ Electiva fija</button><button class="btn sm" data-act="pe-add-bloque">+ Bloque de optativas / electivas</button></div>') + '</div>' +
       (m.err ? '<div class="alert bad" style="margin:0 18px">' + m.err.map(h).join('<br>') + '</div>' : '') +
-      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><span id="pe-total" style="margin-right:auto;align-self:center;font-size:13px;color:var(--mute)">' + (m.cargando ? '' : '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(m.items)) + '</span><button class="btn" data-act="pe-cancelar">Cancelar</button><button class="btn pri" data-act="pe-guardar"' + (m.cargando ? ' disabled' : '') + '>Guardar reforma</button></div></div></div>';
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><span id="pe-total" style="margin-right:auto;align-self:center;font-size:12px;color:var(--mute)">' + (m.cargando ? '' : '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(m.items)) + '</span><button class="btn" data-act="pe-cancelar">Cancelar</button><button class="btn pri" data-act="pe-guardar"' + (m.cargando ? ' disabled' : '') + '>Guardar reforma</button></div></div></div>';
   }
   function totalCredPensum(items) {
     var t = 0, n = 0;
@@ -1170,15 +1170,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="display:flex;gap:10px;align-items:center"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button></div>' +
       '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f6f9fd">' + bloqueFirmantes(false) + '</div>' +
       '</div></div>' +
-      '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:12px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
-        (adm && S.sesion.cuentas ? '<select id="f-vercomo" title="Ver el módulo como un Jefe de Programa" style="margin-left:auto;max-width:300px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Ver como: mi cuenta (todos)</option>' + Object.keys(S.sesion.cuentas).map(function (c) { return '<option value="' + h(c) + '"' + (S.verComo === c ? ' selected' : '') + '>' + h(c + ' · ' + S.sesion.cuentas[c]) + '</option>'; }).join('') + '</select>' : '') +
-        (fil ? '<select id="f-programa" style="margin-left:auto;max-width:260px;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los programas</option>' + progs.map(function (j) { var m = PR.porId(j); return '<option value="' + h(j) + '"' + (S.filtroPrograma === j ? ' selected' : '') + '>' + h(m ? m.nombre : j) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
+      '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:11px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
+        (adm && S.sesion.cuentas ? '<select id="f-vercomo" title="Ver el módulo como un Jefe de Programa" style="margin-left:auto;max-width:300px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Ver como: mi cuenta (todos)</option>' + Object.keys(S.sesion.cuentas).map(function (c) { return '<option value="' + h(c) + '"' + (S.verComo === c ? ' selected' : '') + '>' + h(c + ' · ' + S.sesion.cuentas[c]) + '</option>'; }).join('') + '</select>' : '') +
+        (fil ? '<select id="f-programa" style="margin-left:auto;max-width:260px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los programas</option>' + progs.map(function (j) { var m = PR.porId(j); return '<option value="' + h(j) + '"' + (S.filtroPrograma === j ? ' selected' : '') + '>' + h(m ? m.nombre : j) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       (S.grupo.msg && S.grupo.msg.t === 'bad' ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
       (guard.length ? guard.map(function (g) {
         var i = S.guardados.indexOf(g);
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
-        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (S.sel[g.key] ? ' checked' : '') + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + firmasLista(g) + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:12.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
+        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (S.sel[g.key] ? ' checked' : '') + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + firmasLista(g) + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
           (!g.prom && g.dec && g.dec.estado === 'firmado' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer">' + (g.ced ? 'Cambiar cédula' : 'Cargar cédula') + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + '<button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (jFirmo(g) ? 'Descargar ZIP con el balance y el certificado' : 'Se habilita cuando el Jefe de Programa firma el balance') + '" aria-label="Descargar ZIP"' + (jFirmo(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + (jFirmo(g) ? '' : '<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="Editar" aria-label="Editar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') +
       '<div style="flex:1"></div>' +
@@ -1259,23 +1259,23 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var bit = S.est.bitacora.slice().reverse().map(function (b) { return '<div><time>' + h(fecha(b.t)) + ' · ' + h(b.quien) + '</time>' + h(b.accion) + (b.detalle ? ' — <span style="color:var(--mute)">' + h(b.detalle) + '</span>' : '') + '</div>'; }).join('');
 
     // sin avisos: solo el botón para guardar el balance
-    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:15px;padding:9px 20px;width:100%"' + (S.guardandoBal ? ' disabled' : '') + '>Guardar balance</button>' +
+    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:14px;padding:9px 20px;width:100%"' + (S.guardandoBal ? ' disabled' : '') + '>Guardar balance</button>' +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
-    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:13px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:14px') + '' +
+    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
             '<div class="scroll"><table class="revtab"><colgroup><col style="width:7.5%"><col style="width:21%"><col style="width:7.5%"><col style="width:22%"><col style="width:5%"><col style="width:6.5%"><col style="width:6%"><col style="width:11%"><col style="width:13.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
-      '<div class="side"><div class="card"><div class="kpis"><div class="kpi"><b>' + r.cruzadas + '<span style="font-size:14px;color:var(--mute);font-weight:400"> / ' + r.totalFilas + '</span></b><span>Asignaturas con nota (electivas incluidas)</span></div>' +
-      '<div class="kpi"><b' + (r.creditosCargados < r.creditosPrograma ? ' style="color:#8B1A1A"' : '') + '>' + r.creditosCargados + '<span style="font-size:14px;color:' + (r.creditosCargados < r.creditosPrograma ? '#8B1A1A' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (r.creditosCargados < r.creditosPrograma ? ' (incompleto)' : '') + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="side"><div class="card"><div class="kpis"><div class="kpi"><b>' + r.cruzadas + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / ' + r.totalFilas + '</span></b><span>Asignaturas con nota (electivas incluidas)</span></div>' +
+      '<div class="kpi"><b' + (r.creditosCargados < r.creditosPrograma ? ' style="color:#8B1A1A"' : '') + '>' + r.creditosCargados + '<span style="font-size:13px;color:' + (r.creditosCargados < r.creditosPrograma ? '#8B1A1A' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (r.creditosCargados < r.creditosPrograma ? ' (incompleto)' : '') + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
       alertas +
       (vigencia(r.periodoTerm).ok ? '' : '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><span class="lbl">Requisitos del balance vencido</span>' +
-        '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer"><input type="checkbox" class="chk" data-req="pago"' + (S.est.requisitos && S.est.requisitos.pago ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>El estudiante pagó el balance previo</span></label>' +
-        '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer"><input type="checkbox" class="chk" data-req="cumple"' + (S.est.requisitos && S.est.requisitos.cumple ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>Cumplió los requisitos del pénsum para su graduación</span></label>' +
-        '<div style="font-size:11.5px;color:var(--mute)">Balance vencido: el estudiante terminó hace más de 3 años (periodo de terminación: ' + h(r.periodoTerm || '—') + ').</div></div>') +
+        '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" class="chk" data-req="pago"' + (S.est.requisitos && S.est.requisitos.pago ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>El estudiante pagó el balance previo</span></label>' +
+        '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" class="chk" data-req="cumple"' + (S.est.requisitos && S.est.requisitos.cumple ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>Cumplió los requisitos del pénsum para su graduación</span></label>' +
+        '<div style="font-size:10.5px;color:var(--mute)">Balance vencido: el estudiante terminó hace más de 3 años (periodo de terminación: ' + h(r.periodoTerm || '—') + ').</div></div>') +
       '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Observaciones del balance</span>' +
-        '<textarea id="obs" rows="3" maxlength="' + M.MAX_OBSERVACIONES + '" placeholder="Opcional. Sale en el recuadro OBSERVACIONES del PDF." style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;resize:vertical" ' + (lock ? 'disabled' : '') + '>' + h(S.est.observaciones || '') + '</textarea>' +
-        '<div style="font-size:11.5px;color:var(--mute)"><span id="obs-n">' + (S.est.observaciones || '').length + '</span> / ' + M.MAX_OBSERVACIONES + ' caracteres (caben unos 3 renglones)</div></div>' +
+        '<textarea id="obs" rows="3" maxlength="' + M.MAX_OBSERVACIONES + '" placeholder="Opcional. Sale en el recuadro OBSERVACIONES del PDF." style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;resize:vertical" ' + (lock ? 'disabled' : '') + '>' + h(S.est.observaciones || '') + '</textarea>' +
+        '<div style="font-size:10.5px;color:var(--mute)"><span id="obs-n">' + (S.est.observaciones || '').length + '</span> / ' + M.MAX_OBSERVACIONES + ' caracteres (caben unos 3 renglones)</div></div>' +
       '</div></div>';
   }
 
@@ -1291,16 +1291,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.vista === 'inicio' || !S.est) cuerpo = vInicio();
     else if (S.vista === 'revision') cuerpo = vRevision();
     else cuerpo = vFirma();
-    if (S.arranque) { app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;gap:14px;font-size:17px;font-weight:600;color:var(--navy)"><span class="spin" style="width:28px;height:28px;border-width:3px"></span>Cargando…</div>'; return; }
-    if (S.fueraPortal) { app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(460px,100%);padding:26px;text-align:center"><div style="font-size:18px;font-weight:700;color:var(--navy)">Ingrese por el Portal ENAP</div><p style="color:var(--mute);line-height:1.5">Este módulo no se abre desde el enlace directo.<br>Entre al <b>Portal ENAP</b> con su cuenta institucional y vaya a<br><b>Facultades › Generación de Balances Académicos</b>.</p><a class="btn pri" href="' + PORTAL_URL + '" target="_top" style="display:inline-block;margin-top:8px;padding:10px 18px;text-decoration:none">Ir al Portal ENAP</a><div style="font-size:12px;color:var(--mute);margin-top:12px">Lo estamos redirigiendo…</div></div></div>'; return; }
-    if (S.errorArranque) { app.innerHTML = '<div style="height:100%;min-height:60vh;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="padding:26px;width:min(520px,100%);text-align:center"><div style="font-size:18px;font-weight:700;color:var(--navy)">No se pudo iniciar</div><p style="color:var(--mute);line-height:1.5">' + h(S.errorArranque) + '</p></div></div>'; return; }
+    if (S.arranque) { app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;gap:14px;font-size:16px;font-weight:600;color:var(--navy)"><span class="spin" style="width:28px;height:28px;border-width:3px"></span>Cargando…</div>'; return; }
+    if (S.fueraPortal) { app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(460px,100%);padding:26px;text-align:center"><div style="font-size:17px;font-weight:700;color:var(--navy)">Ingrese por el Portal ENAP</div><p style="color:var(--mute);line-height:1.5">Este módulo no se abre desde el enlace directo.<br>Entre al <b>Portal ENAP</b> con su cuenta institucional y vaya a<br><b>Facultades › Generación de Balances Académicos</b>.</p><a class="btn pri" href="' + PORTAL_URL + '" target="_top" style="display:inline-block;margin-top:8px;padding:10px 18px;text-decoration:none">Ir al Portal ENAP</a><div style="font-size:11px;color:var(--mute);margin-top:12px">Lo estamos redirigiendo…</div></div></div>'; return; }
+    if (S.errorArranque) { app.innerHTML = '<div style="height:100%;min-height:60vh;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="padding:26px;width:min(520px,100%);text-align:center"><div style="font-size:17px;font-weight:700;color:var(--navy)">No se pudo iniciar</div><p style="color:var(--mute);line-height:1.5">' + h(S.errorArranque) + '</p></div></div>'; return; }
     if (S.modal && S.modal.tipo === 'decano') {      // el Decano ve una pantalla completa dentro del Portal, no una ventana
       app.innerHTML = vDecano() + (S.firmaEd ? vMiFirma() : '') + (S.dialogo ? vDialogo() : '') + (S.avance ? vAvance() : '');
       if (S.firmaEd) pintarFirmaEd();
       montarDecano(); return;
     }
     if (!S.sesion.roles.length) {
-      app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(480px,100%);padding:28px;text-align:center"><div class="lbl">Sin acceso</div><div style="font-size:20px;font-weight:600;color:#062a4a;margin:6px 0 10px">Generación de Balances Académicos</div><p style="color:var(--mute);line-height:1.55;margin:0 0 16px">La cuenta <b>' + h(S.sesion.email || '') + '</b> no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="solicitar-acceso">Solicitar acceso</button>' + (S.pendDec.length ? '<button class="btn" data-act="abrir-decano">Firmar Balances Académicos (' + S.pendDec.length + ')</button>' : '') + '<button class="btn" data-act="firma-abrir">Cargar firma</button>' + '</div></div></div>' + (S.modal ? vModal() : '') + (S.firmaEd ? vMiFirma() : '');
+      app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(480px,100%);padding:28px;text-align:center"><div class="lbl">Sin acceso</div><div style="font-size:19px;font-weight:600;color:#062a4a;margin:6px 0 10px">Generación de Balances Académicos</div><p style="color:var(--mute);line-height:1.55;margin:0 0 16px">La cuenta <b>' + h(S.sesion.email || '') + '</b> no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="solicitar-acceso">Solicitar acceso</button>' + (S.pendDec.length ? '<button class="btn" data-act="abrir-decano">Firmar Balances Académicos (' + S.pendDec.length + ')</button>' : '') + '<button class="btn" data-act="firma-abrir">Cargar firma</button>' + '</div></div></div>' + (S.modal ? vModal() : '') + (S.firmaEd ? vMiFirma() : '');
       if (S.firmaEd) pintarFirmaEd();
       if (S.modal && S.modal.tipo === 'decano') montarDecano();
       return;
@@ -1408,12 +1408,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* ───── firma del Decano por correo ───── */
   function vEnviarDecano() {
     var m = S.modal;
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>' + (m.soloGuardar ? 'Datos del Decano' : 'Enviar al Decano para su firma') + '</b><div style="color:var(--mute);font-size:12px">' + (m.soloGuardar ? 'Se guardan para los próximos balances de esta facultad; puede editarlos cuando quiera.' : m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.') + '</div></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>' + (m.soloGuardar ? 'Datos del Decano' : 'Enviar al Decano para su firma') + '</b><div style="color:var(--mute);font-size:11px">' + (m.soloGuardar ? 'Se guardan para los próximos balances de esta facultad; puede editarlos cuando quiera.' : m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.') + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       '<div style="display:grid;grid-template-columns:110px 1fr;gap:10px"><label class="f"><span class="lbl">Grado</span><input id="ed-grado" value="' + h(m.grado) + '" placeholder="CN, CC, DO…" style="margin-top:4px"></label>' +
       '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre" value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
       '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo" type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
-      '<div style="font-size:12px;color:var(--mute)">El grado y el nombre salen en el balance bajo la firma del Decano.</div>' +
+      '<div style="font-size:11px;color:var(--mute)">El grado y el nombre salen en el balance bajo la firma del Decano.</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="ed-cancelar">Cancelar</button><button class="btn pri" data-act="ed-enviar"' + (m.enviando ? ' disabled' : '') + '>' + (m.enviando ? 'Enviando…' : (m.soloGuardar ? 'Guardar' : 'Enviar')) + '</button></div></div></div>';
   }
@@ -1454,14 +1454,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).join('') : '<div class="vacío" style="padding:18px">No tiene balances pendientes de firma.</div>';
     var actual = l.filter(function (g) { return g.key === m.cur; })[0];
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
-    if (m.listo && !l.length && !m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:30px 40px;max-width:460px"><div style="font-size:19px;font-weight:600;color:var(--navy);margin-bottom:8px">No tiene balances pendientes por firmar</div><div style="color:var(--mute);font-size:14px;margin-bottom:20px">Cuando un Jefe de Programa le envíe balances, le llegará un correo.</div><button class="btn pri" data-act="dec-cerrar">Aceptar</button></div></div>';
-    if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:42px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:20px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:14px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><div style="margin-top:12px;color:var(--mute);font-size:13px">Volviendo al inicio del Portal…</div><button class="btn sm" data-act="dec-cerrar" style="margin-top:14px">Ir al inicio ahora</button></div></div>';
+    if (m.listo && !l.length && !m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:30px 40px;max-width:460px"><div style="font-size:18px;font-weight:600;color:var(--navy);margin-bottom:8px">No tiene balances pendientes por firmar</div><div style="color:var(--mute);font-size:13px;margin-bottom:20px">Cuando un Jefe de Programa le envíe balances, le llegará un correo.</div><button class="btn pri" data-act="dec-cerrar">Aceptar</button></div></div>';
+    if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:41px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:19px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:13px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><div style="margin-top:12px;color:var(--mute);font-size:12px">Volviendo al inicio del Portal…</div><button class="btn sm" data-act="dec-cerrar" style="margin-top:14px">Ir al inicio ahora</button></div></div>';
     return '<div class="decpage">' +
       '<div class="decgrid"><div class="declista">' +
         (S.firma ? '' : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn sm" data-act="firma-abrir" style="margin-top:6px">Cargar firma</button></div>') +
         '<div class="decfilas">' + filas + '</div>' +
         (l.length ? '<div style="padding:8px 12px;border-top:1px solid var(--line)"><button class="btn sm" data-act="dec-todos">' + (n === l.length ? 'Quitar selección' : 'Seleccionar todos') + '</button></div>' : '') +
-      '</div><div class="decder"><div class="decbarra"><b style="font-size:15px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
+      '</div><div class="decder"><div class="decbarra"><b style="font-size:14px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
         (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
         '<div id="dprev" class="dprev"></div></div></div>' +
       (m.msg ? '<div class="alert ' + m.msg.t + '" style="margin:8px 20px 0">' + h(m.msg.x) + '</div>' : '') +
@@ -1533,7 +1533,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function nombreFirmante() { var d = datosFirmante(); return ((d.grado ? d.grado + ' ' : '') + d.nombre).trim(); }
   function vMiFirma() {
     var e = S.firmaEd, sc = escalaEd(), W = ED.W * sc, Hh = ED.H * sc;
-    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:12px">Cargue su firma en <b>PNG sin fondo</b>, arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
+    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:11px">Cargue su firma en <b>PNG sin fondo</b>, arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto">' +
       '<div id="fe-box" class="febox" style="width:' + W + 'px;height:' + Hh + 'px;max-width:100%">' +
         '<div class="feline" style="left:' + ((ED.W / 2 - 100.7) * sc) + 'px;width:' + (201.4 * sc) + 'px;top:' + ((96.2 - ED.Y0) * sc) + 'px"></div>' +
@@ -1743,11 +1743,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function vPromConf() {
     var m = S.modal, d = m.datos, NP = window.PromediosNucleo;
-    function campo(id, et, v, extra) { return '<label class="f" style="display:block;margin-top:10px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v) + '" style="margin-top:4px;text-transform:uppercase"' + (id === 'pc-ced' ? ' inputmode="numeric"' : '') + '></label>' + (extra ? '<div style="font-size:12px;color:var(--mute);margin-top:3px">' + h(extra) + '</div>' : ''); }
-    return '<div class="modal" style="z-index:60"><div class="box" role="dialog" aria-modal="true" style="width:min(580px,96vw)"><div class="hd"><div><b>Revise la cédula de ' + h(m.nombre) + '</b><div style="color:var(--mute);font-size:12px">' + h(m.dudas.join(' ')) + ' Corrija lo que haga falta.</div></div></div>' +
+    function campo(id, et, v, extra) { return '<label class="f" style="display:block;margin-top:10px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v) + '" style="margin-top:4px;text-transform:uppercase"' + (id === 'pc-ced' ? ' inputmode="numeric"' : '') + '></label>' + (extra ? '<div style="font-size:11px;color:var(--mute);margin-top:3px">' + h(extra) + '</div>' : ''); }
+    return '<div class="modal" style="z-index:60"><div class="box" role="dialog" aria-modal="true" style="width:min(580px,96vw)"><div class="hd"><div><b>Revise la cédula de ' + h(m.nombre) + '</b><div style="color:var(--mute);font-size:11px">' + h(m.dudas.join(' ')) + ' Corrija lo que haga falta.</div></div></div>' +
       '<div style="padding:12px 18px;overflow:auto">' + (m.imagenes.length ? '<div style="display:flex;gap:8px;overflow:auto">' + m.imagenes.map(function (u) { return '<img src="' + u + '" alt="Cédula" style="height:150px;border-radius:8px;border:1px solid var(--line);flex:none">'; }).join('') + '</div>' : '') +
       campo('pc-ced', 'Número de cédula', NP.cedulaPuntos(d.cedula || ''), m.cedHint) + campo('pc-ap', 'Apellidos', d.apellidos || '', m.cedNombre ? 'Según la cédula: ' + m.cedNombre : '') + campo('pc-no', 'Nombres', d.nombres || '', '') +
-      '<div id="pc-err" style="color:#b42318;font-size:12.5px;margin-top:8px;min-height:16px"></div></div>' +
+      '<div id="pc-err" style="color:#b42318;font-size:11.5px;margin-top:8px;min-height:16px"></div></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="pc-omitir">Omitir este estudiante</button><button class="btn pri" data-act="pc-ok">Está bien, generar</button></div></div></div>';
   }
   function confirmarPromedio(nombre, r, ced) {
@@ -1801,10 +1801,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   function vFisica() {
     var d = S.modal.d, r0 = d.registros[0], r1 = d.registros[1];
-    function fila(r) { return '<div style="flex:1 1 220px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>' + h(r.cod) + '</b> · ' + h(r.periodo) + '<div style="color:var(--mute);font-size:12.5px;margin:2px 0 4px">' + h(M.tildar(M.titulo(r.nombre || ''))) + '</div>Nota <b>' + h(M.fmtNota(r.def)) + '</b>' + (r.hab > 0 ? ' · Hab. <b>' + h(M.fmtNota(r.hab)) + '</b>' : '') + '</div>'; }
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(640px,96vw)"><div class="hd"><div><b>' + h(d.nombre) + ' aparece dos veces</b><div style="color:var(--mute);font-size:12px">Las dos están en el mismo periodo. Normalmente una es la materia y la otra el laboratorio.</div></div></div>' +
+    function fila(r) { return '<div style="flex:1 1 220px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>' + h(r.cod) + '</b> · ' + h(r.periodo) + '<div style="color:var(--mute);font-size:11.5px;margin:2px 0 4px">' + h(M.tildar(M.titulo(r.nombre || ''))) + '</div>Nota <b>' + h(M.fmtNota(r.def)) + '</b>' + (r.hab > 0 ? ' · Hab. <b>' + h(M.fmtNota(r.hab)) + '</b>' : '') + '</div>'; }
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(640px,96vw)"><div class="hd"><div><b>' + h(d.nombre) + ' aparece dos veces</b><div style="color:var(--mute);font-size:11px">Las dos están en el mismo periodo. Normalmente una es la materia y la otra el laboratorio.</div></div></div>' +
       '<div class="bd" style="padding:14px 18px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px;flex-wrap:wrap">' + fila(r0) + fila(r1) + '</div>' +
-      '<div style="font-size:13.5px">¿Cuál es el laboratorio (' + h(M.tildar(d.nombreLab)) + ')?</div>' +
+      '<div style="font-size:12.5px">¿Cuál es el laboratorio (' + h(M.tildar(d.nombreLab)) + ')?</div>' +
       '<div style="display:flex;flex-direction:column;gap:8px">' +
       '<button class="btn" data-act="fisica-elegir" data-i="0" style="text-align:left">La primera (nota ' + h(M.fmtNota(r0.def)) + ') es el laboratorio y la segunda (nota ' + h(M.fmtNota(r1.def)) + ') es la materia</button>' +
       '<button class="btn" data-act="fisica-elegir" data-i="1" style="text-align:left">La segunda (nota ' + h(M.fmtNota(r1.def)) + ') es el laboratorio y la primera (nota ' + h(M.fmtNota(r0.def)) + ') es la materia</button>' +
@@ -1823,7 +1823,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return '<label class="pick" style="cursor:pointer"><input type="checkbox" class="chk" data-act="opt-toggle" data-k="' + h(x.key) + '"' + (m.sel[x.key] ? ' checked' : '') + ' aria-label="Elegir"><div class="t"><b class="mono">' + h(x.cod) + '</b> ' + h(nombre) + '<span>' + h(x.periodo) + ' · ' + x.crd + ' créd. · nota ' + M.fmtNota(x.def) + (x.hab > 0 ? ' · hab. ' + M.fmtNota(x.hab) : '') + '</span></div><span class="chip ' + (aprobada ? 'ok' : 'bad') + '">' + (aprobada ? 'Aprobada' : 'No aprobada') + '</span></label>';
     }
     var n = Object.keys(m.sel).length;
-    return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>Elegir ' + (/electiv/i.test(bl.label) ? 'electivas' : 'optativas') + ' · ' + h(bl.label) + '</b><div style="color:var(--mute);font-size:12px">Marque todas las que correspondan y pulse “Agregar”. Elegidas hasta ahora: ' + bl.sel + ' de ' + bl.req + ' créditos · ' + todas.length + ' disponibles en el SMA · ' + nPredTotal + ' predeterminadas en la plantilla del programa.</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
+    return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>Elegir ' + (/electiv/i.test(bl.label) ? 'electivas' : 'optativas') + ' · ' + h(bl.label) + '</b><div style="color:var(--mute);font-size:11px">Marque todas las que correspondan y pulse “Agregar”. Elegidas hasta ahora: ' + bl.sel + ' de ' + bl.req + ' créditos · ' + todas.length + ' disponibles en el SMA · ' + nPredTotal + ' predeterminadas en la plantilla del programa.</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
       '<div style="padding:8px 18px 0"><button class="btn sm" data-act="manual-abrir" title="Para una asignatura homologada o una nota que no está en el SMA"' + (bloqueado() ? ' disabled' : '') + '>+ Agregar manualmente</button></div>' + '<input class="q" id="modal-q" placeholder="Buscar por código o nombre" value="' + h(m.q || '') + '"><div class="bd">' +
       (predL.length ? '<div class="lbl" style="padding:8px 14px 2px">Predeterminadas del programa (' + predL.length + ')</div>' + predL.map(fila).join('') : '') +
       (otras.length ? '<div class="lbl" style="padding:8px 14px 2px">Otras asignaturas del SMA (' + otras.length + ')</div>' + otras.map(fila).join('') : '') +
@@ -1879,12 +1879,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 130px"><span class="lbl">' + et + '</span><input id="' + id + '" data-mb="' + id.slice(3) + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
     var nD = 0, cD = 0; mb.filas.forEach(function (f) { if (f.dipl) { nD++; cD += parseFloat(String(f.crd).replace(',', '.')) || 0; } });
-    return '<style>.mb-fila{display:grid;grid-template-columns:28px minmax(0,1fr) 40px 76px 86px 124px 30px;gap:8px;align-items:start;padding:6px 14px;border-top:1px solid var(--line)}.mb-fila .n{color:var(--mute);font-size:12px;padding-top:9px}.mb-fila .c{text-align:center;padding-top:9px}.mb-fila select,.mb-fila input:not([type=checkbox]){width:100%;height:34px;font-size:13px}.mb-fila .a{display:flex;flex-direction:column;gap:6px;min-width:0}.mb-libre{display:flex;gap:6px}.mb-fila .dp{display:flex;gap:5px;align-items:center;padding-top:8px;font-size:12.5px;cursor:pointer}.mb-fila.extra{background:#f6f9fd}.mb-cab{display:grid;grid-template-columns:28px minmax(0,1fr) 40px 76px 86px 124px 30px;gap:8px;padding:8px 14px;background:#eef4fc;font-size:11px;letter-spacing:.06em;color:#1F4F8F;font-weight:600}@media(max-width:760px){.mb-cab{display:none}.mb-fila{grid-template-columns:24px minmax(0,1fr) 70px 80px;grid-template-areas:"n a a a" ". c nota per" ". dp dp x"}.mb-fila .n{grid-area:n}.mb-fila .a{grid-area:a}.mb-fila .c{grid-area:c;text-align:left}}</style>' +
-      '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(1020px,98vw);max-height:94vh;display:flex;flex-direction:column"><div class="hd"><div><b>Balance manual · ' + h(mb.meta.nombre) + '</b><div style="color:var(--mute);font-size:12px">Para estudiantes con las notas cargadas a mano. Elija cada asignatura de la lista o escríbala; toda fila lleva nota y periodo, o se marca como cubierta por el Diplomado de Actualización.</div></div></div>' +
+    return '<style>.mb-fila{display:grid;grid-template-columns:28px minmax(0,1fr) 40px 76px 86px 124px 30px;gap:8px;align-items:start;padding:6px 14px;border-top:1px solid var(--line)}.mb-fila .n{color:var(--mute);font-size:11px;padding-top:9px}.mb-fila .c{text-align:center;padding-top:9px}.mb-fila select,.mb-fila input:not([type=checkbox]){width:100%;height:34px;font-size:12px}.mb-fila .a{display:flex;flex-direction:column;gap:6px;min-width:0}.mb-libre{display:flex;gap:6px}.mb-fila .dp{display:flex;gap:5px;align-items:center;padding-top:8px;font-size:11.5px;cursor:pointer}.mb-fila.extra{background:#f6f9fd}.mb-cab{display:grid;grid-template-columns:28px minmax(0,1fr) 40px 76px 86px 124px 30px;gap:8px;padding:8px 14px;background:#eef4fc;font-size:10px;letter-spacing:.06em;color:#1F4F8F;font-weight:600}@media(max-width:760px){.mb-cab{display:none}.mb-fila{grid-template-columns:24px minmax(0,1fr) 70px 80px;grid-template-areas:"n a a a" ". c nota per" ". dp dp x"}.mb-fila .n{grid-area:n}.mb-fila .a{grid-area:a}.mb-fila .c{grid-area:c;text-align:left}}</style>' +
+      '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(1020px,98vw);max-height:94vh;display:flex;flex-direction:column"><div class="hd"><div><b>Balance manual · ' + h(mb.meta.nombre) + '</b><div style="color:var(--mute);font-size:11px">Para estudiantes con las notas cargadas a mano. Elija cada asignatura de la lista o escríbala; toda fila lleva nota y periodo, o se marca como cubierta por el Diplomado de Actualización.</div></div></div>' +
       '<div style="padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="flex:0 1 90px"><span class="lbl">Tipo</span><select id="mb-tipoDoc" data-mb="tipoDoc" style="margin-top:4px"><option>CC</option><option>TI</option><option>CE</option><option>PA</option></select></label>' +
       c('mb-documento', 'Documento', mb.documento, 'Número', 1) + c('mb-apellidos', 'Apellidos', mb.apellidos, 'Apellidos', 1.4) + c('mb-nombres', 'Nombres', mb.nombres, 'Nombres', 1.4) + '</div>' +
-      (conDipl(mb.meta.id) ? '<div style="margin:0 14px 10px;padding:10px 12px;border:1px solid #c9d9ee;border-radius:12px;background:#eef4fc;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 220px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600;font-size:13px"><input type="checkbox" data-mb="usaDipl"' + (mb.usaDipl ? ' checked' : '') + '>Este estudiante hizo Diplomado de Actualización</label>' + (mb.usaDipl ? '<div id="mb-resumen" style="color:var(--mute);font-size:12.5px;margin-top:6px">' + (nD ? nD + (nD === 1 ? ' asignatura' : ' asignaturas') + ' · ' + cD + ' créditos con la nota del Diplomado Act' : 'Marque en la lista las asignaturas que cubre.') + '</div>' : '') + '</div>' +
-      (mb.usaDipl ? c('mb-dNota', 'Nota del Diplomado Act', mb.dNota, 'Ej.: 8,500', 0.5) + c('mb-dPeriodo', 'Periodo del Diplomado Act', mb.dPeriodo, 'Ej.: 2025-1', 0.5) : '') + '</div>' : '<div style="margin:0 14px 10px;font-size:12.5px;color:var(--mute)">Las asignaturas que queden sin nota quedan pendientes: el balance sale incompleto y el promedio se calcula con las que sí tienen nota.</div>') +
+      (conDipl(mb.meta.id) ? '<div style="margin:0 14px 10px;padding:10px 12px;border:1px solid #c9d9ee;border-radius:12px;background:#eef4fc;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 220px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600;font-size:12px"><input type="checkbox" data-mb="usaDipl"' + (mb.usaDipl ? ' checked' : '') + '>Este estudiante hizo Diplomado de Actualización</label>' + (mb.usaDipl ? '<div id="mb-resumen" style="color:var(--mute);font-size:11.5px;margin-top:6px">' + (nD ? nD + (nD === 1 ? ' asignatura' : ' asignaturas') + ' · ' + cD + ' créditos con la nota del Diplomado Act' : 'Marque en la lista las asignaturas que cubre.') + '</div>' : '') + '</div>' +
+      (mb.usaDipl ? c('mb-dNota', 'Nota del Diplomado Act', mb.dNota, 'Ej.: 8,500', 0.5) + c('mb-dPeriodo', 'Periodo del Diplomado Act', mb.dPeriodo, 'Ej.: 2025-1', 0.5) : '') + '</div>' : '<div style="margin:0 14px 10px;font-size:11.5px;color:var(--mute)">Las asignaturas que queden sin nota quedan pendientes: el balance sale incompleto y el promedio se calcula con las que sí tienen nota.</div>') +
       '<div class="mb-cab"><span>#</span><span>ASIGNATURA</span><span style="text-align:center">CRÉD.</span><span>NOTA</span><span>PERIODO</span><span></span><span></span></div>' +
       '<div style="overflow:auto;flex:1;min-height:120px">' + mb.filas.map(function (f, i) { return fila(f, i + 1); }).join('') +
       '<div style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="mb-add">+ Añadir electiva u otra asignatura</button></div></div>' +
@@ -1968,11 +1968,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
     function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 120px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:12px">Para una homologación o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:11px">Para una homologación o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option>' + (conDipl(S.est && S.est.programaId) ? '<option value="diplomado"' + (f.tipo === 'diplomado' ? ' selected' : '') + '>Diplomado Act</option>' : '') + '</select></label>' +
       (f.tipo !== 'manual' && f.tipo !== 'diplomado' ? desdeProgramaHtml(f) : '') +
-      (f.tipo === 'diplomado' ? '<div style="font-size:12px;color:var(--mute)">La asignatura la cubre el Diplomado: escriba la nota y el periodo del Diplomado. Se pondera por créditos con esa nota.</div>' : '') +
+      (f.tipo === 'diplomado' ? '<div style="font-size:11px;color:var(--mute)">La asignatura la cubre el Diplomado: escriba la nota y el periodo del Diplomado. Se pondera por créditos con esa nota.</div>' : '') +
       recordadasChips() +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo', f.periodo, 'Ej.: 2023-1') + '</div>' +
@@ -2007,7 +2007,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var elec = m.tipo !== 'optativa' && esElectiva(m.fila);
     var tit = m.tipo === 'optativa' ? (m.reemplaza ? 'Cambiar electiva en ' : 'Agregar optativa a ') + m.bloque.label : (elec ? 'Elegir electiva para ' : 'Aplicar equivalencia a ') + m.fila.nombreVig;
     var sub = m.tipo === 'optativa' ? 'Asignaturas del SMA que no se usaron en el pénsum. Las del catálogo del programa van primero.' : (elec ? 'Notas del SMA que no fueron elegidas para otra materia del pénsum. Elija la que corresponde a esta electiva.' : 'Elija la asignatura cursada que equivale a ' + (m.fila.codVig ? m.fila.codVig + ' · ' : '') + m.fila.nombreVig + '. Queda registrado en el balance.');
-    return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>' + h(tit) + '</b><div style="color:var(--mute);font-size:12px">' + h(sub) + '</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
+    return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>' + h(tit) + '</b><div style="color:var(--mute);font-size:11px">' + h(sub) + '</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
       '<div style="padding:8px 18px 0"><button class="btn sm" data-act="manual-abrir" title="Para una asignatura homologada o una nota que no está en el SMA"' + (bloqueado() ? ' disabled' : '') + '>+ Agregar manualmente</button></div>' + '<input class="q" id="modal-q" placeholder="Buscar por código o nombre" value="' + h(m.q || '') + '"><div class="bd">' +
       (lista.length ? lista.map(function (x) {
         var cat = S.prog.catalogo[M.normCode(x.cod)];

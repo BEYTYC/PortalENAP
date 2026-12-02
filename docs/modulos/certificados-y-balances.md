@@ -85,3 +85,4 @@ Portal; por enlace directo redirige al Portal.
 - Botón «Generar promedio» en azul (botón principal), disponible cuando el Decano ya firmó.
 - Electivas (autora, 02/12/2026): el nombre de las electivas va siempre alineado a la izquierda; las líneas de electivas que trae el Excel del pénsum salen siempre (aunque los créditos ya estén completos); y en cada electiva elegida el botón es «Cambiar» (abre la lista para reemplazarla por otra) en vez de «Quitar».
 - Misma materia repetida (autora, 02/12/2026): en distintos programas (distintos pegados del SMA) vale la de mayor nota; dentro del mismo programa, en otro semestre, vale la del periodo más reciente. En el mismo semestre sigue la regla de la perdida + habilitación de la ganada.
+- Tamaño (autora, 02/12/2026): letra de todo el módulo Balances un punto más pequeña y botones más compactos.
