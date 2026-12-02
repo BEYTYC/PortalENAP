@@ -764,17 +764,23 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function equivalenciaConCreditos(fila, reg, hacer, alCancelar) {
     var cb = Number(reg.crd), cp = Number(fila.cred);
     if (!(cb > 0) || !(cp > 0) || cb === cp || fila.editadoVig) { aplicarCambio(hacer); return; }
+    if (cb < cp) {   // el balance trae menos créditos que el plan de estudios: queda el del plan y se deja constancia en Observaciones (autora, 02/12/2026)
+      aplicarCambio(function () {
+        hacer();
+        var nota = 'Homologación: ' + fila.nombreVig + ' con ' + reg.nombre + ', ' + cb + (cb === 1 ? ' crédito visto' : ' créditos vistos') + ' (el plan de estudios indica ' + cp + ').';
+        var obs = String(S.est.observaciones || '').trim();
+        if (obs.indexOf(nota) < 0) { var nueva = obs ? obs + ' ' + nota : nota; if (nueva.length <= M.MAX_OBSERVACIONES) S.est.observaciones = nueva; }
+      });
+      return;
+    }
     pregunta('Créditos distintos al pénsum',
-      '«' + reg.nombre + '» tiene ' + cb + (cb === 1 ? ' crédito' : ' créditos') + ' en el balance y «' + fila.nombreVig + '» tiene ' + cp + (cp === 1 ? ' crédito' : ' créditos') + ' en el pénsum.\n\n' + (cb === 1 ? 'Se tomará 1 crédito, el del balance,' : 'Se tomarán los ' + cb + ' créditos del balance') + ' y el cambio quedará en el registro del balance.\n\n¿Desea continuar?',
+      '«' + reg.nombre + '» tiene ' + cb + ' créditos y «' + fila.nombreVig + '» tiene ' + cp + (cp === 1 ? ' crédito' : ' créditos') + ' en el plan de estudios.\n\n' + 'Se tomarán los ' + cb + ' créditos de la materia cursada y el cambio quedará en el registro del balance.\n\n¿Desea continuar?',
       'Sí, continuar', 'Cancelar', true).then(function (ok) {
       if (!ok) { if (alCancelar) alCancelar(); return; }
       aplicarCambio(function () {
         hacer();
         M.editarCursado(S.est, fila, 'cred', String(cb), quien(), fila.nombreVig);
         M.registrar(S.est, quien(), 'tomó los créditos del balance en la homologación', fila.nombreVig + ': ' + cb + ' (el pénsum decía ' + cp + ')');
-        var nota = 'Homologación: ' + fila.nombreVig + ' con ' + cb + (cb === 1 ? ' crédito' : ' créditos') + ' (el pénsum indica ' + cp + ').';   // queda escrito en Observaciones (autora, 02/12/2026)
-        var obs = String(S.est.observaciones || '').trim();
-        if (obs.indexOf(nota) < 0) { var nueva = obs ? obs + ' ' + nota : nota; if (nueva.length <= M.MAX_OBSERVACIONES) S.est.observaciones = nueva; }
       });
     });
   }
