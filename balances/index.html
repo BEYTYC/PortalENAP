@@ -1300,8 +1300,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" class="chk" data-req="pago"' + (S.est.requisitos && S.est.requisitos.pago ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>El estudiante pagó el balance previo</span></label>' +
         '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" class="chk" data-req="cumple"' + (S.est.requisitos && S.est.requisitos.cumple ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>Cumplió los requisitos del pénsum para su graduación</span></label>' +
         '<div style="font-size:10.5px;color:var(--mute)">Balance vencido: el estudiante terminó hace más de 3 años (periodo de terminación: ' + h(r.periodoTerm || '—') + ').</div></div>') +
-      '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Observaciones del balance</span>' +
-        '<textarea id="obs" rows="3" maxlength="' + M.MAX_OBSERVACIONES + '" placeholder="Opcional. Sale en el recuadro OBSERVACIONES del PDF." style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;resize:vertical" ' + (lock ? 'disabled' : '') + '>' + h(S.est.observaciones || '') + '</textarea>' +
+      '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:150px"><span class="lbl">Observaciones del balance</span>' +
+        '<textarea id="obs" rows="3" maxlength="' + M.MAX_OBSERVACIONES + '" placeholder="Opcional. Sale en el recuadro OBSERVACIONES del PDF." style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;resize:none;flex:1 1 auto;min-height:70px" ' + (lock ? 'disabled' : '') + '>' + h(S.est.observaciones || '') + '</textarea>' +
         '<div style="font-size:10.5px;color:var(--mute)"><span id="obs-n">' + (S.est.observaciones || '').length + '</span> / ' + M.MAX_OBSERVACIONES + ' caracteres (caben unos 3 renglones)</div></div>' +
       '</div></div>';
   }
