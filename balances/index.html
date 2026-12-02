@@ -1038,7 +1038,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="grupo">' + bloqueFirmantes(false) +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" data-act="descargar-grupo"' + (todosDecano && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando el Decano firma todos los balances seleccionados">Descargar en ZIP (' + n + ')</button>' +
       '<button class="btn" data-act="generar-promedios"' + (paraPromedio && !ocupado ? '' : ' disabled') + ' title="Se habilita para los balances firmados por el Decano que ya tienen la cédula cargada">Generar promedio (' + paraPromedio + ')</button>' +
-      '<button class="btn" data-act="enviar-decano"' + (todosFirmados && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando todos los balances seleccionados están firmados por el Jefe de Programa">Enviar al Decano (' + n + ')</button>' +
+      '<button class="btn pri" data-act="enviar-decano"' + (todosFirmados && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando todos los balances seleccionados están firmados por el Jefe de Programa">Enviar al Decano (' + n + ')</button>' +
       '<button class="btn pri" style="margin-left:auto" data-act="firmar-todos"' + ((n || nTot) && !ocupado ? '' : ' disabled') + (nTot ? '' : ' title="' + (S.guardados.length ? 'Estos balances los generó otra cuenta' + ((S.guardados[0] && S.guardados[0].por) ? ' (' + h(S.guardados[0].por) + ')' : '') + '; cada cuenta firma solo los suyos.' : 'No hay balances para firmar.') + '"') + '>' + (ocupado || (n ? (n === 1 ? 'Firmar balance (1)' : 'Firmar balances (' + n + ')') : 'Firmar todos (' + nTot + ')')) + '</button></div></div>';
   }
 
@@ -2052,6 +2052,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return precargar();
     }).then(function () {
       S.arranque = false; render();
+      /* La administradora, al entrar, pasa a la carpeta año/periodo/programa/estudiante los balances que aún están sueltos (de a 12 por vez, en segundo plano). */
+      if (GAS && S.sesion && S.sesion.admin) (function reorg(i) { srvAuth('reorganizar').then(function (r) { if (r && r.movidos > 0 && r.pendientes > 0 && i < 40) reorg(i + 1); }).catch(function () {}); })(0);
       var directo = false; try { directo = sessionStorage.getItem('PortalENAP_firmarBalances') === '1'; sessionStorage.removeItem('PortalENAP_firmarBalances'); } catch (e) {}
       if (directo) abrirDecano(true);      // enlace del correo: va de una a los balances por firmar
     })
