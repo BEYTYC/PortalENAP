@@ -221,7 +221,7 @@ img,svg,video,canvas,iframe{max-width:100%}
 var TABS=[
   {k:'lista',t:'Mis balances',q:'Pantalla de inicio del módulo: crear balances nuevos y ver la lista de <b>los que usted generó</b>, con su estado y la fecha y hora de cada firma digital.'},
   {k:'rev',t:'Revisión',q:'Al pulsar <b>Editar</b> se abre el pénsum vigente frente a lo cursado: equivalencias, electivas, materias manuales y el indicador de créditos.'},
-  {k:'firma',t:'Mi firma',q:'Ventana <b>Cargar mi firma</b>: imagen de la firma, grado, tamaño y posición sobre la línea del PDF.'},
+  {k:'firma',t:'Mi firma',q:'Ventana <b>Cargar firma</b>: imagen de la firma, grado, tamaño y posición sobre la línea del PDF.'},
   {k:'dec',t:'Decano',q:'Pantalla completa que se abre desde el correo (<b>Ingrese al Portal</b>) con los balances por firmar y zoom sobre el balance.'},
   {k:'prom',t:'Promedio',q:'Con el balance firmado por el Decano se carga la cédula y se genera el certificado de promedio académico.'}
 ];
@@ -232,8 +232,8 @@ var FASES=[
    '<ol><li>Inicie sesión en el Portal ENAP con su cuenta institucional.</li><li>Abra el menú <b>Facultades</b> y elija <b>Generación de Balances Académicos</b>.</li></ol>'
    +'<p>Su cuenta debe estar asignada a una facultad. Si sale «Sin acceso», use <b>Solicitar acceso</b>.</p>'
    +'<div class="callout regla">Cada usuario ve <b>solo los balances que él generó</b>. El Decano ve los que se le envían para firma y la administradora puede ver el módulo como cada cuenta.</div>'},
-  {id:'i2',t:'Cargar mi firma',tab:'firma',donde:'Cargar mi firma',b:
-   '<ol><li>Pulse <span class="btnlbl">Cargar mi firma</span>.</li><li>Pulse <b>Cargar imagen</b> y elija su firma en PNG o JPG.</li><li>Escriba su <b>grado</b> (CN, CC, DO…): sale antes de su nombre y es obligatorio.</li><li>Active <b>Quitar el fondo blanco</b> si hace falta y ajuste el <b>tamaño</b>.</li><li>Arrastre la firma hasta dejarla sobre la línea; debajo se ven su nombre y su cargo, como saldrán en el PDF.</li><li>Pulse <span class="btnlbl">Guardar firma</span>.</li></ol>'
+  {id:'i2',t:'Cargar firma',tab:'firma',donde:'Cargar firma',b:
+   '<ol><li>Pulse <span class="btnlbl">Cargar firma</span>.</li><li>Pulse <b>Cargar imagen</b> y elija su firma en PNG o JPG.</li><li>Escriba su <b>grado</b> (CN, CC, DO…): sale antes de su nombre y es obligatorio.</li><li>Active <b>Quitar el fondo blanco</b> si hace falta y ajuste el <b>tamaño</b>.</li><li>Arrastre la firma hasta dejarla sobre la línea; debajo se ven su nombre y su cargo, como saldrán en el PDF.</li><li>Pulse <span class="btnlbl">Guardar firma</span>.</li></ol>'
    +'<p>La firma queda guardada en su cuenta y saldrá en todos los balances que firme. Con <b>Quitar mi firma</b> se elimina; los balances ya firmados no cambian.</p>'},
   {id:'i3',t:'Tener presentes las reglas',tab:'',donde:'Reglas',b:
    '<div class="callout regla"><ul style="margin:0">'
@@ -285,7 +285,7 @@ var FASES=[
 
 var FAQ=[
  {q:'El botón «Enviar al Decano» está apagado',a:'<p>Solo se habilita cuando todos los balances seleccionados ya están <b>firmados</b> por el Jefe de Programa y el balance está completo. Revise el indicador de créditos y las filas pendientes.</p>'},
- {q:'No puedo firmar el balance',a:'<p>Verifique que haya <b>cargado su firma</b> con su grado (<b>Cargar mi firma</b>) y que el balance esté completo: créditos X / Y sin faltantes.</p>'},
+ {q:'No puedo firmar el balance',a:'<p>Verifique que haya <b>cargado su firma</b> con su grado (<b>Cargar firma</b>) y que el balance esté completo: créditos X / Y sin faltantes.</p>'},
  {q:'Falta una electiva o aparece repetida',a:'<p>Use <b>Número de electivas</b> para ajustar las líneas y <b>Agregar</b> para elegir las asignaturas. Una electiva puede cursarse dos veces; se muestran ambas si están aprobadas.</p>'},
  {q:'La nota no está en el SMA',a:'<p>Use <b>+ Agregar manualmente</b> y elija <b>Cargue fuera del SMA</b>. Para una asignatura homologada, elija <b>Homologación</b>.</p>'},
  {q:'Aparece «Falta la cédula»',a:'<p>El Decano ya firmó, pero para generar el promedio hay que cargar la cédula con ambas caras desde la fila del balance.</p>'},
