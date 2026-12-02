@@ -223,7 +223,7 @@ table.revtab tr.area td{text-align:center!important}
 table.revtab tr.sinfranja td{background:transparent!important;border-bottom:1px solid var(--line2)}
 table.revtab tr.area.elec td{font-size:14px;padding-top:9px!important;padding-bottom:9px!important}
 table.revtab td.nomc,table.revtab td.nomv,table.revtab td.nomc input,table.revtab td.nomv input{text-align:left!important}
-table.revtab tr.optf td:nth-child(2) input{text-align:center!important}
+table.revtab tr.optf td:nth-child(2) input{text-align:left!important}
 table.revtab tr.optf td:nth-child(3) input{text-align:left!important}
 
 table.revtab tr:not(.area) td:last-child .btn{margin:1px 0}
@@ -1207,12 +1207,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var v = campo === 'cred' ? (l.cred > 0 ? l.cred : '') : l[campo];
     return '<input class="cell ' + cls + (l.editadoVig ? ' edit' : '') + '" data-edit="' + campo + '" data-id="' + h(l.id) + '" data-opt="0" value="' + h(v) + '"' + (lock ? ' disabled' : '') + ' aria-label="' + etq + '"' + (ancho || true ? ' style="width:' + (ancho ? ancho + 'px' : '100%') + (campo === 'cred' ? ';text-align:center' : '') + '"' : '') + '>';
   }
+  function esBloqueObl(b) { return !!b && /obligatori/i.test(b.label || ''); }   // bloque «Obligatorias» de la plantilla: no se llama electiva
   function esElectiva(l) { return l.kind === 'slot' || /electiva/i.test(l.nombreVig || ''); }
   /* el jefe de programa elige cuántas líneas de electivas lleva el balance */
   function ctlElectivas(b, lock) {
     if (!b) return '';
     return '<tr class="sinfranja"><td colspan="10" style="padding:8px 14px;background:#F6F9FD;border-top:1px solid var(--line2);text-align:left"><div style="position:sticky;left:14px;display:flex;justify-content:flex-start;width:max-content">' +
-      '<button class="btn sm pri" data-act="optativa" data-b="' + h(b.id) + '"' + (lock ? ' disabled' : '') + '>+ Añadir electiva</button></div></td></tr>';
+      '<button class="btn sm pri" data-act="optativa" data-b="' + h(b.id) + '"' + (lock ? ' disabled' : '') + '>' + (esBloqueObl(b) ? '+ Añadir asignatura' : '+ Añadir electiva') + '</button></div></td></tr>';
   }
   function vRevision() {
     var r = S.res, lock = bloqueado(), filas = '', areaPrev = null;
@@ -1226,7 +1227,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function celdaAnadir(l) {   // un solo botón centrado en el hueco de las filas de electivas (columnas del pénsum vigente)
       if (primeraDeBloque[l.bloque] !== (l.kind === 'opt' ? l.id : l.id)) return '';
       var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
-      return '<td colspan="2" rowspan="' + nFilasBloque[l.bloque] + '" style="text-align:center;vertical-align:middle;background:#F6F9FD"><button class="btn sm pri" data-act="optativa" data-b="' + h(l.bloque) + '"' + (lock || !b ? ' disabled' : '') + '>+ Añadir electiva</button></td>';
+      return '<td colspan="2" rowspan="' + nFilasBloque[l.bloque] + '" style="text-align:center;vertical-align:middle;background:#F6F9FD"><button class="btn sm pri" data-act="optativa" data-b="' + h(l.bloque) + '"' + (lock || !b ? ' disabled' : '') + '>' + (esBloqueObl(b) ? '+ Añadir asignatura' : '+ Añadir electiva') + '</button></td>';
     }
     items.forEach(function (l) {
       if (S.filtro === 'pendientes' && l.estado === 'ok' && !l.nombreTruncado) return;
@@ -1243,7 +1244,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var nom = '<input class="cell' + (l.editado ? ' edit' : '') + (l.nombreTruncado ? ' falta-nombre' : '') + '" data-edit="nombre" data-id="' + h(rowId) + '" data-opt="' + (esOpt ? 1 : 0) + '" value="' + h(l.nombre) + '"' + (lock ? ' disabled' : '') + ' aria-label="Nombre cursado" placeholder="' + (l.estado === 'ok' ? '' : '—') + '">';
       var acc = '';
       if (!lock) {
-        if (esOpt) acc = '<button class="btn sm" data-act="cambiar-opt" data-id="' + h(l.regKey) + '" data-b="' + h(l.bloque) + '" title="Cambiar esta electiva por otra">Cambiar</button>';
+        if (esOpt) acc = '<button class="btn sm" data-act="cambiar-opt" data-id="' + h(l.regKey) + '" data-b="' + h(l.bloque) + '" title="Cambiar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' por otra">Cambiar</button>';
         else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar electiva' : 'Elegir electiva') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
         else if (l.origen === 'manual') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar equiv.</button>';
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
@@ -1830,7 +1831,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return '<label class="pick" style="cursor:pointer"><input type="checkbox" class="chk" data-act="opt-toggle" data-k="' + h(x.key) + '"' + (m.sel[x.key] ? ' checked' : '') + ' aria-label="Elegir"><div class="t"><b class="mono">' + h(x.cod) + '</b> ' + h(nombre) + '<span>' + h(x.periodo) + ' · ' + x.crd + ' créd. · nota ' + M.fmtNota(x.def) + (x.hab > 0 ? ' · hab. ' + M.fmtNota(x.hab) : '') + '</span></div><span class="chip ' + (aprobada ? 'ok' : 'bad') + '">' + (aprobada ? 'Aprobada' : 'No aprobada') + '</span></label>';
     }
     var n = Object.keys(m.sel).length;
-    return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>Elegir ' + (/electiv/i.test(bl.label) ? 'electivas' : 'optativas') + ' · ' + h(bl.label) + '</b><div style="color:var(--mute);font-size:11px">Marque todas las que correspondan y pulse “Agregar”. Elegidas hasta ahora: ' + bl.sel + ' de ' + bl.req + ' créditos · ' + todas.length + ' disponibles en el SMA · ' + nPredTotal + ' predeterminadas en la plantilla del programa.</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
+    return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>Elegir ' + (/electiv/i.test(bl.label) ? 'electivas' : (/obligatori/i.test(bl.label) ? 'asignaturas' : 'optativas')) + ' · ' + h(bl.label) + '</b><div style="color:var(--mute);font-size:11px">Marque todas las que correspondan y pulse “Agregar”. Elegidas hasta ahora: ' + bl.sel + ' de ' + bl.req + ' créditos · ' + todas.length + ' disponibles en el SMA · ' + nPredTotal + ' predeterminadas en la plantilla del programa.</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
       '<div style="padding:8px 18px 0"><button class="btn sm" data-act="manual-abrir" title="Para una asignatura homologada o una nota que no está en el SMA"' + (bloqueado() ? ' disabled' : '') + '>+ Agregar manualmente</button></div>' + '<input class="q" id="modal-q" placeholder="Buscar por código o nombre" value="' + h(m.q || '') + '"><div class="bd">' +
       (predL.length ? '<div class="lbl" style="padding:8px 14px 2px">Predeterminadas del programa (' + predL.length + ')</div>' + predL.map(fila).join('') : '') +
       (otras.length ? '<div class="lbl" style="padding:8px 14px 2px">Otras asignaturas del SMA (' + otras.length + ')</div>' + otras.map(fila).join('') : '') +
@@ -2017,7 +2018,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var lista = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
     if (m.tipo === 'optativa') lista.sort(function (a, b) { return (S.prog.catalogo[M.normCode(b.cod)] ? 1 : 0) - (S.prog.catalogo[M.normCode(a.cod)] ? 1 : 0); });
     var elec = m.tipo !== 'optativa' && esElectiva(m.fila);
-    var tit = m.tipo === 'optativa' ? (m.reemplaza ? 'Cambiar electiva en ' : 'Agregar optativa a ') + m.bloque.label : (elec ? 'Elegir electiva para ' : 'Aplicar equivalencia a ') + m.fila.nombreVig;
+    var tit = m.tipo === 'optativa' ? (m.reemplaza ? (esBloqueObl(m.bloque) ? 'Cambiar asignatura en ' : 'Cambiar electiva en ') : (esBloqueObl(m.bloque) ? 'Agregar asignatura a ' : 'Agregar optativa a ')) + m.bloque.label : (elec ? 'Elegir electiva para ' : 'Aplicar equivalencia a ') + m.fila.nombreVig;
     var sub = m.tipo === 'optativa' ? 'Asignaturas del SMA que no se usaron en el pénsum. Las del catálogo del programa van primero.' : (elec ? 'Notas del SMA que no fueron elegidas para otra materia del pénsum. Elija la que corresponde a esta electiva.' : 'Elija la asignatura cursada que equivale a ' + (m.fila.codVig ? m.fila.codVig + ' · ' : '') + m.fila.nombreVig + '. Queda registrado en el balance.');
     return '<div class="modal" data-act="cerrar-modal"><div class="box" role="dialog" aria-modal="true"><div class="hd"><div><b>' + h(tit) + '</b><div style="color:var(--mute);font-size:11px">' + h(sub) + '</div></div><button class="btn sm" data-act="cerrar-modal" style="margin-left:auto">Cerrar</button></div>' +
       '<div style="padding:8px 18px 0"><button class="btn sm" data-act="manual-abrir" title="Para una asignatura homologada o una nota que no está en el SMA"' + (bloqueado() ? ' disabled' : '') + '>+ Agregar manualmente</button></div>' + '<input class="q" id="modal-q" placeholder="Buscar por código o nombre" value="' + h(m.q || '') + '"><div class="bd">' +
