@@ -8,12 +8,13 @@
  *
  * El PDF se genera en el navegador (balances/); aquí se guardan los balances, los pénsums de reforma,
  * el nombre del Decano y se envían los correos de la firma del Decano.
- * Datos (OneDrive de programacion.ditic@, carpeta "Balances Académicos ENAP"; nunca en el repo):
- *   balance_<programa>_<documento>.json   un balance por estudiante y programa
+ * Datos (OneDrive de programacion.ditic@, carpeta "Balances Académicos", al lado de "Promedios Académicos"; nunca en el repo):
+ *   <año>/<año-periodo>/<programa>/<APELLIDOS NOMBRES - documento>/balance.json   un balance por estudiante y programa
+ *   <año>/<año-periodo>/<programa>/<estudiante>/cedula.json   su cédula (texto leído e imágenes) para el certificado de promedio
+ *   (los balances anteriores, guardados sueltos en la carpeta "Balances Académicos ENAP", se pasan a esta estructura solos)
  *   _indice.json                          resumen de cada balance (fase, quién lo generó, estado de la firma del Decano)
  *   _pensums.json                         reformas de pénsum
  *   _ajustes.json                         nombre del Decano
- *   cedula_<programa>_<documento>.json    cédula del estudiante (texto leído e imágenes) para generar su certificado de promedio
  *   firma_<huella-del-correo>.json        imagen de la firma de cada Jefe de Programa y del Decano, con su ubicación en el PDF
  * Quién entra (verificado aquí con el token de Microsoft, no solo en pantalla): cuenta @enap.edu.co que sea administradora,
  *   posfam@, tenga una facultad en la lista de permisos del Portal o tenga concedido el módulo.
@@ -29,7 +30,9 @@ const DOMINIO = 'enap.edu.co';
 const MODULO = 'Generación de Balances Académicos';
 const CLAVE_BALANCE = /^balance:[a-z0-9\-]+:\d{1,20}$/;
 const USUARIO = process.env.BALANCES_ONEDRIVE_USUARIO || process.env.ONEDRIVE_USUARIO || 'programacion.ditic@enap.edu.co';
-const CARPETA = (process.env.BALANCES_CARPETA || process.env.ONEDRIVE_CARPETA || 'Balances Académicos ENAP').replace(/^\/+|\/+$/g, '');
+const CARPETA_ANTERIOR = (process.env.BALANCES_CARPETA || process.env.ONEDRIVE_CARPETA || 'Balances Académicos ENAP').replace(/^\/+|\/+$/g, '');
+const CARPETA_NUEVA = 'Balances Académicos';
+let CARPETA = CARPETA_ANTERIOR;   /* se resuelve en prepararCarpeta(): junto a "Promedios Académicos" */
 const REMITENTE = process.env.CORREO_REMITENTE || 'certificaciones@enap.edu.co';
 const PORTAL_URL = (process.env.PORTAL_URL || 'https://enap.vercel.app').replace(/\/+$/, '') + '/';
 const ADMINS = String(process.env.BALANCES_CORREOS_ADMIN || 'jestadisticaplen@enap.edu.co,sea@enap.edu.co,sac@enap.edu.co').toLowerCase().split(/[,;\s]+/).filter(Boolean);
@@ -87,6 +90,41 @@ async function g(url, op) {
     if ((r.status === 429 || r.status >= 500) && i < 3) { await new Promise((ok) => setTimeout(ok, 900 * (i + 1))); continue; }
     return r;
   }
+}
+
+/* La carpeta "Balances Académicos" va en el mismo lugar que "Promedios Académicos" (la carpeta que contiene "Concesiones Especiales" o "Titulación").
+   Si todavía existe la carpeta anterior ("Balances Académicos ENAP"), se renombra y se mueve ahí sin copiar nada. */
+let CARPETA_LISTA = false, PADRE = null;
+async function carpetaPadre() {
+  if (PADRE !== null) return PADRE;
+  if (process.env.BALANCES_ONEDRIVE_RUTA) return (PADRE = process.env.BALANCES_ONEDRIVE_RUTA.replace(/^\/+|\/+$/g, ''));
+  const sinT = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  for (const q of ['Promedios Académicos', 'Concesiones Especiales', 'Titulación', 'Titulacion']) {
+    const r = await g(`${driveBase()}/root/search(q='${encodeURIComponent(q)}')?$select=name,folder,parentReference&$top=50`);
+    if (!r.ok) continue;
+    const it = ((await r.json()).value || []).find((x) => x.folder && sinT(x.name) === sinT(q));
+    if (it) { const pr = (it.parentReference && it.parentReference.path) || ''; return (PADRE = decodeURIComponent(pr.replace(/^.*?root:/, '')).replace(/^\/+|\/+$/g, '')); }
+  }
+  return (PADRE = '');
+}
+async function prepararCarpeta() {
+  if (CARPETA_LISTA) return;
+  if (process.env.BALANCES_CARPETA) { CARPETA_LISTA = true; return; }   /* ruta fijada a mano en Vercel: se respeta */
+  const padre = await carpetaPadre(), nueva = [padre, CARPETA_NUEVA].filter(Boolean).join('/');
+  const existe = async (r) => (await g(rutaItem(r))).ok;
+  if (!(await existe(nueva))) {
+    const viejas = [CARPETA_ANTERIOR, [padre, CARPETA_ANTERIOR].filter(Boolean).join('/')].filter((v, i, a) => a.indexOf(v) === i);
+    let vieja = null; for (const v of viejas) { if (await existe(v)) { vieja = v; break; } }
+    if (vieja) {
+      const cuerpo = { name: CARPETA_NUEVA };
+      let destino = [vieja.split('/').slice(0, -1).join('/'), CARPETA_NUEVA].filter(Boolean).join('/');   /* sin mover: solo cambia el nombre */
+      if (padre) { const pm = await g(rutaItem(padre)); if (pm.ok) { cuerpo.parentReference = { id: (await pm.json()).id }; destino = nueva; } }
+      const r = await g(rutaItem(vieja), { method: 'PATCH', body: cuerpo });
+      if (!r.ok && !(await existe(destino))) { console.error('Balances: no se pudo renombrar la carpeta anterior (' + r.status + '); se sigue usando ' + vieja); CARPETA = vieja; CARPETA_LISTA = true; return; }
+      CARPETA = destino; CARPETA_LISTA = true; return;
+    }
+  }
+  CARPETA = nueva; CARPETA_LISTA = true;
 }
 
 async function asegurarCarpeta() {
@@ -183,7 +221,31 @@ const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || (res.de
 const puedeEditar = (s, res) => !res || s.admin || res.por === s.email;
 const validarClave = (k) => { if (!CLAVE_BALANCE.test(String(k))) throw error('Identificador de balance no válido.', 400); };
 const nombreArchivo = (k) => k.replace(/:/g, '_') + '.json';
-const archivoCedula = (k) => 'cedula_' + k.replace(/^balance:/, '').replace(/:/g, '_') + '.json';
+const archivoCedula = (k) => 'cedula_' + k.replace(/^balance:/, '').replace(/:/g, '_') + '.json';   /* nombre anterior (sueltos en la carpeta) */
+const NOMBRES_PROGRAMA = { 'administracion': 'Administración', 'administracion-maritima': 'Administración Marítima', 'cn-maquinas': 'Ciencias Náuticas para Oficiales Mercantes de Máquinas', 'cn-puente': 'Ciencias Náuticas para Oficiales Mercantes de Puente', 'cn-infanteria': 'Ciencias Navales para Oficiales de Infantería de Marina', 'cn-navales': 'Ciencias Navales para Oficiales Navales', 'esp-logistica': 'Especialización en Gestión Logística', 'ing-electronica': 'Ingeniería Electrónica', 'ing-naval': 'Ingeniería Naval', 'mae-logistica': 'Maestría en Gestión Logística', 'mae-ing-naval': 'Maestría en Ingeniería Naval', 'mae-oceanografia': 'Maestría en Oceanografía', 'oceanografia-fisica': 'Oceanografía Física' };
+const nombreCarpeta = (t) => String(t || '').replace(/[\\/:*?"<>|#%~&{}]/g, '').replace(/\s+/g, ' ').trim().replace(/\.+$/, '');
+/* Carpeta del estudiante: <año>/<año-periodo>/<programa>/<APELLIDOS NOMBRES - documento> (periodo 1: ene–jul; hora de Colombia). Se fija al guardar por primera vez. */
+function rutaEstudiante(key, res, fecha) {
+  const d = new Date(new Date(fecha || Date.now()).getTime() - 5 * 3600 * 1000), anio = d.getUTCFullYear(), per = d.getUTCMonth() < 7 ? 1 : 2;
+  const prog = nombreCarpeta(NOMBRES_PROGRAMA[res.programaId] || res.programaId) || 'Sin programa';
+  const est = nombreCarpeta(nombreEst(res)), doc = String(key).split(':')[2];
+  return `${anio}/${anio}-${per}/${prog}/${est ? est + ' - ' : ''}${doc}`;
+}
+const archivoBalanceDe = (key, res) => (res && res.ruta ? `${res.ruta}/balance.json` : nombreArchivo(key));
+const archivoCedulaDe = (key, res) => (res && res.ruta ? `${res.ruta}/cedula.json` : archivoCedula(key));
+/* Pasa un balance (y su cédula) de la carpeta suelta a la del estudiante. Devuelve la ruta nueva o '' si no había nada que mover. */
+async function moverAEstudiante(key, res) {
+  if (!res || res.ruta) return res && res.ruta || '';
+  const ruta = rutaEstudiante(key, res, res.creado || res.actualizado);
+  const { valor: b } = await leerJson(nombreArchivo(key));
+  if (!b) return '';
+  await escribirJson(`${ruta}/balance.json`, b);
+  const { valor: c } = await leerJson(archivoCedula(key));
+  if (c) await escribirJson(`${ruta}/cedula.json`, c);
+  await borrarArchivo(nombreArchivo(key)); if (c) await borrarArchivo(archivoCedula(key));
+  res.ruta = ruta;
+  return ruta;
+}
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c || '').trim());
 const nombreEst = (e) => { const x = e.estudiante || {}; return String((x.apellidos || '') + ' ' + (x.nombres || '')).replace(/\s+/g, ' ').trim().toUpperCase(); };
 
@@ -229,16 +291,20 @@ A.guardarBalance = async (s, key, json, resumen) => {
     const ant = idx[key];
     if (!puedeEditar(s, ant)) throw error(`Este balance lo generó otro usuario (${ant.por || ''}); no se puede modificar.`, 403);
     res.por = ant && ant.por ? ant.por : s.email;
+    res.creado = (ant && (ant.creado || ant.actualizado)) || res.actualizado;
+    if (ant && ant.ruta) res.ruta = ant.ruta;
+    else if (ant) { const mv = await moverAEstudiante(key, Object.assign({}, ant, { programaId: ant.programaId || res.programaId, estudiante: ant.estudiante || res.estudiante })); res.ruta = mv || rutaEstudiante(key, res, res.creado); if (mv) ant.ruta = mv; }
+    else res.ruta = rutaEstudiante(key, res, res.creado);
     const firmado = !!(obj.firmas && obj.firmas.jefe);
     if (ant && ant.ced) res.ced = ant.ced;       /* cédula cargada y promedio emitido los maneja el servidor */
     if (ant && ant.prom) res.prom = ant.prom;
     if (ant && ant.dec && firmado) res.dec = ant.dec;   /* si se reabre el balance, se anula también el envío al Decano */
     if (!firmado && obj.firmas) obj.firmas.decano = null;
     if (firmado && ant && ant.dec && ant.dec.estado === 'firmado' && !obj.firmas.decano) {   /* el navegador pudo cargar el balance antes de la firma del Decano: se conserva */
-      const { valor: vo } = await leerJson(nombreArchivo(key));
+      const { valor: vo } = await leerJson(archivoBalanceDe(key, ant));
       if (vo && vo.firmas && vo.firmas.decano && vo.firmas.jefe && vo.firmas.jefe.huella === obj.firmas.jefe.huella) obj.firmas.decano = vo.firmas.decano;
     }
-    await escribirJson(nombreArchivo(key), obj);
+    await escribirJson(archivoBalanceDe(key, res), obj);
     idx[key] = res;
   });
   return true;
@@ -248,7 +314,8 @@ A.cargarBalance = async (s, key) => {
   validarClave(key);
   const { valor: idx } = await leerJson('_indice.json');
   if (!puedeVer(s, (idx || {})[key])) throw error('No se encontró el balance.', 404);
-  const { valor } = await leerJson(nombreArchivo(key));
+  let { valor } = await leerJson(archivoBalanceDe(key, idx[key]));
+  if (!valor && idx[key].ruta) valor = (await leerJson(nombreArchivo(key))).valor;
   if (!valor) throw error('No se encontró el balance en OneDrive.', 404);
   return JSON.stringify(valor);
 };
@@ -264,6 +331,7 @@ A.eliminarBalance = async (s, key) => {
   await mutar('_indice.json', () => ({}), async (idx) => {
     const ant = idx[key];
     if (ant && !puedeEditar(s, ant)) throw error('Este balance lo generó otro usuario; no se puede eliminar.', 403);
+    if (ant && ant.ruta) await borrarArchivo(ant.ruta);    /* borra la carpeta del estudiante con todo lo que tiene */
     await borrarArchivo(nombreArchivo(key));
     await borrarArchivo(archivoCedula(key));
     delete idx[key];
@@ -316,14 +384,14 @@ A.firmarDecano = async (s, keys) => {
     for (const k of keys) {
       const e = idx[k];
       if (!e || !e.dec || e.dec.estado !== 'pendiente' || e.dec.correo !== s.email) continue;
-      const { valor: obj } = await leerJson(nombreArchivo(k));
+      const { valor: obj } = await leerJson(archivoBalanceDe(k, e));
       if (!obj || !obj.firmas || !obj.firmas.jefe) continue;
       const f = ahora();
       const nomDec = e.dec.nombre || await conGrado(s.email, s.nombre);
       const imgDec = datosFirma((await leerJson(archivoFirma(s.email))).valor);   /* copia de su firma: el balance firmado no cambia si luego la actualiza o la quita */
       obj.firmas.decano = { nombre: nomDec, cargo: 'Decano de Facultad', correo: s.email, fecha: f, huella: obj.firmas.jefe.huella, img: imgDec };
       if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: f, quien: s.email, accion: 'firmó como Decano', detalle: '' });
-      await escribirJson(nombreArchivo(k), obj);
+      await escribirJson(archivoBalanceDe(k, e), obj);
       e.dec = { estado: 'firmado', correo: s.email, nombre: nomDec, enviado: e.dec.enviado, firmado: f };
       e.actualizado = f;
       firmados.push(nombreEst(e));
@@ -376,7 +444,7 @@ A.firmasDe = async (s, key) => {
   validarClave(key);
   const { valor: idx } = await leerJson('_indice.json'); const res = (idx || {})[key];
   if (!puedeVer(s, res)) throw error('No se encontró el balance.', 404);
-  const { valor: obj } = await leerJson(nombreArchivo(key));
+  const { valor: obj } = await leerJson(archivoBalanceDe(key, res));
   const f = (obj && obj.firmas) || {};
   const jefe = (f.jefe && f.jefe.correo) || res.por, dec = (f.decano && f.decano.correo) || (res.dec && res.dec.correo);
   const out = { jefe: null, decano: null };
@@ -397,7 +465,8 @@ A.guardarCedula = async (s, key, json) => {
   await mutar('_indice.json', () => ({}), async (idx) => {
     const e = idx[key];
     if (!e || !puedeEditar(s, e)) throw error('No se encontró el balance.', 404);
-    await escribirJson(archivoCedula(key), v);
+    if (!e.ruta) await moverAEstudiante(key, e);
+    await escribirJson(archivoCedulaDe(key, e), v);
     e.ced = { fecha: v.fecha, n: imgs.length };
   });
   return true;
@@ -406,7 +475,8 @@ A.cedulaDe = async (s, key) => {
   validarClave(key);
   const { valor: idx } = await leerJson('_indice.json');
   if (!puedeEditar(s, (idx || {})[key]) || !(idx[key] || {}).ced) throw error('Este balance no tiene cédula cargada.', 404);
-  const { valor } = await leerJson(archivoCedula(key));
+  let { valor } = await leerJson(archivoCedulaDe(key, idx[key]));
+  if (!valor && idx[key].ruta) valor = (await leerJson(archivoCedula(key))).valor;
   if (!valor) throw error('No se encontró la cédula.', 404);
   return JSON.stringify(valor);
 };
@@ -416,7 +486,7 @@ A.quitarCedula = async (s, key) => {
     const e = idx[key];
     if (!e || !puedeEditar(s, e)) throw error('No se encontró el balance.', 404);
     if (e.prom) throw error('Ya se generó el promedio de este estudiante.', 409);
-    await borrarArchivo(archivoCedula(key)); delete e.ced;
+    await borrarArchivo(archivoCedulaDe(key, e)); await borrarArchivo(archivoCedula(key)); delete e.ced;
   });
   return true;
 };
@@ -481,6 +551,20 @@ A.guardarPensum = async (s, json) => {
 };
 A.eliminarPensum = async (s, id) => { await mutar('_pensums.json', () => ({}), (o) => { delete o[String(id)]; }); return true; };
 
+/** Pasa a la estructura año/periodo/programa/estudiante los balances que aún están sueltos. Solo la administradora; de a 12 por llamada. */
+A.reorganizar = async (s) => {
+  if (!s.admin) throw error('Solo la administradora puede reorganizar la carpeta.', 403);
+  let movidos = 0, pendientes = 0;
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    movidos = 0; pendientes = 0;
+    for (const k of Object.keys(idx)) {
+      const e = idx[k]; if (!e || e.ruta) continue;
+      if (movidos >= 12) { pendientes++; continue; }
+      try { const r = await moverAEstudiante(k, Object.assign(e, { creado: e.creado || e.actualizado })); if (r) movidos++; } catch (err) { console.error('reorganizar', k, err.message); }
+    }
+  });
+  return { movidos, pendientes };
+};
 /* Acciones que no exigen acceso al módulo: solo cuenta @enap.edu.co válida (la pantalla muestra "Sin acceso"). */
 const LIBRES = new Set(['infoSesion', 'pendientesDecano', 'firmarDecano', 'cargarBalance', 'miFirma', 'guardarFirma', 'borrarFirma', 'firmasDe']);
 
@@ -492,6 +576,7 @@ module.exports = async function handler(req, res) {
     const f = A[b.accion];
     if (typeof f !== 'function' || !Object.prototype.hasOwnProperty.call(A, b.accion)) throw error('Acción no válida.', 400);
     const s = LIBRES.has(b.accion) ? await sesionDe(b.accessToken) : await exigir(b.accessToken);
+    await prepararCarpeta();
     const args = Array.isArray(b.args) ? b.args : [];
     const out = await f(s, ...args);
     res.status(200).json({ ok: true, datos: out === undefined ? null : out });
