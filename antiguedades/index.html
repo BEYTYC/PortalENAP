@@ -1607,7 +1607,22 @@ html body .stu table.gt.gt tbody tr td,html body .stu table.gt.gt tbody tr:last-
 </style>
 <script type="text/plain" id="app-src">
 const D=window.__D;
-['MRE','MER'].forEach(k=>(D.sheets&&D.sheets[k]||[]).forEach(s=>{s.g='PLT'}));
+/* Mercantes (PLT): el promedio final es solo el académico acumulado; no cuentan aptitud naval, disciplina ni cultura física, ni "distinguido" */
+const esM=s=>s&&s.g==='PLT';
+['MRE','MER'].forEach(k=>(D.sheets&&D.sheets[k]||[]).forEach(s=>{s.g='PLT';
+  s.h=(s.h||[]).map(r=>{if(!Array.isArray(r))return r;const q=r.slice();q[2]=null;q[3]=null;q[4]=null;return q});
+  s.an=s.di=s.cf=null;s.dis=false;s.dst=[];
+  s.rk=(s.rk||[]).filter(x=>!/^(Aptitud naval|Disciplina|Cultura física)/.test(x[0]));
+  {/* el promedio final se calcula aquí con las notas académicas del propio estudiante (ponderadas por créditos); no se copia el de 4.2 */
+   const A=s.h.filter(r=>Array.isArray(r)&&r[1]!=null&&r[5]!=null&&r[5]>0),V=s.h.filter(r=>Array.isArray(r)&&r[1]!=null);
+   const as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):(V.length?V.reduce((x,r)=>x+r[1],0)/V.length:null);
+   if(as!=null){s.as=as;s.ac=as*(s.pf||1);s.f=s.ac}}
+  if(s.hp)s.hp=s.hp.map(e=>e)}));
+/* puesto de los Mercantes por promedio académico: 4.2 en un solo grupo; por semestre cursado en MER */
+const M_rank=arr=>{const R=arr.filter(s=>!(s.e==='Aplazado'||s.e==='Retirado'||(s.e==='Comisión'&&s.p==null))&&s.f!=null).map((s,i)=>[s,i]).sort((a,b)=>b[0].f-a[0].f||(a[0].p??1e9)-(b[0].p??1e9)||a[1]-b[1]).map(x=>x[0]);
+  arr.forEach(s=>{if(!R.includes(s))s.p=null});R.forEach((s,i)=>{s.p=i+1;(s.hp||[]).forEach(e=>{if(e[0]===(window.__PER||'2026-1')){e[2]=s.p;e[3]=R.length}})})};
+M_rank((D.sheets&&D.sheets.MRE)||[]);
+{const g={};((D.sheets&&D.sheets.MER)||[]).forEach(s=>{const m=String(s.cu||'').match(/^(\d)\.(\d)/),k=m?m[0]:'';(g[k]=g[k]||[]).push(s)});Object.values(g).forEach(M_rank)}
 /* sin novedades de "asignatura < 6,0": solo se conservan los demás motivos de riesgo */
 const RK_OK=x=>/^(Aptitud naval|Disciplina|Cultura física|Perdió|Concepto de Sanidad|Consejo|Curso Instructor|Novedad financiera)/.test(x[0]);
 [D.esc||[],...Object.keys(D.sheets||{}).map(k=>D.sheets[k]||[])].forEach(L=>L.forEach(s=>{if(s.rk)s.rk=s.rk.filter(x=>RK_OK(x)&&!(s.rkq||[]).includes(x[0]))}));
@@ -2112,7 +2127,7 @@ function radar(s,avg){
 function stuRender(){
   setTimeout(()=>{const b=document.getElementById('back');if(b)b.onclick=()=>{sel=null;selK=null;if(q&&window.__pre){const p=window.__pre;window.__pre=null;cur=p.cur;msem=p.msem;totSel=p.totSel;nk=p.nk;q='';document.getElementById('q').value='';render();window.scrollTo({top:p.y,behavior:'auto'});return}render();window.scrollTo({top:0,behavior:'smooth'})}},0);
   const el=document.getElementById('stu');
-  document.getElementById('pub').classList.toggle('one',!!sel);document.getElementById('pub').classList.toggle('mer',sel?selK==='MER':(cur==='MER'&&!q));document.getElementById('pub').classList.toggle('srch',!!q);
+  document.getElementById('pub').classList.toggle('one',!!sel);document.getElementById('pub').classList.toggle('mer',sel?esM(sel):((cur==='MER'||cur==='MRE')&&!q));document.getElementById('pub').classList.toggle('srch',!!q);
   if(!sel){el.hidden=true;window.__lastSel=null;return}
   if(window.__lastSel!==sel){window.__lastSel=sel;const up=()=>{try{window.scrollTo(0,0)}catch(e){}try{const m=window.parent.document.querySelector('main');if(m)m.scrollTop=0}catch(e){}};up();setTimeout(up,60);setTimeout(up,250)}
   const s=sel,list=ls(selK).filter(x=>x.f!=null&&!OUT(x));
@@ -2237,6 +2252,7 @@ function recalc(s){
   s.as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):mn(s.h.map(r=>r[1]));
   const pf=s.pf||1;s.ac=s.as!=null?s.as*pf:null;
   s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;
+  if(esM(s)){s.an=s.di=s.cf=null;s.dis=false;s.f=s.ac!=null?s.ac:s.as;s.rk=(s.rk||[]).filter(x=>!['Aptitud naval','Disciplina','Cultura física'].includes(x[0]));return}
   const MIL=['Aptitud naval','Disciplina','Cultura física'],u=s.h[s.h.length-1]||[];
   s.rk=(s.rk||[]).filter(x=>!MIL.includes(x[0])&&RK_OK(x));
   if(!OUT(s))[[MIL[0],u[2]],[MIL[1],u[3]],[MIL[2],u[4]]].forEach(([n,v],ix)=>{if(v!=null&&v<(ix===2?7:6)&&!(s.rkq||[]).includes(n))s.rk.push([n,Math.round(v*1000)/1000])});
@@ -2355,8 +2371,8 @@ function premRender(){
   const el=document.getElementById('prem');if(!el)return;
   const pw=document.getElementById('plegw');if(pw){pw.hidden=true;pw.innerHTML=''}
   const P=D.premios;
-  if(!isE(cur)||q||sel||!P||!P.a||!P.a.length){el.hidden=true;el.innerHTML='';return}
-  const POOL=ls(cur),PC=new Set(POOL.map(s=>s.c)),PA=P.a.map(a=>({...a,w:a.w.filter(([c])=>PC.has(c))})).filter(a=>a.w.length);
+  if(!isE(cur)||cur==='MRE'||q||sel||!P||!P.a||!P.a.length){el.hidden=true;el.innerHTML='';return}
+  const POOL=ls(cur).filter(s=>!esM(s)),PC=new Set(POOL.map(s=>s.c)),PA=P.a.map(a=>({...a,w:a.w.filter(([c])=>PC.has(c))})).filter(a=>a.w.length);
   if(!PA.length){el.hidden=true;el.innerHTML='';return}
   const M=new Map();
   PA.forEach(a=>a.w.forEach(([c,m])=>{if(!M.has(c))M.set(c,[]);M.get(c).push({a,m})}));
