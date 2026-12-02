@@ -194,7 +194,6 @@ img,svg,video,canvas,iframe{max-width:100%}
 <div class="wrap">
   <nav class="ph-nav" id="phNav" aria-label="Fases del manual"></nav>
   <main>
-    <div class="cards" id="cards"></div>
     <div class="tl" id="tl" aria-label="Ciclo del balance"></div>
     <div class="search"><input id="q" type="search" placeholder="Buscar en el manual (por ejemplo: firma, electivas, cédula, promedio)…" aria-label="Buscar en el manual"></div>
     <div class="vacio" id="vacio">No se encontró nada con esa búsqueda.</div>
@@ -327,15 +326,7 @@ function render(){
   $('tl').innerHTML=FASES.map(function(f){ return '<button type="button" data-go="'+f.id+'" id="tl_'+f.id+'"><div class="dot">'+f.n+'</div>'+f.t+'</button>'; }).join('');
   $('faq').innerHTML=FAQ.map(function(x,i){ return '<div class="faq" id="q'+i+'"><button class="faq-q" type="button" aria-expanded="false" data-faq="'+i+'">'+x.q+CHEV+'</button><div class="faq-a">'+x.a+'</div></div>'; }).join('');
   $('finalList').innerHTML=FINAL.map(function(t,i){ return '<label><input type="checkbox" data-fin="'+i+'"'+(ST.final[i]?' checked':'')+'><span>'+t+'</span></label>'; }).join('');
-  cuadro(); refrescar();
-}
-
-/* Tarjetas de resumen */
-function cuadro(){
-  $('cards').innerHTML=
-    '<div class="card gold"><div class="k">Orden del trabajo</div><div class="v">Crear · Firmar · Decano · Promedio</div><div class="s">Cuatro etapas, siempre en este orden.</div></div>'
-   +'<div class="card"><div class="k">Quién ve qué</div><div class="v">Cada usuario, lo suyo</div><div class="s">El Jefe ve los balances que generó; el Decano, los que se le envían.</div></div>'
-   +'<div class="card"><div class="k">Promedio</div><div class="v">Máximo 20 a la vez</div><div class="s">Con el balance firmado por el Decano y la cédula cargada.</div></div>';
+  refrescar();
 }
 
 function refrescar(){

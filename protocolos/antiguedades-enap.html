@@ -194,7 +194,6 @@ img,svg,video,canvas,iframe{max-width:100%}
 <div class="wrap">
   <nav class="ph-nav" id="phNav" aria-label="Fases del protocolo"></nav>
   <main>
-    <div class="cards" id="cards"></div>
     <div class="tl" id="tl" aria-label="Ciclo del semestre"></div>
     <div class="search"><input id="q" type="search" placeholder="Buscar en el protocolo (por ejemplo: periodo, premios, acceso, descarga)…" aria-label="Buscar en el protocolo"></div>
     <div class="vacio" id="vacio">No se encontró nada con esa búsqueda.</div>
@@ -334,15 +333,7 @@ function render(){
   $('tl').innerHTML=FASES.map(function(f){ return '<button type="button" data-go="'+f.id+'" id="tl_'+f.id+'"><div class="dot">'+f.n+'</div>'+f.t+'</button>'; }).join('');
   $('faq').innerHTML=FAQ.map(function(x,i){ return '<div class="faq" id="q'+i+'"><button class="faq-q" type="button" aria-expanded="false" data-faq="'+i+'">'+x.q+CHEV+'</button><div class="faq-a">'+x.a+'</div></div>'; }).join('');
   $('finalList').innerHTML=FINAL.map(function(t,i){ return '<label><input type="checkbox" data-fin="'+i+'"'+(ST.final[i]?' checked':'')+'><span>'+t+'</span></label>'; }).join('');
-  cuadro(); refrescar();
-}
-
-/* Tarjetas de resumen */
-function cuadro(){
-  $('cards').innerHTML=
-    '<div class="card gold"><div class="k">Promedio final</div><div class="v">50 · 20 · 20 · 10</div><div class="s">Académico · aptitud naval · disciplina · cultura física (%).</div></div>'
-   +'<div class="card"><div class="k">Cada periodo, por separado</div><div class="v">Agregar o reemplazar</div><div class="s">Un periodo nuevo se agrega; el mismo periodo se reemplaza para todos.</div></div>'
-   +'<div class="card"><div class="k">Dónde viven los datos</div><div class="v">SharePoint</div><div class="s">Estadística › Antiguedades. Nunca en el sitio web ni en el equipo de quien consulta.</div></div>';
+  refrescar();
 }
 
 function refrescar(){
