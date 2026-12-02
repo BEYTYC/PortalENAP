@@ -17,6 +17,8 @@ Los avisos de autoría de archivos y páginas no se eliminan ni se alteran (Ley 
 - El sistema está en uso. Un cambio en `main` llega a los usuarios.
 - Vercel (plan gratuito) tiene límite diario de despliegues: agrupar cambios y publicar
   una sola vez por tanda. No abrir una PR por cada ajuste pequeño.
+- Regla de la autora (02/12/2026): juntar siempre unos 5 cambios por despliegue y publicarlos en una sola
+  PR. Solo se publica antes cuando ella pide expresamente «tíralo enseguida» o «publica».
 - Claude crea la PR y la fusiona. Siempre entregar el enlace de lo publicado.
 - Verificar antes de publicar: abrir el módulo en vista previa, en escritorio y en móvil,
   y mostrar la captura.
