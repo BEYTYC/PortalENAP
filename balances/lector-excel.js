@@ -145,6 +145,13 @@
     var totalExcel = 0;
     if (fin < rows.length) rows[fin].forEach(function (v, ci) { if (ci > 3 && esNum(v) && v > totalExcel) totalExcel = v; });
 
+    // Con un solo bloque de electivas, los créditos que se le exigen son los que completan el TOTAL del Excel (no el número del rótulo)
+    var blqs = items.filter(function (it) { return it.kind === 'bloque'; });
+    if (totalExcel > 0 && blqs.length === 1) {
+      var fijos = 0; items.forEach(function (it) { if (it.kind === 'mat' || it.kind === 'slot') fijos += it.cred || 0; });
+      if (totalExcel - fijos > 0) blqs[0].req = totalExcel - fijos;
+    }
+
     // firmantes
     var jefe = '', decano = '';
     for (var k = fin; k < rows.length; k++) {
