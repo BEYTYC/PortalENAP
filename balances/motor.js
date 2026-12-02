@@ -140,6 +140,7 @@
         var f = firmaRegistro(r);
         if (vistos[f] != null && vistos[f] !== idx) return;      // repetido de un pegado anterior
         vistos[f] = idx; estaVez[f] = (estaVez[f] || 0) + 1;
+        r.prog = String(s.identidad.programa || '').trim().toLowerCase();   // programa del SMA de donde viene (misma materia en otro programa: vale la de mayor nota)
         var base = r.periodo + '|' + normCode(r.cod);
         cont[base] = (cont[base] || 0) + 1;
         r.key = base + '|' + cont[base];
@@ -543,7 +544,19 @@
       (porCodigo[c] = porCodigo[c] || []).push(r);
     });
     function notaMax(r) { return Math.max(r.final || 0, r.def || 0, r.hab || 0); }
-    function ultimo(lista) {  // la nota vale del último periodo cursado (repetición)
+    /* Misma materia en distintos programas: vale la de mayor nota; dentro de un mismo programa (otro semestre): la del periodo más reciente (autora, 02/12/2026). */
+    function ultimo(lista) {
+      var grupos = {}, claves = [];
+      lista.forEach(function (r) { var g = r.prog || ''; if (!grupos[g]) { grupos[g] = []; claves.push(g); } grupos[g].push(r); });
+      if (claves.length < 2) return ultimoPrograma(lista);
+      var mejor = null;
+      claves.forEach(function (g) {
+        var c = ultimoPrograma(grupos[g]);
+        if (c && (!mejor || notaMax(c) > notaMax(mejor) || (notaMax(c) === notaMax(mejor) && compararPeriodo(c.periodo, mejor.periodo) > 0))) mejor = c;
+      });
+      return mejor;
+    }
+    function ultimoPrograma(lista) {  // la nota vale del último periodo cursado (repetición)
       var mejor = null;
       lista.forEach(function (r) {
         var cmp = mejor ? compararPeriodo(r.periodo, mejor.periodo) : 1;
