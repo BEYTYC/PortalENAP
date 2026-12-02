@@ -1405,6 +1405,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         <span class="sesion-usuario__correo" id="sesionUsuarioCorreo"></span>
         <span class="sesion-usuario__rol" id="sesionUsuarioRol"></span>
       </div>
+      <button type="button" class="panel-app__gear" id="adminRefreshBtn" title="Actualizar el Portal (trae los últimos cambios sin cerrar la sesión)" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>
+      </button>
       <button type="button" class="panel-app__gear" id="adminGearBtn" title="Administración de usuarios" hidden>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
@@ -2878,6 +2881,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   // un panel de pantalla completa, ver su CSS ".panel-app").
   function configurarEngranajeAdmin(roles, sesion) {
     document.getElementById('adminGearBtn').hidden = !(roles.includes('ADMIN') || esAdminBitacora(sesion));
+    document.getElementById('adminRefreshBtn').hidden = !(roles.includes('ADMIN') || esAdminBitacora(sesion));
   }
   function alternarVistaAdmin() {
     document.getElementById('vistaAdmin').classList.toggle('show');
@@ -3325,6 +3329,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     // Vista Admin: engranaje del header la abre/cierra; su propio boton
     // "Cerrar" tambien la cierra.
     document.getElementById('adminGearBtn').addEventListener('click', alternarVistaAdmin);
+    document.getElementById('adminRefreshBtn').addEventListener('click', () => { limpiarBanderaInteraccionColgada(); location.reload(); });   // la sesión de Microsoft queda en esta pestaña: se recarga sin cerrar sesión
     document.getElementById('adminCerrarBtn').addEventListener('click', alternarVistaAdmin);
     document.getElementById('adminGuardarBtn').addEventListener('click', guardarUsuarioAdmin);
     document.getElementById('adminRecargarBtn').addEventListener('click', cargarVistaAdmin);
