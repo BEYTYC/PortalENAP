@@ -1532,22 +1532,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function nombreFirmante() { var d = datosFirmante(); return ((d.grado ? d.grado + ' ' : '') + d.nombre).trim(); }
   function vMiFirma() {
     var e = S.firmaEd, sc = escalaEd(), W = ED.W * sc, Hh = ED.H * sc;
-    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:12px">Cargue una imagen de su firma (PNG o JPG) y arrástrela hasta dejarla sobre la línea. Así saldrá en todos los balances que usted firme.</div></div></div>' +
+    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:12px">Cargue una imagen de su firma (PNG o JPG) , arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto">' +
       '<div id="fe-box" class="febox" style="width:' + W + 'px;height:' + Hh + 'px;max-width:100%">' +
         '<div class="feline" style="left:' + ((ED.W / 2 - 100.7) * sc) + 'px;width:' + (201.4 * sc) + 'px;top:' + ((96.2 - ED.Y0) * sc) + 'px"></div>' +
         '<div class="fenom" style="top:' + ((101.5 - ED.Y0) * sc) + 'px;font-size:' + (7.6 * sc) + 'px"><b>' + h(((e.grado ? e.grado + ' ' : '') + datosFirmante().nombre).toUpperCase()) + '</b><br>' + h(datosFirmante().cargo || '') + '</div>' +
         (e.uri ? '<img id="fe-img" class="feimg" alt="Su firma" draggable="false" src="' + e.uri + '">' : '<div class="vacío" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px">Aún no hay imagen. Pulse «Cargar imagen».</div>') +
       '</div>' +
-      '<label class="f" style="max-width:200px"><span class="lbl">Grado (sale antes de su nombre)</span><input id="fe-grado" value="' + h(e.grado || '') + '" maxlength="12" placeholder="CN, CC, DO…" style="margin-top:4px;text-transform:uppercase"></label>' +
-      '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><label class="btn pri" style="cursor:pointer">Cargar imagen<input id="fe-file" type="file" accept="image/png,image/jpeg" style="display:none"></label>' +
-        '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="fe-fondo" class="chk"' + (e.fondo ? ' checked' : '') + '>Quitar el fondo blanco</label>' +
-        '<label style="display:flex;gap:8px;align-items:center;font-size:13px;flex:1;min-width:200px">Tamaño<input type="range" id="fe-k" min="0.3" max="2.5" step="0.05" value="' + e.pos.k + '" style="flex:1"></label>' +
-        '<button class="btn sm" data-act="fe-centrar">Centrar</button></div>' +
+      '<label class="f" style="max-width:200px"><span class="lbl">Grado</span><input id="fe-grado" value="' + h(e.grado || '') + '" maxlength="12" placeholder="CN, CC, DO…" style="margin-top:4px;text-transform:uppercase"></label>' +
       (e.msg ? '<div class="alert ' + e.msg.t + '">' + h(e.msg.x) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)">' +
         (S.firma ? '<button class="btn" data-act="fe-quitar" style="margin-right:auto">Quitar mi firma</button>' : '') +
-        '<button class="btn" data-act="fe-cerrar">Cancelar</button><button class="btn pri" data-act="fe-guardar"' + (e.uri && !e.guardando ? '' : ' disabled') + '>' + (e.guardando ? 'Guardando…' : 'Guardar firma') + '</button></div></div></div>';
+        '<label class="btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px">Cargar imagen<input id="fe-file" type="file" accept="image/png,image/jpeg" style="display:none"></label>' + '<button class="btn" data-act="fe-cerrar">Cancelar</button><button class="btn pri" data-act="fe-guardar"' + (e.uri && !e.guardando ? '' : ' disabled') + '>' + (e.guardando ? 'Guardando…' : 'Guardar firma') + '</button></div></div></div>';
   }
   function posEd() {
     var e = S.firmaEd, sc = escalaEd(), g = PDF.geometriaFirma('jefe', e.w, e.h, e.pos), g0 = PDF.geometriaFirma('jefe', e.w, e.h, null);
