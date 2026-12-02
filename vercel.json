@@ -60,6 +60,10 @@
     {
       "source": "/firmar-balances",
       "destination": "/index.html"
+    },
+    {
+      "source": "/balances",
+      "destination": "/index.html"
     }
   ]
 }
