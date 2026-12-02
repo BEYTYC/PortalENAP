@@ -1532,7 +1532,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function nombreFirmante() { var d = datosFirmante(); return ((d.grado ? d.grado + ' ' : '') + d.nombre).trim(); }
   function vMiFirma() {
     var e = S.firmaEd, sc = escalaEd(), W = ED.W * sc, Hh = ED.H * sc;
-    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:12px">Cargue una imagen de su firma (PNG o JPG) , arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
+    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:12px">Cargue su firma en <b>PNG sin fondo</b>, arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto">' +
       '<div id="fe-box" class="febox" style="width:' + W + 'px;height:' + Hh + 'px;max-width:100%">' +
         '<div class="feline" style="left:' + ((ED.W / 2 - 100.7) * sc) + 'px;width:' + (201.4 * sc) + 'px;top:' + ((96.2 - ED.Y0) * sc) + 'px"></div>' +
