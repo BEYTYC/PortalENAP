@@ -1440,6 +1440,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     render();
     Backend.pendientesDecano().then(function (l) {
       S.pendDec = l || [];
+      if (S.modal && S.modal.tipo === 'decano') S.modal.listo = true;
       if (S.modal && S.modal.tipo === 'decano') { if (S.pendDec.length) decanoElegir(S.pendDec[0].key); else render(); }
     }).catch(function () {});
   }
@@ -1452,6 +1453,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).join('') : '<div class="vacío" style="padding:18px">No tiene balances pendientes de firma.</div>';
     var actual = l.filter(function (g) { return g.key === m.cur; })[0];
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
+    if (m.listo && !l.length && !m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:30px 40px;max-width:460px"><div style="font-size:19px;font-weight:600;color:var(--navy);margin-bottom:8px">No tiene balances pendientes por firmar</div><div style="color:var(--mute);font-size:14px;margin-bottom:20px">Cuando un Jefe de Programa le envíe balances, le llegará un correo.</div><button class="btn pri" data-act="dec-cerrar">Aceptar</button></div></div>';
     if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:42px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:20px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:14px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><div style="margin-top:12px;color:var(--mute);font-size:13px">Volviendo al inicio del Portal…</div><button class="btn sm" data-act="dec-cerrar" style="margin-top:14px">Ir al inicio ahora</button></div></div>';
     return '<div class="decpage">' +
       '<div class="decgrid"><div class="declista">' +
@@ -1553,8 +1555,31 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function pintarFirmaEd() {
     var e = S.firmaEd, el = document.getElementById('fe-img'); if (!e || !el) return;
-    function poner() { var p = posEd(); el.style.left = p.left + 'px'; el.style.top = p.top + 'px'; el.style.width = p.w + 'px'; el.style.height = p.h + 'px'; }
+    var caja = document.getElementById('fe-box'), asa = document.createElement('div');
+    asa.id = 'fe-asa'; asa.title = 'Arrastre para cambiar el tamaño'; asa.setAttribute('aria-label', 'Cambiar el tamaño de la firma');
+    asa.style.cssText = 'position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--gold);border-radius:3px;cursor:nesw-resize;touch-action:none;z-index:3;box-shadow:0 1px 3px rgba(0,0,0,.25)';
+    caja.appendChild(asa);
+    function poner() {
+      var p = posEd(); el.style.left = p.left + 'px'; el.style.top = p.top + 'px'; el.style.width = p.w + 'px'; el.style.height = p.h + 'px';
+      asa.style.left = (p.left + p.w - 7) + 'px'; asa.style.top = (p.top - 7) + 'px';
+      var kk = document.getElementById('fe-k'); if (kk) kk.value = e.pos.k;
+    }
     poner(); e.poner = poner;
+    /* Esquina superior derecha: cambia el tamaño dejando fija la esquina inferior izquierda. */
+    var rz = null;
+    asa.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); ev.stopPropagation(); asa.setPointerCapture(ev.pointerId);
+      var g = PDF.geometriaFirma('jefe', e.w, e.h, e.pos);
+      rz = { x: ev.clientX, y: ev.clientY, w: g.w, ratio: g.ratio, left: g.cx - g.w / 2, base: g.w / e.pos.k };
+    });
+    asa.addEventListener('pointermove', function (ev) {
+      if (!rz) return; var sc = escalaEd(), mx = (ev.clientX - rz.x) / sc, my = (ev.clientY - rz.y) / sc;
+      var nw = rz.w + (mx - my / rz.ratio) / 2, k = Math.max(0.3, Math.min(2.5, nw / rz.base));
+      nw = rz.base * k; e.pos.k = k;
+      e.pos.dx = Math.max(-200, Math.min(200, rz.left + nw / 2 - PDF.geometriaFirma('jefe', e.w, e.h, null).cx));
+      poner();
+    });
+    function finRz() { rz = null; } asa.addEventListener('pointerup', finRz); asa.addEventListener('pointercancel', finRz);
     var drag = null;
     el.addEventListener('pointerdown', function (ev) { ev.preventDefault(); el.setPointerCapture(ev.pointerId); drag = { x: ev.clientX, y: ev.clientY, dx: e.pos.dx, dy: e.pos.dy }; });
     el.addEventListener('pointermove', function (ev) {
@@ -2019,7 +2044,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'ed-cancelar') { S.modal = null; render(); return; }
     if (act === 'ed-enviar') { enviarDecano(); return; }
     if (act === 'abrir-decano') { abrirDecano(); return; }
-    if (act === 'dec-cerrar') { var alInicio = S.modal.directo || S.modal.fin || !S.sesion.roles.length; S.modal = null; if (alInicio && window.parent !== window) { try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} } render(); return; }
+    if (act === 'dec-cerrar') { var alInicio = S.modal.directo || S.modal.fin || (S.modal.listo && !S.pendDec.length) || !S.sesion.roles.length; S.modal = null; if (alInicio && window.parent !== window) { try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} } render(); return; }
     if (act === 'prom-bajar') { var kp = t.getAttribute('data-k'), gp = S.guardados.filter(function (z) { return z.key === kp; })[0]; if (!gp || !gp.prom) return; t.disabled = true;
       apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })
         .catch(function (e) { S.grupo.msg = { t: 'bad', x: 'No se pudo descargar el promedio: ' + e.message }; render(); }).then(function () { t.disabled = false; }); return; }
