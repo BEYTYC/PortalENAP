@@ -3386,6 +3386,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         // Solo la cuenta de Posgrados Facultad de Administración (login del Portal).
         // Entra según la cuenta del login: debe estar asignada a una facultad (lista de permisos del Portal). Si no, sale «Sin acceso» con «Solicitar acceso».
         { nombre: 'Generación de Balances Académicos', etiqueta: 'Generación de Balances y Promedios', status: 'ok', porFacultad: true, quien: 'Tu cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.' },
+        // Certificado de promedio desde cédula + balance. Estadística; /api/promedios valida además a los usuarios autorizados en Ajustes.
+        { nombre: 'Generación de Promedios Académicos', status: 'ok' },
         // Seguimiento y entrega de plantillas SNIES; cada responsable ve solo las suyas (lo verifica /api/snies).
         { nombre: 'Plantillas SNIES', status: 'ok' },
         { nombre: 'Registro Cursos de Extensión', status: 'ok' },
