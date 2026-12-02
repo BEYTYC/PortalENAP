@@ -641,7 +641,7 @@
           (porCodigo[normCode(reg.cod)] || []).forEach(function (r) { regsUsados[r.key] = true; });
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
-          linea.estado = ok ? 'ok' : 'perdida';
+          linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
           linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true;
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
@@ -760,13 +760,19 @@
       credCargados = Math.min(credCargados, credPrograma);
     }
     var promedio = ptos > 0 ? suma / ptos : 0;
+    /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
+    var notasAuto = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
+    var disc = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && /^(manual|equiv|codigo-editado)/.test(l.origen); });
+    if (disc.length) notasAuto.push(disc.map(function (l) { return 'Se homologó la materia ' + (l.nombre || l.cod) + ' con ' + cr(l.credVisto) + ' por la materia ' + l.nombreVig + ' de ' + cr(l.cred) + '.'; }).join(' ') + ' Hay una diferencia en el número de créditos aprobada por el Jefe de Programa.');
+    var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
+    if (dp.length) notasAuto.push('Cubiertas por el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + '): ' + (dp.length <= 8 ? dp.map(function (l) { return l.codVig || l.nombreVig; }).join(', ') : dp.length + ' asignaturas') + '.');
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
       totalCreditos: total, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
-      registros: registros, sma: sma
+      registros: registros, sma: sma, notasAuto: notasAuto
     };
   }
 
