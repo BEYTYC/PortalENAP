@@ -122,12 +122,12 @@ async function escribirJson(n, v, eTag) {
   const headers = { 'Content-Type': 'application/json' }; if (eTag) headers['If-Match'] = eTag;
   const r = await g(rutaSp(n) + ':/content', { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers });
   if (r.status === 412) { const e = error('Otro proceso modificó los datos al mismo tiempo.', 409); e.conflicto = true; throw e; }
-  if (!r.ok) throw error(`No se pudo guardar ${n} (${r.status}).`, 502);
+  if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text());
 }
 async function leerBin(ruta) { const r = await g(ruta + ':/content'); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer el archivo (${r.status}).`, 502); return Buffer.from(await r.arrayBuffer()); }
 async function escribirBin(ruta, buf) {
   const r = await g(ruta + ':/content?@microsoft.graph.conflictBehavior=replace', { method: 'PUT', body: buf, headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
-  if (!r.ok) throw error(`No se pudo guardar el archivo (${r.status}).`, 502);
+  if (!r.ok) throw require('./_almacenamiento.js').falloGuardar('el archivo', r.status, await r.text());
 }
 async function mutar(nombre, porDefecto, fn) {
   for (let i = 0; i < 5; i++) {
@@ -649,6 +649,12 @@ async function identificar(accessToken) {
 /* Decisión de la autora (27/11/2026): el responsable solo recibe correo cuando se le devuelve una plantilla (novedades) y cuando todas sus plantillas quedan validadas. Los recordatorios automáticos de 7 días, 1 día y vencidas quedan apagados. */
 const RECORDATORIOS_AUTOMATICOS = false;
 async function cronDiario() {
+  /* Mantenimiento semanal de almacenamiento (domingos): versiones antiguas y papelera. No depende de los recordatorios ni los frena. */
+  const mant = await require('./mantenimiento.js').siToca();
+  const r = await cronDiarioRecordatorios();
+  return Object.assign({}, r, { mantenimiento: mant });
+}
+async function cronDiarioRecordatorios() {
   if (!RECORDATORIOS_AUTOMATICOS) return { ok: true, periodo: (await leerConfig()).periodo, enviados: [], recordatorios: 'desactivados' };
   const cfg = await leerConfig(), periodo = cfg.periodo, enviados = [];
   const est = await leerEstado(periodo);

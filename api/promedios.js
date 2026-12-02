@@ -71,10 +71,10 @@ async function escribirJson(n, v, eTag) {
   const headers = { 'Content-Type': 'application/json' }; if (eTag) headers['If-Match'] = eTag;
   const r = await g(rutaSp(n) + ':/content', { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers });
   if (r.status === 412) { const e = error('Otro proceso modificó los datos al mismo tiempo.', 409); e.conflicto = true; throw e; }
-  if (!r.ok) throw error(`No se pudo guardar ${n} (${r.status}).`, 502);
+  if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text());
 }
 async function leerBin(n) { const r = await g(rutaSp(n) + ':/content'); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer ${n} (${r.status}).`, 502); return Buffer.from(await r.arrayBuffer()); }
-async function escribirBin(n, buf, tipo) { const r = await g(rutaSp(n) + ':/content', { method: 'PUT', body: buf, headers: { 'Content-Type': tipo } }); if (!r.ok) throw error(`No se pudo guardar ${n} (${r.status}).`, 502); }
+async function escribirBin(n, buf, tipo) { const r = await g(rutaSp(n) + ':/content', { method: 'PUT', body: buf, headers: { 'Content-Type': tipo } }); if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text()); }
 async function borrar(n) { const r = await g(rutaSp(n), { method: 'DELETE' }); if (!r.ok && r.status !== 404) throw error(`No se pudo borrar ${n} (${r.status}).`, 502); }
 
 /* Lee-modifica-escribe con control de versión (reintenta si otro proceso escribió en medio). */

@@ -54,7 +54,7 @@ async function leer(forzar) {
 async function escribir(data) {
   const t = await roles.getAppAccessToken(), sid = await roles.resolveSiteId(t);
   const r = await fetch(`${GRAPH_BASE}/sites/${sid}/drive/root:/${RUTA}:/content`, { method: 'PUT', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-  if (!r.ok) throw error(`No se pudo guardar los accesos por módulo (${r.status}). ${(await r.text()).slice(0, 200)}`, 502);
+  if (!r.ok) throw require('./_almacenamiento.js').falloGuardar('los accesos por módulo', r.status, await r.text());
   cache = { t: Date.now(), data };
 }
 

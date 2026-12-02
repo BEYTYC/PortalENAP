@@ -96,7 +96,7 @@ async function gj(url, op, que) {
 /* SharePoint del Portal: Bajas/*.json */
 const rutaSp = (n) => `/sites/${SITE}/drive/root:/${CARPETA}/${n}:/content`;
 async function leerJson(n) { const r = await g(rutaSp(n)); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer ${n} (${r.status}).`, 502); return r.json(); }
-async function escribirJson(n, v) { const r = await g(rutaSp(n), { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers: { 'Content-Type': 'application/json' } }); if (!r.ok) throw error(`No se pudo guardar ${n} (${r.status}).`, 502); }
+async function escribirJson(n, v) { const r = await g(rutaSp(n), { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers: { 'Content-Type': 'application/json' } }); if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(n, r.status, await r.text()); }
 async function leerJsonAnt(n) { const r = await g(`/sites/${SITE}/drive/root:/Antiguedades/${n}:/content`); if (r.status === 404) return null; if (!r.ok) throw error(`No se pudo leer Antiguedades/${n} (${r.status}).`, 502); return r.json(); }
 
 /* OneDrive de jestadisticaplen */
