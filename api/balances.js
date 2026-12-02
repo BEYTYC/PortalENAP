@@ -294,6 +294,11 @@ A.guardarBalance = async (s, key, json, resumen) => {
     if (ant && ant.ced) res.ced = ant.ced;       /* cédula cargada y promedio emitido los maneja el servidor */
     if (ant && ant.prom) res.prom = ant.prom;
     if (ant && ant.dec && firmado) res.dec = ant.dec;   /* si se reabre el balance, se anula también el envío al Decano */
+    if (ant && (ant.fase === 'firmado' || (ant.dec && ant.dec.estado === 'firmado'))) {   /* ya firmado por el Jefe (o el Decano): no se puede reabrir, editar ni volver a firmar */
+      const { valor: vf } = await leerJson(archivoBalanceDe(key, ant));
+      const hf = vf && vf.firmas && vf.firmas.jefe && vf.firmas.jefe.huella;
+      if (!firmado || (hf && obj.firmas.jefe.huella !== hf)) throw error(ant.dec && ant.dec.estado === 'firmado' ? 'Este balance ya fue firmado por el Decano; no se puede reabrir ni volver a firmar.' : 'Este balance ya está firmado por el Jefe de Programa; no se puede reabrir ni volver a firmar.', 403);
+    }
     if (!firmado && obj.firmas) obj.firmas.decano = null;
     if (firmado && ant && ant.dec && ant.dec.estado === 'firmado' && !obj.firmas.decano) {   /* el navegador pudo cargar el balance antes de la firma del Decano: se conserva */
       const { valor: vo } = await leerJson(archivoBalanceDe(key, ant));
