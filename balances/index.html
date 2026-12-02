@@ -760,6 +760,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return S.guardados.filter(function (g) { return !g.por || String(g.por).trim().toLowerCase() === yo; }); }   // el administrador solo firma con su nombre lo que él generó
   function firmarTodos() { if (clavesSel().length) { firmarGrupo(); return; }   // con balances marcados, solo se firman esos
     var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
+  /* Homologación con créditos distintos: se toman los del balance, con aviso y constancia en el registro (autora, 02/12/2026) */
+  function equivalenciaConCreditos(fila, reg, hacer, alCancelar) {
+    var cb = Number(reg.crd), cp = Number(fila.cred);
+    if (!(cb > 0) || !(cp > 0) || cb === cp || fila.editadoVig) { aplicarCambio(hacer); return; }
+    pregunta('Créditos distintos al pénsum',
+      '«' + reg.nombre + '» tiene ' + cb + (cb === 1 ? ' crédito' : ' créditos') + ' en el balance y «' + fila.nombreVig + '» tiene ' + cp + (cp === 1 ? ' crédito' : ' créditos') + ' en el pénsum.\n\n' + (cb === 1 ? 'Se tomará 1 crédito, el del balance,' : 'Se tomarán los ' + cb + ' créditos del balance') + ' y el cambio quedará en el registro del balance.\n\n¿Desea continuar?',
+      'Sí, continuar', 'Cancelar', true).then(function (ok) {
+      if (!ok) { if (alCancelar) alCancelar(); return; }
+      aplicarCambio(function () {
+        hacer();
+        M.editarCursado(S.est, fila, 'cred', String(cb), quien(), fila.nombreVig);
+        M.registrar(S.est, quien(), 'tomó los créditos del balance en la homologación', fila.nombreVig + ': ' + cb + ' (el pénsum decía ' + cp + ')');
+      });
+    });
+  }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
     fn(); recalcular(); guardar(); render();
@@ -1991,8 +2006,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var fila = m.fila, bloque = m.bloque; S.modal = null;
     recalcular();
     var reg = S.res.registros.filter(function (x) { return x.key === r.key; })[0];
-    if (reg && fila) M.aplicarEquivalencia(S.est, fila, reg, quien());
-    else if (reg && bloque) M.agregarOptativa(S.est, bloque, reg, quien());
+    if (reg && fila) {
+      var idMan = String(reg.key).split('|')[2] || '';
+      equivalenciaConCreditos(fila, reg, function () { M.aplicarEquivalencia(S.est, fila, reg, quien()); }, function () { M.quitarManual(S.est, idMan.slice(1), quien()); recalcular(); guardar(); render(); });
+      return;
+    }
+    if (reg && bloque) M.agregarOptativa(S.est, bloque, reg, quien());
     recalcular(); guardar(); render();
   }
   function vModal() {
@@ -2135,7 +2154,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'elegir') {
       var reg = S.res.registros.filter(function (x) { return x.key === t.getAttribute('data-k'); })[0], m = S.modal;
       S.modal = null;
-      if (reg) aplicarCambio(function () { if (m.tipo === 'optativa') { if (m.reemplaza) M.quitarOptativa(S.est, m.reemplaza, quien(), ''); M.agregarOptativa(S.est, m.bloque, reg, quien()); } else M.aplicarEquivalencia(S.est, m.fila, reg, quien()); });
+      if (reg && m.tipo !== 'optativa' && m.fila) equivalenciaConCreditos(m.fila, reg, function () { M.aplicarEquivalencia(S.est, m.fila, reg, quien()); });
+      else if (reg) aplicarCambio(function () { if (m.reemplaza) M.quitarOptativa(S.est, m.reemplaza, quien(), ''); M.agregarOptativa(S.est, m.bloque, reg, quien()); });
     }
     else if (act === 'opt-toggle') {
       var mo = S.modal; if (!mo) return; mo.sel = mo.sel || {};
