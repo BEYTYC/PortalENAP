@@ -172,7 +172,7 @@ function revisarContenido(wb, t, ctx) {
         if (K.t === 'f' && fechaNum(v) == null) { err(nombre, n, c, 'debe ser una fecha con formato dd/mm/aaaa'); continue; }
         if (K.min0 && aNum(v) < 0) { err(nombre, n, c, 'no puede ser negativo'); continue; }
         if (K.l && K.t !== 'f' && !(K.t === 'n' && /[.,]/.test(tx)) && tx.replace(/^-/, '').length > K.l) { err(nombre, n, c, `supera la longitud máxima de ${K.l} ${K.t === 'n' ? 'dígitos' : 'caracteres'}`); continue; }
-        if (K.v && !K.v.includes(tx.toUpperCase())) err(nombre, n, c, `tiene un valor no permitido (valores válidos: ${K.v.join(', ')})`);
+        if (K.v && !K.v.includes(tx.toUpperCase())) err(nombre, n, c, `El código '${tx}' no es válido para la columna ${c}. Revise los valores permitidos (${K.v.join(', ')})`);   // mismo texto del SNIES
       }
     }
 
