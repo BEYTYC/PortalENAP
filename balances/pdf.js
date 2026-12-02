@@ -216,13 +216,18 @@
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1);
     var x0 = 47.3 + doc.getTextWidth('OBSERVACIONES:') + 4, anchoObs = 570.5 - x0, lsObs = [];
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1);
-    obsTodas.split('\n').forEach(function (seg) { lsObs = lsObs.concat(doc.splitTextToSize(seg, anchoObs)); });
-    if (lsObs.length > 7) { lsObs = lsObs.slice(0, 7); var u = lsObs[6]; while (u.length > 1 && doc.getTextWidth(u + '…') > anchoObs) u = u.slice(0, -1); lsObs[6] = u.replace(/\s+$/, '') + '…'; }
+    var xIni = 47.3, anchoTodo = 570.5 - xIni, segs = obsTodas.split('\n');       // el primer renglón va junto a la etiqueta; los demás ocupan todo el ancho del cuadro
+    var l1 = doc.splitTextToSize(segs[0], anchoObs);
+    lsObs.push(l1[0]);
+    var resto = l1.slice(1).join(' ');
+    if (resto) lsObs = lsObs.concat(doc.splitTextToSize(resto, anchoTodo));
+    segs.slice(1).forEach(function (seg) { lsObs = lsObs.concat(doc.splitTextToSize(seg, anchoTodo)); });
+    if (lsObs.length > 7) { lsObs = lsObs.slice(0, 7); var u = lsObs[6]; while (u.length > 1 && doc.getTextWidth(u + '…') > anchoTodo) u = u.slice(0, -1); lsObs[6] = u.replace(/\s+$/, '') + '…'; }
     var extraObs = Math.max(0, lsObs.length - 3) * 7.4;     // cada renglón de más agranda el cuadro y baja las firmas
     negro(37.0, TS + 47.9 + extraObs, 574.9, TS + 48.6 + extraObs);
     negro(36.2, TS + 19.7, 37.0, TS + 48.6 + extraObs); negro(574.2, TS + 19.7, 574.9, TS + 48.6 + extraObs);
     texto('OBSERVACIONES:', 47.3, TS + 27.1, 6.1, true);
-    lsObs.forEach(function (l, i) { texto(l, x0, TS + 27.1 + i * 7.4, 6.1, false); });
+    lsObs.forEach(function (l, i) { texto(l, i === 0 ? x0 : xIni, TS + 27.1 + i * 7.4, 6.1, false); });
     TS += extraObs;
     } else TS -= SIN_OBS;                        // sin cuadro de observaciones: las firmas suben ese espacio
 
