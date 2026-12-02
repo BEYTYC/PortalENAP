@@ -106,6 +106,16 @@
         continue;
       }
       var etiqueta = C + ' ' + E;
+      if (!D && /obligatori/i.test(etiqueta) && !/electiv|optativ/i.test(etiqueta)) {   // «Obligatorias»: asignaturas fijas del pénsum (no se añade nada)
+        area = C.replace(/[:\s]*\d+\s*cr[eé]ditos?.*$/i, '').trim() || 'Obligatorias';
+        bloque = { obl: true, area: area };
+        if (row[6] && row[7] && esNum(J)) items.push({ kind: 'mat', id: idUnico(nCod(row[6])), area: area, cod: txt(row[6]), nombre: fn(row[7]), cred: J });
+        continue;
+      }
+      if (bloque && bloque.obl && !C && !D && !E && row[6] && row[7] && esNum(J)) {
+        items.push({ kind: 'mat', id: idUnico(nCod(row[6])), area: bloque.area, cod: txt(row[6]), nombre: fn(row[7]), cred: J });
+        continue;
+      }
       if (!D && RE_BLOQUE.test(etiqueta)) {           // arranca un bloque de electivas / optativas
         var conCred = /cr[eé]ditos/i.test(E) ? E : (/cr[eé]ditos/i.test(C) ? C : '');
         var req = 0, m = (C + ' ' + E).match(/(\d+)\s*cr[eé]ditos?/i);
