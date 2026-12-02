@@ -787,14 +787,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return null;
   }
   function decanoNombre(est) { est = est || S.est; return (est && est.decanoNombre) || ''; }
+  /* Datos del Decano (grado, nombre, correo): se recuerdan por facultad para los próximos balances y se pueden editar. */
+  function claveDec(progId) { var f = ''; try { f = PR.facultadDe(progId || (S.prog && S.prog.id) || (S.est && S.est.programaId)) || ''; } catch (e) {} return 'balance.decInfo.' + (f || 'general'); }
+  function decInfo(progId) { try { var x = JSON.parse(localStorage.getItem(claveDec(progId)) || 'null'); return x && x.nombre ? x : null; } catch (e) { return null; } }
+  function guardarDecInfo(progId, d) { try { localStorage.setItem(claveDec(progId), JSON.stringify(d)); } catch (e) {} }
   function bloqueFirmantes(firmado) {
-    var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad';
-    function col(rol, nombre, cargo, extra) {
-      return '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:2px"><div class="lbl">' + rol + '</div><b>' + nombre + '</b><span>' + cargo + '</span>' + (extra || '') + '</div>';
-    }
-    var decano = col('Decano de Facultad', decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Lo indica al enviarlo a firma</span>', h(cargoDec));
-    var miFirma = '<button class="btn sm" data-act="firma-abrir" style="align-self:flex-start;margin-top:4px">' + 'Cargar mi firma' + '</button>';
-    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start">' + col('Jefe de Programa', h(d.grado + ' ' + d.nombre), h(d.cargo), miFirma) + decano + '</div>';
+    var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad', di = decInfo();
+    var nomDec = di ? h((di.grado + ' ' + di.nombre).trim()) : (decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Sin definir</span>');
+    var miFirma = '<button class="btn sm" data-act="firma-abrir" style="margin-left:10px;flex:none">Cargar mi firma</button>';
+    var editar = '<button class="btn sm" data-act="dec-info" style="margin-left:10px;flex:none">' + (di ? 'Editar' : 'Definir') + '</button>';
+    var jefe = '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:2px"><div class="lbl">Jefe de Programa</div><div style="display:flex;align-items:center"><b>' + h(d.grado + ' ' + d.nombre) + '</b>' + miFirma + '</div><span>' + h(d.cargo) + '</span></div>';
+    var dec = '<div style="font-size:12.5px;min-width:0;display:flex;flex-direction:column;gap:2px;align-items:flex-end;text-align:right"><div class="lbl">Decano de Facultad</div><div style="display:flex;align-items:center"><b>' + nomDec + '</b>' + editar + '</div><span>' + h(cargoDec) + '</span>' + (di && di.correo ? '<span style="color:var(--mute)">' + h(di.correo) + '</span>' : '') + '</div>';
+    return '<div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap">' + jefe + dec + '</div>';
   }
   function firmaLista() { return !requiereImagen() || !!S.imgs.jefe; }
   function sellar(est, fs) {   // pone la firma del Jefe en un estado
@@ -976,9 +980,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var bal = pdfDe(est, x.prog, x.res, x.fs, false), cer = certificadoDe(est, x.prog, x.res);
               archivos.push({ datos: new Uint8Array(bal.output('arraybuffer')), nombre: sub + '/BALANCE ' + sub + '.pdf' });
               archivos.push({ datos: new Uint8Array(cer.output('arraybuffer')), nombre: sub + '/CERTIFICADO ' + sub + '.pdf' });
-              M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;
-              a.lineas.push({ ok: true, t: nom + ': balance y certificado listos' });
-              return Backend.guardar(est);
+              var gz = S.guardados.filter(function (z) { return z.key === key; })[0], pp = Promise.resolve();
+              if (gz && gz.prom && GAS) pp = apiProm('descargar', { codigo: gz.prom.codigo }).then(function (r) { archivos.push({ datos: Uint8Array.from(atob(r.pdf), function (ch) { return ch.charCodeAt(0); }), nombre: sub + '/PROMEDIO ' + sub + '.pdf' }); }).catch(function () { a.lineas.push({ ok: false, t: nom + ': no se pudo incluir el promedio' }); });
+              return pp.then(function () {
+                M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;
+                a.lineas.push({ ok: true, t: nom + ': balance, certificado' + (gz && gz.prom ? ' y promedio' : '') + ' listos' });
+                return Backend.guardar(est);
+              });
             });
           }).then(function () { return avanzar(a, n + 1, ''); });
         });
@@ -1023,7 +1031,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return (jf ? ' · Jefe firmó ' + h(fecha(jf)) : '') + (df ? ' · Decano firmó ' + h(fecha(df)) : '');
   }
   function chipLista(g) {
-    if (g.prom) return '<button class="btn sm" data-act="prom-bajar" data-k="' + h(g.key) + '" title="Descargar el certificado de promedio ' + h(g.prom.codigo) + '">Descargar promedio</button>';
+    if (g.prom) return '';
     if (g.dec && g.dec.estado === 'firmado') return g.ced ? '<span class="chip ok">Listo para el promedio</span>' : '<span class="chip warn">Falta la cédula</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado</span>';
@@ -1039,7 +1047,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var nTot = propios().length;
     return '<div class="grupo">' + bloqueFirmantes(false) +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" data-act="descargar-grupo"' + (todosDecano && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando el Decano firma todos los balances seleccionados">Descargar en ZIP (' + n + ')</button>' +
-      '<button class="btn pri" data-act="generar-promedios"' + (paraPromedio && !ocupado ? '' : ' disabled') + ' title="Se habilita para los balances firmados por el Decano que ya tienen la cédula cargada">Generar promedio (' + paraPromedio + ')</button>' +
       '<button class="btn pri" data-act="enviar-decano"' + (todosFirmados && !ocupado ? '' : ' disabled') + ' title="Se habilita cuando todos los balances seleccionados están firmados por el Jefe de Programa">Enviar al Decano (' + n + ')</button>' +
       '<button class="btn pri" style="margin-left:auto" data-act="firmar-todos"' + ((n || nTot) && !ocupado ? '' : ' disabled') + (nTot ? '' : ' title="' + (S.guardados.length ? 'Estos balances los generó otra cuenta' + ((S.guardados[0] && S.guardados[0].por) ? ' (' + h(S.guardados[0].por) + ')' : '') + '; cada cuenta firma solo los suyos.' : 'No hay balances para firmar.') + '"') + '>' + (ocupado || (n ? (n === 1 ? 'Firmar balance (1)' : 'Firmar balances (' + n + ')') : 'Firmar todos (' + nTot + ')')) + '</button></div></div>';
   }
@@ -1399,14 +1406,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* ───── firma del Decano por correo ───── */
   function vEnviarDecano() {
     var m = S.modal;
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>Enviar al Decano para su firma</b><div style="color:var(--mute);font-size:12px">' + m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.</div></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>' + (m.soloGuardar ? 'Datos del Decano' : 'Enviar al Decano para su firma') + '</b><div style="color:var(--mute);font-size:12px">' + (m.soloGuardar ? 'Se guardan para los próximos balances de esta facultad; puede editarlos cuando quiera.' : m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.') + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       '<div style="display:grid;grid-template-columns:110px 1fr;gap:10px"><label class="f"><span class="lbl">Grado</span><input id="ed-grado" value="' + h(m.grado) + '" placeholder="CN, CC, DO…" style="margin-top:4px"></label>' +
       '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre" value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
       '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo" type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
       '<div style="font-size:12px;color:var(--mute)">El grado y el nombre salen en el balance bajo la firma del Decano.</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
-      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="ed-cancelar">Cancelar</button><button class="btn pri" data-act="ed-enviar"' + (m.enviando ? ' disabled' : '') + '>' + (m.enviando ? 'Enviando…' : 'Enviar') + '</button></div></div></div>';
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="ed-cancelar">Cancelar</button><button class="btn pri" data-act="ed-enviar"' + (m.enviando ? ' disabled' : '') + '>' + (m.enviando ? 'Enviando…' : (m.soloGuardar ? 'Guardar' : 'Enviar')) + '</button></div></div></div>';
   }
   function enviarDecano() {
     var m = S.modal, correo = ($('#ed-correo') || {}).value || '', nombre = ($('#ed-nombre') || {}).value || '', grado = ($('#ed-grado') || {}).value || '';
@@ -1414,6 +1421,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!m.grado) { m.err = 'Escriba el grado del Decano (CN, CC…).'; render(); return; }
     if (!m.nombre) { m.err = 'Escriba el nombre del Decano.'; render(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.correo)) { m.err = 'Escriba un correo válido.'; render(); return; }
+    guardarDecInfo(m.prog, { grado: m.grado.toUpperCase(), nombre: m.nombre.toUpperCase(), correo: m.correo });
+    if (m.soloGuardar) { S.modal = null; render(); return; }
     m.err = null; m.enviando = true; render();
     var completo = (m.grado + ' ' + m.nombre).replace(/\s+/g, ' ').trim().toUpperCase();
     Backend.enviarADecano(m.keys, m.correo, completo).then(function (r) {
@@ -1625,11 +1634,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     })).then(function (r) {
       var pc = r.pc, v = r.v, ambas = pc.cara.frente && pc.cara.reverso;
       return refrescarGuardados().then(function () {
-        var t = ambas ? 'ok' : 'warn', x = ambas ? 'Cédula cargada y verificada.' : 'Cédula cargada, pero no se confirmó que tenga las dos caras. Al generar el promedio se le pedirá revisarla.';
+        var t = ambas ? 'ok' : 'warn', x = ambas ? 'Cédula cargada y verificada.' : 'Cédula cargada, pero no se confirmó que tenga las dos caras.';
         if (v.apellidos) x += ' El nombre del certificado será el de la cédula: ' + v.apellidos + ' ' + v.nombres + '.';
         if (v.aviso) { x += ' ' + v.aviso; t = 'warn'; }
         S.grupo.msg = { t: t, x: x };
         render();
+        var gg = S.guardados.filter(function (z) { return z.key === key; })[0];
+        if (gg && gg.dec && gg.dec.estado === 'firmado' && gg.ced && !gg.prom) generarPromedios([gg]);   // el promedio se genera solo, sin preguntar
       });
     }).catch(function (err) { aviso(err.rechazo ? 'La cédula no corresponde' : 'No se pudo cargar la cédula', err.message); });
   }
@@ -1722,12 +1733,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       render();
     });
   }
-  function generarPromedios() {
-    var sel = S.guardados.filter(function (g) { return S.sel[g.key] && g.dec && g.dec.estado === 'firmado' && g.ced && !g.prom; }); if (!sel.length) return;
+  function generarPromedios(lista) {
+    var sel = lista || S.guardados.filter(function (g) { return S.sel[g.key] && g.dec && g.dec.estado === 'firmado' && g.ced && !g.prom; }); if (!sel.length) return;
     if (!GAS) { aviso('Solo dentro del Portal', 'El certificado de promedio solo se genera dentro del Portal.'); return; }
     if (sel.length > 20) { aviso('Máximo 20 por vez', 'Seleccionó ' + sel.length + ' balances. Genere el promedio de máximo 20 a la vez: quite la selección de los demás y repita con el resto.'); return; }
     window.onbeforeunload = function () { return 'Se están generando certificados de promedio. Si cierra la pestaña ahora, los que faltan no se generan.'; };
-    var a = S.avance = { titulo: 'Generando certificados de promedio', hecho: 0, total: sel.length, actual: '', lineas: [], fin: false };
+    var a = S.avance = { titulo: 'Generando promedio académico', hecho: 0, total: sel.length, actual: '', lineas: [], fin: false };
     var loteId = 'L' + Date.now().toString(36), hechos = 0, aj = null;
     S.grupo.msg = null; S.grupo.trabajando = 'Generando…';
     avanzar(a, 0, 'Preparando…').then(function () { return ajustesProm(); }).then(function (x) { aj = x; }).then(function () {
@@ -1736,7 +1747,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         return p.then(function () { return avanzar(a, n, nom); }).then(function () {
           return Promise.all([cargarEstado(g.key).then(function (est) { return evaluar(est); }), Backend.cedulaDe(g.key)]).then(function (z) {
             var x = z[0], ced = z[1], r = datosPromedio(x, ced, aj);
-            return (r.dudas.length ? confirmarPromedio(nom, r, ced) : Promise.resolve(r.datos)).then(function (d) {
+            return Promise.resolve(r.datos).then(function (d) {
               if (!d) { a.lineas.push({ ok: false, t: nom + ': omitido' }); return; }
               var correo = aj.estadistica ? (g.por || S.sesion.email) : '';
               return apiProm('reservar', { datos: d, loteId: loteId, correo: correo, revision: false }).then(function (res) {
@@ -1759,7 +1770,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       .then(function () { return avanzar(a, sel.length, ''); }).then(refrescarGuardados).then(function () {
         if (window.Lector && window.Lector.terminar) window.Lector.terminar();
         window.onbeforeunload = null; S.grupo.trabajando = false; a.fin = true;
-        S.grupo.msg = { t: hechos ? 'ok' : 'warn', x: hechos ? hechos + (hechos === 1 ? ' certificado de promedio generado: descárguelo con «Descargar promedio» en la lista, está en Generación de Promedios Académicos y se envió a su correo.' : ' certificados de promedio generados: descárguelos con «Descargar promedio» en la lista, están en Generación de Promedios Académicos y se enviaron a su correo.') : 'No se generó ningún certificado de promedio.' };
+        S.grupo.msg = { t: hechos ? 'ok' : 'warn', x: hechos ? 'Promedio académico generado. Queda dentro del ZIP con el balance y se envió a su correo.' : 'No se generó el promedio. ' + a.lineas.filter(function (l) { return !l.ok; }).map(function (l) { return l.t; }).join(' · ') };
         render();
       }).catch(function (err) { window.onbeforeunload = null; S.grupo.trabajando = false; S.avance = null; S.modal = null; S.grupo.msg = { t: 'bad', x: 'No se pudo generar el promedio: ' + err.message }; render(); });
   }
@@ -1886,8 +1897,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'enviar-decano') {
       var ks = clavesSel(); if (!ks.length) return;
       var cd = ''; try { cd = localStorage.getItem('balance.decanoCorreo') || ''; } catch (e) {}
-      S.modal = { tipo: 'enviarDecano', keys: ks, correo: '', nombre: '', grado: '', err: null, enviando: false }; render(); return;
+      var g0 = S.guardados.filter(function (z) { return z.key === ks[0]; })[0], dd = decInfo(g0 && g0.programaId) || {};
+      S.modal = { tipo: 'enviarDecano', keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', err: null, enviando: false }; render(); return;
     }
+    if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', err: null, enviando: false }; render(); return; }
     if (act === 'ed-cancelar') { S.modal = null; render(); return; }
     if (act === 'ed-enviar') { enviarDecano(); return; }
     if (act === 'abrir-decano') { abrirDecano(); return; }
