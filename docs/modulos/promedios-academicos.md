@@ -7,6 +7,7 @@ Por cada estudiante se cargan **cédula (ambas caras)** y **balance académico**
 
 ## Reglas
 - **Clave única: cédula + programa.** Dos programas = dos promedios. Si ya existe → error en esa fila, no se genera. Las correcciones las hace solo Estadística.
+- **Cédula cargada desde Balances (01/12/2026):** se verifica al subirla (que sea cédula, número = documento del balance, nombre y apellidos). Si el nombre es solo un poco distinto, el certificado toma el de la cédula; si el número no coincide se rechaza. El botón «Generar promedio» es azul.
 - **Cédula con una sola cara:** si el documento es digital se bloquea; si es escaneado lo decide una persona en revisión.
 - **Vigencia por semestre:** posgrado 3 años y pregrado 5 desde el periodo de terminación (2023-1 vale hasta 2026-1). Un *Diplomado de Actualización* anotado en Observaciones del balance la renueva desde su periodo. Sin vigencia ni diplomado → «Balance desactualizado», no se genera.
 - **Emisión inmediata** solo si pasan **todos** los controles: promedio recalculado = impreso (y créditos), número de cédula = línea de lectura del reverso, apellidos de la cédula = inicio del nombre del balance, lugar de expedición reconocido, programa con sigla y facultad. Si algo falla o no se identifica → revisión de Estadística («se validará manualmente»). Un promedio que coincide **no** valida por sí solo cédula, nombre ni lugar.
@@ -15,7 +16,7 @@ Por cada estudiante se cargan **cédula (ambas caras)** y **balance académico**
 - **Código** `PA-AAAA-NNNNNN`; QR y enlace a `/verificar` (página pública: código, nombre, cédula parcial `*****7890`, programa, promedio, fecha; «Certificado auténtico»).
 
 ## Correo
-Sale de **certificaciones@enap.edu.co**, **uno por lote** al «Enviar el correo a» (solo Estadística lo cambia), con un ZIP (carpeta, un PDF por estudiante, `SIGLA - APELLIDOS NOMBRES.pdf`). Los escaneados aprobados después salen juntos en un **segundo correo** cuando ya no queda ninguno en revisión en ese lote. En pantalla solo dice «Enviado al correo electrónico».
+Sale de **certificaciones@enap.edu.co** con el diseño común de correos del Portal (`api/_correo-portal.js`, sin «Cordial saludo»),, **uno por lote** al «Enviar el correo a» (solo Estadística lo cambia), con un ZIP (carpeta, un PDF por estudiante, `SIGLA - APELLIDOS NOMBRES.pdf`). Los escaneados aprobados después salen juntos en un **segundo correo** cuando ya no queda ninguno en revisión en ese lote. En pantalla solo dice «Enviado al correo electrónico».
 
 ## Siglas
 NAV, IM, MC, MM, CCPAD, CCPAM, CCPEL, CCPIN, CCPOF, ESP LOGÍSTICA, ESP POLÍTICA, MSC LOGÍSTICA, MSC INGENIERÍA NAVAL, MSC OCEANOGRAFÍA, PHD (editables en Ajustes).
