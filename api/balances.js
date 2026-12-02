@@ -431,6 +431,25 @@ A.marcarPromedio = async (s, key, codigo) => {
   return true;
 };
 
+/* ───── Electivas recordadas por programa (_electivas.json: { programaId: { CÓDIGO: {cod, nombre, cred} } }) ───── */
+A.listarElectivas = async () => { const { valor } = await leerJson('_electivas.json'); return valor || {}; };
+A.recordarElectivas = async (s, json) => {
+  let lista; try { lista = JSON.parse(json); } catch (e) { return false; }
+  if (!Array.isArray(lista) || !lista.length) return true;
+  const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  await asegurarCarpeta();
+  await mutar('_electivas.json', () => ({}), (o) => {
+    lista.slice(0, 60).forEach((x) => {
+      const prog = txt(x && x.programaId, 80), cod = txt(x && x.cod, 20).toUpperCase(), nombre = txt(x && x.nombre, 140), cred = Math.max(0, Math.min(20, Number(x && x.cred) || 0));
+      if (!prog || !cod || !nombre) return;
+      o[prog] = o[prog] || {};
+      if (!o[prog][cod] && Object.keys(o[prog]).length >= 300) return;
+      o[prog][cod] = { cod, nombre, cred };
+    });
+  });
+  return true;
+};
+
 /* ───── Reformas de pénsum ───── */
 A.listarPensums = async () => { const { valor } = await leerJson('_pensums.json'); const o = valor || {}; return Object.keys(o).map((k) => o[k]); };
 function limpiarPensum(p) {

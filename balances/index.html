@@ -220,6 +220,11 @@ table.revtab .cell{text-overflow:ellipsis;min-width:0}
 table.revtab td:nth-child(8){white-space:normal}
 table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
 table.revtab tr.area td{text-align:center!important}
+table.revtab tr.sinfranja td{background:transparent!important;border-bottom:1px solid var(--line2)}
+table.revtab tr.area.elec td{font-size:15px;padding-top:9px!important;padding-bottom:9px!important}
+table.revtab tr.optf td:nth-child(2) input{text-align:center!important}
+table.revtab tr.optf td:nth-child(3) input{text-align:left!important}
+
 table.revtab tr:not(.area) td:last-child .btn{margin:1px 0}
 </style>
 <style id="sin-dorado">th{background:#fff!important;z-index:6!important;opacity:1!important}.tablewrap thead th,.tablewrap .tbar,.tablewrap th{background:#fff!important}.tbar .seg{margin-left:auto}.tbar{flex-wrap:wrap;row-gap:6px}.tbar .btn,.tbar .est,.tbar .est *{white-space:nowrap}.tbar .est>span:nth-of-type(2){font-weight:700;color:var(--navy)}.card{border:1px solid #C4CCD8!important;box-shadow:0 0 14px rgba(15,35,70,.07)!important}main{padding-top:14px!important}.tabs,.top{border-bottom:0!important;box-shadow:none!important}.tabs:empty,.tabs:not(:has(.navbtns>*)):not(:has(.est)){display:none}html,body,#app,main,.inicio,.rev,.firma,.col{background:transparent!important}
@@ -285,7 +290,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     form: { notas: '' }, formErr: null, formAv: null, cargando: false, creando: false, filtro: 'todas', modal: null, firmaForm: { jefe: {} },
     sesion: { nombre: '', email: '', roles: ['jefe'], prueba: true }, msg: null,
     sel: {}, grupo: { msg: null, trabajando: false },
-    guardados: [], pendDec: [], pensums: [], guardando: '', toast: null, dialogo: null, arranque: true, errorArranque: null, fueraPortal: false
+    guardados: [], pendDec: [], pensums: [], electivas: {}, guardando: '', toast: null, dialogo: null, arranque: true, errorArranque: null, fueraPortal: false
   };
 
   /* ───── servidor: /api/balances (Vercel). Con ?local=1 se usa el navegador solo (pruebas). ───── */
@@ -339,6 +344,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (GAS) return srvAuth('guardarDecano', nombre);
       try { localStorage.setItem('balance.decano', nombre); } catch (e) {}
       return Promise.resolve(nombre);
+    },
+    electivas: function () {
+      if (GAS) return srvAuth('listarElectivas');
+      try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.electivas') || '{}')); } catch (e) { return Promise.resolve({}); }
+    },
+    recordarElectivas: function (l) {
+      if (GAS) return srvAuth('recordarElectivas', JSON.stringify(l));
+      try { var o = JSON.parse(localStorage.getItem('balance.electivas') || '{}'); l.forEach(function (x) { o[x.programaId] = o[x.programaId] || {}; o[x.programaId][x.cod] = { cod: x.cod, nombre: x.nombre, cred: x.cred }; }); localStorage.setItem('balance.electivas', JSON.stringify(o)); } catch (e) {}
+      return Promise.resolve(true);
     },
     pensums: function () {
       if (GAS) return srvAuth('listarPensums');
@@ -424,8 +438,23 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* ───── guardado ───── */
   var colaGuardado = Promise.resolve();
+  /* Recuerda las electivas que se van cargando en cada programa para ofrecerlas y rellenarlas en los balances siguientes. */
+  function recordarElectivas() {
+    if (!S.est || !S.res || !S.res.items) return;
+    var pid = S.est.programaId, nuevas = [];
+    S.electivas = S.electivas || {}; S.electivas[pid] = S.electivas[pid] || {};
+    S.res.items.forEach(function (l) {
+      if (l.kind !== 'opt' || !l.cod || !l.nombre) return;
+      var c = String(l.cod).toUpperCase(), ya = S.electivas[pid][c];
+      if (ya && ya.nombre === l.nombre && Number(ya.cred) === Number(l.cred)) return;
+      var x = { programaId: pid, cod: c, nombre: l.nombre, cred: Number(l.cred) || 0 };
+      S.electivas[pid][c] = { cod: c, nombre: x.nombre, cred: x.cred }; nuevas.push(x);
+    });
+    if (nuevas.length) Backend.recordarElectivas(nuevas).catch(function () {});
+  }
   function guardar() {
     if (!S.est) return colaGuardado;
+    try { recordarElectivas(); } catch (e) {}
     var est = S.est;
     S.guardando = 'guardando'; pintarEstadoGuardado();
     colaGuardado = colaGuardado.then(function () { return Backend.guardar(est); }).then(function () {
@@ -1170,10 +1199,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     items.forEach(function (l) { if (l.bloque) ultimaDeBloque[l.bloque] = l.id; });
     items.forEach(function (l) {
       if (S.filtro === 'pendientes' && l.estado === 'ok' && !l.nombreTruncado) return;
-      if (l.area !== areaPrev) { areaPrev = l.area; filas += '<tr class="area"><td colspan="10">' + h(l.area) + '</td></tr>'; }
+      var esBloqueOpt = l.kind === 'opt' || l.kind === 'optvacia';
+      if (l.area !== areaPrev) { areaPrev = l.area; filas += '<tr class="area' + (esBloqueOpt ? ' elec' : '') + '"><td colspan="10">' + h(l.area || (esBloqueOpt ? 'Electivas' : '')) + '</td></tr>'; }
       if (l.kind === 'optvacia') {
         var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
-        filas += '<tr class="falta"><td colspan="7"><b>' + h(String(b.area || 'Electivas').replace(/s$/i, '')) + (l.ranuras > 1 ? ' ' + l.ranura + ' de ' + l.ranuras : '') + '</b>' + (l.credRanura ? ' · ' + l.credRanura + ' créditos' : '') + '</td><td colspan="3" style="text-align:right">' +
+        filas += '<tr class="sinfranja"><td colspan="7"></td><td colspan="3" style="text-align:right">' +
           '<button class="btn sm" data-act="optativa" data-b="' + h(b.id) + '"' + (lock ? ' disabled' : '') + '>Agregar</button></td></tr>' + (ultimaDeBloque[l.bloque] === l.id ? ctlElectivas(b, lock) : '');
         return;
       }
@@ -1188,7 +1218,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (l.origen === 'manual') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar equiv.</button>';
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
       }
-      filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + '"><td class="mono"' + (esOpt ? ' colspan="2" style="text-align:center;color:var(--mute)"' : ' style="width:70px"') + '>' + (esOpt ? 'Electivas' : inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td>' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente')) + '</td><td>' + cod + '</td><td>' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
+      filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '"><td class="mono"' + (esOpt ? ' colspan="2"' : ' style="width:70px"') + '>' + (esOpt ? '' : inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td>' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente')) + '</td><td>' + cod + '</td><td>' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
       if (l.bloque && ultimaDeBloque[l.bloque] === l.id) filas += ctlElectivas(r.bloques.filter(function (x) { return x.id === l.bloque; })[0], lock);
@@ -1717,12 +1747,31 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (todas.length ? '' : '<div class="vacío">No hay asignaturas del SMA disponibles' + (q ? ' con esa búsqueda' : '') + '.</div>') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" id="opt-agregar" data-act="opt-agregar"' + (n ? '' : ' disabled') + '>Agregar' + (n ? ' (' + n + ')' : '') + '</button></div></div></div>';
   }
+  function recordadasChips() {
+    var o = (S.electivas && S.est && S.electivas[S.est.programaId]) || {}, l = Object.keys(o).sort().map(function (k) { return o[k]; });
+    if (!l.length) return '';
+    return '<div><div class="lbl">Electivas ya cargadas en este programa · pulse una para rellenar</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;max-height:84px;overflow:auto">' +
+      l.map(function (x) { return '<button class="btn sm" data-act="manual-rec" data-c="' + h(x.cod) + '" title="' + h(x.nombre) + '"><b class="mono">' + h(x.cod) + '</b> ' + h(x.nombre.length > 26 ? x.nombre.slice(0, 25) + '…' : x.nombre) + '</button>'; }).join('') + '</div></div>';
+  }
+  function leerManual() {
+    function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+    return { tipo: v('mm-tipo'), cod: v('mm-cod'), nombre: v('mm-nombre'), crd: v('mm-crd'), nota: v('mm-nota'), periodo: v('mm-periodo') };
+  }
+  function rellenarManual(cod, forzar) {
+    var m = S.modal; if (!m || m.tipo !== 'manual') return;
+    var o = (S.electivas && S.est && S.electivas[S.est.programaId]) || {}, x = o[String(cod || '').trim().toUpperCase()]; if (!x) return;
+    var d = leerManual(); d.cod = x.cod;
+    if (forzar || !d.nombre) d.nombre = x.nombre;
+    if (forzar || !d.crd) d.crd = x.cred ? String(x.cred) : d.crd;
+    m.f = d; render();
+  }
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
     function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 120px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:12px">Para una homologación o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option></select></label>' +
+      recordadasChips() +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo (opcional)', f.periodo, 'Ej.: 2023-1') + '</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
@@ -1858,6 +1907,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     else if (act === 'equiv') { var fila = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; S.modal = { tipo: 'equiv', fila: fila, q: '' }; render(); }
     else if (act === 'optativa') { var bl = S.res.bloques.filter(function (b) { return b.id === t.getAttribute('data-b'); })[0]; S.modal = { tipo: 'optativa', bloque: bl, q: '' }; render(); }
+    else if (act === 'manual-rec') { rellenarManual(t.getAttribute('data-c'), true); }
     else if (act === 'manual-abrir') { var mp = S.modal; S.modal = { tipo: 'manual', fila: mp && mp.tipo !== 'optativa' ? mp.fila : null, bloque: mp && mp.tipo === 'optativa' ? mp.bloque : null, f: {}, err: null }; render(); }
     else if (act === 'manual-cerrar') { S.modal = null; render(); }
     else if (act === 'manual-guardar') { guardarManual(); }
@@ -1922,6 +1972,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.getAttribute && t.getAttribute('data-ced')) { cargarCedula(t.getAttribute('data-ced'), t.files); t.value = ''; return; }
     if (t.id === 'fe-file') { cargarFirma(t.files && t.files[0]); return; }
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
+    if (t.id === 'mm-cod') { rellenarManual(t.value, false); return; }
     if (t.id === 'f-vercomo') { S.verComo = t.value; S.filtroPrograma = ''; S.sel = {}; render(); return; }
     if (t.id === 'f-programa') { S.filtroPrograma = t.value; S.sel = {}; render(); return; }
     if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if (!S.filtroPrograma || g.programaId === S.filtroPrograma) S.sel[g.key] = true; }); render(); return; }
@@ -1966,7 +2017,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var pdc = Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; }).catch(function () { S.pendDec = []; });
       var mf = Backend.miFirma().then(function (f) { if (f) aplicarFirma(f); }).catch(function () {});
       if (!S.sesion.roles.length) return Promise.all([assets, pdc, mf]);     // sin facultad asignada: solo puede firmar como Decano si tiene balances pendientes
-      return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), pdc, mf]);
+      return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), pdc, mf]);
     }).then(function () {
       activarFirmaPropia();
       return precargar();
