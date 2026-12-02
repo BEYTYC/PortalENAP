@@ -1,6 +1,6 @@
 # Certificados y Balances Académicos — reglas de negocio
 
-Reglas definidas por la Oficina de Estadística, vigentes al 2026-11-16.
+Reglas definidas por la Oficina de Estadística, vigentes al 2026-12-01.
 Si el código difiere de este documento, preguntar antes de cambiar cualquiera de los dos.
 
 ## Solicitudes de Certificados
@@ -50,7 +50,8 @@ Portal; por enlace directo redirige al Portal.
 - Diseño: paleta, botones, campos y ventanas como Concesiones Especiales.
 - Cédula, nombres y notas salen del historial pegado del SMA. Se pueden pegar varios
   estudiantes. El programa lo elige el jefe de programa.
-- Créditos y nombres completos de materias: los del Excel del pénsum, no los del SMA.
+- Créditos y nombres completos de materias: los del Excel del pénsum, no los del SMA. El total de créditos del programa es siempre el que dice el TOTAL del Excel (autora, 01/12/2026; ej.: Administración Marítima 138); el bloque de electivas pide lo que falta hasta ese total.
+- Electivas: una sola tarjeta «Electivas» (sin créditos en la etiqueta) y un único botón «+ Añadir electiva», centrado en el área de las filas de electivas. Se quitaron las tarjetas de asignaturas manuales, pegar más notas y registro de cambios.
 - Equivalencias: código exacto, luego equivalente 1, luego equivalente 2.
 - El jefe de programa edita códigos, nombres y créditos; nunca notas. Cada cambio queda
   en el registro de auditoría. Una materia del SMA no se asigna dos veces.
@@ -74,4 +75,11 @@ Portal; por enlace directo redirige al Portal.
   acuerdo con…" según el caso. Fuente Aptos Display.
 - El jefe de programa puede crear pénsum alternos ("Reforma Pénsum 2023") para
   estudiantes antiguos.
-- Los balances se guardan siempre en OneDrive. No se envían correos.
+- Los balances se guardan siempre en OneDrive. Los correos (solo la firma del Decano y avisos del Portal) usan el diseño común de `api/_correo-portal.js`: sin «Cordial saludo», aspecto genérico del Portal, fuente Aptos Display. El del Decano dice «Ha recibido un balance académico para su firma digital».
+- Pénsum: el jefe de programa puede editar también el pénsum vigente (con «Restablecer»), además de crear alternos.
+- Firma: el botón firma solo lo seleccionado («Firmar balance (1)», «Firmar balances (N)»). El administrador/Estadística puede firmar todos los balances, no solo los suyos. Tras firmar, el Decano ve un mensaje centrado con cuántos balances firmó y vuelve al inicio del Portal.
+- Botón «Actualizar» (administrador): recarga los balances sin cerrar sesión.
+- Sesión: si el equipo recuerda la sesión de Microsoft, el Portal entra solo y quita el cuadro de inicio; si el token vence se muestra una barra «Renovar sesión» en lugar de abrir la ventana de Microsoft.
+- Balances: sin animaciones. PDF: no sale el recuadro de observaciones si no hay observaciones, las firmas suben ese espacio y no hay etiqueta vertical «Electivas».
+- Cédula del estudiante (autora, 01/12/2026): se acepta cualquier archivo que se cargue, pero se verifica que sea una cédula y de esa persona: el número debe coincidir con el documento del balance (si no, se rechaza y se dice cuál número leyó); si no se lee el número, el nombre debe coincidir. Si apellidos o nombres difieren solo un poco, el certificado usa los de la cédula; si difieren mucho y el número coincide, se mantiene el del balance y se avisa. Cada persona ve el motivo en pantalla.
+- Botón «Generar promedio» en azul (botón principal), disponible cuando el Decano ya firmó.
