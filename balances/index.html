@@ -1031,6 +1031,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.grupo.msg = { t: 'bad', x: 'No se pudo armar el ZIP: ' + err.message }; render(); });
   }
   function descargarGrupo() { descargarEnZip(); }
+  /* Antes de descargar se avisa quién responde por los documentos: la aplicación no guarda registro (autora, 03/12/2026). */
+  var DESC_PEND = null;
+  function avisoDescarga(fn) {
+    DESC_PEND = fn;
+    var nom = String(S.sesion.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    S.modal = { tipo: 'avisoDesc', grado: (S.firma && S.firma.grado) || '', nombre: nom }; render();
+  }
+  function vAvisoDesc() {
+    var m = S.modal, quien2 = ((m.grado ? m.grado + ' ' : '') + (m.nombre || '')).trim();
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(480px,96vw)"><div class="hd"><div><b>Antes de descargar</b></div></div>' +
+      '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
+      (quien2 ? '<div style="background:#e6eff8;color:#0b3d66;border-radius:10px;padding:12px 14px"><div style="font-size:11px;letter-spacing:.04em;margin-bottom:4px">JEFE DE PROGRAMA QUE DESCARGA</div><div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(quien2) + '</div></div>' : '') +
+      '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad del Jefe de Programa.</p>' +
+      '<p style="margin:0;font-size:14px;line-height:1.6;color:var(--mute)">La aplicación no guarda registro de los documentos emitidos. Por eso deben custodiarse dentro de la facultad.</p></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" data-act="aviso-desc-ok">Descargar</button></div></div></div>';
+  }
 
   /* ───── vistas ───── */
   var FASES = {
@@ -2079,6 +2095,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.modal.tipo === 'promConf') return vPromConf();
     if (S.modal.tipo === 'manual') return vManual();
     if (S.modal.tipo === 'sma') return vSMA();
+    if (S.modal.tipo === 'avisoDesc') return vAvisoDesc();
     var m = S.modal, r = S.res, q = M.normTexto(m.q || '');
     if (m.tipo === 'optativa') return vOptativas(m, r, q);
     var lista = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
@@ -2277,10 +2294,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'firmar') firmar();
     else if (act === 'avance-cerrar') { S.avance = null; render(); }
     else if (act === 'firmar-grupo') firmarGrupo();
-    else if (act === 'descargar-grupo') descargarGrupo();
-    else if (act === 'descargar-fila') descargarEnZip(t.getAttribute('data-k'));
-    else if (act === 'certificado') descargarCertificado();
-    else if (act === 'pdf') descargarPDF();
+    else if (act === 'descargar-grupo') avisoDescarga(descargarGrupo);
+    else if (act === 'descargar-fila') { var kdf = t.getAttribute('data-k'); avisoDescarga(function () { descargarEnZip(kdf); }); }
+    else if (act === 'certificado') avisoDescarga(descargarCertificado);
+    else if (act === 'pdf') avisoDescarga(descargarPDF);
+    else if (act === 'aviso-desc-ok') { var fnd = DESC_PEND; DESC_PEND = null; S.modal = null; render(); if (fnd) fnd(); }
     else if (act === 'dec-editar') { S.editDecano = true; render(); var i = $('#dec-nombre'); if (i) { i.focus(); i.select(); } }
     else if (act === 'dec-cancelar') { S.editDecano = false; render(); }
     else if (act === 'dec-guardar') {
