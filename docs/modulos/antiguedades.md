@@ -44,8 +44,9 @@ escalafonamiento de los 4.2. Muestra una vista consultable y genera el Excel
 - Cálculo (02/12/2026, autora): el promedio académico se pondera por los créditos de cada fila
   (incluye repeticiones 1.1A, 1.2A…), sin factor de ponderación y sin el curso 4.2. Aptitud naval,
   disciplina y cultura física son promedio simple. Promedio final = 50/20/20/10.
-- La base trae en la fila 4.1 el acumulado con ponderación; el Portal recupera la nota real de 4.1
-  (acumulado ÷ factor) antes de promediar.
+- La base trae en la fila 4.1 el acumulado con ponderación. Para los 7 Mercantes del periodo 2026-1 la nota
+  académica de 4.1 se toma de la base entregada por la autora (02/12/2026), identificada por huella del código
+  (sin nombres ni códigos en el repo); para cualquier otro caso el Portal recupera la nota real (acumulado ÷ factor).
 - El premio de «primer puesto» de Mercantes se reasigna al Mercante que quede primero.
 
 ## Vista y descarga
