@@ -172,6 +172,26 @@
 
   /* ───────── verificación de identidad ───────── */
   function fichaNombre(s) { return normTexto(s).split(' ').filter(Boolean).sort().join(' '); }
+  /* Nombres «más o menos iguales» (autora, 03/12/2026): mismas palabras en cualquier orden, tolerando una letra de diferencia y que a uno le sobre o le falte un nombre.
+     Si el documento es distinto pero el nombre se parece, es la misma persona; solo es otra persona si el nombre es claramente distinto. */
+  function dist1(a, b) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1 || a.length < 4 || b.length < 4) return false;
+    var i = 0, j = 0, d = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++d > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+    }
+    return d + (a.length - i) + (b.length - j) <= 1;
+  }
+  function nombresParecidos(x, y) {
+    var ta = normTexto(x).split(' ').filter(function (t) { return t.length > 2; }), tb = normTexto(y).split(' ').filter(function (t) { return t.length > 2; });
+    if (!ta.length || !tb.length) return normTexto(x) === normTexto(y);
+    var corto = ta.length <= tb.length ? ta : tb, largo = ta.length <= tb.length ? tb : ta, usados = {}, coinciden = 0;
+    corto.forEach(function (t) { for (var k = 0; k < largo.length; k++) { if (!usados[k] && dist1(t, largo[k])) { usados[k] = true; coinciden++; return; } } });
+    return coinciden >= Math.min(2, corto.length) && coinciden / corto.length >= 0.75;
+  }
 
   /* est: {nombres, apellidos, tipoDoc: 'CC'|'PA'|'CE'..., documento}.
      Devuelve {ok, errores[], avisos[]}; los errores bloquean la creación. */
@@ -205,12 +225,12 @@
     var varios = Object.keys(docs).length > 1;
     if (varios) {   // el estudiante a veces ingresa con otro número en otro programa: vale si todos los nombres son los mismos; el documento es el del periodo más reciente
       var fns = ids.map(function (i) { return fichaNombre((i.nombres || '') + ' ' + (i.apellidos || '')); });
-      if (fns.some(function (n) { return n !== fns[0]; })) errores.push('Lo pegado trae más de un número de identificación y los nombres no corresponden a la misma persona. Pegue solo las notas de este estudiante.');
+      if (fns.some(function (n) { return !nombresParecidos(n, fns[0]); })) errores.push('Lo pegado trae más de un número de identificación y los nombres no corresponden a la misma persona. Pegue solo las notas de este estudiante.');
     }
     var esCedula = /^(cc|c\.c|cedula|cédula|cedula de ciudadania)/i.test(String(est.tipoDoc || 'CC').trim());
     var nombreSolicitud = fichaNombre((est.nombres || '') + ' ' + (est.apellidos || ''));
     var nombresSMA = ids.map(function (i) { return fichaNombre((i.nombres || '') + ' ' + (i.apellidos || '')); });
-    var coincideNombre = nombresSMA.every(function (n) { return n === nombreSolicitud; });
+    var coincideNombre = nombresSMA.every(function (n) { return nombresParecidos(n, nombreSolicitud); });
     if (esCedula) {
       var docSol = soloDigitos(est.documento);
       var iguales = !!docs[docSol];   // basta con que sea uno de los números del historial
@@ -834,6 +854,6 @@
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
     agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
-    minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
+    minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });
