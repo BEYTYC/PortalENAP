@@ -610,6 +610,11 @@
     var usados = {};            // códigos del SMA que ya sirvieron a una fila
     var regsUsados = {};
     var lineas = [], bloques = [], faltantes = [];
+    // Balances guardados con la estructura anterior del pénsum: sus electivas apuntan a un bloque que ya no existe y quedaban ocultas
+    // (pero ocupaban la asignatura). Se pasan al bloque de Electivas vigente.
+    var bloquesIds = {}, bloqueElec = null;
+    prog.items.forEach(function (it) { if (it.kind === 'bloque') { bloquesIds[it.id] = true; if (!bloqueElec || /electiv/i.test(it.label || '')) bloqueElec = bloqueElec && /electiv/i.test(bloqueElec.label || '') ? bloqueElec : it; } });
+    if (bloqueElec) e.optativas.forEach(function (o) { if (!bloquesIds[o.bloque]) o.bloque = bloqueElec.id; });
     var optPorBloque = {};
     e.optativas.forEach(function (o) { (optPorBloque[o.bloque] = optPorBloque[o.bloque] || []).push(o); });
 
