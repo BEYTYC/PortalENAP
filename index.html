@@ -817,6 +817,7 @@
     header.masthead .right{ gap:8px; flex:none; }
     header.masthead .sesion-usuario{ padding-left:0; border-left:none; gap:6px; }
     header.masthead .sesion-usuario__rol{ max-width:92px; font-size:10px; }
+    header.masthead .titles{ flex:1 1 0; min-width:0; }
     header.masthead .sesion-usuario__btn{ font-size:0; gap:0; padding:0; width:32px; height:32px; justify-content:center; }
     header.masthead .sesion-usuario__btn svg{ width:15px; height:15px; }
 
@@ -981,7 +982,7 @@ img,svg,video,canvas,iframe{max-width:100%}
       </button>
       <p class="login-gate__foot">Solo personal con roles activos en el sistema podrá acceder al portal.</p>
     </div>
-    <p class="login-gate__credito" style="color:#8d99ab">© 2026 Escuela Naval de Cadetes "Almirante Padilla"<br><em style="display:inline-block;margin-top:2px;font-style:italic;color:#8d99ab">Desarrollado por la Oficina de Estadística | PD02 Beyty P. Camargo M.</em></p>
+    <p class="login-gate__credito" style="color:#8d99ab">© 2026 Escuela Naval de Cadetes "Almirante Padilla"<br><em style="display:inline-block;margin-top:2px;font-style:italic;color:#8d99ab">Desarrollado por la Oficina de Estadística</em></p>
   </div>
 </div>
 
@@ -1191,6 +1192,8 @@ img,svg,video,canvas,iframe{max-width:100%}
   #navcatsDer{ display:none !important }
   #navcats{ flex:1 1 100% !important; width:100% !important }
 }
+/* Celular angosto: el nombre de la sesión no cabe junto al título y se encimaba; los botones se quedan. */
+@media (max-width:480px){ header.masthead .sesion-usuario__rol, header.masthead .sesion-usuario__correo{ display:none !important; } header.masthead .titles h1{ font-size:12.5px; } }
 /* móvil: barra del módulo = misma altura, tipografía y ancho que el menú; "Módulo: nombre" */
 @media (max-width:760px){
   /* móvil: título del encabezado en dos líneas fijas */
@@ -1434,7 +1437,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   <div class="navcats" id="navcats"></div>
   <!-- Contenedor derecho del menú (vacío: "Manuales" va a la izquierda). -->
   <div class="navcats navcats--der" id="navcatsDer"></div>
-  <span class="nav-cred">Desarrollado por la Oficina de Estadística | PD02 Beyty P. Camargo M.</span>
+  <span class="nav-cred">Desarrollado por la Oficina de Estadística</span>
   <div class="nav-subsistema" id="navSubsistema" hidden>
     <button type="button" class="nav-home" id="navInicioBtn" title="Volver al inicio del Portal ENAP" aria-label="Volver al inicio del Portal ENAP">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 3.8 20.5 11"/><path d="M5.8 9.6V19a1 1 0 0 0 1 1h3.4v-5.2h3.6V20h3.4a1 1 0 0 0 1-1V9.6"/></svg>
@@ -1651,7 +1654,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   </div>
 </main>
 
-<div class="cred-fijo"><em class="cred-n">Desarrollado por la Oficina de Estadística | PD02 Beyty P. Camargo M.</em></div>
+<div class="cred-fijo"><em class="cred-n">Desarrollado por la Oficina de Estadística</em></div>
 <footer>
   <div class="deco" aria-hidden="true">
     <svg viewBox="0 0 900 60" preserveAspectRatio="xMidYMid slice">

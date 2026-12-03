@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 :root{--navy:#12294A;--navy2:#1F3D6B;--gold:#B8892B;--bg:#F3F5F9;--line:#D4DBE7;--line2:#E5E9F1;--ink:#16233A;--mute:#4A5A78;
   --ok-bg:#DFF2E7;--ok:#115C37;--warn-bg:#FFEFCF;--warn:#6E4300;--bad-bg:#FADFDC;--bad:#8E1A12;--mute-bg:#E5E9F1;--mute2:#33425C}
 *{box-sizing:border-box}
@@ -570,8 +571,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div></div></div>';
   }
   function vGuardando() {
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="Guardando balance" style="width:min(380px,92vw)"><div class="hd"><b>Guardando balance</b></div>' +
-      '<div style="padding:22px 18px;display:flex;align-items:center;gap:14px;font-size:13px"><span class="spin" style="width:26px;height:26px;border-width:3px"></span><span>Guardando en OneDrive… no cierre la pantalla.</span></div></div></div>';
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="Guardando balance" style="width:min(320px,90vw);border-radius:20px;border:1px solid #d3e0f3;background:linear-gradient(180deg,#fff 0%,#f3f7fd 100%);box-shadow:0 22px 60px rgba(11,45,92,.28),0 2px 0 rgba(255,255,255,.9) inset">' +
+      '<div style="padding:34px 24px 30px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">' +
+      '<span style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#e8f0fb;box-shadow:0 0 0 8px rgba(47,111,181,.08)"><span class="spin" style="width:44px;height:44px;border-width:4px;border-color:#cfdcf0;border-top-color:#1f5fa8;vertical-align:0"></span></span>' +
+      '<b style="font-size:18px;font-weight:600;color:var(--navy,#12284C);letter-spacing:.1px">Guardando balance</b></div></div></div>';
   }
   function avanzar(a, hecho, actual, linea) { a.hecho = hecho; a.actual = actual; if (linea) a.lineas.push(linea); render(); return new Promise(function (ok) { setTimeout(ok, 40); }); }
 
@@ -1234,7 +1237,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var i = S.guardados.indexOf(g);
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
-        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos)) + '</b><span>' + h(m ? m.nombre : g.programaId) + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
+        return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(nomLista(g)) + '</b><span>' + h(m ? m.nombre : g.programaId) + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
           (!g.prom && g.dec && g.dec.estado === 'firmado' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer">' + (g.ced ? 'Cambiar cédula' : 'Cargar cédula') + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + '<button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (listoDescarga(g) ? 'Descargar ZIP con el balance y el certificado' : 'Se habilita cuando el Decano firma el balance y se carga la cédula') + '" aria-label="Descargar ZIP"' + (listoDescarga(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + ('<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="' + (jFirmo(g) ? 'No se puede editar: el balance ya lo firmó el Jefe de Programa' : 'Editar') + '" aria-label="Editar"' + (jFirmo(g) ? ' disabled' : '') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') + '</div>' +
       panelFirmaGrupo(nSel) +
