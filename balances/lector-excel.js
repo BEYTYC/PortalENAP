@@ -212,7 +212,7 @@
       });
     }
     // correcciones puntuales de la plantilla pedidas por la autora (la plantilla de Excel se conserva tal cual)
-    (meta.correcciones || []).forEach(function (c) { items.forEach(function (it) { if (it.kind === 'mat' && nCod(it.cod) === nCod(c.cod)) { if (c.nombre) it.nombre = c.nombre; if (c.cred != null) it.cred = c.cred; } }); });
+    (meta.correcciones || []).forEach(function (c) { items.forEach(function (it) { if (it.kind === 'mat' && nCod(it.cod) === nCod(c.cod)) { if (c.codNuevo) { it.cod = c.codNuevo; it.id = nCod(c.codNuevo); } if (c.nombre) it.nombre = c.nombre; if (c.cred != null) it.cred = c.cred; } }); });
     // el pénsum vigente manda sobre cualquier otro nombre
     items.forEach(function (it) { if (it.kind === 'mat') { var k = nCod(it.cod); catalogo[k] = { cod: it.cod, nombre: it.nombre, cred: it.cred || (catalogo[k] && catalogo[k].cred) || 0 }; } });
 
