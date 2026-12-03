@@ -1318,7 +1318,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
-    return '<div class="rev"><div class="card tablewrap"><div class="tbar">' + + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
+    return '<div class="rev"><div class="card tablewrap"><div class="tbar">' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
             '<div class="scroll"><table class="revtab"><colgroup><col style="width:7.5%"><col style="width:21%"><col style="width:7.5%"><col style="width:20%"><col style="width:5%"><col style="width:6.5%"><col style="width:6%"><col style="width:10%"><col style="width:16.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
