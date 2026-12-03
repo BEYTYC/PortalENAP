@@ -1085,9 +1085,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function chipLista(g) {
     if (g.prom) return '';
-    if (g.dec && g.dec.estado === 'firmado') return g.ced ? '<span class="chip ok">Listo para el promedio</span>' : '<span class="chip warn">Falta la cédula</span>';
+    if (g.dec && g.dec.estado === 'firmado') return '<span class="chip ok" title="' + (g.ced ? 'Listo para generar el promedio' : 'Falta cargar la cédula para generar el promedio') + '">Firmado Decano</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
-    if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado</span>';
+    if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado Jefe</span>';
     if (g.completo === true) return '<span class="chip ok">Listo para firmar</span>';
     if (g.completo === false) return '<span class="chip bad"' + (g.motivo ? ' title="' + h(g.motivo) + '"' : '') + '>Incompleto' + (g.pendientes ? ' (' + g.pendientes + ')' : '') + '</span>';
     return '<span class="chip mute">En elaboración</span>';
