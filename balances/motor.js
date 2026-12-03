@@ -644,6 +644,11 @@
       var k = normCode(c.cod); e.corrAplicadas = e.corrAplicadas || {};
       if (!e.corrAplicadas[k]) { e.corrAplicadas[k] = 1; if (e.vinculos && e.vinculos[k]) delete e.vinculos[k]; }
     });
+    // Equivalencias guardadas para una fila que ya no existe en el pénsum (p. ej. MOF305 antes de pasar a ser MOF114): se descartan, para que no sigan reservando la materia.
+    (function () {
+      var ids = {}; prog.items.forEach(function (it) { ids[it.id] = true; });
+      Object.keys(e.vinculos || {}).forEach(function (k) { if (!ids[String(k).split('#')[0]]) delete e.vinculos[k]; });
+    })();
     var reservados = {};        // materias elegidas a mano (electivas/equivalencias/optativas): ninguna otra fila puede tomarlas
     Object.keys(e.vinculos).forEach(function (id) { var c = keyCod(e.vinculos[id]); if (c) reservados[c] = (reservados[c] || 0) + 1; });
     e.optativas.forEach(function (o) { var c = keyCod(o.reg); if (c) reservados[c] = (reservados[c] || 0) + 1; });
