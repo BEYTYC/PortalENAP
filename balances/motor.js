@@ -275,12 +275,12 @@
     return hash(JSON.stringify({
       p: e.programaId, s: e.estudiante, t: e.textos.map(function (x) { return hash(x); }),
       d: e.ediciones, v: e.vinculos, o: e.optativas, m: (e.manuales && e.manuales.length) ? e.manuales : undefined, f: (e.fisica && Object.keys(e.fisica).length) ? e.fisica : undefined,
-      q: (e.requisitos && (e.requisitos.pago || e.requisitos.cumple)) ? e.requisitos : undefined,
+      q: (e.requisitos && (e.requisitos.pago || e.requisitos.cumple || e.requisitos.diplomado)) ? e.requisitos : undefined,
       b: e.observaciones || undefined      // vacío no cambia la huella: los balances anteriores siguen válidos
     }));
   }
 
-  var ETQ_REQ = { pago: 'el pago del balance previo', cumple: 'el cumplimiento de los requisitos del pénsum para la graduación' };
+  var ETQ_REQ = { pago: 'el pago del balance previo', cumple: 'el cumplimiento de los requisitos del pénsum para la graduación', diplomado: 'que el estudiante realizó el Diplomado de Actualización' };
   function editarRequisito(e, campo, valor, quien) {
     e.requisitos = e.requisitos || { pago: false, cumple: false };
     valor = !!valor;
@@ -649,6 +649,15 @@
       var ids = {}; prog.items.forEach(function (it) { ids[it.id] = true; });
       Object.keys(e.vinculos || {}).forEach(function (k) { if (!ids[String(k).split('#')[0]]) delete e.vinculos[k]; });
     })();
+    // Asignaturas que nunca llevan equivalencia (programas.js › sinEquivalencia, autora 03/12/2026): se cruzan solo por su propio código.
+    // Se descarta cualquier equivalencia guardada en su fila y cualquier otra fila que hubiera tomado esa materia.
+    var sinEq = {};
+    ((prog.meta && prog.meta.sinEquivalencia) || []).forEach(function (c) { sinEq[normCode(c)] = true; });
+    if (Object.keys(sinEq).length) {
+      prog.items.forEach(function (it) { if (sinEq[normCode(it.cod)] && e.vinculos) delete e.vinculos[it.id]; });
+      Object.keys(e.vinculos || {}).forEach(function (k) { if (sinEq[keyCod(e.vinculos[k])]) delete e.vinculos[k]; });
+      for (var si = e.optativas.length - 1; si >= 0; si--) if (sinEq[keyCod(e.optativas[si].reg)] && !(e.optativas[si].cod || e.optativas[si].nombre)) e.optativas.splice(si, 1);
+    }
     var reservados = {};        // materias elegidas a mano (electivas/equivalencias/optativas): ninguna otra fila puede tomarlas
     Object.keys(e.vinculos).forEach(function (id) { var c = keyCod(e.vinculos[id]); if (c) reservados[c] = (reservados[c] || 0) + 1; });
     e.optativas.forEach(function (o) { var c = keyCod(o.reg); if (c) reservados[c] = (reservados[c] || 0) + 1; });
@@ -686,7 +695,7 @@
           var cand = [];
           if (ed.cod) cand.push({ c: normCode(ed.cod), o: 'codigo-editado' });
           cand.push({ c: normCode(it.cod), o: 'codigo' });
-          var eq = prog.equivalencias[normCode(it.cod)];
+          var eq = sinEq[normCode(it.cod)] ? null : prog.equivalencias[normCode(it.cod)];
           if (eq) eq.alts.forEach(function (a, i) { cand.push({ c: normCode(a.cod), o: 'equiv' + (i + 1) }); });
           for (var i = 0; i < cand.length && !reg; i++) {
             if (reservados[cand[i].c]) continue;
@@ -842,6 +851,7 @@
     if (disc.length) notasAuto.push('Homologaciones (materias homologadas por asignaturas con menos créditos)\n' + disc.map(function (l) { return (l.nombre || l.cod) + ': ' + cr(l.credVisto) + ' = ' + l.nombreVig + ': ' + cr(l.cred) + '.'; }).join('\n') + ' Hay una diferencia en el número de créditos aprobada por el Jefe de Programa.');
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     if (dp.length) notasAuto.push('Cubiertas por el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + e.actaDipl.fecha.split('-').reverse().join('/') : '') + '): ' + (dp.length <= 8 ? dp.map(function (l) { return l.codVig || l.nombreVig; }).join(', ') : dp.length + ' asignaturas') + '.');
+    if (e.requisitos && e.requisitos.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
