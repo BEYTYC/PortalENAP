@@ -1276,7 +1276,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function celdaAnadir(l) {   // un solo botón centrado en el hueco de las filas de electivas (columnas del pénsum vigente)
       if (primeraDeBloque[l.bloque] !== (l.kind === 'opt' ? l.id : l.id)) return '';
       var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
-      return '<td colspan="2" rowspan="' + nFilasBloque[l.bloque] + '" style="text-align:center;vertical-align:middle;background:#F6F9FD"><button class="btn sm pri" data-act="optativa" data-b="' + h(l.bloque) + '"' + (lock || !b ? ' disabled' : '') + '>' + (esBloqueObl(b) ? '+ Añadir asignatura' : '+ Añadir electiva') + '</button></td>';
+      return '<td colspan="2" rowspan="' + nFilasBloque[l.bloque] + '" style="text-align:center;vertical-align:middle;background:#F6F9FD"><button class="btn sm pri" data-act="optativa" data-b="' + h(l.bloque) + '"' + (lock || !b || (b && !esBloqueObl(b) && maxElectivas() && electivasPuestas(b) >= maxElectivas()) ? ' disabled' : '') + '>' + (esBloqueObl(b) ? '+ Añadir asignatura' : '+ Añadir electiva') + '</button></td>';
     }
     items.forEach(function (l) {
       if (S.filtro === 'pendientes' && l.estado === 'ok' && !l.nombreTruncado) return;
@@ -2073,6 +2073,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
     var d = leerManual();
     m.f = d;
+    if (m.bloque && maxElectivas() && electivasPuestas(m.bloque) >= maxElectivas()) { m.err = 'En este programa las electivas son siempre ' + maxElectivas() + '. Quite primero una de las que ya están.'; render(); return; }
     var r = M.agregarManual(S.est, d, quien());
     if (!r.ok) { m.err = r.error; render(); return; }
     var fila = m.fila, bloque = m.bloque; S.modal = null;
@@ -2088,6 +2089,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Las electivas no pueden pasar de los créditos que exige el bloque (autora, 03/12/2026): devuelve true si caben. */
   function credReg(reg) { var cat = S.prog.catalogo && S.prog.catalogo[M.normCode(reg.cod)]; return cat && cat.cred > 0 ? cat.cred : (reg.crd || 0); }
+  /* Maestría en Oceanografía: las electivas son siempre 6, no se permiten más (autora, 03/12/2026). */
+  function maxElectivas() { return Number((S.prog && S.prog.meta && S.prog.meta.maxElectivas) || 0); }
+  function electivasPuestas(bq) { return S.res.lineas.filter(function (l) { return l.kind === 'opt' && l.bloque === bq.id; }).length; }
+  function avisoMaxElectivas(n) { aviso('Solo ' + n + ' electivas', 'En este programa las electivas son siempre ' + n + '. Para elegir otra, quite primero una de las que ya están.'); }
   function usadoEnBloque(bq, quitarKey) {
     return S.res.lineas.filter(function (l) { return l.kind === 'opt' && l.bloque === bq.id && l.estado === 'ok' && l.regKey !== quitarKey; }).reduce(function (a, l) { return a + (l.cred || 0); }, 0);
   }
@@ -2251,7 +2256,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     else if (act === 'opt-agregar') {
       var mo2 = S.modal; if (!mo2 || !mo2.sel) return;
-      var claves = Object.keys(mo2.sel), bq = mo2.bloque; S.modal = null;
+      var claves = Object.keys(mo2.sel), bq = mo2.bloque;
+      if (maxElectivas() && !mo2.reemplaza && electivasPuestas(bq) + claves.length > maxElectivas()) { avisoMaxElectivas(maxElectivas()); return; }
+      S.modal = null;
       var usado = usadoEnBloque(bq), sobra = false;
       aplicarCambio(function () { claves.forEach(function (k) { var rg = S.res.registros.filter(function (x) { return x.key === k; })[0]; if (!rg) return; if (M.agregarOptativa(S.est, bq, rg, quien())) usado += credReg(rg); }); });
     }
