@@ -755,11 +755,14 @@
     });
 
     // totales
-    var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0;
+    var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0, credOptContados = {};
     lineas.forEach(function (l) {
       if (l.absorbida) return;
       if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') { filasPensum++; if (l.estado === 'ok' || l.estado === 'perdida') aprobadas++; }   // las electivas/optativas elegidas cuentan como asignaturas
-      if (l.estado === 'ok') total += l.cred;   // créditos aprobados: solo las aprobadas
+      if (l.estado === 'ok') {   // créditos aprobados: solo las aprobadas; las electivas solo hasta los créditos que exige su bloque
+        if (l.kind === 'opt') { var bo = bloques.filter(function (b) { return b.id === l.bloque; })[0], ya = credOptContados[l.bloque] || 0, cuenta = bo && bo.req > 0 ? Math.max(0, Math.min(l.cred, bo.req - ya)) : l.cred; credOptContados[l.bloque] = ya + cuenta; total += cuenta; }
+        else total += l.cred;
+      }
       if ((l.estado === 'ok' || l.estado === 'perdida') && l.cred > 0 && l.nota != null) { suma += l.cred * l.nota; ptos += l.cred; }   // el promedio incluye también las no aprobadas
     });
     // Oceanografía Física: siempre 60 asignaturas (58 del pénsum + 2 electivas), aunque las electivas aún no estén elegidas
@@ -780,6 +783,7 @@
       prog.items.forEach(function (it) { var ed = e.ediciones[it.id]; if ((it.kind === 'mat' || it.kind === 'slot') && ed && ed.cred != null && ed.cred !== '') delta += Number(ed.cred) - (it.cred || 0); });
       credPrograma = prog.totalCreditosExcel + delta;
       credCargados = Math.min(credCargados, credPrograma);
+      total = Math.min(total, credPrograma);   // el balance nunca muestra más créditos que los del programa
     }
     var promedio = ptos > 0 ? suma / ptos : 0;
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */

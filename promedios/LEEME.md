@@ -11,7 +11,7 @@ Reglas de negocio: `docs/modulos/promedios-academicos.md`. Autora: Oficina de Es
 - `api/promedios.js`: guarda `registros.json` y `ajustes.json` en SharePoint `Promedios/`, y los archivos (`Certificados/`, `Originales/`, `Revision/`) en el OneDrive de programacion.ditic, carpeta `Promedios Académicos/_Sistema/` (ver `docs/modulos/promedios-academicos.md`), bloquea duplicados, arma el ZIP y envía el correo desde certificaciones@enap.edu.co; `GET ?verificar=CÓDIGO` es público. Página pública: `verificar/index.html`.
 
 ## Inicio
-El inicio pinta al instante la tarjeta que lleva a «Generación de Balances y Promedios». En segundo plano se consulta la sesión: si la persona es administradora (Estadística), el inicio se completa con las tarjetas «Revisión de escaneados» y «Ajustes» (restauradas el 02/12/2026); los demás usuarios solo ven la tarjeta.
+El inicio vuelve a ser el original (03/12/2026): cuatro tarjetas, sin avisos ni redirección a otros módulos. «Generar certificados de promedio», «Consultar promedios generados», y, para Estadística, «Revisión de escaneados» y «Ajustes». El acceso al módulo sigue siendo solo para administradores (menú del Portal y `/api/promedios`).
 
 ## Seguridad
 Ninguna cédula, balance ni certificado entra al repo. Acceso: Estadística (`jestadisticaplen@`) y usuarios agregados en Ajustes; el servidor lo verifica contra el token.
