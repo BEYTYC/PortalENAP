@@ -506,7 +506,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   var OLGA = { uri: null, w: 0, h: 0 };
   var CORREO_OLGA = 'posfam@enap.edu.co';
-  function esOlga() { return String(S.sesion.email || '').toLowerCase() === CORREO_OLGA; }
+  /* posfam@ ya no corresponde a Olga Macías (autora, 03/12/2026): esa cuenta firma con el nombre y la firma de quien la use hoy. Los balances que Olga ya firmó conservan su nombre y su firma. */
+  function esOlga() { return false; }
   function activarFirmaPropia() { if (esOlga() && OLGA.uri && !S.imgs.jefe) { S.imgs.jefe = OLGA.uri; S.dims.jefe = { w: OLGA.w, h: OLGA.h }; } }
   function ponerFirma(uri) {
     if (!uri) return Promise.resolve();
@@ -775,7 +776,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function cargarFormFirma() { try { var x = localStorage.getItem('balance.decano'); if (x && x.trim()) S.decano = x.trim(); } catch (e) {} }
   function guardarFormFirma() {}
   function datosFirmante() {
-    if (esOlga() || !S.sesion.nombre) return { grado: FIRMANTE.grado, nombre: FIRMANTE.nombre, cargo: FIRMANTE.cargo };
+    if (!S.sesion.nombre) return { grado: (S.firma && S.firma.grado) || '', nombre: '', cargo: FIRMANTE.cargo };
     return { grado: (S.firma && S.firma.grado) || '', nombre: String(S.sesion.nombre).replace(/\s+/g, ' ').trim().toUpperCase(), cargo: FIRMANTE.cargo };   // cada Jefe de Programa firma con el nombre de su cuenta
   }
   function requiereImagen() { return true; }   // todo Jefe de Programa y el Decano firman con la imagen de su firma
