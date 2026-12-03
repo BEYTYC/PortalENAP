@@ -104,7 +104,7 @@ tr.perdida td{background:#FEF3F1}
 .cell{width:100%;border:1px solid transparent;border-radius:6px;padding:3px 6px;background:transparent}
 .cell:hover:not(:disabled){border-color:var(--line);background:#fff}
 .cell:disabled{color:var(--ink)}
-.cell.edit{background:#FFF8E8}
+
 .cell.falta-nombre{border-color:var(--bad);background:#FEF3F1}
 table{font-size:12px}
 td:nth-child(2){min-width:230px}
@@ -754,7 +754,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.guardandoBal = true; render();
     Promise.resolve(guardar()).then(refrescarGuardados).then(function () {
       S.guardandoBal = false; S.sel[k] = true;
-      S.msg = { t: 'ok', x: 'Balance guardado.' }; render();   // se queda en la revisión (autora, 01/12/2026)
+      S.est = null; S.prog = null; S.res = null; S.fs = null; S.ver = null; S.formErr = null; S.formAv = null; S.filtro = 'todas';
+      S.vista = 'inicio'; S.msg = { t: 'ok', x: 'Balance guardado.' }; render();   // al guardar vuelve a la lista de balances (autora, 03/12/2026)
     }).catch(function (err) { S.guardandoBal = false; S.msg = { t: 'bad', x: 'No se pudo guardar: ' + err.message }; render(); });
   }
   function seleccionarTodos() { S.sel = {}; S.guardados.forEach(function (g) { S.sel[g.key] = true; }); }
