@@ -1617,9 +1617,11 @@ function calcM(s){
   /* La base trae en la fila 4.1 el promedio académico acumulado con ponderación (no la nota de 4.1). Se recupera la nota real:
      acumulado sin ponderación = ac / factor, y de ahí la nota de 4.1 que lo hace cuadrar con los créditos de cada semestre */
   const CRM={'1.1':19,'1.2':21,'2.1':18,'2.2':19,'3.1':15,'3.2':13,'4.1':18},cr=r=>/^4\.2/.test(String(r[0]))?0:(r[5]>0?r[5]:(CRM[String(r[0]).replace(/A$/,'').match(/^\d\.\d/)?.[0]]||0));
-  {const crx=cr,r41=H.find(r=>/^4\.1/.test(String(r[0]))&&r[1]!=null&&crx(r)>0),pf0=s.pf,ac0=s.ac;
-   if(r41&&pf0>0&&ac0>0&&Math.abs(r41[1]-ac0)<.0015){const tot=H.reduce((x,r)=>x+(r[1]!=null?crx(r):0),0),oth=H.reduce((x,r)=>x+(r!==r41&&r[1]!=null?r[1]*crx(r):0),0),n=((ac0/pf0)*tot-oth)/crx(r41);
-     if(n>0&&n<=10)r41[1]=Math.round(n*1000)/1000}}
+  {const crx=cr,r41=H.find(r=>/^4\.1/.test(String(r[0]))&&r[1]!=null&&crx(r)>0),ac0=s.ac>0?s.ac:null,pf0=s.pf>0?s.pf:(s.ac>0&&s.as>0?s.ac/s.as:null),as0=s.as>0?s.as:null;
+   const asT=pf0&&ac0?ac0/pf0:as0;let fx=0;
+   if(r41&&asT&&ac0&&Math.abs(r41[1]-ac0)<.002){const tot=H.reduce((x,r)=>x+(r[1]!=null?crx(r):0),0),oth=H.reduce((x,r)=>x+(r!==r41&&r[1]!=null?r[1]*crx(r):0),0),n=(asT*tot-oth)/crx(r41);
+     if(n>0&&n<=10){r41[1]=Math.round(n*1000)/1000;fx=1}}
+   s._d={ac:ac0,as:as0,pf:s.pf,f41:r41?r41[1]:null,fx}}
   s.an=mnM(H.map(r=>r[2]));s.di=mnM(H.map(r=>r[3]));s.cf=mnM(H.map(r=>r[4]));
   /* promedio académico de Mercantes: ponderado por los créditos de cada semestre, incluidas las repeticiones (1.1A, 1.2A…); si la base no trae créditos se usan los oficiales; 4.2 no entra */
   const A=H.filter(r=>r[1]!=null&&cr(r)>0);
@@ -2229,6 +2231,7 @@ function stuRender(){
   <div class="tw2"><h4>Notas de todos los ${MD?'módulos':'semestres'}</h4><table class="gt${RCOL?' hasrc':''}${(s.h.some(b=>b[0].endsWith('A'))||s.e==='Repitente'||s.e==='Refuerzo')?' hasrep':''}"><thead><tr><th>Curso</th>${np?'':'<th>Periodo</th>'}<th>Académico</th><th>Apt. naval</th><th>Disciplina</th><th>C. física</th>${(esM(s)?np:true)?'':'<th class="wp">Puesto</th>'}${CC?'<th class="wcn">Concesión</th>':''}${RCOL?'<th class="wrc">Reconoc.</th>':''}</tr></thead><tbody>${body||'<tr><td colspan="${np?5:CC?8:7}">Sin notas registradas</td></tr>'}</tbody><tfoot><tr><td colspan="${np?1:2}">Promedio acumulado</td>${c(s.ac)}${c(s.an,8)}${c(s.di)}${c(s.cf)}${(esM(s)?np:true)?'':'<td></td>'}${CC?'<td></td>':''}${RCOL?'<td></td>':''}</tr></tfoot></table>${window.matchMedia('(max-width:700px)').matches?'':pfc}</div>${window.matchMedia('(max-width:700px)').matches?pfc:''}
   <div class="rd"><h4>Estudiante frente al promedio de ${where.toLowerCase()}</h4>${radar(s,avg)}<div class="lg"><span><i></i>Estudiante</span><span><i class="m"></i>Promedio del ${MD?'grupo':'semestre'} (${list.length})</span></div></div>${evo}`;
   const h2=el.querySelector('h2');
+  if(window.__adm&&h2&&s._d){const dg=document.createElement('div');dg.style.cssText='font:11px monospace;color:#6b7a90;margin:2px 0 6px';dg.textContent='Diagnóstico base: ac='+s._d.ac+' · as='+s._d.as+' · pf='+s._d.pf+' · fila 4.1='+s._d.f41+' · corregida='+(s._d.fx?'sí':'no');h2.parentNode.appendChild(dg)}
   if(window.__adm&&h2){const hb=document.createElement('button');hb.type='button';hb.id='edtb';hb.className=EDIT?'on':'';hb.textContent=EDIT?'✓ Salir de edición':'✎ Editar';hb.style.cssText='margin:0;padding:6px 14px;border:1px solid #17406F;border-radius:999px;background:'+(EDIT?'#17406F':'#fff')+';color:'+(EDIT?'#fff':'#17406F')+';font-weight:600;cursor:pointer';hb.onclick=()=>{EDIT=!EDIT;render()};const w=document.createElement('div');w.style.cssText='display:flex;align-items:center;gap:14px;flex-wrap:wrap';h2.parentNode.insertBefore(w,h2);w.appendChild(h2);w.appendChild(hb);h2.style.margin='0';hb.style.whiteSpace='nowrap';if(EDIT)editor(el,s)}
 }
 function side(){
