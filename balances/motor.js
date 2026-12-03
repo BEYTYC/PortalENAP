@@ -308,8 +308,10 @@
 
   var ETQ_CAMPO = { cod: 'código cursado', nombre: 'nombre cursado', codVig: 'código del pénsum vigente', nombreVig: 'nombre del pénsum vigente', cred: 'créditos' };
   /* El jefe puede cambiar códigos, nombres y créditos de cada materia (nunca las notas); un valor vacío devuelve el original. */
+  /* Las ediciones hechas a mano antes del 03/12/2026 (sin marca _e) se ignoran: los nombres y códigos vuelven al pénsum y al SMA (autora). */
+  function edValida(ed) { return ed && ed._e ? ed : {}; }
   function editarCursado(e, fila, campo, valor, quien, etiqueta) {
-    var ed = e.ediciones[fila.id] || (e.ediciones[fila.id] = {});
+    var ed = e.ediciones[fila.id] || (e.ediciones[fila.id] = {}); ed._e = 1;
     var actual = campo === 'cod' ? fila.cod : campo === 'nombre' ? fila.nombre : campo === 'codVig' ? fila.codVig : campo === 'nombreVig' ? fila.nombreVig : fila.cred;
     var antes = actual == null ? '' : actual;
     valor = String(valor == null ? '' : valor).trim();
@@ -416,7 +418,7 @@
     if (!o) return false;
     valor = String(valor || '').trim();
     if (valor === String(antes || '')) return false;
-    o[campo] = valor;
+    o[campo] = valor; o._e = 1;
     registrar(e, quien, 'cambió el ' + (campo === 'cod' ? 'código' : 'nombre') + ' de una optativa', '“' + (antes || '—') + '” → “' + valor + '”');
     return true;
   }
@@ -631,7 +633,7 @@
 
     prog.items.forEach(function (it) {
       if (it.kind === 'mat' || it.kind === 'slot') {
-        var ed = e.ediciones[it.id] || {};
+        var ed = edValida(e.ediciones[it.id]);
         var credEf = (ed.cred != null && ed.cred !== '') ? Number(ed.cred) : it.cred;
         var reg = null, origen = '', via = '';
         if (e.vinculos[it.id] && porClave[e.vinculos[it.id]] && !usados[keyCod(e.vinculos[it.id])]) {
@@ -660,9 +662,9 @@
           }
         }
         var linea = {
-          id: it.id, kind: it.kind, area: it.area, codVig: ed.codVig != null ? ed.codVig : (it.cod || ''), nombreVig: ed.nombreVig != null ? ed.nombreVig : tildar(it.nombre, extraTilde(prog)), cred: credEf,
-          estado: 'falta', cod: ed.cod || '', nombre: ed.nombre || '', nota: null, hab: null, periodo: '',
-          origen: origen, regKey: reg ? reg.key : '', editado: !!(ed.cod || ed.nombre), editadoVig: !!(ed.codVig || ed.nombreVig || ed.cred != null), nombreTruncado: false
+          id: it.id, kind: it.kind, area: it.area, codVig: ed.codVig != null ? ed.codVig : (it.cod || ''), nombreVig: tildar(it.nombre, extraTilde(prog)), cred: credEf,
+          estado: 'falta', cod: ed.cod || '', nombre: '', nota: null, hab: null, periodo: '',
+          origen: origen, regKey: reg ? reg.key : '', editado: !!ed.cod, editadoVig: !!(ed.codVig || ed.cred != null), nombreTruncado: false
         };
         if (reg) {
           usados[normCode(reg.cod)] = true; regsUsados[reg.key] = true;
@@ -684,6 +686,7 @@
             }
           }
           linea.nombreTruncado = truncado(linea.nombre);
+          if (linea.nombreTruncado && ed.nombre) { linea.nombre = ed.nombre; linea.nombreTruncado = false; linea.nombreEditado = true; linea.editado = true; }   // los nombres vienen del pénsum y del SMA; solo se completa uno cortado por el SMA
         }
         if (linea.estado === 'falta') faltantes.push(linea);   // la cursada y no aprobada ('perdida') se incluye en el balance con su nota y no lo deja incompleto
         lineas.push(linea);
@@ -712,13 +715,14 @@
           var cat = prog.catalogo[normCode(r.cod)];
           var cred = cat && cat.cred > 0 ? cat.cred : r.crd;
           var okOpt = aprobada(r, minimo);
-          var nombre = o.nombre || nombreCompleto(prog, r.cod, r.nombre);
+          var nombre = nombreCompleto(prog, r.cod, r.nombre), nomEd = false, oE = o._e ? o : {};
+          if (truncado(nombre) && oE.nombre) { nombre = oE.nombre; nomEd = true; }
           credSel += okOpt ? cred : 0;
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
-            estado: okOpt ? 'ok' : 'perdida', cod: o.cod || r.cod, nombre: nombre,
+            estado: okOpt ? 'ok' : 'perdida', cod: oE.cod || r.cod, nombre: nombre,
             nota: r.def, dipl: !!r.dipl, hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key,
-            nombreTruncado: truncado(nombre), editado: !!(o.cod || o.nombre)
+            nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!(oE.cod || nomEd)
           });
         });
         var satisfecho = credSel >= it.req && it.req > 0 ? true : (it.req === 0 ? filas.length > 0 : false);
@@ -726,9 +730,10 @@
         filas.forEach(function (f, i) { f.etiqueta = i === 0 ? it.label : ''; lineas.push(f); });
         // Una línea lista para agregar por cada electiva que falta: créditos exigidos ÷ créditos de cada electiva (si la plantilla no lo dice, 1; Oceanografía Física, 2)
         var ranuras = it.n > 0 ? it.n : (it.req > 0 && it.cred > 0 ? Math.ceil(it.req / it.cred) : (e.programaId === 'oceanografia-fisica' ? 2 : 1));
+        var ranurasExcel = ranuras;   // electivas que trae la plantilla de Excel: cuentan en el número oficial de asignaturas
         var elegido = e.ranuras && e.ranuras[it.id] != null ? Number(e.ranuras[it.id]) : null;   // el jefe de programa decide cuántas electivas pone
         if (elegido != null) ranuras = Math.max(elegido, filas.length);
-        bloques[bloques.length - 1].ranuras = ranuras;
+        bloques[bloques.length - 1].ranuras = ranuras; bloques[bloques.length - 1].ranurasExcel = ranurasExcel;
         var tope = elegido != null ? ranuras : Math.max(ranuras, satisfecho ? filas.length : filas.length + 1);   // las electivas que trae el Excel salen siempre (autora, 02/12/2026)   // si faltan créditos y ya se usaron todas las líneas, queda una más para agregar
         for (var v = filas.length; v < tope; v++) {
           lineas.push({ id: it.id + ':vacia' + (v ? v : ''), kind: 'optvacia', bloque: it.id, ranura: v + 1, ranuras: ranuras, credRanura: it.cred || 0, area: it.area, codVig: '', nombreVig: it.label, cred: 0, estado: 'falta', cod: '', nombre: '', nota: null, hab: null, periodo: '', origen: '', regKey: '' });
@@ -742,7 +747,7 @@
       if (lab.kind !== 'mat' || lab.estado !== 'falta' || !PAR_LAB[normCode(lab.codVig)] || !(lab.cred > 0)) return;
       var padre = lineas.filter(function (x) { return x.kind === 'mat' && normCode(x.codVig) === PAR_LAB[normCode(lab.codVig)]; })[0];
       if (!padre || padre.estado === 'falta') return;
-      var ed = e.ediciones[padre.id] || {};
+      var ed = edValida(e.ediciones[padre.id]);
       if (ed.cred == null || ed.cred === '') padre.cred = (padre.cred || 0) + lab.cred;
       if (padre.nombre && !/laboratorio\s*$/i.test(padre.nombre)) padre.nombre = padre.nombre + ' y laboratorio';
       lab.estado = 'ok'; lab.absorbida = true; lab.cred = 0;
@@ -785,12 +790,13 @@
     });
     bloques.forEach(function (b) { credPrograma += b.req || 0; credCargados += Math.min(b.sel || 0, b.req || 0); });
     // El total de créditos del programa es el de la fila TOTAL CRÉDITOS del Excel del balance (autora, 01/12/2026); si el jefe cambia créditos de una fila, se ajusta la diferencia
+    var credTol = Number((prog.meta && prog.meta.creditosExtra) || 0);
     if (prog.totalCreditosExcel > 0) {
       var delta = 0;
-      prog.items.forEach(function (it) { var ed = e.ediciones[it.id]; if ((it.kind === 'mat' || it.kind === 'slot') && ed && ed.cred != null && ed.cred !== '') delta += Number(ed.cred) - (it.cred || 0); });
+      prog.items.forEach(function (it) { var ed = edValida(e.ediciones[it.id]); if ((it.kind === 'mat' || it.kind === 'slot') && ed && ed.cred != null && ed.cred !== '') delta += Number(ed.cred) - (it.cred || 0); });
       credPrograma = prog.totalCreditosExcel + delta;
       credCargados = Math.min(credCargados, credPrograma);
-      total = Math.min(total, credPrograma);   // el balance nunca muestra más créditos que los del programa
+      total = Math.min(total, credPrograma + credTol);   // el balance nunca muestra más créditos que los del programa (más la tolerancia que tenga, p. ej. 57 o 58)
     }
     var promedio = ptos > 0 ? suma / ptos : 0;
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
@@ -802,8 +808,8 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: total, creditosBrutos: totalBruto, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
-      cruzadas: aprobadas, totalFilas: filasPensum, faltantes: faltantes, avisosNombre: avisosNombre,
+      totalCreditos: total, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto
     };

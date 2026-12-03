@@ -764,7 +764,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
   /* Homologación con créditos distintos: siempre quedan los créditos del plan de estudios, sin aviso ni diálogo; la diferencia
      (plan mayor que lo visto) solo sale en OBSERVACIONES del PDF (autora, 02/12/2026) */
-  function equivalenciaConCreditos(fila, reg, hacer, alCancelar) { aplicarCambio(hacer); }
+  function equivalenciaConCreditos(fila, reg, hacer, alCancelar) {
+    var cb = Number(reg.crd), cp = Number(fila.cred);
+    aplicarCambio(hacer);
+    /* Solo si la materia cursada tiene menos créditos que el pénsum: mensaje, y la constancia sale sola en OBSERVACIONES del PDF (autora, 03/12/2026) */
+    if (cb > 0 && cp > 0 && cb < cp && !fila.editadoVig) aviso('Créditos menores al pénsum', '«' + reg.nombre + '» tiene ' + cb + (cb === 1 ? ' crédito' : ' créditos') + ' y «' + fila.nombreVig + '» tiene ' + cp + ' en el plan de estudios.\n\nQueda la constancia en las observaciones del balance (Notas automáticas) y sale en el recuadro OBSERVACIONES del PDF.');
+  }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
     fn(); recalcular(); guardar(); render();
@@ -1252,7 +1257,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
-      if (!lock && (esOpt || l.nombreTruncado || (l.origen && l.origen !== 'codigo' && l.origen !== 'laboratorio'))) acc = btnEd + acc;   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
+      if (!lock && !esOpt && !/obligatori/i.test(l.area || '') && (l.nombreTruncado || (l.origen && l.origen !== 'codigo' && l.origen !== 'laboratorio'))) acc = btnEd + acc;   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
@@ -1265,7 +1270,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return '<div style="padding:8px 14px;border-top:1px solid var(--line2);display:flex;gap:10px;align-items:center"><b>' + h(b.label) + '</b><span class="chip ' + (b.ok ? 'ok' : 'warn') + '">' + b.sel + ' de ' + b.req + ' créditos</span>' +
         '<button class="btn sm" data-act="optativa" data-b="' + h(b.id) + '"' + (lock ? ' disabled' : '') + '>Agregar optativa</button></div>';
     }).join('');
-    var pct = r.totalFilas ? Math.round(r.cruzadas / r.totalFilas * 100) : 0;
+    var pct = r.totalOficial ? Math.min(100, Math.round(r.cruzadas / r.totalOficial * 100)) : 0;
     var bit = S.est.bitacora.slice().reverse().map(function (b) { return '<div><time>' + h(fecha(b.t)) + ' · ' + h(b.quien) + '</time>' + h(b.accion) + (b.detalle ? ' — <span style="color:var(--mute)">' + h(b.detalle) + '</span>' : '') + '</div>'; }).join('');
 
     // sin avisos: solo el botón para guardar el balance
@@ -1276,8 +1281,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
             '<div class="scroll"><table class="revtab"><colgroup><col style="width:7.5%"><col style="width:21%"><col style="width:7.5%"><col style="width:20%"><col style="width:5%"><col style="width:6.5%"><col style="width:6%"><col style="width:10%"><col style="width:16.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
-      '<div class="side"><div class="card"><div class="kpis"><div class="kpi"><b>' + r.cruzadas + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / ' + r.totalFilas + '</span></b><span>Asignaturas con nota (electivas incluidas)</span></div>' +
-      '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma, falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
+      '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
       alertas +
       (vigencia(r.periodoTerm).ok ? '' : '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px"><span class="lbl">Requisitos del balance vencido</span>' +
         '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;cursor:pointer"><input type="checkbox" class="chk" data-req="pago"' + (S.est.requisitos && S.est.requisitos.pago ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>El estudiante pagó el balance previo</span></label>' +
@@ -1816,7 +1821,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function campo(id, etq, v, ayuda) { return '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)">' + etq + '<input id="' + id + '" class="cell" style="border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink);padding:7px 9px" value="' + h(v) + '"></label>'; }
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,94vw)"><div class="hd"><div><b>Editar asignatura</b><div style="color:var(--mute);font-size:11px">Los cambios quedan registrados en el balance.</div></div></div>' +
       '<div class="bd" style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
-      (m.esOpt ? '' : campo('ef-codVig', 'Código en el pénsum vigente', m.codVig) + campo('ef-nombreVig', 'Nombre en el pénsum vigente', m.nombreVig)) + campo('ef-cod', 'Código cursado', m.cod) + campo('ef-nombre', 'Nombre cursado', m.nombre) + (m.esOpt ? '' : campo('ef-cred', 'Créditos', m.cred)) + '</div>' +
+      (m.esOpt ? '' : campo('ef-codVig', 'Código en el pénsum vigente', m.codVig)) + campo('ef-cod', 'Código cursado', m.cod) + (m.nombreEditable ? campo('ef-nombre', 'Nombre cursado (completar el cortado por el SMA)', m.nombre) : '') + (m.esOpt ? '' : campo('ef-cred', 'Créditos', m.cred)) + '</div>' +
       '<div class="ft" style="display:flex;gap:8px;justify-content:flex-end;padding:10px 18px"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" data-act="editfila-guardar">Guardar</button></div></div></div>';
   }
   function vFisica() {
@@ -2196,19 +2201,19 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'editar-fila') {
       var eo = t.getAttribute('data-opt') === '1', eid = t.getAttribute('data-id');
       var el = S.res.lineas.filter(function (x) { return (eo ? x.regKey : x.id) === eid; })[0];
-      if (el) { S.modal = { tipo: 'editfila', id: eid, esOpt: eo, codVig: el.codVig || '', cod: el.cod || '', nombreVig: el.nombreVig || '', nombre: el.nombre || '', cred: el.cred > 0 ? el.cred : '' }; render(); }
+      if (el) { S.modal = { tipo: 'editfila', id: eid, esOpt: eo, codVig: el.codVig || '', cod: el.cod || '', nombreEditable: !!(el.nombreTruncado || el.nombreEditado), nombreVig: el.nombreVig || '', nombre: el.nombre || '', cred: el.cred > 0 ? el.cred : '' }; render(); }
     }
     else if (act === 'editfila-guardar') {
       var em = S.modal, el2 = S.res.lineas.filter(function (x) { return (em.esOpt ? x.regKey : x.id) === em.id; })[0];
       S.modal = null;
       if (el2) aplicarCambio(function () {
-        var nn = $('#ef-nombre').value;
-        if (em.esOpt) { M.editarOptativa(S.est, em.id, 'cod', $('#ef-cod').value, quien(), el2.cod); M.editarOptativa(S.est, em.id, 'nombre', nn, quien(), el2.nombre); }
+        if (!em.esOpt && S.est.ediciones) delete S.est.ediciones[el2.id];   // se parte del valor original; solo cuenta lo que se cambie ahora
+        var nn = $('#ef-nombre') ? $('#ef-nombre').value : null;
+        if (em.esOpt) { M.editarOptativa(S.est, em.id, 'cod', $('#ef-cod').value, quien(), el2.cod); if (nn !== null) M.editarOptativa(S.est, em.id, 'nombre', nn, quien(), el2.nombre); }
         else {
           M.editarCursado(S.est, el2, 'cod', $('#ef-cod').value, quien());
           M.editarCursado(S.est, el2, 'codVig', $('#ef-codVig').value, quien());
-          M.editarCursado(S.est, el2, 'nombre', nn, quien());
-          M.editarCursado(S.est, el2, 'nombreVig', $('#ef-nombreVig').value, quien());
+          if (nn !== null) M.editarCursado(S.est, el2, 'nombre', nn, quien());
           M.editarCursado(S.est, el2, 'cred', $('#ef-cred').value, quien());
         }
       }); else render();

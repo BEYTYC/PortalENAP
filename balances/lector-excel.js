@@ -211,6 +211,8 @@
         else if (!catalogo[k].nombre || /^electiva/i.test(catalogo[k].nombre)) catalogo[k].nombre = x[1];
       });
     }
+    // correcciones puntuales de la plantilla pedidas por la autora (la plantilla de Excel se conserva tal cual)
+    (meta.correcciones || []).forEach(function (c) { items.forEach(function (it) { if (it.kind === 'mat' && nCod(it.cod) === nCod(c.cod)) { if (c.nombre) it.nombre = c.nombre; if (c.cred != null) it.cred = c.cred; } }); });
     // el pénsum vigente manda sobre cualquier otro nombre
     items.forEach(function (it) { if (it.kind === 'mat') { var k = nCod(it.cod); catalogo[k] = { cod: it.cod, nombre: it.nombre, cred: it.cred || (catalogo[k] && catalogo[k].cred) || 0 }; } });
 
