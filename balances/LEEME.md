@@ -46,3 +46,4 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 - Inglés/Idiomas: va el último nivel (el número de nivel más alto); si hay varios del mismo nivel, el de mayor nota (autora, 03/12/2026).
 - Nombres completados con «Editar» quedan guardados para todos los balances (`_nombres.json`, acciones `listarNombres`/`recordarNombres`): cuando el SMA trae ese código con el nombre cortado, sale como se editó.
 - Antes de cualquier descarga (balance, certificado, ZIP) sale un aviso con el nombre del Jefe de Programa que descarga: archivar y custodiar la documentación es su responsabilidad y la aplicación no guarda registro (autora, 03/12/2026).
+- Balance vencido: mientras no se marquen las dos confirmaciones no se puede guardar y no sale el botón «Atrás» (autora, 03/12/2026).

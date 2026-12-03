@@ -771,6 +771,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardarVolver() {
     if (!S.est) return;
+    if (!bloqueado() && bloqueos(S.est, S.res).length) return;
     var k = claveEstado(S.est), nom = M.titulo(S.est.estudiante.nombres + ' ' + S.est.estudiante.apellidos);
     S.guardandoBal = true; render();
     Promise.resolve(guardar()).then(refrescarGuardados).then(function () {
@@ -1312,11 +1313,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var bit = S.est.bitacora.slice().reverse().map(function (b) { return '<div><time>' + h(fecha(b.t)) + ' · ' + h(b.quien) + '</time>' + h(b.accion) + (b.detalle ? ' — <span style="color:var(--mute)">' + h(b.detalle) + '</span>' : '') + '</div>'; }).join('');
 
     // sin avisos: solo el botón para guardar el balance
-    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:14px;padding:9px 20px;width:100%"' + (S.guardandoBal ? ' disabled' : '') + '>Guardar balance</button>' +
+    var pendReq = !bloqueado() && bloqueos(S.est, S.res).length > 0;   // balance vencido: sin marcar las dos confirmaciones no se guarda ni se sale (autora, 03/12/2026)
+    var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:14px;padding:9px 20px;width:100%"' + (S.guardandoBal || pendReq ? ' disabled' : '') + '>Guardar balance</button>' +
+      (pendReq ? '<div class="alert warn" style="margin-top:8px;text-align:center">Marque las dos confirmaciones del balance vencido para poder guardar.</div>' : '') +
       (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
-    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
+    return '<div class="rev"><div class="card tablewrap"><div class="tbar">' + (pendReq ? '' : '<button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>') + + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
             '<div class="scroll"><table class="revtab"><colgroup><col style="width:7.5%"><col style="width:21%"><col style="width:7.5%"><col style="width:20%"><col style="width:5%"><col style="width:6.5%"><col style="width:6%"><col style="width:10%"><col style="width:16.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
