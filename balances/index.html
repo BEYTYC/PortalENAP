@@ -571,8 +571,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div></div></div>';
   }
   function vGuardando() {
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="Guardando balance" style="width:min(380px,92vw)"><div class="hd"><b>Guardando balance</b></div>' +
-      '<div style="padding:22px 18px;display:flex;align-items:center;gap:14px;font-size:13px"><span class="spin" style="width:26px;height:26px;border-width:3px"></span><span>Guardando en OneDrive… no cierre la pantalla.</span></div></div></div>';
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="Guardando balance" style="width:min(320px,90vw);border-radius:20px;border:1px solid #d3e0f3;background:linear-gradient(180deg,#fff 0%,#f3f7fd 100%);box-shadow:0 22px 60px rgba(11,45,92,.28),0 2px 0 rgba(255,255,255,.9) inset">' +
+      '<div style="padding:34px 24px 30px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">' +
+      '<span style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#e8f0fb;box-shadow:0 0 0 8px rgba(47,111,181,.08)"><span class="spin" style="width:44px;height:44px;border-width:4px;border-color:#cfdcf0;border-top-color:#1f5fa8;vertical-align:0"></span></span>' +
+      '<b style="font-size:18px;font-weight:600;color:var(--navy,#12284C);letter-spacing:.1px">Guardando balance</b></div></div></div>';
   }
   function avanzar(a, hecho, actual, linea) { a.hecho = hecho; a.actual = actual; if (linea) a.lineas.push(linea); render(); return new Promise(function (ok) { setTimeout(ok, 40); }); }
 
