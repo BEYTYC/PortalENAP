@@ -47,3 +47,4 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 - Nombres completados con «Editar» quedan guardados para todos los balances (`_nombres.json`, acciones `listarNombres`/`recordarNombres`): cuando el SMA trae ese código con el nombre cortado, sale como se editó.
 - Antes de cualquier descarga (balance, certificado, ZIP) sale un aviso con el nombre del Jefe de Programa que descarga: archivar y custodiar la documentación es su responsabilidad y la aplicación no guarda registro (autora, 03/12/2026).
 - Sin botón «Atrás». «Guardar balance» siempre está habilitado: si es un balance vencido y faltan las dos confirmaciones, avisa qué falta y no guarda; si solo faltan materias, guarda (autora, 03/12/2026).
+- Si un balance está incompleto, la lista lo explica al pasar el cursor sobre «Incompleto» y la revisión lo dice bajo «Guardar balance» (motivo guardado en info.motivo; VER_RESUMEN 18).

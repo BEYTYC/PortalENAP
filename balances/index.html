@@ -334,10 +334,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     return intento(false);
   }
-  var VER_RESUMEN = 17;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 18;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
-    return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, actualizado: new Date().toISOString() };
+    return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, motivo: info.motivo || '', actualizado: new Date().toISOString() };
   }
   var Backend = {
     sesion: function () {
@@ -598,6 +598,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length), pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length };
+    S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
   function fase() { return S.fs ? S.fs.fase : 'borrador'; }
@@ -640,6 +641,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       est.info = { completo: !!(res.completo && ver.ok && !bl.length), pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length };
+      est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length) }; });
     });
   }
@@ -651,6 +653,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return 'faltan ' + x.res.faltantes.length + ' (' + nom + (x.res.faltantes.length > 3 ? '…' : '') + ')';
     }
     if (!x.ver.ok) return (x.ver.errores && x.ver.errores[0]) || 'los datos del estudiante no coinciden con el SMA';
+    if (x.res.avisosNombre) return x.res.avisosNombre + (x.res.avisosNombre === 1 ? ' nombre cortado por el SMA sin completar' : ' nombres cortados por el SMA sin completar');
     return bl.length ? bl[0].replace(/\.$/, '') : 'incompleto';
   }
 
@@ -1086,7 +1089,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado</span>';
     if (g.completo === true) return '<span class="chip warn">Listo para firmar</span>';
-    if (g.completo === false) return '<span class="chip bad">Incompleto' + (g.pendientes ? ' (' + g.pendientes + ')' : '') + '</span>';
+    if (g.completo === false) return '<span class="chip bad"' + (g.motivo ? ' title="' + h(g.motivo) + '"' : '') + '>Incompleto' + (g.pendientes ? ' (' + g.pendientes + ')' : '') + '</span>';
     return '<span class="chip mute">En elaboración</span>';
   }
   function panelFirmaGrupo(n) {
@@ -1315,6 +1318,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     // sin avisos: solo el botón para guardar el balance
     var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:14px;padding:9px 20px;width:100%"' + (S.guardandoBal ? ' disabled' : '') + '>Guardar balance</button>' +
+      (!bloqueado() && S.est.info && !S.est.info.completo && S.est.info.motivo ? '<div style="margin-top:8px;font-size:12px;color:var(--mute);text-align:center">Incompleto: ' + h(S.est.info.motivo) + '</div>' : '') +
       (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
