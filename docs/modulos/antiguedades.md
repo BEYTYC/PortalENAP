@@ -41,6 +41,12 @@ escalafonamiento de los 4.2. Muestra una vista consultable y genera el Excel
 - No son distinguidos; sí pueden tener Excelencia Académica.
 - Notas que tengan en Naval o Infante no cuentan (cambio de programa).
 - En escalafonamiento van en listado aparte.
+- Cálculo (02/12/2026, autora): el promedio académico se pondera por los créditos de cada fila
+  (incluye repeticiones 1.1A, 1.2A…), sin factor de ponderación y sin el curso 4.2. Aptitud naval,
+  disciplina y cultura física son promedio simple. Promedio final = 50/20/20/10.
+- La base trae en la fila 4.1 el acumulado con ponderación; el Portal recupera la nota real de 4.1
+  (acumulado ÷ factor) antes de promediar.
+- El premio de «primer puesto» de Mercantes se reasigna al Mercante que quede primero.
 
 ## Vista y descarga
 - La vista agrupa por curso cursado (ganaron y perdieron juntos) con resumen del curso.
