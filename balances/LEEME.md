@@ -57,3 +57,6 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 
 ## Descarga individual en la lista (03/12/2026)
 El botón de descargar de cada fila solo se habilita cuando el Decano ya firmó el balance y se cargó la cédula del estudiante (`listoDescarga`).
+
+## Verificación del estudiante al cargar notas (03/12/2026)
+Las notas que se carguen se toman siempre: la cédula y el nombre del SMA ya no bloquean nada (ni al añadir notas ni al revisar el balance). `verificarEstudiante` solo devuelve avisos informativos y `ok` es siempre verdadero. Para crear un balance nuevo sigue haciendo falta el encabezado del SMA (cédula y nombre), porque de ahí sale el estudiante.
