@@ -56,8 +56,8 @@ Si el código difiere de este documento, preguntar antes de cambiar cualquiera d
   solo cuando el valor cambia.
 - En pantallas grandes o proyector la interfaz conserva sus proporciones.
 
-## Filtro «Título honoris causa» en Egresados no graduados (02/12/2026)
+## Filtro «Títulos reales» (honoris causa) en Egresados no graduados (02/12/2026)
 - Fuente: Conglomerado, hoja «Todos los ingresos ENAP», columna MOTIVO GRADO = «HONORIS CAUSA» con salida por ASCENSO: 18 personas (promociones NA-1 a NA-18, Ciencias Navales; ascensos 1938–1955). Los dos «HONORIS CAUSA» con salida por RETIRO no son egresados y no cuentan.
-- Por defecto el honoris causa cuenta como grado (los números no cambian). Con «Solo títulos reales» esas 18 personas pasan a no graduados en tarjetas, gráficas, mapa de calor y descargas; caen en «antes del registro en SNIES» (1938–1955), así que la tasa desde el registro no cambia.
+- Por defecto el honoris causa cuenta como grado (los números no cambian). Con «Títulos reales» (un solo botón; al pasar el cursor dice «No incluye títulos honoris causa») esas 18 personas pasan a no graduados en tarjetas, gráficas, mapa de calor y descargas; caen en «antes del registro en SNIES» (1938–1955), así que la tasa desde el registro no cambia.
 - En los datos embebidos (`_egr.R`) son filas con `r[8] = 1` e índice de persona `-1`: la descarga nominal no trae sus nombres porque no están en la lista restringida.
 - Al actualizar `_egr` hay que volver a marcar con `r[8] = 1` las filas honoris causa.
