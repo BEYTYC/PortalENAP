@@ -81,3 +81,5 @@ escalafonamiento de los 4.2. Muestra una vista consultable y genera el Excel
 ## Regla permanente
 Nunca dejar a nadie por fuera. Quien aparezca en una fuente y no en otra se muestra
 como salvedad, verificando en Conglomerado (nuevo) y en Bajas (retirado).
+
+- Nota (03/12/2026): despliegue reintentado tras el límite diario de Vercel; sin cambios de reglas.
