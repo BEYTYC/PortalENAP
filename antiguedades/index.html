@@ -1616,12 +1616,12 @@ function calcM(s){
   const H=s.h.filter(r=>Array.isArray(r));
   /* La base trae en la fila 4.1 el promedio académico acumulado con ponderación (no la nota de 4.1). Se recupera la nota real:
      acumulado sin ponderación = ac / factor, y de ahí la nota de 4.1 que lo hace cuadrar con los créditos de cada semestre */
-  {const crx=r=>/^4\.2/.test(String(r[0]))?0:(r[5]>0?r[5]:0),r41=H.find(r=>/^4\.1/.test(String(r[0]))&&r[1]!=null&&crx(r)>0),pf0=s.pf,ac0=s.ac;
+  const CRM={'1.1':19,'1.2':21,'2.1':18,'2.2':19,'3.1':15,'3.2':13,'4.1':18},cr=r=>/^4\.2/.test(String(r[0]))?0:(r[5]>0?r[5]:(CRM[String(r[0]).replace(/A$/,'').match(/^\d\.\d/)?.[0]]||0));
+  {const crx=cr,r41=H.find(r=>/^4\.1/.test(String(r[0]))&&r[1]!=null&&crx(r)>0),pf0=s.pf,ac0=s.ac;
    if(r41&&pf0>0&&ac0>0&&Math.abs(r41[1]-ac0)<.0015){const tot=H.reduce((x,r)=>x+(r[1]!=null?crx(r):0),0),oth=H.reduce((x,r)=>x+(r!==r41&&r[1]!=null?r[1]*crx(r):0),0),n=((ac0/pf0)*tot-oth)/crx(r41);
      if(n>0&&n<=10)r41[1]=Math.round(n*1000)/1000}}
   s.an=mnM(H.map(r=>r[2]));s.di=mnM(H.map(r=>r[3]));s.cf=mnM(H.map(r=>r[4]));
   /* promedio académico de Mercantes: ponderado por los créditos de cada semestre, incluidas las repeticiones (1.1A, 1.2A…); si la base no trae créditos se usan los oficiales; 4.2 no entra */
-  const CRM={'1.1':19,'1.2':21,'2.1':18,'2.2':19,'3.1':15,'3.2':13,'4.1':18},cr=r=>/^4\.2/.test(String(r[0]))?0:(r[5]>0?r[5]:(CRM[String(r[0]).replace(/A$/,'').match(/^\d\.\d/)?.[0]]||0));
   const A=H.filter(r=>r[1]!=null&&cr(r)>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*cr(r),0)/A.reduce((x,r)=>x+cr(r),0):mnM(H.map(r=>r[1]));
   s.pf=null;s.ac=s.as; /* los Mercantes no llevan factor de ponderación */
