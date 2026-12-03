@@ -1248,6 +1248,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar electiva' : 'Elegir electiva') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
         else if (l.origen === 'manual') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar equiv.</button>';
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
+        else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
@@ -2146,6 +2147,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'elegir') {
       var reg = S.res.registros.filter(function (x) { return x.key === t.getAttribute('data-k'); })[0], m = S.modal;
       S.modal = null;
+      if (reg && m.tipo !== 'optativa' && m.fila && M.codigoTomado(S.est, reg, m.fila.id)) { aviso('Esa asignatura ya está usada', '«' + reg.cod + ' ' + reg.nombre + '» ya está asignada a otra fila del balance (o a una electiva). Quite primero esa asignación (botón «Quitar equiv.» o «Cambiar») y vuelva a elegirla aquí.'); return; }
+      if (reg && m.tipo === 'optativa' && !m.reemplaza && S.est.optativas.some(function (o) { return o.reg === reg.key; })) { aviso('Esa asignatura ya está agregada', '«' + reg.cod + ' ' + reg.nombre + '» ya está entre las electivas del balance.'); return; }
       if (reg && m.tipo !== 'optativa' && m.fila) equivalenciaConCreditos(m.fila, reg, function () { M.aplicarEquivalencia(S.est, m.fila, reg, quien()); });
       else if (reg) aplicarCambio(function () { if (m.reemplaza) M.quitarOptativa(S.est, m.reemplaza, quien(), ''); M.agregarOptativa(S.est, m.bloque, reg, quien()); });
     }

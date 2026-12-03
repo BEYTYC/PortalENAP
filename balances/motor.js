@@ -369,6 +369,12 @@
     e.optativas.forEach(function (o) { if (keyCod(o.reg) === c) tomado = true; });
     return tomado;
   }
+  function quienTomo(e, reg, exceptoFila) {   // nombre de la fila u optativa que ya usa esa materia (para avisar al usuario)
+    var c = normCode(reg.cod), donde = '';
+    Object.keys(e.vinculos).forEach(function (id) { if (id !== exceptoFila && keyCod(e.vinculos[id]) === c) donde = id; });
+    if (!donde) e.optativas.forEach(function (o) { if (keyCod(o.reg) === c) donde = 'optativa'; });
+    return donde;
+  }
   function aplicarEquivalencia(e, fila, reg, quien) {
     if (codigoTomado(e, reg, fila.id)) return false;
     e.vinculos[fila.id] = reg.key;
@@ -786,7 +792,7 @@
     normCode: normCode, normTexto: normTexto, titulo: titulo, fmtNota: fmtNota, fmtFecha: fmtFecha,
     parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
-    tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia,
+    tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
     agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
