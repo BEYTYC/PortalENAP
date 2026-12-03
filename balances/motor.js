@@ -696,7 +696,7 @@
         }
         if (linea.estado === 'falta') faltantes.push(linea);   // la cursada y no aprobada ('perdida') se incluye en el balance con su nota y no lo deja incompleto
         lineas.push(linea);
-        if (reg && esRepetible(it)) {
+        if (reg && esRepetible(it) && !/ingl[eé]s|idiomas/i.test(normTexto(it.nombre))) {   // en la fila de Inglés/Idiomas va solo el último nivel (autora, 03/12/2026)
           var cR = normCode(reg.cod), lR = porCodigo[cR] || [];
           asignadas[reg.key] = true;
           if (it.cod) filasPorCod[normCode(it.cod)] = (filasPorCod[normCode(it.cod)] || 1) - 1;
