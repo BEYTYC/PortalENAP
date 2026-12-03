@@ -612,6 +612,12 @@
     function esRepetible(it) { return it.kind === 'mat' && /electiv|ingl[eé]s|idiomas/i.test(normTexto(it.nombre) + ' ' + normTexto(it.area)); }
     function repetidaSinPerdidas(lista) { return !!lista && lista.length >= 2 && lista.every(function (r) { return aprobada(r, minimo); }); }
     function ordenCronologico(lista) { return lista.slice().sort(function (a, b) { return compararPeriodo(a.periodo, b.periodo) || a.item - b.item; }); }
+    // Una asignatura corregida en el pénsum (programas.js › correcciones) cambia de identidad: la equivalencia que se hubiera
+    // guardado antes para ese código ya no vale. Se descarta una sola vez por balance (autora, 03/12/2026).
+    ((prog.meta && prog.meta.correcciones) || []).forEach(function (c) {
+      var k = normCode(c.cod); e.corrAplicadas = e.corrAplicadas || {};
+      if (!e.corrAplicadas[k]) { e.corrAplicadas[k] = 1; if (e.vinculos && e.vinculos[k]) delete e.vinculos[k]; }
+    });
     var reservados = {};        // materias elegidas a mano (electivas/equivalencias/optativas): ninguna otra fila puede tomarlas
     Object.keys(e.vinculos).forEach(function (id) { var c = keyCod(e.vinculos[id]); if (c) reservados[c] = (reservados[c] || 0) + 1; });
     e.optativas.forEach(function (o) { var c = keyCod(o.reg); if (c) reservados[c] = (reservados[c] || 0) + 1; });
