@@ -54,3 +54,6 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 ## Maestría en Oceanografía: MOF114 sin equivalencia y casilla del Diplomado (03/12/2026)
 - MOF114 nunca lleva equivalencia (`sinEquivalencia` en `programas.js`): se cruza solo por su propio código; el motor descarta cualquier equivalencia guardada en esa fila o que la use otra fila.
 - En el recuadro de requisitos de este programa hay una casilla «El estudiante realizó el Diplomado de Actualización» (siempre visible, no bloquea el guardado). Al marcarla, la frase sale en las notas automáticas y en OBSERVACIONES del PDF.
+
+## Descarga individual en la lista (03/12/2026)
+El botón de descargar de cada fila solo se habilita cuando el Decano ya firmó el balance y se cargó la cédula del estudiante (`listoDescarga`).
