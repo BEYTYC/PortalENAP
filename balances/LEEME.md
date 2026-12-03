@@ -43,3 +43,5 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 - `correcciones` en `programas.js` corrige la plantilla Excel (MOF305 = Análisis de Series de Tiempo, 3 créditos).
 - Inglés/Idiomas: en la fila va solo el último nivel (la mejor nota); las repetidas del mismo código no se muestran como filas extra (autora, 03/12/2026).
 - «Añadir notas del SMA» (revisión, balance sin firmar): se pega de nuevo la historia del mismo estudiante y se suman solo las notas nuevas; no se pierden equivalencias ni ediciones (autora, 03/12/2026).
+- Inglés/Idiomas: va el último nivel (el número de nivel más alto); si hay varios del mismo nivel, el de mayor nota (autora, 03/12/2026).
+- Nombres completados con «Editar» quedan guardados para todos los balances (`_nombres.json`, acciones `listarNombres`/`recordarNombres`): cuando el SMA trae ese código con el nombre cortado, sale como se editó.

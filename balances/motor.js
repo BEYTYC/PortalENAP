@@ -475,9 +475,13 @@
     (prog.items || []).forEach(function (it) { l.push(it.nombre); l.push(it.label); });
     return (prog._extraTilde = l);
   }
+  /* Nombres completados a mano (código → nombre): se recuerdan para que, cuando el SMA vuelva a traer ese nombre cortado, salga como se editó. */
+  var nombresGuardados = {};
+  function fijarNombres(o) { nombresGuardados = o && typeof o === 'object' ? o : {}; }
   function nombreCompleto(prog, cod, nombreSMA) {
     var c = prog.catalogo[normCode(cod)];
     if (c && c.nombre) return tildar(c.nombre, extraTilde(prog));
+    if (truncado(nombreSMA) && nombresGuardados[normCode(cod)]) return nombresGuardados[normCode(cod)];
     if (truncado(nombreSMA)) return tildar(completarTruncado(prog, cod, nombreSMA) || nombreSMA, extraTilde(prog));
     return tildar(esMayusculas(nombreSMA) ? titulo(nombreSMA) : nombreSMA, extraTilde(prog));
   }
@@ -601,10 +605,12 @@
       registros.forEach(function (r) {
         var c = normCode(r.cod);
         if (reservados[c] || usados[c] || !/ingles|idiomas/i.test(normTexto(r.nombre))) return;
-        if (!mejor || notaMax(r) > notaMax(mejor) || (notaMax(r) === notaMax(mejor) && compararPeriodo(r.periodo, mejor.periodo) > 0)) mejor = r;
+        // va el ÚLTIMO nivel (el de número más alto); entre iguales, la mejor nota y luego el periodo más reciente (autora, 03/12/2026)
+        if (!mejor || nivelIdioma(r) > nivelIdioma(mejor) || (nivelIdioma(r) === nivelIdioma(mejor) && (notaMax(r) > notaMax(mejor) || (notaMax(r) === notaMax(mejor) && compararPeriodo(r.periodo, mejor.periodo) > 0)))) mejor = r;
       });
       return mejor;
     }
+    function nivelIdioma(r) { var m = /niv(?:el)?\.?\s*(\d+)/i.exec(String(r.nombre || '')); return m ? +m[1] : 0; }
     /* Electivas e Inglés: si el SMA trae el mismo código dos veces y NINGUNA se perdió, no es un error: se muestran todas.
        Si alguna se perdió, sigue la regla de siempre (vale la última; en el mismo periodo, la nota es la de la perdida y la habilitación la de la ganada). */
     var asignadas = {}, filasPorCod = {};
@@ -826,7 +832,7 @@
     parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
-    quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
+    quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
     agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre
   };
