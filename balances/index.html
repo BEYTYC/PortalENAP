@@ -430,7 +430,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function ocupar(texto, p) {
     enCurso++;
     var el = indicador(), t = document.getElementById('ocupado-t'); if (t && texto) t.textContent = texto;
-    if (!S.avance && !S.guardandoBal && !S.arranque) el.classList.add('on');
+    if (!S.avance && !S.guardandoBal && !S.arranque && !revisando) el.classList.add('on');   // la revisión automática de balances guardados no bloquea la pantalla
     function fin() { enCurso = Math.max(0, enCurso - 1); if (!enCurso) indicador().classList.remove('on'); }
     return Promise.resolve(p).then(function (v) { fin(); return v; }, function (e) { fin(); throw e; });
   }
