@@ -661,7 +661,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var meta = PR.porId(estado.programaId);
     if (!meta) { aviso('Programa no disponible', 'El programa de este balance ya no tiene plantilla.'); return Promise.resolve(); }
     S.cargando = true; render();
-    return progDe(estado).then(function (prog) {
+    return progDe(estado).then(function (prog) { return traerFirmas(estado).then(function () { return prog; }); }).then(function (prog) {   // la firma guardada del Jefe/Decano se trae antes de mostrar el PDF
       S.prog = prog; S.est = estado; S.cargando = false;
       if (estado.firmas && estado.firmas.jefe) S.firmaForm.jefe = { grado: estado.firmas.jefe.grado, nombre: estado.firmas.jefe.nombre, cargo: estado.firmas.jefe.cargo };
       recalcular(); S.vista = irA || 'revision'; S.msg = null; render();
