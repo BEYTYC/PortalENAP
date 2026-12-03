@@ -696,7 +696,7 @@
         }
         if (linea.estado === 'falta') faltantes.push(linea);   // la cursada y no aprobada ('perdida') se incluye en el balance con su nota y no lo deja incompleto
         lineas.push(linea);
-        if (reg && esRepetible(it)) {
+        if (reg && esRepetible(it) && !/ingl[eé]s|idiomas/i.test(normTexto(it.nombre))) {   // en la fila de Inglés/Idiomas va solo el último nivel (autora, 03/12/2026)
           var cR = normCode(reg.cod), lR = porCodigo[cR] || [];
           asignadas[reg.key] = true;
           if (it.cod) filasPorCod[normCode(it.cod)] = (filasPorCod[normCode(it.cod)] || 1) - 1;
@@ -802,7 +802,7 @@
       prog.items.forEach(function (it) { var ed = edValida(e.ediciones[it.id]); if ((it.kind === 'mat' || it.kind === 'slot') && ed && ed.cred != null && ed.cred !== '') delta += Number(ed.cred) - (it.cred || 0); });
       credPrograma = prog.totalCreditosExcel + delta;
       credCargados = Math.min(credCargados, credPrograma);
-      total = Math.min(total, credPrograma + credTol);   // el balance nunca muestra más créditos que los del programa (más la tolerancia que tenga, p. ej. 57 o 58)
+      // el total del balance es la suma de los créditos, aunque pase los del programa (autora, 03/12/2026)
     }
     var promedio = ptos > 0 ? suma / ptos : 0;
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
@@ -814,7 +814,7 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: total, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto
