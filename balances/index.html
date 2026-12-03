@@ -1276,6 +1276,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     // sin avisos: solo el botón para guardar el balance
     var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:14px;padding:9px 20px;width:100%"' + (S.guardandoBal ? ' disabled' : '') + '>Guardar balance</button>' +
+      (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
@@ -1992,6 +1993,24 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (forzar || !d.crd) d.crd = x.cred ? String(x.cred) : d.crd;
     m.f = d; render();
   }
+  function vSMA() {
+    var m = S.modal;
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Añadir notas del SMA</b><div style="color:var(--mute);font-size:11px">Pegue la historia académica completa del estudiante. Solo se suman las notas que aún no están en el balance; no se pierde ninguna equivalencia ni edición.</div></div><button class="btn sm" data-act="sma-cerrar" style="margin-left:auto">Cerrar</button></div>' +
+      '<div style="padding:14px 18px">' + (m.err ? '<div class="alert bad" style="margin-bottom:8px">' + h(m.err) + '</div>' : '') +
+      '<textarea id="sma-texto" rows="10" placeholder="Pegue aquí la historia académica del SMA" style="width:100%;font:12px ui-monospace,Consolas,monospace">' + h(m.texto || '') + '</textarea></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="sma-cerrar">Cancelar</button><button class="btn pri" data-act="sma-guardar">Añadir notas</button></div></div></div>';
+  }
+  function guardarSMA() {
+    var m = S.modal; if (!m || m.tipo !== 'sma' || bloqueado()) return;
+    var t = ($('#sma-texto') || {}).value || ''; m.texto = t;
+    if (!t.trim()) { m.err = 'Pegue la historia académica del SMA.'; render(); return; }
+    var d = M.estudianteDeSMA(t), dig = function (x) { return String(x || '').replace(/\D+/g, ''); };
+    if (d.documento && dig(d.documento) !== dig(S.est.estudiante.documento)) { m.err = 'Esa historia es de otra persona (documento ' + d.documento + '). Pegue la del estudiante de este balance.'; render(); return; }
+    var r = null;
+    aplicarCambio(function () { r = M.agregarNotas(S.est, t, quien()); });
+    if (!r || !r.agregados) { m.err = 'No hay notas nuevas: todo lo pegado ya está en el balance.'; render(); return; }
+    S.modal = null; S.msg = { t: 'ok', x: r.agregados + (r.agregados === 1 ? ' nota añadida.' : ' notas añadidas.') }; render();
+  }
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
     function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 120px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
@@ -2038,6 +2057,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.modal.tipo === 'editfila') return vEditFila();
     if (S.modal.tipo === 'promConf') return vPromConf();
     if (S.modal.tipo === 'manual') return vManual();
+    if (S.modal.tipo === 'sma') return vSMA();
     var m = S.modal, r = S.res, q = M.normTexto(m.q || '');
     if (m.tipo === 'optativa') return vOptativas(m, r, q);
     var lista = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
@@ -2137,6 +2157,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     if (act === 'crear') crear();
     else if (act === 'guardar-volver') guardarVolver();
+    else if (act === 'sma-abrir') { if (!bloqueado()) { S.modal = { tipo: 'sma', texto: '', err: null }; render(); } }
+    else if (act === 'sma-cerrar') { S.modal = null; render(); }
+    else if (act === 'sma-guardar') guardarSMA();
     else if (act === 'atras') atras();
     else if (act === 'ir-revision') { S.vista = 'revision'; render(); }
     else if (act === 'reiniciar') reiniciar();
