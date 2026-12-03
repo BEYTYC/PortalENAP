@@ -528,7 +528,13 @@
     }
     var minimo = minimoAprobacion(prog, e.estudiante);
     var periodosAnulados = periodosPerdidos(todos, minimo);   // semestre perdido y repetido: no cuenta
-    var registros = todos.filter(function (r) { return periodosAnulados.indexOf(r.periodo) < 0; });
+    /* Semestre anulado: no cuenta, salvo las materias que el estudiante aprobó ahí y no volvió a cursar después (autora, 03/12/2026) */
+    var registros = todos.filter(function (r) {
+      if (periodosAnulados.indexOf(r.periodo) < 0) return true;
+      if (!aprobada(r, minimo)) return false;
+      var c = normCode(r.cod);
+      return !todos.some(function (q) { return compararPeriodo(q.periodo, r.periodo) > 0 && normCode(q.cod) === c; });
+    });
     // Física Mecánica / Calor y Ondas dos veces en el mismo periodo: una es la materia y la otra el laboratorio. Se le pregunta al jefe.
     var duplicadosFisica = [], labRegs = {};
     Object.keys(LAB_DE).forEach(function (P) {
