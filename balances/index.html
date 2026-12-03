@@ -334,7 +334,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     return intento(false);
   }
-  var VER_RESUMEN = 16;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 17;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, actualizado: new Date().toISOString() };
@@ -771,6 +771,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardarVolver() {
     if (!S.est) return;
+    var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
+    if (falta.length) { aviso('Faltan confirmaciones', falta.join('\n') + '\nMárquelas en «Requisitos del balance vencido» para guardar.'); return; }
     var k = claveEstado(S.est), nom = M.titulo(S.est.estudiante.nombres + ' ' + S.est.estudiante.apellidos);
     S.guardandoBal = true; render();
     Promise.resolve(guardar()).then(refrescarGuardados).then(function () {
@@ -1031,6 +1033,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.grupo.msg = { t: 'bad', x: 'No se pudo armar el ZIP: ' + err.message }; render(); });
   }
   function descargarGrupo() { descargarEnZip(); }
+  /* Antes de descargar se avisa quién responde por los documentos: la aplicación no guarda registro (autora, 03/12/2026). */
+  var DESC_PEND = null;
+  function avisoDescarga(fn) {
+    DESC_PEND = fn;
+    var nom = String(S.sesion.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    S.modal = { tipo: 'avisoDesc', grado: (S.firma && S.firma.grado) || '', nombre: nom }; render();
+  }
+  function vAvisoDesc() {
+    var m = S.modal, quien2 = ((m.grado ? m.grado + ' ' : '') + (m.nombre || '')).trim();
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(480px,96vw)"><div class="hd"><div><b>Antes de descargar</b></div></div>' +
+      '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
+      (quien2 ? '<div style="background:#e6eff8;color:#0b3d66;border-radius:10px;padding:12px 14px"><div style="font-size:11px;letter-spacing:.04em;margin-bottom:4px">JEFE DE PROGRAMA QUE DESCARGA</div><div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(quien2) + '</div></div>' : '') +
+      '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad del Jefe de Programa.</p>' +
+      '<p style="margin:0;font-size:14px;line-height:1.6;color:var(--mute)">La aplicación no guarda registro de los documentos emitidos. Por eso deben custodiarse dentro de la facultad.</p></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" data-act="aviso-desc-ok">Descargar</button></div></div></div>';
+  }
 
   /* ───── vistas ───── */
   var FASES = {
@@ -1300,7 +1318,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
-    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
+    return '<div class="rev"><div class="card tablewrap"><div class="tbar">' + + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
             '<div class="scroll"><table class="revtab"><colgroup><col style="width:7.5%"><col style="width:21%"><col style="width:7.5%"><col style="width:20%"><col style="width:5%"><col style="width:6.5%"><col style="width:6%"><col style="width:10%"><col style="width:16.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
@@ -2079,6 +2097,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.modal.tipo === 'promConf') return vPromConf();
     if (S.modal.tipo === 'manual') return vManual();
     if (S.modal.tipo === 'sma') return vSMA();
+    if (S.modal.tipo === 'avisoDesc') return vAvisoDesc();
     var m = S.modal, r = S.res, q = M.normTexto(m.q || '');
     if (m.tipo === 'optativa') return vOptativas(m, r, q);
     var lista = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
@@ -2277,10 +2296,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'firmar') firmar();
     else if (act === 'avance-cerrar') { S.avance = null; render(); }
     else if (act === 'firmar-grupo') firmarGrupo();
-    else if (act === 'descargar-grupo') descargarGrupo();
-    else if (act === 'descargar-fila') descargarEnZip(t.getAttribute('data-k'));
-    else if (act === 'certificado') descargarCertificado();
-    else if (act === 'pdf') descargarPDF();
+    else if (act === 'descargar-grupo') avisoDescarga(descargarGrupo);
+    else if (act === 'descargar-fila') { var kdf = t.getAttribute('data-k'); avisoDescarga(function () { descargarEnZip(kdf); }); }
+    else if (act === 'certificado') avisoDescarga(descargarCertificado);
+    else if (act === 'pdf') avisoDescarga(descargarPDF);
+    else if (act === 'aviso-desc-ok') { var fnd = DESC_PEND; DESC_PEND = null; S.modal = null; render(); if (fnd) fnd(); }
     else if (act === 'dec-editar') { S.editDecano = true; render(); var i = $('#dec-nombre'); if (i) { i.focus(); i.select(); } }
     else if (act === 'dec-cancelar') { S.editDecano = false; render(); }
     else if (act === 'dec-guardar') {
