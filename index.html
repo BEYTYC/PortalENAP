@@ -817,6 +817,7 @@
     header.masthead .right{ gap:8px; flex:none; }
     header.masthead .sesion-usuario{ padding-left:0; border-left:none; gap:6px; }
     header.masthead .sesion-usuario__rol{ max-width:92px; font-size:10px; }
+    header.masthead .titles{ flex:1 1 0; min-width:0; }
     header.masthead .sesion-usuario__btn{ font-size:0; gap:0; padding:0; width:32px; height:32px; justify-content:center; }
     header.masthead .sesion-usuario__btn svg{ width:15px; height:15px; }
 
@@ -1191,6 +1192,8 @@ img,svg,video,canvas,iframe{max-width:100%}
   #navcatsDer{ display:none !important }
   #navcats{ flex:1 1 100% !important; width:100% !important }
 }
+/* Celular angosto: el nombre de la sesión no cabe junto al título y se encimaba; los botones se quedan. */
+@media (max-width:480px){ header.masthead .sesion-usuario__rol, header.masthead .sesion-usuario__correo{ display:none !important; } header.masthead .titles h1{ font-size:12.5px; } }
 /* móvil: barra del módulo = misma altura, tipografía y ancho que el menú; "Módulo: nombre" */
 @media (max-width:760px){
   /* móvil: título del encabezado en dos líneas fijas */
