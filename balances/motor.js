@@ -755,10 +755,11 @@
     });
 
     // totales
-    var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0, credOptContados = {};
+    var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0, credOptContados = {}, totalBruto = 0;
     lineas.forEach(function (l) {
       if (l.absorbida) return;
       if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') { filasPensum++; if (l.estado === 'ok' || l.estado === 'perdida') aprobadas++; }   // las electivas/optativas elegidas cuentan como asignaturas
+      if (l.estado === 'ok') totalBruto += l.cred || 0;   // suma real, sin tope: sirve para avisar cuando se pasa de los créditos del programa
       if (l.estado === 'ok') {   // créditos aprobados: solo las aprobadas; las electivas solo hasta los créditos que exige su bloque
         if (l.kind === 'opt') { var bo = bloques.filter(function (b) { return b.id === l.bloque; })[0], ya = credOptContados[l.bloque] || 0, cuenta = bo && bo.req > 0 ? Math.max(0, Math.min(l.cred, bo.req - ya)) : l.cred; credOptContados[l.bloque] = ya + cuenta; total += cuenta; }
         else total += l.cred;
@@ -795,7 +796,7 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: total, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: total, creditosBrutos: totalBruto, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto
