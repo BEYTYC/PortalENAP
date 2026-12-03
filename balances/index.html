@@ -38,10 +38,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes giro{to{transform:rotate(360deg)}}
 #ocupado{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(18,41,74,.45)}
 #ocupado.on{display:flex}
-#ocupado .box{background:#fff;border-radius:12px;width:min(380px,92vw);border-top:4px solid var(--gold)}
-#ocupado .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px;color:var(--navy,#12284C)}
-#ocupado .bd{padding:22px 18px;display:flex;align-items:center;gap:14px;font-size:13px}
-#ocupado .spin{width:26px;height:26px;border-width:3px}
+#ocupado .box{width:min(320px,90vw);border-radius:20px;border:1px solid #d3e0f3;background:linear-gradient(180deg,#fff 0%,#f3f7fd 100%);box-shadow:0 22px 60px rgba(11,45,92,.28),0 2px 0 rgba(255,255,255,.9) inset;padding:34px 24px 30px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+#ocupado .aro{display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#e8f0fb;box-shadow:0 0 0 8px rgba(47,111,181,.08)}
+#ocupado .spin{width:44px;height:44px;border-width:4px;border-color:#cfdcf0;border-top-color:#1f5fa8;vertical-align:0}
+#ocupado #ocupado-t{font-size:18px;font-weight:600;color:var(--navy,#12284C);letter-spacing:.1px}
 .gd.borrando{opacity:.55;pointer-events:none}
 .tabs{position:relative;overflow:hidden;align-items:center;gap:14px;padding:14px 24px;color:#fff;border-bottom:5px solid #5E8FCB;background:radial-gradient(120% 220% at 50% 45%,#123A73 0%,#0B2A5B 32%,#071142 62%,#04142E 100%)}
 .tabs>*{position:relative;z-index:1}
@@ -424,13 +424,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function indicador() {
     var el = document.getElementById('ocupado');
     if (!el) { el = document.createElement('div'); el.id = 'ocupado'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-modal', 'true');
-      el.innerHTML = '<div class="box"><div class="hd" id="ocupado-t">Cargando…</div><div class="bd"><span class="spin"></span><span>Un momento, por favor. No cierre la pantalla.</span></div></div>'; document.body.appendChild(el); }
+      el.innerHTML = '<div class="box"><div class="aro"><span class="spin"></span></div><b id="ocupado-t">Cargando</b></div>'; document.body.appendChild(el); }
     return el;
   }
   /* Cuadro central, sin cierre, mientras algo se carga, se guarda o se genera (los cuadros de avance y de guardado ya tienen el suyo). */
   function ocupar(texto, p) {
     enCurso++;
-    var el = indicador(), t = document.getElementById('ocupado-t'); if (t && texto) t.textContent = texto;
+    var el = indicador(), t = document.getElementById('ocupado-t'); if (t) t.textContent = (texto || 'Cargando').replace(/…$/, '');
     if (!S.avance && !S.guardandoBal && !S.arranque && !revisando) el.classList.add('on');   // la revisión automática de balances guardados no bloquea la pantalla
     function fin() { enCurso = Math.max(0, enCurso - 1); if (!enCurso) indicador().classList.remove('on'); }
     return Promise.resolve(p).then(function (v) { fin(); return v; }, function (e) { fin(); throw e; });
