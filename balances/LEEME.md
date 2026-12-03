@@ -50,3 +50,7 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 - Si un balance está incompleto, la lista lo explica al pasar el cursor sobre «Incompleto» y la revisión lo dice bajo «Guardar balance» (motivo guardado en info.motivo; VER_RESUMEN 18).
 - Verificación del estudiante: con documento distinto pero nombre «más o menos igual» (mismas palabras en cualquier orden, una letra de diferencia, un nombre de más o de menos) se trata como la misma persona; solo es error si el nombre es claramente distinto (autora, 03/12/2026).
 - Maestría en Oceanografía (autora, 03/12/2026): las 3 obligatorias son MOF113 Procesos Costeros, MOF116 Oceanografía Dinámica y MOF114 Tratamiento y Análisis de Datos Oceanográficos (corrección `codNuevo` de MOF305 en `programas.js`); se pueden cambiar por cualquiera de la malla con «Cambiar». MOF305 Análisis de Series de Tiempo es electiva. Las electivas son siempre 6 (`maxElectivas`): no se permite añadir más.
+
+## Maestría en Oceanografía: MOF114 sin equivalencia y casilla del Diplomado (03/12/2026)
+- MOF114 nunca lleva equivalencia (`sinEquivalencia` en `programas.js`): se cruza solo por su propio código; el motor descarta cualquier equivalencia guardada en esa fila o que la use otra fila.
+- En el recuadro de requisitos de este programa hay una casilla «El estudiante realizó el Diplomado de Actualización» (siempre visible, no bloquea el guardado). Al marcarla, la frase sale en las notas automáticas y en OBSERVACIONES del PDF.
