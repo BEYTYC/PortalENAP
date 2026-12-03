@@ -37,7 +37,7 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 - Se pueden cambiar mientras el balance esté en borrador; con la firma del Jefe de Programa se bloquean.
 
 ## Reglas añadidas (03/12/2026)
-- Nombres: a la izquierda el del pénsum (Excel original), a la derecha el del SMA. Los nombres, códigos y créditos solo se cambian con el botón «Editar»; las Obligatorias y las electivas no tienen «Editar» (solo «Cambiar» equivalencia o añadir manualmente). Las ediciones antiguas sin marca `_e` se ignoran (ya no salen en amarillo).
+- Nombres: a la izquierda el del pénsum (Excel original), a la derecha el del SMA. Los nombres, códigos y créditos solo se cambian con el botón «Editar»; las Obligatorias y las electivas no tienen «Editar», salvo cuando el SMA trunca el nombre (ahí se puede completar) (solo «Cambiar» equivalencia o añadir manualmente). Las ediciones antiguas sin marca `_e` se ignoran (ya no salen en amarillo).
 - Asignaturas: el número oficial es el conteo del balance en Excel (en Maestría en Oceanografía, 19). Si hay más, se muestra p. ej. 20/19 en rojo; no se bloquea nada y las adicionales cuentan en el promedio.
 - Créditos: si superan los del programa se muestra p. ej. 61/57 en rojo. `creditosExtra` en `programas.js` es la tolerancia (Maestría en Oceanografía: 57 o 58, ambos válidos).
 - `correcciones` en `programas.js` corrige la plantilla Excel (MOF305 = Análisis de Series de Tiempo, 3 créditos).
