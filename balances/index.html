@@ -361,6 +361,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       try { var o = JSON.parse(localStorage.getItem('balance.electivas') || '{}'); l.forEach(function (x) { o[x.programaId] = o[x.programaId] || {}; o[x.programaId][x.cod] = { cod: x.cod, nombre: x.nombre, cred: x.cred }; }); localStorage.setItem('balance.electivas', JSON.stringify(o)); } catch (e) {}
       return Promise.resolve(true);
     },
+    nombres: function () {
+      if (GAS) return srvAuth('listarNombres');
+      try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.nombres') || '{}')); } catch (e) { return Promise.resolve({}); }
+    },
+    recordarNombres: function (l) {
+      if (GAS) return srvAuth('recordarNombres', JSON.stringify(l));
+      try { var o = JSON.parse(localStorage.getItem('balance.nombres') || '{}'); l.forEach(function (x) { o[x.cod] = x.nombre; }); localStorage.setItem('balance.nombres', JSON.stringify(o)); } catch (e) {}
+      return Promise.resolve(true);
+    },
     pensums: function () {
       if (GAS) return srvAuth('listarPensums');
       try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.pensums') || '[]')); } catch (e) { return Promise.resolve([]); }
@@ -459,9 +468,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     });
     if (nuevas.length) Backend.recordarElectivas(nuevas).catch(function () {});
   }
+  /* Los nombres que se completan con «Editar» quedan guardados para todos los balances: la próxima vez que el SMA traiga ese código cortado, sale como se editó. */
+  function recordarNombres() {
+    if (!S.est || !S.res || !S.res.lineas) return;
+    S.nombres = S.nombres || {}; var nuevas = [];
+    S.res.lineas.forEach(function (l) {
+      if (!l.nombreEditado || !l.cod || !l.nombre) return;
+      var c = M.normCode(l.cod); if (S.nombres[c] === l.nombre) return;
+      S.nombres[c] = l.nombre; nuevas.push({ cod: c, nombre: l.nombre });
+    });
+    if (nuevas.length) { M.fijarNombres(S.nombres); Backend.recordarNombres(nuevas).catch(function () {}); }
+  }
   function guardar() {
     if (!S.est) return colaGuardado;
     try { recordarElectivas(); } catch (e) {}
+    try { recordarNombres(); } catch (e) {}
     var est = S.est;
     S.guardando = 'guardando'; pintarEstadoGuardado();
     colaGuardado = colaGuardado.then(function () { return Backend.guardar(est); }).then(function () {
@@ -2354,7 +2375,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var pdc = Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; }).catch(function () { S.pendDec = []; });
       var mf = Backend.miFirma().then(function (f) { if (f) aplicarFirma(f); }).catch(function () {});
       if (!S.sesion.roles.length) return Promise.all([assets, pdc, mf]);     // sin facultad asignada: solo puede firmar como Decano si tiene balances pendientes
-      return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), pdc, mf]);
+      return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), Backend.nombres().then(function (o) { S.nombres = o || {}; M.fijarNombres(S.nombres); }).catch(function () { S.nombres = {}; }), pdc, mf]);
     }).then(function () {
       activarFirmaPropia();
       return precargar();

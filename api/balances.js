@@ -521,6 +521,24 @@ A.recordarElectivas = async (s, json) => {
   return true;
 };
 
+/* ───── Nombres completados a mano (_nombres.json: { CÓDIGO: nombre }) ───── */
+A.listarNombres = async () => { const { valor } = await leerJson('_nombres.json'); return valor || {}; };
+A.recordarNombres = async (s, json) => {
+  let lista; try { lista = JSON.parse(json); } catch (e) { return false; }
+  if (!Array.isArray(lista) || !lista.length) return true;
+  const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  await asegurarCarpeta();
+  await mutar('_nombres.json', () => ({}), (o) => {
+    lista.slice(0, 60).forEach((x) => {
+      const cod = txt(x && x.cod, 20).toUpperCase().replace(/\s+/g, ''), nombre = txt(x && x.nombre, 140);
+      if (!cod || !nombre || /\.\.\.|…/.test(nombre)) return;   // un nombre cortado no sirve de nada
+      if (!o[cod] && Object.keys(o).length >= 2000) return;
+      o[cod] = nombre;
+    });
+  });
+  return true;
+};
+
 /* ───── Reformas de pénsum ───── */
 A.listarPensums = async () => { const { valor } = await leerJson('_pensums.json'); const o = valor || {}; return Object.keys(o).map((k) => o[k]); };
 function limpiarPensum(p) {

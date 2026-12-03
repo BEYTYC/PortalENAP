@@ -15,7 +15,7 @@
      no se genera aquí (sigue manual, ver MANUALES). */
   var LISTA = [
     { id: 'administracion',        archivo: 'Balance_Administracion.xlsm',                              nombre: 'Administración',                                      nivel: 'pregrado',  alias: ['Administración'] },
-    { id: 'administracion-maritima', archivo: 'Balance_Administracion_Maritima.xlsm',                   nombre: 'Administración Marítima',                             nivel: 'pregrado',  alias: ['Administración Marítima'] },
+    { id: 'administracion-maritima', archivo: 'Balance_Administracion_Maritima.xlsm',                   nombre: 'Administración Marítima',                             nivel: 'pregrado',  alias: ['Administración Marítima'], correcciones: [{ cod: 'AM308', nombre: 'Control de Almacenes' }] },
     { id: 'cn-maquinas',           archivo: 'Balance_Ciencias_Nauticas_Maquinas.xlsm',                  nombre: 'Ciencias Náuticas para Oficiales Mercantes de Máquinas', nivel: 'pregrado', alias: ['Ciencias Náuticas Mercantes de Máquinas', 'Ciencias Náuticas para Oficiales Mercantes de Máquinas'] },
     { id: 'cn-puente',             archivo: 'Balance_Ciencias_Nauticas_Puente.xlsm',                    nombre: 'Ciencias Náuticas para Oficiales Mercantes de Puente',   nivel: 'pregrado', alias: ['Ciencias Náuticas Oficiales Mercantes', 'Ciencias Náuticas para Oficiales Mercantes de Puente'] },
     { id: 'cn-infanteria', vigenteNombre: 'Reforma 2024-2', archivo: 'Balance_Ciencias_Navales_Oficiales_Infanteria_Marina.xlsm', nombre: 'Ciencias Navales para Oficiales de Infantería de Marina', nivel: 'pregrado', alias: ['Ciencias Navales Infantería de Marina', 'Ciencias Navales para Oficiales de Infantería de Marina'] },
