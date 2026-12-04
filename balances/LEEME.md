@@ -82,3 +82,8 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
   - al enviar al Decano, la administradora queda como Decano del balance de prueba y lo firma con su cuenta;
   - no se genera el certificado de promedio (quedaría registrado en el módulo de Promedios, que es real);
   - la pantalla lleva la etiqueta «MODO DE PRUEBAS» y un borde dorado. La opción se recuerda en el navegador.
+
+## Administradora edita balances firmados (04/12/2026)
+- En la lista, el lápiz «Editar» de un balance firmado está activo solo para administradoras. Al pulsarlo pregunta, anula las firmas del Jefe y del Decano (y el envío al Decano), deja el balance «En elaboración» y anota en la bitácora que lo reabrió la administradora. Hay que firmarlo de nuevo.
+- La cédula cargada y el certificado de promedio ya emitido se conservan; el certificado no se modifica.
+- El servidor lo permite solo con `s.admin` (`A.guardarBalance`); un Jefe de Programa sigue sin poder reabrir ni editar un balance firmado.
