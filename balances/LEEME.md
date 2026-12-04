@@ -184,3 +184,8 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - Bajo el encabezado «Balances» hay un buscador por nombre, apellido o documento (sin importar tildes ni orden de las palabras). Filtra la lista y también «seleccionar todos».
 - PDF: la columna «COD.» del pénsum cursado es más ancha (caben códigos como EPA01646) y el nombre de la materia queda separado ~1,5 mm del borde en ambos pénsums.
 - Modo de pruebas: botón «Crear 20 balances de prueba» (balances aleatorios completos para probar firma y envío).
+
+## Firma del Decano: barra y cuadro final (04/12/2026)
+- Mientras se firma o se envía al Decano, el cuadro muestra una barra en movimiento y el aviso «no cierre ni salga de esta pantalla»; el navegador pregunta antes de dejar salir la página. La barra es de actividad (no marca porcentaje, porque la firma es una sola operación en el servidor).
+- Al terminar, un cuadro dice cuántos balances se firmaron (y cuántos quedan) con el botón «Cerrar». Ya no se vuelve solo al inicio.
+- Botón del correo en Outlook: el texto lleva su propia caja de altura fija para que no se corte.
