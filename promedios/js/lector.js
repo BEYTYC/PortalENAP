@@ -262,5 +262,5 @@
       return pdfLienzo(pg, escala || 3.5).then(function (c) { return c.toDataURL('image/jpeg', 0.92); });
     });
   }
-  root.Lector = { leer: leer, terminar: terminar, jpeg: jpeg, pdfAImagen: pdfAImagen, _prueba: { tarjetas: tarjetas, recortarContenido: recortarContenido, contrasteLocal: contrasteLocal } };
+  root.Lector = { leer: leer, precalentar: function () { return ocrWorker().catch(function () {}); }, terminar: terminar, jpeg: jpeg, pdfAImagen: pdfAImagen, _prueba: { tarjetas: tarjetas, recortarContenido: recortarContenido, contrasteLocal: contrasteLocal } };
 })(window);

@@ -46,6 +46,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .puntos i:nth-child(2){animation-delay:.15s!important}.puntos i:nth-child(3){animation-delay:.3s!important}
 @keyframes rebote{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-7px);opacity:1}}
 .franja{height:4px;background:#1f5fa8;width:100%}
+.barra-esp{display:none;width:100%;flex-direction:column;gap:8px;align-items:center}
+.barra-esp.on{display:flex}
+.barra-esp .pista{width:100%;height:10px;border-radius:99px;background:#dbe6f5;overflow:hidden;position:relative}
+.barra-esp .pista i{position:absolute;top:0;left:0;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#1f5fa8,#5b9bd5);animation:desliza 1.3s ease-in-out infinite}
+.barra-esp .no-salir{font-size:12px;font-weight:600;color:#12284C;margin:0}
+@keyframes desliza{0%{left:-40%}100%{left:100%}}
 .sub-aviso{font-size:12.5px;color:#5b6b83;margin:0}
 .gd.borrando{opacity:.55;pointer-events:none}
 .tabs{position:relative;overflow:hidden;align-items:center;gap:14px;padding:14px 24px;color:#fff;border-bottom:5px solid #5E8FCB;background:radial-gradient(120% 220% at 50% 45%,#123A73 0%,#0B2A5B 32%,#071142 62%,#04142E 100%)}
@@ -422,7 +428,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     quitarCedula: function (key) { return srvAuth('quitarCedula', key); },
     marcarPromedio: function (key, codigo) { return srvAuth('marcarPromedio', key, codigo); },
     firmasDe: function (key) { return GAS ? srvAuth('firmasDe', key) : Promise.resolve({ jefe: null, decano: null }); },
-    firmarDecano: function (keys) { return GAS ? srvAuth('firmarDecano', keys) : Promise.reject(new Error('La firma del Decano solo funciona dentro del Portal.')); },
+    firmarDecano: function (keys, parcial) { return GAS ? srvAuth('firmarDecano', keys, parcial ? { parcial: true } : {}) : Promise.reject(new Error('La firma del Decano solo funciona dentro del Portal.')); },
     borrar: function (key) {
       if (GAS) return srvAuth('eliminarBalance', key);
       try { localStorage.removeItem(key); } catch (e) {}
@@ -435,15 +441,19 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function indicador() {
     var el = document.getElementById('ocupado');
     if (!el) { el = document.createElement('div'); el.id = 'ocupado'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'polite'); el.setAttribute('aria-modal', 'true');
-      el.innerHTML = '<div class="box"><div class="franja"></div><div class="cuerpo"><span class="puntos" aria-hidden="true"><i></i><i></i><i></i></span><b id="ocupado-t">Cargando</b><p class="sub-aviso">Esto toma unos segundos</p></div></div>'; document.body.appendChild(el); }
+      el.innerHTML = '<div class="box"><div class="franja"></div><div class="cuerpo"><span class="puntos" aria-hidden="true"><i></i><i></i><i></i></span><b id="ocupado-t">Cargando</b><p class="sub-aviso">Esto toma unos segundos</p><div class="barra-esp" id="ocupado-barra"><div class="pista" role="progressbar" aria-label="En proceso"><i></i></div><p class="no-salir">En proceso: no cierre ni salga de esta pantalla hasta que termine.</p></div></div></div>'; document.body.appendChild(el); }
     return el;
   }
   /* Cuadro central, sin cierre, mientras algo se carga, se guarda o se genera (los cuadros de avance y de guardado ya tienen el suyo). */
+  var nSinSalir = 0;
   function ocupar(texto, p) {
     enCurso++;
     var el = indicador(), t = document.getElementById('ocupado-t'); if (t) t.textContent = (texto || 'Cargando').replace(/…$/, '');
+    var largo = /^(Firmando como Decano|Enviando al Decano)/.test(texto || ''), bb = document.getElementById('ocupado-barra');   // las operaciones que firman o envían no se pueden interrumpir: barra y aviso (autora, 04/12/2026)
+    if (bb) bb.classList.toggle('on', largo);
+    if (largo) { nSinSalir++; window.onbeforeunload = function (e) { e.preventDefault(); e.returnValue = ''; return ''; }; }
     if (!S.avance && !S.guardandoBal && !S.arranque && !revisando && !S.segundoPlano) el.classList.add('on');   // la revisión automática de balances guardados no bloquea la pantalla
-    function fin() { enCurso = Math.max(0, enCurso - 1); if (!enCurso) indicador().classList.remove('on'); }
+    function fin() { enCurso = Math.max(0, enCurso - 1); if (largo) { nSinSalir = Math.max(0, nSinSalir - 1); if (!nSinSalir) window.onbeforeunload = null; } if (!enCurso) indicador().classList.remove('on'); }
     return Promise.resolve(p).then(function (v) { fin(); return v; }, function (e) { fin(); throw e; });
   }
   var TEXTO_BACKEND = { pendientesDecano: 'Buscando balances por firmar', enviarADecano: 'Enviando al Decano', firmarDecano: 'Firmando como Decano', miFirma: 'Cargando su firma', guardarCedula: 'Guardando la cédula', cedulaDe: 'Cargando la cédula', quitarCedula: 'Quitando la cédula', marcarPromedio: 'Registrando el promedio', guardarFirma: 'Guardando su firma', borrarFirma: 'Quitando su firma', firmasDe: 'Cargando firmas', guardar: 'Guardando balance', guardarDecano: 'Guardando nombre del Decano', decano: 'Cargando', borrar: 'Eliminando balance', listar: 'Cargando balances', cargar: 'Abriendo balance', excel: 'Leyendo el pénsum', sesion: 'Cargando', pensums: 'Cargando', guardarPensum: 'Guardando la reforma del pénsum', eliminarPensum: 'Eliminando la reforma del pénsum' };
@@ -509,12 +519,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = { guardando: ['mute', 'Guardando…'], guardado: ['ok', 'Guardado'], error: ['bad', 'No se pudo guardar'] }[S.guardando];
     el.innerHTML = m ? '<span class="chip ' + m[0] + '" title="' + h(S.errorGuardado || '') + '">' + m[1] + '</span>' : '';
   }
+  /* Leer la cédula tardaba por cargar el lector (OCR) justo al subirla: si hay balances firmados esperando cédula, se carga antes, en segundo plano (autora, 04/12/2026). */
+  var calentado = false;
+  function precalentarLector() {
+    if (calentado || !window.Lector || !window.Lector.precalentar) return;
+    if (!S.guardados.some(function (g) { return g.dec && g.dec.estado === 'firmado' && !g.ced; })) return;
+    calentado = true; var f = function () { try { window.Lector.precalentar(); } catch (e) {} };
+    if (window.requestIdleCallback) window.requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 1500);
+  }
   var revisando = false;
   function refrescarGuardados() {
     return Backend.listar(S.filtroPeriodo || '').then(function (l) {
       S.errLista = '';
       S.guardados = (l || []).sort(function (a, b) { return String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
       revisarResumenes();
+      precalentarLector();
     }).catch(function (err) {
       // antes el error se tragaba y la lista quedaba vacía sin explicar por qué; ahora se conserva lo que había y se avisa
       S.errLista = 'No se pudo cargar la lista de balances' + (err && err.message ? ': ' + err.message : '.') + ' Intente de nuevo en un momento; si sigue igual, recargue la página (Ctrl+F5).';
@@ -576,14 +595,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
 
   /* Cuadro con barra de avance para firmar o descargar en grupo. */
+  function vResumenDec() {
+    var r = S.modal.resumen;
+    return '<div class="modal" style="z-index:80"><div class="box" role="dialog" aria-modal="true" style="width:min(400px,94vw);text-align:center"><div style="padding:26px 28px 22px"><div style="font-size:38px;color:#1F7A4D;line-height:1">✓</div>' +
+      '<div style="font-size:19px;font-weight:600;color:var(--navy);margin-top:10px">' + r.n + (r.n === 1 ? ' balance firmado' : ' balances firmados') + '</div>' +
+      '<div style="margin-top:8px;color:var(--mute);font-size:13px">' + (r.quedan ? 'Quedan ' + r.quedan + (r.quedan === 1 ? ' pendiente' : ' pendientes') + ' por firmar.' : '') + (r.aviso ? ' El correo al Jefe de Programa no pudo salir.' : '') + '</div>' +
+      '<button class="btn pri" data-act="dec-resumen-ok" style="margin-top:18px">Cerrar</button></div></div></div>';
+  }
   function vAvance() {
     var a = S.avance, pct = a.total ? Math.round(a.hecho * 100 / a.total) : 0;
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="' + h(a.titulo) + '" style="width:min(520px,94vw)"><div class="hd"><b>' + h(a.titulo) + '</b></div>' +
       '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">' +
-      '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (a.fin ? 'Terminado' : h(a.actual || 'Preparando…')) + '</span><b>' + a.hecho + ' de ' + a.total + ' · ' + pct + '%</b></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (a.fin ? 'Terminado' : h(a.actual || 'Preparando…')) + '</span><b>' + a.hecho + ' / ' + a.total + ' · ' + pct + '%</b></div>' +
       '<div style="height:12px;border-radius:99px;background:var(--line2);overflow:hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div style="height:100%;width:' + pct + '%;background:' + (a.fin ? 'var(--ok,#1F7A4D)' : 'var(--gold,#C9A227)') + ';transition:width .25s"></div></div>' +
       '<div style="max-height:220px;overflow:auto;font-size:11.5px;display:flex;flex-direction:column;gap:3px">' + a.lineas.map(function (l) { return '<div style="display:flex;gap:6px"><span style="color:' + (l.ok ? '#1F7A4D' : '#B45309') + ';font-weight:700">' + (l.ok ? '✓' : '!') + '</span><span>' + h(l.t) + '</span></div>'; }).join('') + '</div>' +
-      (a.fin ? '<div style="display:flex;justify-content:flex-end"><button class="btn pri" data-act="avance-cerrar" id="avance-ok">Cerrar</button></div>' : '') +
+      (a.fin ? '<div style="display:flex;justify-content:flex-end"><button class="btn pri" data-act="avance-cerrar" id="avance-ok">Cerrar</button></div>' : '<div style="font-size:12px;font-weight:600;color:var(--navy);text-align:center">En proceso: no cierre ni salga de esta pantalla hasta que termine.</div>') +
       '</div></div></div>';
   }
   function vGuardando() {
@@ -1108,15 +1134,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function avisoDescarga(fn) {
     DESC_PEND = fn;
     var nom = String(S.sesion.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
-    S.modal = { tipo: 'avisoDesc', grado: (S.firma && S.firma.grado) || '', nombre: nom }; render();
+    var pr = []; try { if (!S.sesion.admin) pr = programasDeSesion().map(function (m) { return m.nombre; }); } catch (e) {}
+    S.modal = { tipo: 'avisoDesc', grado: (S.firma && S.firma.grado) || '', nombre: nom, programas: pr.length && pr.length <= 3 ? pr : [] }; render();
   }
   function vAvisoDesc() {
     var m = S.modal, quien2 = ((m.grado ? m.grado + ' ' : '') + (m.nombre || '')).trim();
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(480px,96vw)"><div class="hd"><div><b>Antes de descargar</b></div></div>' +
       '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
       (quien2 ? '<div style="background:#e6eff8;color:#0b3d66;border-radius:10px;padding:12px 14px"><div style="font-size:11px;letter-spacing:.04em;margin-bottom:4px">JEFE DE PROGRAMA QUE DESCARGA</div><div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(quien2) + '</div></div>' : '') +
-      '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad del Jefe de Programa.</p>' +
-      '<p style="margin:0;font-size:14px;line-height:1.6;color:var(--mute)">La aplicación no guarda registro de los documentos emitidos. Por eso deben custodiarse dentro de la facultad.</p></div>' +
+      '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad de ' + (quien2 ? '<b>' + h(quien2) + '</b> ' : 'quien descarga ') + 'como Jefe de Programa' + (m.programas && m.programas.length ? ' de <b>' + m.programas.map(h).join('</b> y <b>') + '</b>' : '') + '.</p>' +
+      '<p style="margin:0;font-size:14px;line-height:1.6">Los registros generados deben archivarse dentro de la Facultad correspondiente, conforme la política de Archivo de la ENAP.</p></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" data-act="aviso-desc-ok">Descargar</button></div></div></div>';
   }
 
@@ -1463,7 +1490,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.fueraPortal) { app.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:min(460px,100%);padding:26px;text-align:center"><div style="font-size:17px;font-weight:700;color:var(--navy)">Ingrese por el Portal ENAP</div><p style="color:var(--mute);line-height:1.5">Este módulo no se abre desde el enlace directo.<br>Entre al <b>Portal ENAP</b> con su cuenta institucional y vaya a<br><b>Facultades › Generación de Balances Académicos</b>.</p><a class="btn pri" href="' + PORTAL_URL + '" target="_top" style="display:inline-block;margin-top:8px;padding:10px 18px;text-decoration:none">Ir al Portal ENAP</a><div style="font-size:11px;color:var(--mute);margin-top:12px">Lo estamos redirigiendo…</div></div></div>'; return; }
     if (S.errorArranque) { app.innerHTML = '<div style="height:100%;min-height:60vh;display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" style="padding:26px;width:min(520px,100%);text-align:center"><div style="font-size:17px;font-weight:700;color:var(--navy)">No se pudo iniciar</div><p style="color:var(--mute);line-height:1.5">' + h(S.errorArranque) + '</p></div></div>'; return; }
     if (S.modal && S.modal.tipo === 'decano') {      // el Decano ve una pantalla completa dentro del Portal, no una ventana
-      app.innerHTML = vDecano() + (S.firmaEd ? vMiFirma() : '') + (S.dialogo ? vDialogo() : '') + (S.avance ? vAvance() : '');
+      app.innerHTML = vDecano() + (S.modal.resumen ? vResumenDec() : '') + (S.firmaEd ? vMiFirma() : '') + (S.dialogo ? vDialogo() : '') + (S.avance ? vAvance() : '');
       if (S.firmaEd) pintarFirmaEd();
       montarDecano(); return;
     }
@@ -1686,7 +1713,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var actual = l.filter(function (g) { return g.key === m.cur; })[0];
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
     if (m.listo && !l.length && !m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:30px 40px;max-width:460px"><div style="font-size:18px;font-weight:600;color:var(--navy);margin-bottom:8px">No tiene balances pendientes por firmar</div><div style="color:var(--mute);font-size:13px;margin-bottom:20px">Cuando un Jefe de Programa le envíe balances, le llegará un correo.</div>' + (S.sesion && S.sesion.email ? '<div style="color:var(--mute);font-size:11px;margin:-10px 0 18px">Sesión: ' + h(S.sesion.email) + (enPruebas() ? ' · modo de pruebas' : '') + '</div>' : '') + '<button class="btn pri" data-act="dec-cerrar">Aceptar</button></div></div>';
-    if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:41px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:19px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:13px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><div style="margin-top:12px;color:var(--mute);font-size:12px">Volviendo al inicio del Portal…</div><button class="btn sm" data-act="dec-cerrar" style="margin-top:14px">Ir al inicio ahora</button></div></div>';
+    if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:41px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:19px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:13px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><button class="btn pri" data-act="dec-cerrar" style="margin-top:18px">Cerrar</button></div></div>';
     return '<div class="decpage">' +
       '<div class="decgrid"><div class="declista">' +
         (S.firma ? '' : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn sm" data-act="firma-abrir" style="margin-top:6px">Cargar firma</button></div>') +
@@ -1737,23 +1764,37 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = S.modal, keys = solo ? [solo] : Object.keys(m.sel).filter(function (k) { return m.sel[k]; }); if (!keys.length) return;
     if (!S.firma) { m.msg = { t: 'bad', x: 'Cargue la imagen de su firma antes de firmar.' }; render(); return; }
     if (keys.length > MAX_DEC) { m.msg = { t: 'warn', x: 'Elija máximo ' + MAX_DEC + ' balances por tanda.' }; render(); return; }
-    m.trabajando = true; m.msg = null; render();
-    Backend.firmarDecano(keys).then(function (r) {
+    m.trabajando = true; m.msg = null;
+    var TRAMO = 5, tramos = [], hechosD = 0, avisosD = [];   // se firma de 5 en 5 para mostrar el avance (5/25…); el correo al Jefe sale una sola vez, al final
+    for (var ti = 0; ti < keys.length; ti += TRAMO) tramos.push(keys.slice(ti, ti + TRAMO));
+    var av = S.avance = { titulo: 'Firmando como Decano', hecho: 0, total: keys.length, actual: 'Firmando balances…', lineas: [], fin: false, aviso: true };
+    window.onbeforeunload = function (e) { e.preventDefault(); e.returnValue = ''; return ''; };
+    render();
+    tramos.reduce(function (p, grupo, i) {
+      return p.then(function () {
+        return Backend.firmarDecano(grupo, i < tramos.length - 1).then(function (r) {
+          hechosD += r.firmados || 0; if (r.avisoCorreo) avisosD.push(r.avisoCorreo);
+          av.hecho = Math.min(keys.length, (i + 1) * TRAMO); av.actual = 'Firmados ' + hechosD + ' de ' + keys.length; render();
+        });
+      });
+    }, Promise.resolve()).then(function () { S.avance = null; window.onbeforeunload = null; return { firmados: hechosD, avisoCorreo: avisosD.join(' · ') }; }, function (err) {
+      S.avance = null; window.onbeforeunload = null; err.firmadosAntes = hechosD; throw err;
+    }).then(function (r) {
       m.trabajando = false; m.sel = {}; keys.forEach(function (k) { delete S.firmasBal[k]; });
       m.msg = { t: r.firmados && !r.avisoCorreo ? 'ok' : 'warn', x: (r.firmados ? r.firmados + (r.firmados === 1 ? ' balance firmado.' : ' balances firmados.') : 'No se firmó ningún balance.') + (r.avisoCorreo ? ' El correo al Jefe de Programa no pudo salir (' + r.avisoCorreo + ').' : ' Se avisó por correo al Jefe de Programa.') };
       return Backend.pendientesDecano().then(function (l) {
         S.pendDec = l || [];
         if (r.firmados && S.pendDec.length) m.msg.x += ' Quedan ' + S.pendDec.length + ' pendientes' + (S.pendDec.length > MAX_DEC ? ' (' + tandasDec(S.pendDec.length) + ' tandas más)' : '') + ': elija la siguiente tanda.';
+        if (r.firmados && S.pendDec.length) m.resumen = { n: r.firmados, quedan: S.pendDec.length, aviso: !!r.avisoCorreo };   // cuadro con el resultado de esta tanda
         var sigue = S.pendDec.some(function (g) { return g.key === m.cur; });
         if (sigue) { render(); return; }
         m.cur = null; m.canvas = null; m.doc = null;
         if (S.pendDec.length) { var aviso = m.msg; decanoElegir(S.pendDec[0].key); m.msg = aviso; render(); return; }
         if (r.firmados) {   // no queda nada por firmar: mensaje al centro y vuelta al inicio del Portal
           m.fin = { t: m.msg.t, x: m.msg.x, n: r.firmados }; render();
-          setTimeout(function () { if (S.modal && S.modal.tipo === 'decano' && S.modal.fin) { S.modal = null; try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} render(); } }, 3500);
         } else render();
       });
-    }).catch(function (err) { m.trabajando = false; m.msg = { t: 'bad', x: 'No se pudo firmar: ' + err.message }; render(); });
+    }).catch(function (err) { m.trabajando = false; m.msg = { t: 'bad', x: 'No se pudo firmar: ' + err.message + (err.firmadosAntes ? ' Alcanzaron a firmarse ' + err.firmadosAntes + '; el aviso por correo al Jefe de Programa saldrá con la siguiente firma.' : '') }; Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; render(); }).catch(function () { render(); }); });
   }
 
   /* ───── Mi firma: cada persona carga la imagen de su firma y la ubica sobre la línea ───── */
@@ -2384,6 +2425,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return;
     }
     if (act === 'abrir-decano') { abrirDecano(); return; }
+    if (act === 'dec-resumen-ok') { if (S.modal) S.modal.resumen = null; render(); return; }
     if (act === 'dec-cerrar') { var alInicio = S.modal.directo || S.modal.fin || (S.modal.listo && !S.pendDec.length) || !S.sesion.roles.length; S.modal = null; if (alInicio && window.parent !== window) { try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} } render(); return; }
     if (act === 'prom-bajar') { var kp = t.getAttribute('data-k'), gp = S.guardados.filter(function (z) { return z.key === kp; })[0]; if (!gp || !gp.prom) return; t.disabled = true;
       apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })

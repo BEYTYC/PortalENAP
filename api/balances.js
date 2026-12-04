@@ -565,8 +565,9 @@ A.pendientesDecano = async (s) => {
 };
 
 /** El Decano firma: queda su firma digital (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
-A.firmarDecano = async (s, keys) => {
+A.firmarDecano = async (s, keys, opts) => {
   keys = keys || [];
+  const parcial = !!(opts && opts.parcial);   /* tramo intermedio de una tanda: firma pero no envía el correo; lo envía el último tramo (con todo lo firmado) */
   if (keys.length > 40) throw error('El Decano firma como máximo 40 balances por tanda. Elija 40 o menos y firme los demás en la siguiente tanda.', 400);
   keys.forEach(validarClave);
   if (!datosFirma((await leerJson(archivoFirma(s.email))).valor)) throw error('Cargue la imagen de su firma (botón «Mi firma») antes de firmar los balances.', 400);
@@ -585,9 +586,18 @@ A.firmarDecano = async (s, keys) => {
       if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: f, quien: s.email, accion: 'firmó como Decano', detalle: '' });
       await escribirJson(archivoBalanceDe(k, e), obj);
       e.dec = { estado: 'firmado', correo: s.email, nombre: nomDec, enviado: e.dec.enviado, firmado: f };
+      if (parcial) e.dec.avisoPend = true;
       e.actualizado = f;
       firmados.push(nombreEst(e));
-      destinatariosJefe(e).forEach((j) => { (porJefe[j] = porJefe[j] || []).push(nombreEst(e)); }); nombresDec.add(nomDec);
+      if (!parcial) { destinatariosJefe(e).forEach((j) => { (porJefe[j] = porJefe[j] || []).push(nombreEst(e)); }); nombresDec.add(nomDec); }
+    }
+    if (!parcial) {   /* también los firmados en tramos anteriores cuyo aviso quedó pendiente */
+      for (const k of Object.keys(idx)) {
+        const e = idx[k];
+        if (!e || !e.dec || !e.dec.avisoPend || e.dec.correo !== s.email || e.dec.estado !== 'firmado') continue;
+        delete e.dec.avisoPend;
+        destinatariosJefe(e).forEach((j) => { (porJefe[j] = porJefe[j] || []).push(nombreEst(e)); }); nombresDec.add(e.dec.nombre || s.nombre);
+      }
     }
   });
   const avisos = [];
