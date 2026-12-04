@@ -68,3 +68,6 @@ Las notas que se carguen se toman siempre: la cédula y el nombre del SMA ya no 
 - Visualización (`vistaProtegida`): mientras no estén las dos firmas (Jefe y Decano) no se imprime, no se copia, no hay clic derecho ni guardar. Barrera del navegador; no impide una captura de pantalla.
 - Lista: filtros en una línea al lado del contador (primero estado, luego programa). Se quita «Ver como». La administradora ve todos los programas; cada Jefe, los de su facultad. «Programa del que se gradúa» solo muestra los programas de la facultad de quien inició sesión (`programasDeSesion`; la administradora, todos). Es un filtro de pantalla: los permisos del servidor no cambiaron.
 - Filas de la lista de 34 px.
+
+## Edición de materias (04/12/2026)
+A ninguna materia se le editan códigos ni créditos. «Editar» solo aparece donde el SMA cortó el nombre con «…» (o ya se había completado) y solo permite completar el nombre. Las ediciones antiguas de código o créditos se ignoran (`edValida`); las de nombre se respetan.

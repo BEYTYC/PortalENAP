@@ -316,8 +316,11 @@
   var ETQ_CAMPO = { cod: 'código cursado', nombre: 'nombre cursado', codVig: 'código del pénsum vigente', nombreVig: 'nombre del pénsum vigente', cred: 'créditos' };
   /* El jefe puede cambiar códigos, nombres y créditos de cada materia (nunca las notas); un valor vacío devuelve el original. */
   /* Las ediciones hechas a mano antes del 03/12/2026 (sin marca _e) se ignoran: los nombres y códigos vuelven al pénsum y al SMA (autora). */
-  function edValida(ed) { return ed && ed._e ? ed : {}; }
+  /* Desde el 04/12/2026 a ninguna materia se le editan códigos ni créditos (autora): solo vale el nombre completado donde el SMA lo cortó.
+     Las ediciones de código o créditos que ya estaban guardadas se ignoran. */
+  function edValida(ed) { var o = {}; if (ed && ed._e) { if (ed.nombre) o.nombre = ed.nombre; if (ed.nombreVig) o.nombreVig = ed.nombreVig; } return o; }
   function editarCursado(e, fila, campo, valor, quien, etiqueta) {
+    if (campo !== 'nombre' && campo !== 'nombreVig') return false;   // códigos y créditos no se editan
     var ed = e.ediciones[fila.id] || (e.ediciones[fila.id] = {}); ed._e = 1;
     var actual = campo === 'cod' ? fila.cod : campo === 'nombre' ? fila.nombre : campo === 'codVig' ? fila.codVig : campo === 'nombreVig' ? fila.nombreVig : fila.cred;
     var antes = actual == null ? '' : actual;
@@ -421,6 +424,7 @@
     registrar(e, quien, 'quitó una optativa', nombre || regKey);
   }
   function editarOptativa(e, regKey, campo, valor, quien, antes) {
+    if (campo !== 'nombre') return false;   // el código no se edita
     var o = e.optativas.filter(function (x) { return x.reg === regKey; })[0];
     if (!o) return false;
     valor = String(valor || '').trim();
@@ -748,14 +752,14 @@
           var cat = prog.catalogo[normCode(r.cod)];
           var cred = cat && cat.cred > 0 ? cat.cred : r.crd;
           var okOpt = aprobada(r, minimo);
-          var nombre = nombreCompleto(prog, r.cod, r.nombre), nomEd = false, oE = o._e ? o : {};
+          var nombre = nombreCompleto(prog, r.cod, r.nombre), nomEd = false, oE = o._e && o.nombre ? { nombre: o.nombre } : {};
           if (truncado(nombre) && oE.nombre) { nombre = oE.nombre; nomEd = true; }
           credSel += okOpt ? cred : 0;
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
-            estado: okOpt ? 'ok' : 'perdida', cod: oE.cod || r.cod, nombre: nombre,
+            estado: okOpt ? 'ok' : 'perdida', cod: r.cod, nombre: nombre,
             nota: r.def, dipl: !!r.dipl, hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key,
-            nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!(oE.cod || nomEd)
+            nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
         var satisfecho = credSel >= it.req && it.req > 0 ? true : (it.req === 0 ? filas.length > 0 : false);
