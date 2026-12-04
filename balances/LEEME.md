@@ -194,3 +194,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - El Decano firma de 5 en 5 y el cuadro muestra «N / total · %». El servidor (`firmarDecano(keys, {parcial})`) marca los tramos intermedios con `dec.avisoPend` y no envía correo; el último tramo envía un solo correo al Jefe con todo lo firmado (incluso lo que haya quedado pendiente de un intento interrumpido). Si un tramo falla, se informa cuántos alcanzaron a firmarse.
 - Aviso «Antes de descargar»: «…es responsabilidad de [NOMBRE] como Jefe de Programa de [programa(s)]. Los registros generados deben archivarse dentro de la Facultad correspondiente, conforme la política de Archivo de la ENAP.» (el programa se omite para la administradora o si la cuenta tiene más de 3).
 - Leer la cédula tardaba por cargar el OCR al subirla: `Lector.precalentar()` (nuevo, en `promedios/js/lector.js`, no cambia nada del módulo Promedios) lo carga en segundo plano cuando hay balances firmados esperando cédula.
+
+## Estado «Completo» (04/12/2026)
+- Si todos los balances seleccionados están completos, la barra inferior solo muestra «Descargar en ZIP».
+- En un balance completo ya no aparece el botón «Cambiar cédula».
