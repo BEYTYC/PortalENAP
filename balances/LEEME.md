@@ -189,3 +189,8 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - Mientras se firma o se envía al Decano, el cuadro muestra una barra en movimiento y el aviso «no cierre ni salga de esta pantalla»; el navegador pregunta antes de dejar salir la página. La barra es de actividad (no marca porcentaje, porque la firma es una sola operación en el servidor).
 - Al terminar, un cuadro dice cuántos balances se firmaron (y cuántos quedan) con el botón «Cerrar». Ya no se vuelve solo al inicio.
 - Botón del correo en Outlook: el texto lleva su propia caja de altura fija para que no se corte.
+
+## Avance real de la firma del Decano, aviso de responsabilidad y lectura de cédula (04/12/2026)
+- El Decano firma de 5 en 5 y el cuadro muestra «N / total · %». El servidor (`firmarDecano(keys, {parcial})`) marca los tramos intermedios con `dec.avisoPend` y no envía correo; el último tramo envía un solo correo al Jefe con todo lo firmado (incluso lo que haya quedado pendiente de un intento interrumpido). Si un tramo falla, se informa cuántos alcanzaron a firmarse.
+- Aviso «Antes de descargar»: «…es responsabilidad de [NOMBRE] como Jefe de Programa de [programa(s)]. Los registros generados deben archivarse dentro de la Facultad correspondiente, conforme la política de Archivo de la ENAP.» (el programa se omite para la administradora o si la cuenta tiene más de 3).
+- Leer la cédula tardaba por cargar el OCR al subirla: `Lector.precalentar()` (nuevo, en `promedios/js/lector.js`, no cambia nada del módulo Promedios) lo carga en segundo plano cuando hay balances firmados esperando cédula.

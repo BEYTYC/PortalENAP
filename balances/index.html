@@ -428,7 +428,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     quitarCedula: function (key) { return srvAuth('quitarCedula', key); },
     marcarPromedio: function (key, codigo) { return srvAuth('marcarPromedio', key, codigo); },
     firmasDe: function (key) { return GAS ? srvAuth('firmasDe', key) : Promise.resolve({ jefe: null, decano: null }); },
-    firmarDecano: function (keys) { return GAS ? srvAuth('firmarDecano', keys) : Promise.reject(new Error('La firma del Decano solo funciona dentro del Portal.')); },
+    firmarDecano: function (keys, parcial) { return GAS ? srvAuth('firmarDecano', keys, parcial ? { parcial: true } : {}) : Promise.reject(new Error('La firma del Decano solo funciona dentro del Portal.')); },
     borrar: function (key) {
       if (GAS) return srvAuth('eliminarBalance', key);
       try { localStorage.removeItem(key); } catch (e) {}
@@ -519,12 +519,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = { guardando: ['mute', 'Guardando…'], guardado: ['ok', 'Guardado'], error: ['bad', 'No se pudo guardar'] }[S.guardando];
     el.innerHTML = m ? '<span class="chip ' + m[0] + '" title="' + h(S.errorGuardado || '') + '">' + m[1] + '</span>' : '';
   }
+  /* Leer la cédula tardaba por cargar el lector (OCR) justo al subirla: si hay balances firmados esperando cédula, se carga antes, en segundo plano (autora, 04/12/2026). */
+  var calentado = false;
+  function precalentarLector() {
+    if (calentado || !window.Lector || !window.Lector.precalentar) return;
+    if (!S.guardados.some(function (g) { return g.dec && g.dec.estado === 'firmado' && !g.ced; })) return;
+    calentado = true; var f = function () { try { window.Lector.precalentar(); } catch (e) {} };
+    if (window.requestIdleCallback) window.requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 1500);
+  }
   var revisando = false;
   function refrescarGuardados() {
     return Backend.listar(S.filtroPeriodo || '').then(function (l) {
       S.errLista = '';
       S.guardados = (l || []).sort(function (a, b) { return String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
       revisarResumenes();
+      precalentarLector();
     }).catch(function (err) {
       // antes el error se tragaba y la lista quedaba vacía sin explicar por qué; ahora se conserva lo que había y se avisa
       S.errLista = 'No se pudo cargar la lista de balances' + (err && err.message ? ': ' + err.message : '.') + ' Intente de nuevo en un momento; si sigue igual, recargue la página (Ctrl+F5).';
@@ -597,10 +606,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var a = S.avance, pct = a.total ? Math.round(a.hecho * 100 / a.total) : 0;
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" aria-label="' + h(a.titulo) + '" style="width:min(520px,94vw)"><div class="hd"><b>' + h(a.titulo) + '</b></div>' +
       '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">' +
-      '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (a.fin ? 'Terminado' : h(a.actual || 'Preparando…')) + '</span><b>' + a.hecho + ' de ' + a.total + ' · ' + pct + '%</b></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (a.fin ? 'Terminado' : h(a.actual || 'Preparando…')) + '</span><b>' + a.hecho + ' / ' + a.total + ' · ' + pct + '%</b></div>' +
       '<div style="height:12px;border-radius:99px;background:var(--line2);overflow:hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div style="height:100%;width:' + pct + '%;background:' + (a.fin ? 'var(--ok,#1F7A4D)' : 'var(--gold,#C9A227)') + ';transition:width .25s"></div></div>' +
       '<div style="max-height:220px;overflow:auto;font-size:11.5px;display:flex;flex-direction:column;gap:3px">' + a.lineas.map(function (l) { return '<div style="display:flex;gap:6px"><span style="color:' + (l.ok ? '#1F7A4D' : '#B45309') + ';font-weight:700">' + (l.ok ? '✓' : '!') + '</span><span>' + h(l.t) + '</span></div>'; }).join('') + '</div>' +
-      (a.fin ? '<div style="display:flex;justify-content:flex-end"><button class="btn pri" data-act="avance-cerrar" id="avance-ok">Cerrar</button></div>' : '') +
+      (a.fin ? '<div style="display:flex;justify-content:flex-end"><button class="btn pri" data-act="avance-cerrar" id="avance-ok">Cerrar</button></div>' : '<div style="font-size:12px;font-weight:600;color:var(--navy);text-align:center">En proceso: no cierre ni salga de esta pantalla hasta que termine.</div>') +
       '</div></div></div>';
   }
   function vGuardando() {
@@ -1125,15 +1134,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function avisoDescarga(fn) {
     DESC_PEND = fn;
     var nom = String(S.sesion.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
-    S.modal = { tipo: 'avisoDesc', grado: (S.firma && S.firma.grado) || '', nombre: nom }; render();
+    var pr = []; try { if (!S.sesion.admin) pr = programasDeSesion().map(function (m) { return m.nombre; }); } catch (e) {}
+    S.modal = { tipo: 'avisoDesc', grado: (S.firma && S.firma.grado) || '', nombre: nom, programas: pr.length && pr.length <= 3 ? pr : [] }; render();
   }
   function vAvisoDesc() {
     var m = S.modal, quien2 = ((m.grado ? m.grado + ' ' : '') + (m.nombre || '')).trim();
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(480px,96vw)"><div class="hd"><div><b>Antes de descargar</b></div></div>' +
       '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
       (quien2 ? '<div style="background:#e6eff8;color:#0b3d66;border-radius:10px;padding:12px 14px"><div style="font-size:11px;letter-spacing:.04em;margin-bottom:4px">JEFE DE PROGRAMA QUE DESCARGA</div><div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(quien2) + '</div></div>' : '') +
-      '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad del Jefe de Programa.</p>' +
-      '<p style="margin:0;font-size:14px;line-height:1.6;color:var(--mute)">La aplicación no guarda registro de los documentos emitidos. Por eso deben custodiarse dentro de la facultad.</p></div>' +
+      '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad de ' + (quien2 ? '<b>' + h(quien2) + '</b> ' : 'quien descarga ') + 'como Jefe de Programa' + (m.programas && m.programas.length ? ' de <b>' + m.programas.map(h).join('</b> y <b>') + '</b>' : '') + '.</p>' +
+      '<p style="margin:0;font-size:14px;line-height:1.6">Los registros generados deben archivarse dentro de la Facultad correspondiente, conforme la política de Archivo de la ENAP.</p></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" data-act="aviso-desc-ok">Descargar</button></div></div></div>';
   }
 
@@ -1754,8 +1764,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = S.modal, keys = solo ? [solo] : Object.keys(m.sel).filter(function (k) { return m.sel[k]; }); if (!keys.length) return;
     if (!S.firma) { m.msg = { t: 'bad', x: 'Cargue la imagen de su firma antes de firmar.' }; render(); return; }
     if (keys.length > MAX_DEC) { m.msg = { t: 'warn', x: 'Elija máximo ' + MAX_DEC + ' balances por tanda.' }; render(); return; }
-    m.trabajando = true; m.msg = null; render();
-    Backend.firmarDecano(keys).then(function (r) {
+    m.trabajando = true; m.msg = null;
+    var TRAMO = 5, tramos = [], hechosD = 0, avisosD = [];   // se firma de 5 en 5 para mostrar el avance (5/25…); el correo al Jefe sale una sola vez, al final
+    for (var ti = 0; ti < keys.length; ti += TRAMO) tramos.push(keys.slice(ti, ti + TRAMO));
+    var av = S.avance = { titulo: 'Firmando como Decano', hecho: 0, total: keys.length, actual: 'Firmando balances…', lineas: [], fin: false, aviso: true };
+    window.onbeforeunload = function (e) { e.preventDefault(); e.returnValue = ''; return ''; };
+    render();
+    tramos.reduce(function (p, grupo, i) {
+      return p.then(function () {
+        return Backend.firmarDecano(grupo, i < tramos.length - 1).then(function (r) {
+          hechosD += r.firmados || 0; if (r.avisoCorreo) avisosD.push(r.avisoCorreo);
+          av.hecho = Math.min(keys.length, (i + 1) * TRAMO); av.actual = 'Firmados ' + hechosD + ' de ' + keys.length; render();
+        });
+      });
+    }, Promise.resolve()).then(function () { S.avance = null; window.onbeforeunload = null; return { firmados: hechosD, avisoCorreo: avisosD.join(' · ') }; }, function (err) {
+      S.avance = null; window.onbeforeunload = null; err.firmadosAntes = hechosD; throw err;
+    }).then(function (r) {
       m.trabajando = false; m.sel = {}; keys.forEach(function (k) { delete S.firmasBal[k]; });
       m.msg = { t: r.firmados && !r.avisoCorreo ? 'ok' : 'warn', x: (r.firmados ? r.firmados + (r.firmados === 1 ? ' balance firmado.' : ' balances firmados.') : 'No se firmó ningún balance.') + (r.avisoCorreo ? ' El correo al Jefe de Programa no pudo salir (' + r.avisoCorreo + ').' : ' Se avisó por correo al Jefe de Programa.') };
       return Backend.pendientesDecano().then(function (l) {
@@ -1770,7 +1794,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           m.fin = { t: m.msg.t, x: m.msg.x, n: r.firmados }; render();
         } else render();
       });
-    }).catch(function (err) { m.trabajando = false; m.msg = { t: 'bad', x: 'No se pudo firmar: ' + err.message }; render(); });
+    }).catch(function (err) { m.trabajando = false; m.msg = { t: 'bad', x: 'No se pudo firmar: ' + err.message + (err.firmadosAntes ? ' Alcanzaron a firmarse ' + err.firmadosAntes + '; el aviso por correo al Jefe de Programa saldrá con la siguiente firma.' : '') }; Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; render(); }).catch(function () { render(); }); });
   }
 
   /* ───── Mi firma: cada persona carga la imagen de su firma y la ubica sobre la línea ───── */
