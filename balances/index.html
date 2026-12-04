@@ -1142,9 +1142,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = S.modal, quien2 = ((m.grado ? m.grado + ' ' : '') + (m.nombre || '')).trim();
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(480px,96vw)"><div class="hd"><div><b>Antes de descargar</b></div></div>' +
       '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
-      (quien2 ? '<div style="background:#e6eff8;color:#0b3d66;border-radius:10px;padding:12px 14px"><div style="font-size:11px;letter-spacing:.04em;margin-bottom:4px">JEFE DE PROGRAMA QUE DESCARGA</div><div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + h(quien2) + '</div></div>' : '') +
       '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad de ' + (quien2 ? '<b>' + h(quien2) + '</b> ' : 'quien descarga ') + 'como Jefe de Programa' + (m.programas && m.programas.length ? ' de <b>' + m.programas.map(h).join('</b> y <b>') + '</b>' : '') + '.</p>' +
-      '<p style="margin:0;font-size:14px;line-height:1.6">Los registros generados deben archivarse dentro de la Facultad correspondiente, conforme la política de Archivo de la ENAP.</p></div>' +
+      '<p style="margin:0;font-size:14px;line-height:1.6">Los documentos generados deben archivarse dentro de la Facultad correspondiente, conforme la política de Archivo de la ENAP.</p></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" data-act="aviso-desc-ok">Descargar</button></div></div></div>';
   }
 
