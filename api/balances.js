@@ -410,6 +410,24 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
 };
 
+/* Marca o quita «(E)» (Decano encargado) en balances ya enviados al Decano y aún sin firmar, sin volver a enviar el correo. */
+A.marcarEncargado = async (s, keys, encargado) => {
+  keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
+  let marcados = 0; const omitidos = [];
+  await mutar('_indice.json', () => ({}), (idx) => {
+    marcados = 0; omitidos.length = 0;
+    keys.forEach((k) => {
+      const e = idx[k];
+      if (!e || !puedeEditar(s, e)) return;
+      const nombre = nombreEst(e);
+      if (!e.dec || e.dec.estado !== 'pendiente') { omitidos.push(`${nombre} (no está pendiente de firma del Decano)`); return; }
+      if (encargado === true) e.dec.encargado = true; else delete e.dec.encargado;
+      marcados++;
+    });
+  });
+  return { marcados, omitidos };
+};
+
 /* Solo administradoras: cuántos balances tiene pendientes para firmar como Decano en cada modo (normal y pruebas), para abrir el modo correcto cuando el enlace del correo llega sin él. */
 A.pistaDecano = async (s) => {
   if (!s.admin) return { real: 0, prueba: 0 };
