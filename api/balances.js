@@ -223,7 +223,10 @@ async function exigir(token) {
 }
 const delPrograma = (s, res) => !!(res && s.programas && s.programas.indexOf(res.programaId) >= 0);   /* es de un programa de su facultad */
 /* Cada Jefe de Programa ve y trabaja solo los balances que él generó (decisión de la autora, 01/12/2026); la administradora ve todos. */
-const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || (res.dec && res.dec.correo === s.email));
+/* Lo que crea la administradora es del dueño del programa (autora, 04/12/2026): los Jefes de Programa de ese programa lo ven y lo editan. */
+const deAdmin = (res) => !!res && (!!res.deAdmin || ADMINS.includes(String(res.por || '').toLowerCase()));
+const delJefe = (s, res) => deAdmin(res) && delPrograma(s, res);
+const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || delJefe(s, res) || (res.dec && res.dec.correo === s.email));
 /* Un balance firmado solo admite que se complete el nombre de una asignatura (cortado por el SMA): lo demás debe quedar idéntico; las firmas se conservan con la huella nueva. */
 const ordenado = (v) => Array.isArray(v) ? v.map(ordenado) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = ordenado(v[k]); return o; }, {}) : v);
 function sinNombres(o) {
@@ -235,7 +238,7 @@ function sinNombres(o) {
   return JSON.stringify(ordenado(c));
 }
 const soloNombres = (antes, nuevo) => !antes || sinNombres(antes) === sinNombres(nuevo);
-const puedeEditar = (s, res) => !res || s.admin || res.por === s.email;
+const puedeEditar = (s, res) => !res || s.admin || res.por === s.email || delJefe(s, res);
 const validarClave = (k) => { if (!CLAVE_BALANCE.test(String(k))) throw error('Identificador de balance no válido.', 400); };
 const nombreArchivo = (k) => k.replace(/:/g, '_') + '.json';
 const archivoCedula = (k) => 'cedula_' + k.replace(/^balance:/, '').replace(/:/g, '_') + '.json';   /* nombre anterior (sueltos en la carpeta) */
@@ -308,6 +311,7 @@ A.guardarBalance = async (s, key, json, resumen) => {
     const ant = idx[key];
     if (!puedeEditar(s, ant)) throw error(`Este balance lo generó otro usuario (${ant.por || ''}); no se puede modificar.`, 403);
     res.por = ant && ant.por ? ant.por : s.email;
+    res.deAdmin = ant ? (ant.deAdmin || deAdmin(ant)) : !!s.admin;
     res.creado = (ant && (ant.creado || ant.actualizado)) || res.actualizado;
     if (ant && ant.ruta) res.ruta = ant.ruta;
     else if (ant) { const mv = await moverAEstudiante(key, Object.assign({}, ant, { programaId: ant.programaId || res.programaId, estudiante: ant.estudiante || res.estudiante })); res.ruta = mv || rutaEstudiante(key, res, res.creado); if (mv) ant.ruta = mv; }
@@ -319,7 +323,7 @@ A.guardarBalance = async (s, key, json, resumen) => {
     if (ant && (ant.fase === 'firmado' || (ant.dec && ant.dec.estado === 'firmado'))) {   /* ya firmado por el Jefe (o el Decano): no se puede reabrir, editar ni volver a firmar */
       const { valor: vf } = await leerJson(archivoBalanceDe(key, ant));
       const hf = vf && vf.firmas && vf.firmas.jefe && vf.firmas.jefe.huella;
-      if (!s.admin && (!firmado || (hf && obj.firmas.jefe.huella !== hf && !soloNombres(vf, obj)))) throw error(ant.dec && ant.dec.estado === 'firmado' ? 'Este balance ya fue firmado por el Decano; no se puede reabrir ni volver a firmar.' : 'Este balance ya está firmado por el Jefe de Programa; no se puede reabrir ni volver a firmar.', 403);
+      if (!s.admin && ant.completo !== false && (!firmado || (hf && obj.firmas.jefe.huella !== hf && !soloNombres(vf, obj)))) throw error(ant.dec && ant.dec.estado === 'firmado' ? 'Este balance ya fue firmado por el Decano; no se puede reabrir ni volver a firmar.' : 'Este balance ya está firmado por el Jefe de Programa; no se puede reabrir ni volver a firmar.', 403);
     }
     if (!firmado && obj.firmas) obj.firmas.decano = null;
     if (firmado && ant && ant.dec && ant.dec.estado === 'firmado' && !obj.firmas.decano) {   /* el navegador pudo cargar el balance antes de la firma del Decano: se conserva */
@@ -344,7 +348,7 @@ A.cargarBalance = async (s, key) => {
 
 A.listarBalances = async (s) => {
   const { valor } = await leerJson('_indice.json'); const idx = valor || {};
-  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email)
+  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email || delJefe(s, e))
     .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))).slice(0, 300);
 };
 

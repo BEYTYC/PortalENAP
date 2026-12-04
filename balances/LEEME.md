@@ -94,3 +94,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - El servidor (`soloNombres` en `api/balances.js`) rechaza cualquier otro cambio en un balance firmado hecho por un Jefe de Programa.
 - La lista guarda `nombresPend` en el resumen (`VER_RESUMEN` 19: los balances guardados se revisan solos).
 - La administradora, si el balance tiene nombres pendientes, completa nombres con este mismo camino; para otros cambios reabre el balance (se anulan las firmas) cuando no tiene nombres pendientes.
+
+## Balances creados por la administradora y balances incompletos firmados (04/12/2026)
+- Lo que crea una administradora queda marcado (`deAdmin`) y es del dueño del programa: los Jefes de Programa de ese programa lo ven en su lista y lo pueden editar y firmar (`delJefe` en `api/balances.js`). Los creados antes también cuentan si quien los creó está en la lista de administradoras del servidor. Un Jefe sigue sin ver lo que generó otro Jefe.
+- Un Jefe de Programa puede editar un balance firmado que esté **incompleto**: el lápiz reabre el balance, anula las firmas y lo deja en elaboración; hay que firmarlo de nuevo. Un balance completo firmado sigue cerrado para los Jefes (salvo completar nombres cortados).
