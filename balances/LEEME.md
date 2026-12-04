@@ -123,3 +123,8 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - `enviarADecano(keys, correo, nombre, encargado)` guarda `dec.encargado` en el índice; al firmar, `firmas.decano` conserva `encargado` y el cargo «Decano de Facultad (E)».
 - En el PDF el cargo sale «Decano Facultad de <facultad del programa> (E)», también en la vista previa del Decano antes de firmar.
 - Para balances ya enviados (pendientes): se vuelven a enviar al mismo correo con la casilla marcada; el servidor permite reenviar mientras el Decano no haya firmado.
+
+## Aviso al leer la cédula y promedio en segundo plano (04/12/2026)
+- Al cargar la cédula ya no sale el cuadro grande en el centro: la fila del estudiante se anima y dice «Leyendo cédula…», «Verificando cédula…» y «Guardando cédula…» (`S.filaBusy`).
+- El certificado de promedio se genera en segundo plano (sin cuadro que bloquee la pantalla): la fila dice «Generando certificado…» y abajo aparece el aviso «Generando el certificado de promedio… (n de N)» (`S.genFondo`, `vToastGen`). Al terminar sale el mensaje de siempre; si algo falló en un balance, se agrega «Con avisos: …».
+- Mientras algo corre en segundo plano (`S.segundoPlano`) las llamadas al servidor no muestran el cuadro de «Cargando» en el centro.
