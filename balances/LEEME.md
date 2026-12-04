@@ -210,3 +210,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - Configuración: «Programas que puede ver» es una lista desplegable con casillas y «Todos los programas de la facultad».
 - PDF: las dos columnas «COD.» (pénsum vigente y cursado) miden lo mismo (34 pt); la celda del escudo del encabezado queda alineada con la primera.
 - El grado es opcional al cargar la firma y en los datos del Decano (si el nombre ya trae el grado desde el ingreso). Si se deja vacío, el nombre sale sin grado.
+
+## Botón del correo en Outlook de escritorio (04/12/2026)
+- El texto del botón VML salía corrido hacia abajo y cortado. Ahora el texto se ancla arriba con un margen de 5 px dentro de un botón de 42 px de alto, de modo que se ve completo aunque Outlook agregue espacio. No se puede probar Outlook desde el servidor: se verifica con un correo real.
