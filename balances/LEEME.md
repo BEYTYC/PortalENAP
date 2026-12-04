@@ -149,3 +149,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## Número de la cédula cuando el balance trae la tarjeta de identidad (04/12/2026)
 - Si el SMA trae un número anterior (tarjeta de identidad) y la cédula cargada trae otro, pero el nombre coincide bien (apellidos ≥ 0,8 y nombres ≥ 0,6 de parecido), la cédula **se acepta** con aviso y el certificado de promedio usa **el número de la cédula** (`datosPromedio`: `usaCedula`). Si el nombre no coincide, se rechaza como antes (otra persona).
 - Si el número de la cédula no se logra leer, se sigue usando el del balance. Pasaportes de extranjeros: pendiente (ver pregunta a la autora).
+
+## Avisos de carga: tarjeta con franja y tres puntos (04/12/2026)
+- El cuadro general de espera (`#ocupado`) y el de «Guardando balance» (`vGuardando`) usan el diseño E elegido por la autora: tarjeta blanca con franja azul arriba, tres puntos que rebotan, título y «Esto toma unos segundos». Los puntos tienen `animation … !important` porque `#sin-animaciones` apaga las demás.
