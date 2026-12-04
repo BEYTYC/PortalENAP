@@ -12,8 +12,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var X = { area0: 36.6, area1: 50.2, cod0: 50.4, cod1: 80.5, vig0: 81.2, vig1: 251.0, ccod0: 251.7, ccod1: 281.8,
-            cnom0: 282.5, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
+  var X = { area0: 36.6, area1: 50.2, cod0: 50.4, cod1: 80.5, vig0: 81.2, vig1: 246.0, ccod0: 246.7, ccod1: 285.8,
+            cnom0: 286.5, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
   var LEFT = 36.6, RIGHT = 574.9, G = 6, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
   var CARTA = 792, OFICIO = 936, BAJO = 150, SIN_OBS = 24;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
   var AZUL = [226, 238, 250], AZUL2 = [218, 233, 248], GRIS = [242, 242, 242];
@@ -147,7 +147,7 @@
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
     texto('COD.', 65.5, by, 6.1, true, 'center'); texto('PÉNSUM VIGENTE', 82.2, by, 6.1, true);
-    texto('COD.', 266.7, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 283.5, by, 6.1, true);
+    texto('COD.', 266.25, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 287.3, by, 6.1, true);   // la columna de código del pénsum cursado es más ancha (autora, 04/12/2026): caben códigos como EPA01646
     texto('CRÉDITOS', 474.8, by, 6.1, true, 'center'); texto('NOTA', 514.9, by, 6.1, true, 'center'); texto('HAB.', 555.0, by, 6.1, true, 'center');
 
     /* separadores finos entre filas */
@@ -166,8 +166,8 @@
         texto(l.codVig, 65.5, y, fs, false, 'center');
         textoEl(l.nombreVig, 82.2, y, fs, X.vig1 - 82.2 - 2);
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
-      texto(l.cod, 266.7, y, fs, false, 'center', 29);
-      textoEl(l.nombre, 283.5, y, fs, X.cnom1 - 283.5 - 2);
+      texto(l.cod, 266.25, y, fs, false, 'center', 37);
+      textoEl(l.nombre, 287.3, y, fs, X.cnom1 - 287.3 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
@@ -206,7 +206,7 @@
     negro(574.2, 100.3 + GC, 574.9, T);
     negro(49.7, TOP, 50.4, T);
     negro(80.5, 100.3 + GC, 81.2, finPensum + 0.4);
-    [251.0, 281.8, 453.9, 494.0, 534.1].forEach(function (x) { negro(x, 100.3 + GC, x + 0.7, T); });
+    [246.0, 285.8, 453.9, 494.0, 534.1].forEach(function (x) { negro(x, 100.3 + GC, x + 0.7, T); });
     negro(37.0, T - 0.8, 574.9, T);
 
     /* totales y observaciones: cajas contiguas, una sola línea entre cada una. Los dos renglones de totales miden lo mismo que los de materias. */

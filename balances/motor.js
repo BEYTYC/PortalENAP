@@ -60,7 +60,8 @@
   function soloDigitos(s) { return String(s == null ? '' : s).replace(/\D+/g, ''); }
   function titulo(s) {
     return String(s || '').toLowerCase().replace(/(^|[\s\-'(])([a-záéíóúüñ])/g, function (m, a, b) { return a + b.toUpperCase(); })
-      .replace(/\b(De|Del|La|Las|Los|Y|E)\b/g, function (m, w, i) { return i === 0 ? w : w.toLowerCase(); }).replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix)\b/g, function (m) { return m.toUpperCase(); });
+      .replace(/(^|[^A-Za-záéíóúüñÁÉÍÓÚÜÑ])(De|Del|La|Las|Los|Y|E)(?![A-Za-záéíóúüñÁÉÍÓÚÜÑ])/g, function (m, pre, w, i) { return i === 0 ? m : pre + w.toLowerCase(); })
+      .replace(/(^|[^A-Za-záéíóúüñÁÉÍÓÚÜÑ])(Ii|Iii|Iv|Vi|Vii|Viii|Ix)(?![A-Za-záéíóúüñÁÉÍÓÚÜÑ])/g, function (m, pre, w) { return pre + w.toUpperCase(); });   // \b no entiende las tildes: «Iván» salía «IVán»
   }
   /* Notas: siempre 3 decimales y coma (7,950 · 10,000). */
   function fmtNota(n) {

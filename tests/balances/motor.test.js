@@ -57,3 +57,12 @@ test('titulo en nombres de la lista: apellidos primero, tildes y partículas en 
   assert.equal(M.titulo('SÁNCHEZ HERRERA CRISTHIAN FABIÁN'), 'Sánchez Herrera Cristhian Fabián');
   assert.equal(M.titulo('DE LA HOZ PEÑA JOSÉ DE JESÚS'), 'De la Hoz Peña José de Jesús');
 });
+
+test('titulo no confunde nombres con tilde con números romanos (Iván, Ivonne, Édgar)', () => {
+  assert.equal(M.titulo('JORGE IVÁN'), 'Jorge Iván');
+  assert.equal(M.titulo('IVONNE VIVIANA'), 'Ivonne Viviana');
+  assert.equal(M.titulo('CÁLCULO II'), 'Cálculo II');
+  assert.equal(M.titulo('FÍSICA IV'), 'Física IV');
+  assert.equal(M.titulo('DE LA ROSA'), 'De la Rosa');
+  assert.equal(M.titulo('MARÍA DEL CARMEN'), 'María del Carmen');
+});
