@@ -1083,13 +1083,32 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       vencido: !vigencia(res.periodoTerm).ok, QR: window.qrcode, codigo: codigo || '', enlace: (PROM.aj && PROM.aj.enlace) || '', marca: imagenesAssets.marcaC, escudo: imagenesAssets.escudoC, firma: imagenesAssets.firmaC
     });
   }
+  /* El certificado se entrega como imagen (300 ppp) dentro del PDF: no tiene texto que se pueda editar y se ve igual en cualquier visor (autora, 04/12/2026). */
+  function certificadoImagen(est, prog, res, codigo) {
+    var doc = certificadoDe(est, prog, res, codigo), JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; })
+      .then(function (pdf) { return pdf.getPage(1); })
+      .then(function (page) {
+        var vp = page.getViewport({ scale: 300 / 72 }), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+        return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () {
+          var out = new JsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+          out.setProperties({ title: doc.getProperties().title || 'Certificado', creator: 'Portal de servicios digitales Estadística' });
+          out.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 612, 792, undefined, 'FAST');
+          cv.width = cv.height = 0; return out;
+        });
+      });
+  }
   function descargarCertificado() {
     if (!S.fs || !S.fs.jefe || !puedeEmitir()) { S.msg = { t: 'bad', x: 'El certificado se genera de un balance completo y firmado.' }; render(); return; }
     if (!facultadDe(S.est.programaId)) { aviso('Falta la facultad del programa', 'La facultad de este programa aún no está definida; Estadística debe completarla para generar el certificado.'); return; }
     var kz = claveEstado(S.est), gz = S.guardados.filter(function (z) { return z.key === kz; })[0];
     if (!(gz && gz.ced)) { aviso('Falta la cédula', 'El certificado solo se genera cuando la cédula del estudiante está cargada. Cárguela y vuelva a descargarlo.'); return; }
-    bajar(certificadoDe(S.est, S.prog, S.res, gz.prom && gz.prom.codigo).output('blob'), nombreArchivo(S.est, null, 'CERT'));
-    M.registrar(S.est, quien(), 'descargó el certificado'); guardar();
+    var est = S.est;
+    ocupar('Generando certificado', certificadoImagen(est, S.prog, S.res, gz.prom && gz.prom.codigo)).then(function (d) {
+      bajar(d.output('blob'), nombreArchivo(est, null, 'CERT'));
+      M.registrar(est, quien(), 'descargó el certificado'); guardar();
+    }).catch(function (err) { aviso('No se pudo generar el certificado', String(err.message || err)); });
   }
 
   /* Descarga en grupo: un ZIP con una carpeta; dentro, una carpeta por estudiante con su balance firmado y su certificado. */
@@ -1111,9 +1130,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               if (!facultadDe(est.programaId)) { omitidos.push(nom + ': falta definir la facultad del programa'); a.lineas.push({ ok: false, t: nom + ': falta definir la facultad del programa, se omitió' }); return; }
               var bal = pdfDe(est, x.prog, x.res, x.fs, false), gz = S.guardados.filter(function (z) { return z.key === key; })[0], conCed = !!(gz && gz.ced);   // el certificado solo sale con la cédula cargada (autora, 04/12/2026)
               archivos.push({ datos: new Uint8Array(bal.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' });
-              if (conCed) archivos.push({ datos: new Uint8Array(certificadoDe(est, x.prog, x.res, gz.prom && gz.prom.codigo).output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' });
-              else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               var pp = Promise.resolve();
+              if (conCed) pp = certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
+              else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               return pp.then(function () {
                 M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;
                 a.lineas.push({ ok: true, t: nom + (conCed ? ': balance y certificado listos' : ': balance listo') });
