@@ -404,6 +404,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return Promise.resolve();
     },
     pendientesDecano: function () { return GAS ? srvAuth('pendientesDecano') : Promise.resolve([]); },
+    pistaDecano: function () { return GAS ? srvAuth('pistaDecano') : Promise.resolve({ real: 0, prueba: 0 }); },
     enviarADecano: function (keys, correo, nombre) { return GAS ? srvAuth('enviarADecano', keys, correo, nombre) : Promise.reject(new Error('El envío al Decano solo funciona dentro del Portal.')); },
     miFirma: function () { if (GAS) return srvAuth('miFirma'); try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.firma'))); } catch (e) { return Promise.resolve(null); } },
     guardarFirma: function (uri, w, h, pos, grado) { if (GAS) return srvAuth('guardarFirma', uri, w, h, pos, grado); var v = { uri: uri, w: w, h: h, pos: pos, grado: grado }; try { localStorage.setItem('balance.firma', JSON.stringify(v)); } catch (e) {} return Promise.resolve(v); },
@@ -1550,10 +1551,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function abrirDecano(directo) {
     S.modal = { tipo: 'decano', directo: !!directo, zoom: 1, sel: {}, msg: null, trabajando: false, cur: null, canvas: null, cargando: false, err: null, tok: 0, doc: null };
     render();
-    Backend.pendientesDecano().then(function (l) {
+    function mostrar(l) {
       S.pendDec = l || [];
       if (S.modal && S.modal.tipo === 'decano') S.modal.listo = true;
       if (S.modal && S.modal.tipo === 'decano') { if (S.pendDec.length) decanoElegir(S.pendDec[0].key); else render(); }
+    }
+    Backend.pendientesDecano().then(function (l) {
+      if ((l && l.length) || !esAdmin() || !GAS) { mostrar(l); return; }
+      /* Administradora sin pendientes en este modo: si los tiene en el otro (p. ej. el enlace de un correo de prueba abierto en otro navegador), se pasa a ese modo. */
+      return Backend.pistaDecano().then(function (p) {
+        var otro = enPruebas() ? (p.real > 0 && !(p.prueba > 0) ? 'real' : '') : (p.prueba > 0 ? 'prueba' : '');
+        if (!otro) { mostrar(l); return; }
+        S.pruebas = otro === 'prueba';
+        try { localStorage.setItem('balance.pruebas', S.pruebas ? '1' : '0'); if (!S.pruebas) sessionStorage.removeItem('PortalENAP_pruebas'); } catch (e) {}
+        render();
+        return Backend.pendientesDecano().then(mostrar).then(function () { return refrescarGuardados(); });
+      }).catch(function () { mostrar(l); });
     }).catch(function () {});
   }
   function nomLista(g) { return String((g.estudiante.apellidos || '') + ' ' + (g.estudiante.nombres || '')).replace(/\s+/g, ' ').trim().toUpperCase(); }
@@ -1565,7 +1578,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).join('') : '<div class="vacío" style="padding:18px">No tiene balances pendientes de firma.</div>';
     var actual = l.filter(function (g) { return g.key === m.cur; })[0];
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
-    if (m.listo && !l.length && !m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:30px 40px;max-width:460px"><div style="font-size:18px;font-weight:600;color:var(--navy);margin-bottom:8px">No tiene balances pendientes por firmar</div><div style="color:var(--mute);font-size:13px;margin-bottom:20px">Cuando un Jefe de Programa le envíe balances, le llegará un correo.</div><button class="btn pri" data-act="dec-cerrar">Aceptar</button></div></div>';
+    if (m.listo && !l.length && !m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:30px 40px;max-width:460px"><div style="font-size:18px;font-weight:600;color:var(--navy);margin-bottom:8px">No tiene balances pendientes por firmar</div><div style="color:var(--mute);font-size:13px;margin-bottom:20px">Cuando un Jefe de Programa le envíe balances, le llegará un correo.</div>' + (S.sesion && S.sesion.email ? '<div style="color:var(--mute);font-size:11px;margin:-10px 0 18px">Sesión: ' + h(S.sesion.email) + (enPruebas() ? ' · modo de pruebas' : '') + '</div>' : '') + '<button class="btn pri" data-act="dec-cerrar">Aceptar</button></div></div>';
     if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:41px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:19px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:13px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><div style="margin-top:12px;color:var(--mute);font-size:12px">Volviendo al inicio del Portal…</div><button class="btn sm" data-act="dec-cerrar" style="margin-top:14px">Ir al inicio ahora</button></div></div>';
     return '<div class="decpage">' +
       '<div class="decgrid"><div class="declista">' +
