@@ -1234,9 +1234,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!ps || !ps.length) return todos;
     return todos.filter(function (m) { return ps.indexOf(m.id) >= 0; });
   }
-  function opcionesPeriodo() {   // periodo de creación del balance (el de su carpeta: 1 ene–jul, 2 ago–dic); los últimos 4 años
+  function opcionesPeriodo() {   // periodo de creación del balance (el de su carpeta: 1 ene–jul, 2 ago–dic); desde 2026-2 hasta el periodo actual: se suman solos a medida que pasan los periodos (autora, 04/12/2026)
     var hoy = new Date(), a = hoy.getFullYear(), p = hoy.getMonth() < 7 ? 1 : 2, o = [];
-    for (var i = 0; i < 8; i++) { o.push(a + '-' + p); if (p === 1) { p = 2; a--; } else p = 1; }
+    while (a > 2026 || (a === 2026 && p >= 2)) { o.push(a + '-' + p); if (p === 1) { p = 2; a--; } else p = 1; }
     return o;
   }
   var ESTADOS_LISTA = [['incompleto', 'Incompleto'], ['listo', 'Listo para firmar'], ['jefe', 'Firmado Jefe'], ['pendiente', 'Pendiente del Decano'], ['decano', 'Firmado Decano'], ['completo', 'Completo']];
