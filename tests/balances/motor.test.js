@@ -1,0 +1,54 @@
+/* Pruebas del motor de Balances. Se corren con:  node --test tests/balances/
+   Sin dependencias (usa node:test, que viene con Node). No tocan datos reales ni la red. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const M = require('../../balances/motor.js');
+
+test('periodoActual: ene–jun es 1 y jul–dic es 2', () => {
+  assert.equal(M.periodoActual(new Date(2026, 0, 15)), '2026 - 1');
+  assert.equal(M.periodoActual(new Date(2026, 5, 30)), '2026 - 1');
+  assert.equal(M.periodoActual(new Date(2026, 6, 1)), '2026 - 2');
+  assert.equal(M.periodoActual(new Date(2026, 11, 4)), '2026 - 2');
+});
+
+test('periodoTerminacion: nunca pasa del periodo actual (caso 2027-1 → 2026-2)', () => {
+  const hoy = new Date(2026, 11, 4);
+  const regs = [{ periodo: '2026 - 1', def: 4.2 }, { periodo: '2026 - 2', def: 3.8 }, { periodo: '2027 - 1', def: 5 }];
+  assert.equal(M.periodoTerminacion(regs, hoy), '2026 - 2');
+});
+
+test('periodoTerminacion: 3 o más cuenta como 2, y sin notas no hay periodo', () => {
+  const hoy = new Date(2026, 11, 4);
+  assert.equal(M.periodoTerminacion([{ periodo: '2026 - 3', def: 4 }], hoy), '2026 - 2');
+  assert.equal(M.periodoTerminacion([{ periodo: '2026 - 2' }], hoy), '');
+  assert.equal(M.periodoTerminacion([], hoy), '');
+});
+
+test('periodoTerminacion: cuenta el periodo en curso aunque solo tenga parciales', () => {
+  const hoy = new Date(2026, 11, 4);
+  assert.equal(M.periodoTerminacion([{ periodo: '2026 - 1', def: 4 }, { periodo: '2026 - 2', p: [3.5] }], hoy), '2026 - 2');
+});
+
+test('compararPeriodo ordena por año y luego por periodo', () => {
+  assert.ok(M.compararPeriodo('2026 - 2', '2026 - 1') > 0);
+  assert.ok(M.compararPeriodo('2025 - 2', '2026 - 1') < 0);
+  assert.equal(M.compararPeriodo('2026 - 1', '2026 - 1'), 0);
+});
+
+test('fmtNota: tres decimales con coma', () => {
+  assert.equal(M.fmtNota(4.5), '4,500');
+  assert.equal(M.fmtNota(3.14159), '3,142');
+  assert.equal(M.fmtNota(''), '');
+  assert.equal(M.fmtNota(null), '');
+});
+
+test('titulo: mayúscula inicial y artículos en minúscula', () => {
+  assert.equal(M.titulo('GESTIÓN DE LA CALIDAD'), 'Gestión de la Calidad');
+  assert.equal(M.titulo('trabajo de grado'), 'Trabajo de Grado');
+  assert.equal(M.titulo('cálculo II'), 'Cálculo II');
+});
+
+test('normCode quita espacios y pasa a mayúscula', () => {
+  assert.equal(M.normCode(' ab 123 '), 'AB123');
+  assert.equal(M.normCode(null), '');
+});

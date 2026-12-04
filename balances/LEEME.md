@@ -163,3 +163,11 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Botón del correo en Outlook de escritorio (04/12/2026)
 - Outlook de escritorio (motor de Word) ignora el borde redondeado y el relleno de un enlace, por eso el botón «Firmar Balances Académicos» salía como texto con fondo y sin forma. En `api/_correo-portal.js` (plantilla compartida) el botón lleva ahora un rectángulo redondeado propio para Outlook (VML) y el enlace normal para los demás clientes. Está en la función `botonCorreo` y afecta a los correos de todos los módulos que usan esa plantilla (Balances, Bajas, Egresados, Ingresos) y al botón «Abrir» de los correos de Plantillas SNIES. El botón de Promedios es una imagen y ya se veía bien.
+
+## Mejoras del módulo (04/12/2026)
+- **Lista por periodo:** junto al filtro de estado hay un selector «Todos los periodos» con los últimos 4 años (periodo en que se creó el balance: 1 ene–jul, 2 ago–dic, el de su carpeta). Sin elegir periodo la lista es la de siempre (los 300 más recientes); con un periodo muestra todos los de ese periodo (hasta 1000). El servidor lo recibe en `listarBalances(periodo)`; cada balance de la lista trae su `periodo`.
+- **Apertura más rápida:** `leerJson` guarda en memoria los archivos compartidos («_indice.json», ajustes, electivas, pénsums) y solo vuelve a descargar su contenido si su eTag cambió; nunca se ve un dato viejo. Antes cada apertura bajaba el índice completo, que crece con cada balance.
+- **Error de lista visible:** si la lista no se puede cargar, se muestra un aviso rojo con el motivo (antes quedaba vacía sin explicar).
+- **Aviso al Jefe cuando firma el Decano:** además de quien generó el balance, si lo generó la administradora el correo llega también a los Jefes de Programa de ese programa (`destinatariosJefe`).
+- **Nombre del programa en la lista:** solo se muestra al lado del estudiante cuando la persona ve más de un programa (la administradora o un Jefe con varios).
+- **Pruebas automáticas:** `node --test tests/balances/*.test.js` (sin dependencias). Cubren el motor (periodos, notas, títulos) y los permisos (qué ve y edita cada cuenta, a quién se avisa). Correrlas antes de publicar cualquier cambio del módulo.

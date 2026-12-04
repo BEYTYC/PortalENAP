@@ -166,16 +166,25 @@ async function asegurarCarpeta() {
 }
 
 /* Lee un JSON con su eTag (null si no existe). */
+/* Copia en memoria de los archivos compartidos («_indice.json», ajustes…): se vuelve a descargar su contenido solo si su eTag cambió, así que nunca se ve un dato viejo. Antes cada apertura bajaba el índice completo, que crece con cada balance. */
+const CACHE_JSON = new Map();
 async function leerJson(nombre) {
   const ruta = rutaItem(rutaDe(nombre));
   const m = await g(ruta);
   if (m.status === 404) return { valor: null, eTag: null };
   if (!m.ok) throw error(`No se pudo leer ${nombre} (${m.status}).`, 502);
   const meta = await m.json();
-  const c = await g(ruta + ':/content');
-  if (c.status === 404) return { valor: null, eTag: null };
-  if (!c.ok) throw error(`No se pudo leer ${nombre} (${c.status}).`, 502);
-  let valor = null; try { valor = JSON.parse(await c.text()); } catch (e) { valor = null; }
+  const guardable = /^_/.test(nombre) && !!meta.eTag, en = guardable ? CACHE_JSON.get(ruta) : null;
+  let texto;
+  if (en && en.eTag === meta.eTag) texto = en.texto;
+  else {
+    const c = await g(ruta + ':/content');
+    if (c.status === 404) return { valor: null, eTag: null };
+    if (!c.ok) throw error(`No se pudo leer ${nombre} (${c.status}).`, 502);
+    texto = await c.text();
+    if (guardable && texto.length < 6 * 1024 * 1024) { if (CACHE_JSON.size > 40) CACHE_JSON.clear(); CACHE_JSON.set(ruta, { eTag: meta.eTag, texto }); }
+  }
+  let valor = null; try { valor = JSON.parse(texto); } catch (e) { valor = null; }
   return { valor, eTag: meta.eTag };
 }
 async function escribirJson(nombre, v, eTag) {
@@ -251,6 +260,12 @@ const delPrograma = (s, res) => !!(res && s.programas && s.programas.indexOf(res
 /* Lo que crea la administradora es del dueño del programa (autora, 04/12/2026): los Jefes de Programa de ese programa lo ven y lo editan. */
 const deAdmin = (res) => !!res && (!!res.deAdmin || ADMINS.includes(String(res.por || '').toLowerCase()));
 const delJefe = (s, res) => deAdmin(res) && delPrograma(s, res);
+/* A quién avisar cuando el Decano firma: a quien generó el balance y, si lo generó la administradora, también a los Jefes de Programa del programa (autora, 04/12/2026). */
+const destinatariosJefe = (e) => {
+  const l = [String(e.por || '').toLowerCase()].filter(Boolean);
+  if (deAdmin(e)) Object.keys(PROGRAMAS_DE_CUENTA).forEach((c) => { if (PROGRAMAS_DE_CUENTA[c].indexOf(e.programaId) >= 0 && l.indexOf(c) < 0) l.push(c); });
+  return l;
+};
 const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || delJefe(s, res) || (res.dec && res.dec.correo === s.email));
 /* Un balance firmado solo admite que se complete el nombre de una asignatura (cortado por el SMA): lo demás debe quedar idéntico; las firmas se conservan con la huella nueva. */
 const ordenado = (v) => Array.isArray(v) ? v.map(ordenado) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = ordenado(v[k]); return o; }, {}) : v);
@@ -380,10 +395,20 @@ A.cargarBalance = async (s, key) => {
   return JSON.stringify(valor);
 };
 
-A.listarBalances = async (s) => {
+/* Periodo en que se creó el balance (el de su carpeta: periodo 1 ene–jul, 2 ago–dic; hora de Colombia), p. ej. «2026-2». */
+const periodoDeBalance = (e) => {
+  const m = /^(\d{4})\/(\d{4}-[12])\//.exec(String((e && e.ruta) || ''));
+  if (m) return m[2];
+  const d = new Date(new Date((e && (e.creado || e.actualizado)) || Date.now()).getTime() - 5 * 3600 * 1000);
+  return d.getUTCFullYear() + '-' + (d.getUTCMonth() < 7 ? 1 : 2);
+};
+/* Sin periodo: los 300 más recientes de todos los periodos (como antes). Con un periodo («2026-2»): todos los de ese periodo (hasta 1000). */
+A.listarBalances = async (s, periodo) => {
   const { valor } = await leerJson('_indice.json'); const idx = valor || {};
-  return Object.keys(idx).map((k) => idx[k]).filter((e) => s.admin || e.por === s.email || delJefe(s, e))
-    .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))).slice(0, 300);
+  const per = /^\d{4}-[12]$/.test(String(periodo || '')) ? String(periodo) : '';
+  return Object.keys(idx).map((k) => idx[k]).filter((e) => (s.admin || e.por === s.email || delJefe(s, e)) && (!per || periodoDeBalance(e) === per))
+    .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))).slice(0, per ? 1000 : 300)
+    .map((e) => Object.assign({}, e, { periodo: periodoDeBalance(e) }));
 };
 
 A.eliminarBalance = async (s, key) => {
@@ -494,7 +519,7 @@ A.firmarDecano = async (s, keys) => {
       e.dec = { estado: 'firmado', correo: s.email, nombre: nomDec, enviado: e.dec.enviado, firmado: f };
       e.actualizado = f;
       firmados.push(nombreEst(e));
-      (porJefe[e.por] = porJefe[e.por] || []).push(nombreEst(e)); nombresDec.add(nomDec);
+      destinatariosJefe(e).forEach((j) => { (porJefe[j] = porJefe[j] || []).push(nombreEst(e)); }); nombresDec.add(nomDec);
     }
   });
   const avisos = [];
@@ -702,4 +727,4 @@ module.exports = async function handler(req, res) {
     res.status(e && e.status ? e.status : 500).json({ error: e instanceof Error ? e.message : String(e) });
   }
 };
-module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres };
+module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres, PROGRAMAS_DE_CUENTA, PROGRAMAS_FACULTAD, programasDeFacultad, delPrograma, delJefe, deAdmin, destinatariosJefe, ADMINS, periodoDeBalance };
