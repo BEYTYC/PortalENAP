@@ -2,6 +2,9 @@
 <meta http-equiv="content-language" content="es">
 <meta name="google" content="notranslate">
 <script>(function(){var ok=function(t){var P=window.PortalENAP;if(P&&P.sesion&&(P.sesion.roles||[]).indexOf('ADMIN')>=0)return true;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)};['copy','cut'].forEach(function(n){document.addEventListener(n,function(e){if(ok(e.target))return;e.preventDefault();try{e.clipboardData.setData('text/plain','')}catch(x){}},true)});document.addEventListener('dragstart',function(e){if(!ok(e.target))e.preventDefault()},true)})();</script>
+<script>/* En el celular la barra inferior del navegador (Chrome/Gemini) tapa el final de la pantalla aunque 100dvh la cuente: se mide lo que de verdad se ve y el Portal se ajusta a eso. */
+(function(){var r=document.documentElement;function aj(){var h=window.innerHeight;if(h>200&&window.matchMedia('(max-width:760px)').matches)r.style.setProperty('--alto-visible',Math.round(h)+'px');else r.style.removeProperty('--alto-visible');}
+aj();window.addEventListener('resize',aj);window.addEventListener('orientationchange',function(){setTimeout(aj,250);});})();</script>
 <meta charset="UTF-8">
 <meta name="author" content="CAMARGO MARTÍNEZ BEYTY PATRICIA">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
@@ -640,7 +643,7 @@
     /* Cabecera y pie siempre visibles: la página se ancla a la pantalla (no se desplaza ni "rebota" por debajo
        de las barras del navegador del celular) y solo se mueve el contenido interno de cada módulo. */
     html{ overflow:hidden; overscroll-behavior:none; height:100%; }
-    body{ position:fixed; top:0; left:0; right:0; bottom:auto; width:100%; height:100vh; height:100dvh; overscroll-behavior:none; }
+    body{ position:fixed; top:0; left:0; right:0; bottom:auto; width:100%; height:100vh; height:100dvh; height:var(--alto-visible,100dvh); overscroll-behavior:none; }   /* --alto-visible: lo que de verdad se ve, sin la barra inferior del navegador */
     footer{ padding-bottom:calc(4px + env(safe-area-inset-bottom,0px)); }
     .registro-iframe{ overscroll-behavior:contain; }
     /* Nada se mueve a izquierda/derecha: la página nunca es más ancha que la pantalla; si una tabla es más ancha,
