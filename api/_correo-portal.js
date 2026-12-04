@@ -18,7 +18,7 @@ function correoPortal(o) {
   const pre = o.pre ? `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">${esc(o.pre)}</div>` : '';
   const li = (o.lista || []).length ? `<ul style="font-size:14.5px;color:#334155;margin:0 0 14px;padding-left:22px">${o.lista.map((x) => `<li style="margin:2px 0">${esc(x)}</li>`).join('')}</ul>` : '';
   const boton = o.boton === false ? '' : `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px"><tr><td>
-<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:36px;height:36px;padding:0 26px;border-radius:18px;text-decoration:none">${esc((o.boton && o.boton.texto) || 'Abrir el Portal')}</a>
+<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:36px;height:36px;padding:0 26px;border-radius:18px;text-decoration:none"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">${esc((o.boton && o.boton.texto) || 'Abrir el Portal')}</span></font></a>
 </td></tr></table>`;
   return `${pre}<div style="background:#f4f6f8;padding:24px 0;font-family:'Aptos Display',Aptos,'Segoe UI',Arial,sans-serif;color:#212529">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #d9e2ec;border-radius:14px;overflow:hidden">

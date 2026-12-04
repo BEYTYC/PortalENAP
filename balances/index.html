@@ -294,7 +294,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   var S = {
     vista: 'inicio', rol: 'jefe', prog: null, est: null, res: null, ver: null,
-    pruebas: (function () { try { return localStorage.getItem('balance.pruebas') === '1'; } catch (e) { return false; } })(), imgs: { jefe: null }, dims: { jefe: null }, posPref: null, firma: null, firmaEd: null, firmasBal: {},
+    pruebas: (function () { try { return localStorage.getItem('balance.pruebas') === '1' || sessionStorage.getItem('PortalENAP_pruebas') === '1'; } catch (e) { return false; } })(), imgs: { jefe: null }, dims: { jefe: null }, posPref: null, firma: null, firmaEd: null, firmasBal: {},
     form: { notas: '' }, formErr: null, formAv: null, cargando: false, creando: false, filtro: 'todas', modal: null, firmaForm: { jefe: {} },
     sesion: { nombre: '', email: '', roles: ['jefe'], prueba: true }, msg: null,
     sel: {}, grupo: { msg: null, trabajando: false },
@@ -2211,7 +2211,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'dec-firmar-uno') { firmarComoDecano(S.modal.cur); return; }
     if (act === 'firma-abrir') { abrirFirmaEd(); return; }
     if (act === 'modo-pruebas') {
-      S.pruebas = !S.pruebas; try { localStorage.setItem('balance.pruebas', S.pruebas ? '1' : '0'); } catch (e) {}
+      S.pruebas = !S.pruebas; try { localStorage.setItem('balance.pruebas', S.pruebas ? '1' : '0'); if (!S.pruebas) sessionStorage.removeItem('PortalENAP_pruebas'); } catch (e) {}
       S.est = null; S.prog = null; S.res = null; S.guardados = []; S.pendDec = []; S.sel = {}; S.firmasBal = {}; S.vista = 'inicio'; S.cargando = true; render();
       Promise.all([refrescarGuardados(), Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; }).catch(function () { S.pendDec = []; })]).then(function () { S.cargando = false; render(); });
       return;

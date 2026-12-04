@@ -98,3 +98,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## Balances creados por la administradora y balances incompletos firmados (04/12/2026)
 - Lo que crea una administradora queda marcado (`deAdmin`) y es del dueño del programa: los Jefes de Programa de ese programa lo ven en su lista y lo pueden editar y firmar (`delJefe` en `api/balances.js`). Los creados antes también cuentan si quien los creó está en la lista de administradoras del servidor. Un Jefe sigue sin ver lo que generó otro Jefe.
 - Un Jefe de Programa puede editar un balance firmado que esté **incompleto**: el lápiz reabre el balance, anula las firmas y lo deja en elaboración; hay que firmarlo de nuevo. Un balance completo firmado sigue cerrado para los Jefes (salvo completar nombres cortados).
+
+## Enlace del correo en modo de pruebas (04/12/2026)
+- El modo de pruebas se guarda por navegador. Por eso el botón «Firmar Balances Académicos» de un correo de prueba lleva `?prueba=1`: el Portal (`index.html`) lo recuerda en la pestaña (`PortalENAP_pruebas`) y el módulo arranca en modo de pruebas, así el Decano de prueba ve el balance aunque el enlace se abra en otro navegador. «Salir del modo de pruebas» lo borra.
+- El botón de los correos del Portal lleva el texto envuelto en `<font>`/`<span>` blancos: Outlook de escritorio lo pintaba morado sobre el azul.
