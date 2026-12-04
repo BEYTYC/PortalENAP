@@ -395,6 +395,15 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
 };
 
+/* Solo administradoras: cuántos balances tiene pendientes para firmar como Decano en cada modo (normal y pruebas), para abrir el modo correcto cuando el enlace del correo llega sin él. */
+A.pistaDecano = async (s) => {
+  if (!s.admin) return { real: 0, prueba: 0 };
+  const contar = async (prueba) => CTX.run({ prueba, correo: s.email }, async () => {
+    try { const { valor } = await leerJson('_indice.json'); return Object.keys(valor || {}).filter((k) => { const e = valor[k]; return e && e.dec && e.dec.estado === 'pendiente' && e.dec.correo === s.email; }).length; } catch (e) { return 0; }
+  });
+  return { real: await contar(false), prueba: await contar(true) };
+};
+
 A.pendientesDecano = async (s) => {
   const { valor } = await leerJson('_indice.json'); const idx = valor || {};
   return Object.keys(idx).map((k) => idx[k]).filter((e) => e.dec && e.dec.estado === 'pendiente' && e.dec.correo === s.email)

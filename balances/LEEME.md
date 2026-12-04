@@ -105,3 +105,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## PDF: fecha y periodo (04/12/2026; letra a 6,1 pt)
 - La fecha de elaboración y el periodo de terminación van a la derecha de su etiqueta, justo después de los dos puntos y con un espacio (`xValor` en `pdf.js`), en las dos filas.
+
+## El Decano abre el modo correcto (04/12/2026)
+- Si una administradora abre «Firmar como Decano» (o el enlace del correo) y no tiene pendientes en el modo actual, el módulo pregunta al servidor (`pistaDecano`) si los tiene en el otro modo (normal o pruebas) y cambia solo a ese modo. Así el enlace de un correo de prueba funciona aunque se abra en otro navegador.
+- La pantalla vacía muestra el correo de la sesión (y si está en modo de pruebas): el Decano solo ve lo enviado exactamente a ese correo.
