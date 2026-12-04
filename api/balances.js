@@ -634,7 +634,7 @@ A.guardarFirma = async (s, uri, w, h, pos, grado) => {
   w = Math.round(Number(w)); h = Math.round(Number(h));
   if (!(w > 0 && h > 0 && w <= 4000 && h <= 4000)) throw error('Dimensiones de la firma no válidas.', 400);
   grado = limpiarGrado(grado);
-  if (!grado) throw error('Escriba su grado (por ejemplo CN, CC o DO): sale antes de su nombre en el balance.', 400);
+  /* el grado es opcional: si el nombre ya trae el grado desde el ingreso, puede quedar vacío (autora, 04/12/2026) */
   await asegurarCarpeta();
   const v = { email: s.email, uri, w, h, pos: limpiarPos(pos), grado, actualizado: ahora() };
   await escribirJson(archivoFirma(s.email), v);

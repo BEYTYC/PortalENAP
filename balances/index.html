@@ -1670,7 +1670,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = S.modal;
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>' + (m.soloGuardar ? 'Datos del Decano' : 'Enviar al Decano para su firma') + '</b><div style="color:var(--mute);font-size:11px">' + (m.soloGuardar ? 'Se guardan para los próximos balances de esta facultad; puede editarlos cuando quiera.' : m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.') + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
-      '<div style="display:grid;grid-template-columns:110px 1fr;gap:10px"><label class="f"><span class="lbl">Grado</span><input id="ed-grado" value="' + h(m.grado) + '" placeholder="CN, CC, DO…" style="margin-top:4px"></label>' +
+      '<div style="display:grid;grid-template-columns:110px 1fr;gap:10px"><label class="f"><span class="lbl">Grado (opcional)</span><input id="ed-grado" value="' + h(m.grado) + '" placeholder="Opcional: CN, CC, DO…" style="margin-top:4px"></label>' +
       '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre" value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
       '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo" type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
       '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer"><input id="ed-enc" type="checkbox"' + (m.encargado ? ' checked' : '') + '> Es Decano encargado (E)</label>' +
@@ -1682,7 +1682,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = S.modal, correo = ($('#ed-correo') || {}).value || '', nombre = ($('#ed-nombre') || {}).value || '', grado = ($('#ed-grado') || {}).value || '';
     m.encargado = !!($('#ed-enc') || {}).checked;
     m.correo = correo.trim(); m.nombre = nombre.trim(); m.grado = grado.trim();
-    if (!m.grado) { m.err = 'Escriba el grado del Decano (CN, CC…).'; render(); return; }
     if (!m.nombre) { m.err = 'Escriba el nombre del Decano.'; render(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.correo)) { m.err = 'Escriba un correo válido.'; render(); return; }
     guardarDecInfo(m.prog, { grado: m.grado.toUpperCase(), nombre: m.nombre.toUpperCase(), correo: m.correo, encargado: m.encargado });
@@ -1840,7 +1839,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         '<div class="fenom" style="top:' + ((101.5 - ED.Y0) * sc) + 'px;font-size:' + (7.6 * sc) + 'px"><b>' + h(((e.grado ? e.grado + ' ' : '') + datosFirmante().nombre).toUpperCase()) + '</b><br>' + h(datosFirmante().cargo || '') + '</div>' +
         (e.uri ? '<img id="fe-img" class="feimg" alt="Su firma" draggable="false" src="' + e.uri + '">' : '<div class="vacío" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px">Aún no hay imagen. Pulse «Cargar imagen».</div>') +
       '</div>' +
-      '<label class="f" style="max-width:200px"><span class="lbl">Grado</span><input id="fe-grado" value="' + h(e.grado || '') + '" maxlength="12" placeholder="CN, CC, DO…" style="margin-top:4px;text-transform:uppercase"></label>' +
+      '<label class="f" style="max-width:200px"><span class="lbl">Grado (opcional)</span><input id="fe-grado" value="' + h(e.grado || '') + '" maxlength="12" placeholder="Opcional: CN, CC, DO…" style="margin-top:4px;text-transform:uppercase"></label>' +
       (e.msg ? '<div class="alert ' + e.msg.t + '">' + h(e.msg.x) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)">' +
         '<label class="btn pri" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px">Cargar imagen<input id="fe-file" type="file" accept="image/png,image/jpeg" style="display:none"></label>' + (S.firma ? '<button class="btn" data-act="fe-quitar" style="margin-right:auto">Quitar mi firma</button>' : '<span style="margin-right:auto"></span>') +
@@ -1914,7 +1913,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardarFirmaEd() {
     var e = S.firmaEd; if (!e || !e.uri) return;
-    if (!String(e.grado || '').trim()) { e.msg = { t: 'bad', x: 'Escriba su grado (CN, CC, DO…): sale antes de su nombre en el balance.' }; render(); return; }
     e.guardando = true; e.msg = null; render();
     Backend.guardarFirma(e.uri, e.w, e.h, { dx: +e.pos.dx.toFixed(2), dy: +e.pos.dy.toFixed(2), k: +e.pos.k.toFixed(3) }, e.grado.trim()).then(function (f) {
       aplicarFirma(f); S.firmaEd = null; S.msg = { t: 'ok', x: 'Su firma quedó guardada. Saldrá en los balances que firme.' }; render();

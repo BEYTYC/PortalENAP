@@ -209,3 +209,4 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - Se quitó la sombra sobre la barra inferior de acciones.
 - Configuración: «Programas que puede ver» es una lista desplegable con casillas y «Todos los programas de la facultad».
 - PDF: las dos columnas «COD.» (pénsum vigente y cursado) miden lo mismo (34 pt); la celda del escudo del encabezado queda alineada con la primera.
+- El grado es opcional al cargar la firma y en los datos del Decano (si el nombre ya trae el grado desde el ingreso). Si se deja vacío, el nombre sale sin grado.
