@@ -8,6 +8,15 @@
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const P = (t) => `<p style="font-size:14.5px;color:#334155;margin:0 0 10px">${t}</p>`;
 
+/* Botón «a prueba de Outlook»: Outlook de escritorio (motor de Word) ignora el borde redondeado y el relleno de un enlace; para él se dibuja un rectángulo redondeado (VML) y los demás clientes usan el enlace normal. */
+function botonCorreo(url, texto) {
+  const txt = esc(texto || 'Abrir el Portal'), ancho = Math.max(150, Math.round(String(txt).replace(/&[a-z#0-9]+;/g, 'x').length * 7.8 + 56));
+  return `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${esc(url)}" style="height:36px;v-text-anchor:middle;width:${ancho}px" arcsize="50%" stroke="f" fillcolor="#0b3d66"><w:anchorlock/><center style="color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600">${txt}</center></v:roundrect><![endif]-->
+<!--[if !mso]><!-->
+<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:36px;height:36px;padding:0 26px;border-radius:18px;text-decoration:none"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">${txt}</span></font></a>
+<!--<![endif]-->`;
+}
+
 /* o: { modulo (etiqueta en mayúsculas), titulo, cuerpo (HTML), lista (texto[]),
         boton: { texto, url } | false, pie (texto), pre (texto oculto de vista previa) } */
 function correoPortal(o) {
@@ -18,7 +27,7 @@ function correoPortal(o) {
   const pre = o.pre ? `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">${esc(o.pre)}</div>` : '';
   const li = (o.lista || []).length ? `<ul style="font-size:14.5px;color:#334155;margin:0 0 14px;padding-left:22px">${o.lista.map((x) => `<li style="margin:2px 0">${esc(x)}</li>`).join('')}</ul>` : '';
   const boton = o.boton === false ? '' : `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px"><tr><td>
-<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:36px;height:36px;padding:0 26px;border-radius:18px;text-decoration:none"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">${esc((o.boton && o.boton.texto) || 'Abrir el Portal')}</span></font></a>
+${botonCorreo(url, o.boton && o.boton.texto)}
 </td></tr></table>`;
   return `${pre}<div style="background:#f4f6f8;padding:24px 0;font-family:'Aptos Display',Aptos,'Segoe UI',Arial,sans-serif;color:#212529">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #d9e2ec;border-radius:14px;overflow:hidden">
@@ -33,4 +42,4 @@ ${boton}
 <tr><td style="background:#f8fafc;border-top:1px solid #e3eaf1;padding:14px 28px;font-size:12px;color:#7b8794;line-height:1.5">${o.pie ? esc(o.pie) + ' ' : ''}Este mensaje fue enviado automáticamente desde el Portal de Servicios Digitales - Oficina de Estadística de la Escuela Naval de Cadetes “Almirante Padilla”. Por favor no responda a este correo.</td></tr>
 </table></div>`;
 }
-module.exports = { correoPortal, P, esc };
+module.exports = { correoPortal, P, esc, botonCorreo };

@@ -152,3 +152,14 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Avisos de carga: tarjeta con franja y tres puntos (04/12/2026)
 - El cuadro general de espera (`#ocupado`) y el de «Guardando balance» (`vGuardando`) usan el diseño E elegido por la autora: tarjeta blanca con franja azul arriba, tres puntos que rebotan, título y «Esto toma unos segundos». Los puntos tienen `animation … !important` porque `#sin-animaciones` apaga las demás.
+
+## Tanda del 04/12/2026 (texto de la observación del balance vencido)
+- Cambia el texto de la observación automática del balance vencido (con «pagó el balance previo» y «cumplió los requisitos» marcados): ahora dice «Este es un balance previo, con una vigencia de 3 años. El estudiante [realizó el Diplomado de Actualización y ] cumplió los requisitos de grado.» Las condiciones para que salga no cambian.
+
+## Cada cuenta ve solo sus programas (04/12/2026)
+- `PROGRAMAS_DE_CUENTA` en `api/balances.js` asigna a cada cuenta de Jefe de Programa los programas que lleva (p. ej. cpadm@ → Administración y Administración Marítima; posfam@ → Especialización y Maestría en Gestión Logística; mauro.herrera@ → Ciencias Náuticas Máquinas; jpcn@ → Puente). Esa cuenta ve, edita y elige en «Programa del que se gradúa» solo esos programas, no los de toda la facultad.
+- Una cuenta que no esté en esa lista sigue viendo los programas de su facultad (lista de permisos del Portal). La administradora ve todos. El acceso al módulo no cambia: solo qué balances ve cada cuenta.
+- Para sumar o cambiar una cuenta o un programa: editar `PROGRAMAS_DE_CUENTA`.
+
+## Botón del correo en Outlook de escritorio (04/12/2026)
+- Outlook de escritorio (motor de Word) ignora el borde redondeado y el relleno de un enlace, por eso el botón «Firmar Balances Académicos» salía como texto con fondo y sin forma. En `api/_correo-portal.js` (plantilla compartida) el botón lleva ahora un rectángulo redondeado propio para Outlook (VML) y el enlace normal para los demás clientes. Está en la función `botonCorreo` y afecta a los correos de todos los módulos que usan esa plantilla (Balances, Bajas, Egresados, Ingresos) y al botón «Abrir» de los correos de Plantillas SNIES. El botón de Promedios es una imagen y ya se veía bien.
