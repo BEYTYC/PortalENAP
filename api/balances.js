@@ -515,7 +515,7 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
   if (enviados.length) {
     const extra = listaPorPrograma(grupos);
     aviso = await enviarCorreo(correoDecano, `Balances académicos para su firma (${enviados.length})`, 'Balances académicos para su firma',
-      [`Ha recibido ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital, ${enviados.length === 1 ? 'enviado' : 'enviados'} por el Jefe de Programa <b>${esc(await conGrado(s.email, s.nombre))}</b>.`,
+      [`Ha recibido ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma electrónica, ${enviados.length === 1 ? 'enviado' : 'enviados'} por el Jefe de Programa <b>${esc(await conGrado(s.email, s.nombre))}</b>.`,
        'Para revisarlos y firmarlos, pulse el botón <b>Firmar Balances Académicos</b>: ingresa con su cuenta institucional y llega directo a los balances.'], [], extra, { texto: 'Firmar Balances Académicos', url: PORTAL_URL + 'firmar-balances' + (enPruebas() ? '?prueba=1' : '') });
   }
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
@@ -564,7 +564,7 @@ A.pendientesDecano = async (s) => {
     .sort((a, b) => String(a.dec.enviado).localeCompare(String(b.dec.enviado)));
 };
 
-/** El Decano firma: queda su firma digital (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
+/** El Decano firma: queda su firma electrónica (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
 A.firmarDecano = async (s, keys, opts) => {
   keys = keys || [];
   const parcial = !!(opts && opts.parcial);   /* tramo intermedio de una tanda: firma pero no envía el correo; lo envía el último tramo (con todo lo firmado) */
