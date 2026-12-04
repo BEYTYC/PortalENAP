@@ -160,3 +160,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - `PROGRAMAS_DE_CUENTA` en `api/balances.js` asigna a cada cuenta de Jefe de Programa los programas que lleva (p. ej. cpadm@ → Administración y Administración Marítima; posfam@ → Especialización y Maestría en Gestión Logística; mauro.herrera@ → Ciencias Náuticas Máquinas; jpcn@ → Puente). Esa cuenta ve, edita y elige en «Programa del que se gradúa» solo esos programas, no los de toda la facultad.
 - Una cuenta que no esté en esa lista sigue viendo los programas de su facultad (lista de permisos del Portal). La administradora ve todos. El acceso al módulo no cambia: solo qué balances ve cada cuenta.
 - Para sumar o cambiar una cuenta o un programa: editar `PROGRAMAS_DE_CUENTA`.
+
+## Botón del correo en Outlook de escritorio (04/12/2026)
+- Outlook de escritorio (motor de Word) ignora el borde redondeado y el relleno de un enlace, por eso el botón «Firmar Balances Académicos» salía como texto con fondo y sin forma. En `api/_correo-portal.js` (plantilla compartida) el botón lleva ahora un rectángulo redondeado propio para Outlook (VML) y el enlace normal para los demás clientes. Afecta a los correos de todos los módulos que usan esa plantilla (Balances, Bajas, Egresados, Ingresos).

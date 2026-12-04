@@ -17,8 +17,13 @@ function correoPortal(o) {
   const url = (o.boton && o.boton.url) || base;
   const pre = o.pre ? `<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">${esc(o.pre)}</div>` : '';
   const li = (o.lista || []).length ? `<ul style="font-size:14.5px;color:#334155;margin:0 0 14px;padding-left:22px">${o.lista.map((x) => `<li style="margin:2px 0">${esc(x)}</li>`).join('')}</ul>` : '';
+  /* Botón «a prueba de Outlook»: Outlook de escritorio (motor de Word) ignora el borde redondeado y el relleno de un enlace; para él se dibuja un rectángulo redondeado (VML) y los demás clientes usan el enlace normal. */
+  const txtBoton = esc((o.boton && o.boton.texto) || 'Abrir el Portal'), anchoBoton = Math.max(150, Math.round(String(txtBoton).replace(/&[a-z#0-9]+;/g, 'x').length * 7.8 + 56));
   const boton = o.boton === false ? '' : `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px"><tr><td>
-<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:36px;height:36px;padding:0 26px;border-radius:18px;text-decoration:none"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">${esc((o.boton && o.boton.texto) || 'Abrir el Portal')}</span></font></a>
+<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${esc(url)}" style="height:36px;v-text-anchor:middle;width:${anchoBoton}px" arcsize="50%" stroke="f" fillcolor="#0b3d66"><w:anchorlock/><center style="color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600">${txtBoton}</center></v:roundrect><![endif]-->
+<!--[if !mso]><!-->
+<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:36px;height:36px;padding:0 26px;border-radius:18px;text-decoration:none"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">${txtBoton}</span></font></a>
+<!--<![endif]-->
 </td></tr></table>`;
   return `${pre}<div style="background:#f4f6f8;padding:24px 0;font-family:'Aptos Display',Aptos,'Segoe UI',Arial,sans-serif;color:#212529">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #d9e2ec;border-radius:14px;overflow:hidden">
