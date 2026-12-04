@@ -141,3 +141,14 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Vista previa con las fuentes del Portal (04/12/2026)
 - La vista previa del balance (y la del Decano) se dibuja con pdf.js usando las fuentes incluidas en `vendor/standard_fonts/` (Liberation Sans, equivalente de Helvetica; licencia en `LICENSE_LIBERATION`) y no con las del computador (`useSystemFonts: false`). En un equipo (posfam) todo el texto de la vista previa salía como símbolos. El PDF descargado no cambia.
+
+## El promedio espera a que el balance esté completo (04/12/2026)
+- El Decano puede firmar un balance aunque tenga errores (el servidor no exige que esté completo). El certificado de promedio, en cambio, **no se genera** mientras el balance siga incompleto (`generarPromedios` omite los balances con `completo === false` y avisa; tampoco se genera solo al cargar la cédula). Cuando el Jefe de Programa lo completa, el promedio se genera como siempre.
+- Completar solo nombres cortados conserva las firmas del Jefe y del Decano; si el Jefe cambia el contenido (asignaturas, notas), el balance se reabre y las firmas se anulan.
+
+## Número de la cédula cuando el balance trae la tarjeta de identidad (04/12/2026)
+- Si el SMA trae un número anterior (tarjeta de identidad) y la cédula cargada trae otro, pero el nombre coincide bien (apellidos ≥ 0,8 y nombres ≥ 0,6 de parecido), la cédula **se acepta** con aviso y el certificado de promedio usa **el número de la cédula** (`datosPromedio`: `usaCedula`). Si el nombre no coincide, se rechaza como antes (otra persona).
+- Si el número de la cédula no se logra leer, se sigue usando el del balance. Pasaportes de extranjeros: pendiente (ver pregunta a la autora).
+
+## Avisos de carga: tarjeta con franja y tres puntos (04/12/2026)
+- El cuadro general de espera (`#ocupado`) y el de «Guardando balance» (`vGuardando`) usan el diseño E elegido por la autora: tarjeta blanca con franja azul arriba, tres puntos que rebotan, título y «Esto toma unos segundos». Los puntos tienen `animation … !important` porque `#sin-animaciones` apaga las demás.
