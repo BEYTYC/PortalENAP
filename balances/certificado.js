@@ -96,9 +96,8 @@
     var yN = fin1 + 11.1;
     var fin2 = parrafo([{ t: 'Este certificado se expide a solicitud de la Facultad de ' + d.facultad + '. Dado en Cartagena de Indias D. T. y C., ' + fechaLarga(d.fecha) + '.' }], yN);
     var yA = fin2 + 11.3;
-    txt('NINGUNA ANOTACIÓN POSTERIOR TIENE VALIDEZ.', X0, yA, 10.4, 'bold');
-    txt('ESTE CERTIFICADO FUE GENERADO AUTOMÁTICAMENTE Y FIRMADO DIGITALMENTE', X0, yA + 23.8, 10.4, 'bold');
-    txt('EN EL PORTAL ESTADÍSTICO.', X0, yA + 36, 10.4, 'bold');
+    txt('ESTE CERTIFICADO FUE GENERADO AUTOMÁTICAMENTE Y FIRMADO DIGITALMENTE', X0, yA, 10.4, 'bold');
+    txt('EN EL PORTAL ESTADÍSTICO.', X0, yA + 12.2, 10.4, 'bold');
 
     img(d.firma, 'PNG', CX - 55, 466, 110, 90.2);                         // firma de la Jefe de Estadística
     txt('PD02 BEYTY PATRICIA CAMARGO MARTÍNEZ', CX, 537, 9.9, 'bold', { align: 'center' });
