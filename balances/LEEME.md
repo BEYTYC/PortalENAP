@@ -117,3 +117,9 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - Si SharePoint falla al leer la lista de permisos del Portal, `sesionDe` reintenta hasta 3 veces y ya no corta la sesión: la marca `noVerificado`.
 - Las acciones libres (firmar como Decano, «Mi firma», cargar balance) siguen funcionando con solo la identidad @enap.edu.co; `exigir` (todo lo del Jefe) responde el aviso de reintentar.
 - `infoSesion` deja pasar a quien tiene balances pendientes de firma como Decano; a los demás les muestra el aviso «No se pudo verificar su facultad…».
+
+## Decano encargado (E) (04/12/2026)
+- El diálogo «Enviar al Decano» tiene la casilla «Es Decano encargado (E)»; se recuerda junto con los datos del Decano.
+- `enviarADecano(keys, correo, nombre, encargado)` guarda `dec.encargado` en el índice; al firmar, `firmas.decano` conserva `encargado` y el cargo «Decano de Facultad (E)».
+- En el PDF el cargo sale «Decano Facultad de <facultad del programa> (E)», también en la vista previa del Decano antes de firmar.
+- Para balances ya enviados (pendientes): se vuelven a enviar al mismo correo con la casilla marcada; el servidor permite reenviar mientras el Decano no haya firmado.

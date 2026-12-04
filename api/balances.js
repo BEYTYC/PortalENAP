@@ -380,7 +380,7 @@ A.eliminarBalance = async (s, key) => {
 };
 
 /* ───── Firma del Decano por correo ───── */
-A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
+A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
   correoDecano = String(correoDecano || '').trim().toLowerCase();
   if (!correoValido(correoDecano)) throw error('Escriba un correo válido para el Decano.', 400);
   if (enPruebas()) correoDecano = s.email;   /* en pruebas la administradora hace de Decano: ve el balance pendiente y lo firma con su cuenta */
@@ -396,6 +396,7 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
       if (e.fase !== 'firmado') { omitidos.push(`${nombre} (aún no está firmado por el Jefe de Programa)`); return; }
       if (e.dec && e.dec.estado === 'firmado') { omitidos.push(`${nombre} (ya lo firmó el Decano)`); return; }
       e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nom, enviado: ahora() };
+      if (encargado === true) e.dec.encargado = true;   /* Decano encargado (E): el cargo del balance sale con «(E)» */
       enviados.push(nombre); enviadosKeys.push(k);
     });
   });
@@ -439,7 +440,7 @@ A.firmarDecano = async (s, keys) => {
       const f = ahora();
       const nomDec = e.dec.nombre || await conGrado(s.email, s.nombre);
       const imgDec = datosFirma((await leerJson(archivoFirma(s.email))).valor);   /* copia de su firma: el balance firmado no cambia si luego la actualiza o la quita */
-      obj.firmas.decano = { nombre: nomDec, cargo: 'Decano de Facultad', correo: s.email, fecha: f, huella: obj.firmas.jefe.huella, img: imgDec };
+      obj.firmas.decano = { nombre: nomDec, cargo: e.dec.encargado ? 'Decano de Facultad (E)' : 'Decano de Facultad', encargado: !!e.dec.encargado, correo: s.email, fecha: f, huella: obj.firmas.jefe.huella, img: imgDec };
       if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: f, quien: s.email, accion: 'firmó como Decano', detalle: '' });
       await escribirJson(archivoBalanceDe(k, e), obj);
       e.dec = { estado: 'firmado', correo: s.email, nombre: nomDec, enviado: e.dec.enviado, firmado: f };

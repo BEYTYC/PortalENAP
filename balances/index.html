@@ -405,7 +405,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     },
     pendientesDecano: function () { return GAS ? srvAuth('pendientesDecano') : Promise.resolve([]); },
     pistaDecano: function () { return GAS ? srvAuth('pistaDecano') : Promise.resolve({ real: 0, prueba: 0 }); },
-    enviarADecano: function (keys, correo, nombre) { return GAS ? srvAuth('enviarADecano', keys, correo, nombre) : Promise.reject(new Error('El envío al Decano solo funciona dentro del Portal.')); },
+    enviarADecano: function (keys, correo, nombre, encargado) { return GAS ? srvAuth('enviarADecano', keys, correo, nombre, !!encargado) : Promise.reject(new Error('El envío al Decano solo funciona dentro del Portal.')); },
     miFirma: function () { if (GAS) return srvAuth('miFirma'); try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.firma'))); } catch (e) { return Promise.resolve(null); } },
     guardarFirma: function (uri, w, h, pos, grado) { if (GAS) return srvAuth('guardarFirma', uri, w, h, pos, grado); var v = { uri: uri, w: w, h: h, pos: pos, grado: grado }; try { localStorage.setItem('balance.firma', JSON.stringify(v)); } catch (e) {} return Promise.resolve(v); },
     borrarFirma: function () { if (GAS) return srvAuth('borrarFirma'); try { localStorage.removeItem('balance.firma'); } catch (e) {} return Promise.resolve(true); },
@@ -883,7 +883,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ij && ij.pos, fecha: firmado ? f.fecha : '',
               nombre: ((usar.grado ? usar.grado + ' ' : '') + (usar.nombre || '')).trim(), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre },
       decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: idc && idc.pos, fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
-                nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: PR.facultadDe(est.programaId) || '' }   // «Decano Facultad de Administración»
+                nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && fd.encargado) || (!decFirmado && extra && extra.decanoEncargado)) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!JsPDF) throw new Error('No se cargó la librería de PDF (jsPDF). Recargue la página; si sigue igual, revise que el navegador no bloquee scripts.');
@@ -1525,21 +1525,23 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="display:grid;grid-template-columns:110px 1fr;gap:10px"><label class="f"><span class="lbl">Grado</span><input id="ed-grado" value="' + h(m.grado) + '" placeholder="CN, CC, DO…" style="margin-top:4px"></label>' +
       '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre" value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
       '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo" type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
-      '<div style="font-size:11px;color:var(--mute)">El grado y el nombre salen en el balance bajo la firma del Decano.</div>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer"><input id="ed-enc" type="checkbox"' + (m.encargado ? ' checked' : '') + '> Es Decano encargado (E)</label>' +
+      '<div style="font-size:11px;color:var(--mute)">El grado y el nombre salen en el balance bajo la firma del Decano.' + (m.encargado ? ' El cargo saldrá como «Decano Facultad de ' + h(PR.facultadDe(m.prog) || 'la Facultad') + ' (E)».' : '') + '</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="ed-cancelar">Cancelar</button><button class="btn pri" data-act="ed-enviar"' + (m.enviando ? ' disabled' : '') + '>' + (m.enviando ? 'Enviando…' : (m.soloGuardar ? 'Guardar' : 'Enviar')) + '</button></div></div></div>';
   }
   function enviarDecano() {
     var m = S.modal, correo = ($('#ed-correo') || {}).value || '', nombre = ($('#ed-nombre') || {}).value || '', grado = ($('#ed-grado') || {}).value || '';
+    m.encargado = !!($('#ed-enc') || {}).checked;
     m.correo = correo.trim(); m.nombre = nombre.trim(); m.grado = grado.trim();
     if (!m.grado) { m.err = 'Escriba el grado del Decano (CN, CC…).'; render(); return; }
     if (!m.nombre) { m.err = 'Escriba el nombre del Decano.'; render(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.correo)) { m.err = 'Escriba un correo válido.'; render(); return; }
-    guardarDecInfo(m.prog, { grado: m.grado.toUpperCase(), nombre: m.nombre.toUpperCase(), correo: m.correo });
+    guardarDecInfo(m.prog, { grado: m.grado.toUpperCase(), nombre: m.nombre.toUpperCase(), correo: m.correo, encargado: m.encargado });
     if (m.soloGuardar) { S.modal = null; render(); return; }
     m.err = null; m.enviando = true; render();
     var completo = (m.grado + ' ' + m.nombre).replace(/\s+/g, ' ').trim().toUpperCase();
-    Backend.enviarADecano(m.keys, m.correo, completo).then(function (r) {
+    Backend.enviarADecano(m.keys, m.correo, completo, m.encargado).then(function (r) {
       S.modal = null;
       var partes = [];
       if (r.enviados) partes.push(r.enviados + (r.enviados === 1 ? ' balance enviado' : ' balances enviados') + ' al Decano (' + m.correo + ').' + (r.avisoCorreo ? ' El correo no pudo salir (' + r.avisoCorreo + '); avísele que ingrese al Portal.' : ''));
@@ -1617,7 +1619,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     cargarEstado(key).then(function (est) { return evaluar(est); }).then(function (x) {
       if (mio !== m.tok) return;
       var pend = S.pendDec.filter(function (g) { return g.key === key; })[0], nd = pend && pend.dec && pend.dec.nombre || (((S.firma && S.firma.grado) ? S.firma.grado + ' ' : '') + String(S.sesion.nombre || '').toUpperCase()).trim();
-      var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
+      var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd, decanoEncargado: !!(pend && pend.dec && pend.dec.encargado) }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
       return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer') }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
         if (mio !== m.tok) return;
         m.page = page; m.zoom = 3;
@@ -2205,9 +2207,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var ks = clavesSel(); if (!ks.length) return;
       var cd = ''; try { cd = localStorage.getItem('balance.decanoCorreo') || ''; } catch (e) {}
       var g0 = S.guardados.filter(function (z) { return z.key === ks[0]; })[0], dd = decInfo(g0 && g0.programaId) || {};
-      S.modal = { tipo: 'enviarDecano', keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', err: null, enviando: false }; render(); return;
+      S.modal = { tipo: 'enviarDecano', keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', encargado: !!dd.encargado, err: null, enviando: false }; render(); return;
     }
-    if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', err: null, enviando: false }; render(); return; }
+    if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', encargado: !!di0.encargado, err: null, enviando: false }; render(); return; }
     if (act === 'ed-cancelar') { S.modal = null; render(); return; }
     if (act === 'ed-enviar') { enviarDecano(); return; }
     if (act === 'abrir-decano') { abrirDecano(); return; }
