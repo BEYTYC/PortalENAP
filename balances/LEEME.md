@@ -141,3 +141,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Vista previa con las fuentes del Portal (04/12/2026)
 - La vista previa del balance (y la del Decano) se dibuja con pdf.js usando las fuentes incluidas en `vendor/standard_fonts/` (Liberation Sans, equivalente de Helvetica; licencia en `LICENSE_LIBERATION`) y no con las del computador (`useSystemFonts: false`). En un equipo (posfam) todo el texto de la vista previa salía como símbolos. El PDF descargado no cambia.
+
+## Número de la cédula cuando el balance trae la tarjeta de identidad (04/12/2026)
+- Si el SMA trae un número anterior (tarjeta de identidad) y la cédula cargada trae otro, pero el nombre coincide bien (apellidos ≥ 0,8 y nombres ≥ 0,6 de parecido), la cédula **se acepta** con aviso y el certificado de promedio usa **el número de la cédula** (`datosPromedio`: `usaCedula`). Si el nombre no coincide, se rechaza como antes (otra persona).
+- Si el número de la cédula no se logra leer, se sigue usando el del balance. Pasaportes de extranjeros: pendiente (ver pregunta a la autora).
