@@ -1904,16 +1904,30 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     });
     function soltar() { drag = null; } el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
   }
-  function procesarFirmaEd() {       // reduce la imagen y, si se pidió, vuelve transparente el fondo blanco
+  function procesarFirmaEd() {       // reduce la imagen con buena calidad y vuelve transparente el fondo blanco sin comerse los trazos finos
     var e = S.firmaEd, im = e.orig; if (!im) return;
-    var k = Math.min(1, 800 / im.naturalWidth, 400 / im.naturalHeight), w = Math.max(1, Math.round(im.naturalWidth * k)), hh = Math.max(1, Math.round(im.naturalHeight * k));
-    var cv = document.createElement('canvas'); cv.width = w; cv.height = hh; var cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, w, hh);
-    if (e.fondo) {
-      var d = cx.getImageData(0, 0, w, hh), px = d.data;
-      for (var i = 0; i < px.length; i += 4) { var lum = Math.min(px[i], px[i + 1], px[i + 2]); if (lum >= 235) px[i + 3] = 0; else if (lum > 200) px[i + 3] = Math.round(px[i + 3] * (235 - lum) / 35); }
-      cx.putImageData(d, 0, 0);
+    function hacer(maxW, maxH) {
+      var k = Math.min(1, maxW / im.naturalWidth, maxH / im.naturalHeight), w = Math.max(1, Math.round(im.naturalWidth * k)), hh = Math.max(1, Math.round(im.naturalHeight * k));
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = hh; var cx = cv.getContext('2d'); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+      var cur = im, cw = im.naturalWidth, ch = im.naturalHeight;
+      while (cw / 2 > w && ch / 2 > hh) {   // se reduce de a mitades: un solo salto grande deja los bordes dentados
+        var t = document.createElement('canvas'); t.width = Math.round(cw / 2); t.height = Math.round(ch / 2); var tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.imageSmoothingQuality = 'high'; tx.drawImage(cur, 0, 0, t.width, t.height); cur = t; cw = t.width; ch = t.height;
+      }
+      cx.drawImage(cur, 0, 0, w, hh);
+      if (e.fondo) {
+        var d = cx.getImageData(0, 0, w, hh), px = d.data;
+        for (var i = 0; i < px.length; i += 4) {   // el blanco pasa a transparente y la tinta se mantiene sólida; solo el borde queda suave
+          var lum = Math.min(px[i], px[i + 1], px[i + 2]), a0 = px[i + 3];
+          px[i + 3] = lum >= 240 ? 0 : lum <= 150 ? a0 : Math.round(a0 * (240 - lum) / 90);
+        }
+        cx.putImageData(d, 0, 0);
+      }
+      return { uri: cv.toDataURL('image/png'), w: w, h: hh };
     }
-    e.uri = cv.toDataURL('image/png'); e.w = w; e.h = hh;
+    var r = hacer(1600, 800);
+    if (r.uri.length > 1300 * 1024) r = hacer(1200, 600);
+    if (r.uri.length > 1300 * 1024) r = hacer(800, 400);
+    e.uri = r.uri; e.w = r.w; e.h = r.h;
   }
   function cargarFirma(file) {
     if (!file || !S.firmaEd) return;

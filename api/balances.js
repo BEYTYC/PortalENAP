@@ -630,7 +630,7 @@ A.miFirma = async (s) => datosFirma((await leerJson(archivoFirma(s.email))).valo
 A.guardarFirma = async (s, uri, w, h, pos, grado) => {
   uri = String(uri || '');
   if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(uri)) throw error('La firma debe ser una imagen PNG o JPG.', 400);
-  if (uri.length > 700 * 1024) throw error('La imagen de la firma es demasiado pesada. Use una más pequeña.', 413);
+  if (uri.length > 1500 * 1024) throw error('La imagen de la firma es demasiado pesada. Use una más pequeña.', 413);
   w = Math.round(Number(w)); h = Math.round(Number(h));
   if (!(w > 0 && h > 0 && w <= 4000 && h <= 4000)) throw error('Dimensiones de la firma no válidas.', 400);
   grado = limpiarGrado(grado);
