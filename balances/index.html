@@ -1072,7 +1072,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function fechaISO() { var d = new Date(), z = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
 
   function facultadDe(programaId) { return PR.facultadDe(programaId); }
-  function certificadoDe(est, prog, res) {
+  function certificadoDe(est, prog, res, codigo) {
     if (!facultadDe(est.programaId)) throw new Error('La facultad de este programa aún no está definida; Estadística debe completarla para generar el certificado.');
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!JsPDF || !window.CERT) throw new Error('No se cargó la librería de PDF. Recargue la página.');
@@ -1080,7 +1080,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return CERT.generar(JsPDF, {
       nombre: nombre, documento: est.estudiante.documento, promedio: res.promedio, programa: prog.nombre,
       periodo: String(res.periodoTerm || '').replace(/\s+/g, ''), fechaBalance: new Date(est.firmas.jefe.fecha), facultad: facultadDe(est.programaId), fecha: new Date(),
-      vencido: !vigencia(res.periodoTerm).ok, marca: imagenesAssets.marcaC, escudo: imagenesAssets.escudoC, firma: imagenesAssets.firmaC
+      vencido: !vigencia(res.periodoTerm).ok, QR: window.qrcode, codigo: codigo || '', enlace: (PROM.aj && PROM.aj.enlace) || '', marca: imagenesAssets.marcaC, escudo: imagenesAssets.escudoC, firma: imagenesAssets.firmaC
     });
   }
   function descargarCertificado() {
@@ -1088,7 +1088,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!facultadDe(S.est.programaId)) { aviso('Falta la facultad del programa', 'La facultad de este programa aún no está definida; Estadística debe completarla para generar el certificado.'); return; }
     var kz = claveEstado(S.est), gz = S.guardados.filter(function (z) { return z.key === kz; })[0];
     if (!(gz && gz.ced)) { aviso('Falta la cédula', 'El certificado solo se genera cuando la cédula del estudiante está cargada. Cárguela y vuelva a descargarlo.'); return; }
-    bajar(certificadoDe(S.est, S.prog, S.res).output('blob'), nombreArchivo(S.est, null, 'CERT'));
+    bajar(certificadoDe(S.est, S.prog, S.res, gz.prom && gz.prom.codigo).output('blob'), nombreArchivo(S.est, null, 'CERT'));
     M.registrar(S.est, quien(), 'descargó el certificado'); guardar();
   }
 
@@ -1111,7 +1111,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               if (!facultadDe(est.programaId)) { omitidos.push(nom + ': falta definir la facultad del programa'); a.lineas.push({ ok: false, t: nom + ': falta definir la facultad del programa, se omitió' }); return; }
               var bal = pdfDe(est, x.prog, x.res, x.fs, false), gz = S.guardados.filter(function (z) { return z.key === key; })[0], conCed = !!(gz && gz.ced);   // el certificado solo sale con la cédula cargada (autora, 04/12/2026)
               archivos.push({ datos: new Uint8Array(bal.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' });
-              if (conCed) archivos.push({ datos: new Uint8Array(certificadoDe(est, x.prog, x.res).output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' });
+              if (conCed) archivos.push({ datos: new Uint8Array(certificadoDe(est, x.prog, x.res, gz.prom && gz.prom.codigo).output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' });
               else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               var pp = Promise.resolve();
               return pp.then(function () {
