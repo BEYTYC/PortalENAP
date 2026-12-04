@@ -318,9 +318,11 @@
   /* Las ediciones hechas a mano antes del 03/12/2026 (sin marca _e) se ignoran: los nombres y códigos vuelven al pénsum y al SMA (autora). */
   /* Desde el 04/12/2026 a ninguna materia se le editan códigos ni créditos (autora): solo vale el nombre completado donde el SMA lo cortó.
      Las ediciones de código o créditos que ya estaban guardadas se ignoran. */
-  function edValida(ed) { var o = {}; if (ed && ed._e) { if (ed.nombre) o.nombre = ed.nombre; if (ed.nombreVig) o.nombreVig = ed.nombreVig; } return o; }
+  /* Excepción (autora, 04/12/2026): las materias de programs.js › creditosEditables (hoy MOF114 en la Maestría en Oceanografía) admiten editar solo sus créditos. */
+  function credEditable(prog, cod) { return !!(prog && prog.meta && (prog.meta.creditosEditables || []).some(function (c) { return normCode(c) === normCode(cod); })); }
+  function edValida(ed, cod, prog) { var o = {}; if (ed && ed._e) { if (ed.nombre) o.nombre = ed.nombre; if (ed.nombreVig) o.nombreVig = ed.nombreVig; if (ed.cred != null && ed.cred !== '' && credEditable(prog, cod)) o.cred = ed.cred; } return o; }
   function editarCursado(e, fila, campo, valor, quien, etiqueta) {
-    if (campo !== 'nombre' && campo !== 'nombreVig') return false;   // códigos y créditos no se editan
+    if (campo !== 'nombre' && campo !== 'nombreVig' && !(campo === 'cred' && fila.credEditable)) return false;   // códigos y créditos no se editan (salvo los créditos de las materias de creditosEditables)
     var ed = e.ediciones[fila.id] || (e.ediciones[fila.id] = {}); ed._e = 1;
     var actual = campo === 'cod' ? fila.cod : campo === 'nombre' ? fila.nombre : campo === 'codVig' ? fila.codVig : campo === 'nombreVig' ? fila.nombreVig : fila.cred;
     var antes = actual == null ? '' : actual;
@@ -670,7 +672,7 @@
 
     prog.items.forEach(function (it) {
       if (it.kind === 'mat' || it.kind === 'slot') {
-        var ed = edValida(e.ediciones[it.id]);
+        var ed = edValida(e.ediciones[it.id], it.cod, prog);
         var credEf = (ed.cred != null && ed.cred !== '') ? Number(ed.cred) : it.cred;
         var reg = null, origen = '', via = '';
         if (e.vinculos[it.id] && porClave[e.vinculos[it.id]] && !usados[keyCod(e.vinculos[it.id])]) {
@@ -699,7 +701,7 @@
           }
         }
         var linea = {
-          id: it.id, kind: it.kind, area: it.area, codVig: ed.codVig != null ? ed.codVig : (it.cod || ''), nombreVig: tildar(it.nombre, extraTilde(prog)), cred: credEf,
+          id: it.id, kind: it.kind, area: it.area, codVig: ed.codVig != null ? ed.codVig : (it.cod || ''), nombreVig: tildar(it.nombre, extraTilde(prog)), cred: credEf, credEditable: credEditable(prog, it.cod),
           estado: 'falta', cod: ed.cod || '', nombre: '', nota: null, hab: null, periodo: '',
           origen: origen, regKey: reg ? reg.key : '', editado: !!ed.cod, editadoVig: !!(ed.codVig || ed.cred != null), nombreTruncado: false
         };
@@ -784,7 +786,7 @@
       if (lab.kind !== 'mat' || lab.estado !== 'falta' || !PAR_LAB[normCode(lab.codVig)] || !(lab.cred > 0)) return;
       var padre = lineas.filter(function (x) { return x.kind === 'mat' && normCode(x.codVig) === PAR_LAB[normCode(lab.codVig)]; })[0];
       if (!padre || padre.estado === 'falta') return;
-      var ed = edValida(e.ediciones[padre.id]);
+      var ed = edValida(e.ediciones[padre.id], padre.codVig, prog);
       if (ed.cred == null || ed.cred === '') padre.cred = (padre.cred || 0) + lab.cred;
       if (padre.nombre && !/laboratorio\s*$/i.test(padre.nombre)) padre.nombre = padre.nombre + ' y laboratorio';
       lab.estado = 'ok'; lab.absorbida = true; lab.cred = 0;
@@ -830,7 +832,7 @@
     var credTol = Number((prog.meta && prog.meta.creditosExtra) || 0);
     if (prog.totalCreditosExcel > 0) {
       var delta = 0;
-      prog.items.forEach(function (it) { var ed = edValida(e.ediciones[it.id]); if ((it.kind === 'mat' || it.kind === 'slot') && ed && ed.cred != null && ed.cred !== '') delta += Number(ed.cred) - (it.cred || 0); });
+      prog.items.forEach(function (it) { var ed = edValida(e.ediciones[it.id], it.cod, prog); if ((it.kind === 'mat' || it.kind === 'slot') && ed && ed.cred != null && ed.cred !== '') delta += Number(ed.cred) - (it.cred || 0); });
       credPrograma = prog.totalCreditosExcel + delta;
       credCargados = Math.min(credCargados, credPrograma);
       // el total del balance es la suma de los créditos, aunque pase los del programa (autora, 03/12/2026)
