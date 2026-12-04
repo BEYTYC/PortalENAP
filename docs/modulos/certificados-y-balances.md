@@ -60,7 +60,7 @@ Portal; por enlace directo redirige al Portal.
 - Si perdió y habilitó: NOTA muestra la perdida y HAB. la habilitación.
 - Semestre repetido completo: vale el último intento.
 - Materia repetida en el MISMO semestre (autora, 01/12/2026): la NOTA, con la que se promedia, es la de la asignatura perdida (menor que el mínimo) y la HAB. es la nota de la ganada (ej.: 5,690 y habilitación 7,150). Si hay varias perdidas, la de mayor nota.
-- Periodo de terminación: último periodo con notas en el SMA.
+- Periodo de terminación: último periodo con notas en el SMA, sin pasar del periodo actual (1 = enero–junio, 2 = julio–diciembre); un periodo futuro que traiga el SMA no cuenta (autora, 04/12/2026).
 - Vigente si terminó hace menos de 3 años. Vencido: exige marcar balance previo pagado
   y requisitos del pénsum cumplidos antes de firmar.
 - No se firma ni descarga un balance incompleto. Solo se descarga firmado.

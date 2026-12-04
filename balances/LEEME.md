@@ -129,3 +129,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - El certificado de promedio se genera en segundo plano (sin cuadro que bloquee la pantalla): la fila dice «Generando certificado…» y abajo aparece el aviso «Generando el certificado de promedio… (n de N)» (`S.genFondo`, `vToastGen`). Al terminar sale el mensaje de siempre; si algo falló en un balance, se agrega «Con avisos: …».
 - Mientras algo corre en segundo plano (`S.segundoPlano`) las llamadas al servidor no muestran el cuadro de «Cargando» en el centro.
 - Marcar (E) sin reenviar (04/12/2026): si todos los balances seleccionados ya están pendientes del Decano, el diálogo muestra «Solo actualizar el cargo (sin correo)». Llama a `marcarEncargado(keys, encargado)`, que solo cambia `dec.encargado` en el índice (puede marcar o quitar), sin correo.
+
+
+## Periodo de terminación nunca futuro (04/12/2026)
+- `periodoTerminacion(registros, hoy)` ignora los periodos posteriores al actual (enero–junio = 1, julio–diciembre = 2). Con fecha de hoy en diciembre de 2026, un 2027-1 en el SMA ya no da «2027 - 1»: el balance muestra 2026-2. Probado con fechas simuladas.
