@@ -60,3 +60,11 @@ El botón de descargar de cada fila solo se habilita cuando el Decano ya firmó 
 
 ## Verificación del estudiante al cargar notas (03/12/2026)
 Las notas que se carguen se toman siempre: la cédula y el nombre del SMA ya no bloquean nada (ni al añadir notas ni al revisar el balance). `verificarEstudiante` solo devuelve avisos informativos y `ok` es siempre verdadero. Para crear un balance nuevo sigue haciendo falta el encabezado del SMA (cédula y nombre), porque de ahí sale el estudiante.
+
+## Tanda del 04/12/2026
+- Botones de firma: «Firmar como Jefe de Programa (n)» y «Firmar como Decano (n)». «Atrás» vuelve a estar en la revisión (guarda y regresa a la lista).
+- Balance vencido con «pagó el balance previo» y «cumplió los requisitos» marcados: observación automática «El balance está vencido; sin embargo, el estudiante [realizó el Diplomado de Actualización,] pagó el balance previo y cumplió todos los requisitos de grado.» (la parte del Diplomado solo si está marcada, hoy solo en la Maestría en Oceanografía).
+- PDF: «Fecha elaboración» y «Periodo de terminación» +1 pt; «Firmado digitalmente» un poco más abajo.
+- Visualización (`vistaProtegida`): mientras no estén las dos firmas (Jefe y Decano) no se imprime, no se copia, no hay clic derecho ni guardar. Barrera del navegador; no impide una captura de pantalla.
+- Lista: filtros en una línea al lado del contador (primero estado, luego programa). Se quita «Ver como». La administradora ve todos los programas; cada Jefe, los de su facultad. «Programa del que se gradúa» solo muestra los programas de la facultad de quien inició sesión (`programasDeSesion`; la administradora, todos). Es un filtro de pantalla: los permisos del servidor no cambiaron.
+- Filas de la lista de 34 px.

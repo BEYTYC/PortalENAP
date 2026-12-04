@@ -838,7 +838,12 @@
     if (disc.length) notasAuto.push('Homologaciones (materias homologadas por asignaturas con menos créditos)\n' + disc.map(function (l) { return l.nombreVig + ': ' + cr(l.cred) + ' = ' + (l.nombre || l.cod) + ': ' + cr(l.credVisto) + '.'; }).join('\n') + ' Hay una diferencia en el número de créditos aprobada por el Jefe de Programa.');
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     if (dp.length) notasAuto.push('Cubiertas por el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + e.actaDipl.fecha.split('-').reverse().join('/') : '') + '): ' + (dp.length <= 8 ? dp.map(function (l) { return l.codVig || l.nombreVig; }).join(', ') : dp.length + ' asignaturas') + '.');
-    if (e.requisitos && e.requisitos.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
+    var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
+    var vencidoObs = false;
+    if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }
+    if (vencidoObs && reqs.pago && reqs.cumple) {   // vencido pero con todo confirmado: queda dicho en observaciones (autora, 04/12/2026)
+      notasAuto.push('El balance está vencido; sin embargo, el estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización, ' : '') + 'pagó el balance previo y cumplió todos los requisitos de grado.');
+    } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
