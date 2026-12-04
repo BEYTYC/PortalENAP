@@ -414,16 +414,26 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
 A.marcarEncargado = async (s, keys, encargado) => {
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
   let marcados = 0; const omitidos = [];
-  await mutar('_indice.json', () => ({}), (idx) => {
+  await mutar('_indice.json', () => ({}), async (idx) => {
     marcados = 0; omitidos.length = 0;
-    keys.forEach((k) => {
+    for (const k of keys) {
       const e = idx[k];
-      if (!e || !puedeEditar(s, e)) return;
+      if (!e || !puedeEditar(s, e)) continue;
       const nombre = nombreEst(e);
-      if (!e.dec || e.dec.estado !== 'pendiente') { omitidos.push(`${nombre} (no está pendiente de firma del Decano)`); return; }
+      const firmado = !!(e.dec && e.dec.estado === 'firmado');
+      if (!e.dec || (e.dec.estado !== 'pendiente' && !firmado)) { omitidos.push(`${nombre} (no se ha enviado al Decano)`); continue; }
+      if (firmado) {   /* ya firmado por el Decano: solo la administradora corrige el cargo; la firma, la fecha y la huella no cambian */
+        if (!s.admin) { omitidos.push(`${nombre} (ya lo firmó el Decano; solo la administradora puede cambiar su cargo)`); continue; }
+        const { valor: obj } = await leerJson(archivoBalanceDe(k, e));
+        if (!obj || !obj.firmas || !obj.firmas.decano) { omitidos.push(`${nombre} (no se encontró la firma del Decano)`); continue; }
+        obj.firmas.decano.encargado = encargado === true;
+        obj.firmas.decano.cargo = encargado === true ? 'Decano de Facultad (E)' : 'Decano de Facultad';
+        if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: ahora(), quien: s.email, accion: encargado === true ? 'marcó al Decano como encargado (E)' : 'quitó la marca de Decano encargado (E)', detalle: '' });
+        await escribirJson(archivoBalanceDe(k, e), obj);
+      }
       if (encargado === true) e.dec.encargado = true; else delete e.dec.encargado;
       marcados++;
-    });
+    }
   });
   return { marcados, omitidos };
 };

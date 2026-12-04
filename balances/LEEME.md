@@ -133,3 +133,4 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Periodo de terminación nunca futuro (04/12/2026)
 - `periodoTerminacion(registros, hoy)` ignora los periodos posteriores al actual (enero–junio = 1, julio–diciembre = 2). Con fecha de hoy en diciembre de 2026, un 2027-1 en el SMA ya no da «2027 - 1»: el balance muestra 2026-2. Probado con fechas simuladas.
+- Corregir (E) en balances ya firmados por el Decano (04/12/2026): solo la administradora. Con los balances seleccionados, «Enviar al Decano» se habilita aunque ya estén firmados; el diálogo deja solo «Solo actualizar el cargo (sin correo)». `marcarEncargado` cambia `firmas.decano.encargado` y el cargo en el balance, con entrada en la bitácora; la firma, la fecha y la huella no cambian y no se envía correo.
