@@ -1086,8 +1086,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function descargarCertificado() {
     if (!S.fs || !S.fs.jefe || !puedeEmitir()) { S.msg = { t: 'bad', x: 'El certificado se genera de un balance completo y firmado.' }; render(); return; }
     if (!facultadDe(S.est.programaId)) { aviso('Falta la facultad del programa', 'La facultad de este programa aún no está definida; Estadística debe completarla para generar el certificado.'); return; }
-    bajar(certificadoDe(S.est, S.prog, S.res).output('blob'), nombreArchivo(S.est, null, 'CERT'));
-    M.registrar(S.est, quien(), 'descargó el certificado'); guardar();
+    var kz = claveEstado(S.est), gz = S.guardados.filter(function (z) { return z.key === kz; })[0], est = S.est;
+    if (!(gz && gz.prom && GAS)) { aviso('El certificado aún no está generado', 'El certificado con QR se genera al cargar la cédula del estudiante. Cárguela y vuelva a descargarlo.'); return; }
+    ocupar('Descargando certificado', apiProm('descargar', { codigo: gz.prom.codigo })).then(function (r) {
+      bajar(new Blob([Uint8Array.from(atob(r.pdf), function (ch) { return ch.charCodeAt(0); })], { type: 'application/pdf' }), nombreArchivo(est, null, 'CERT'));
+      M.registrar(est, quien(), 'descargó el certificado'); guardar();
+    }).catch(function (err) { aviso('No se pudo descargar el certificado', String(err.message || err)); });
   }
 
   /* Descarga en grupo: un ZIP con una carpeta; dentro, una carpeta por estudiante con su balance firmado y su certificado. */
