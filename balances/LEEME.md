@@ -141,3 +141,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Vista previa con las fuentes del Portal (04/12/2026)
 - La vista previa del balance (y la del Decano) se dibuja con pdf.js usando las fuentes incluidas en `vendor/standard_fonts/` (Liberation Sans, equivalente de Helvetica; licencia en `LICENSE_LIBERATION`) y no con las del computador (`useSystemFonts: false`). En un equipo (posfam) todo el texto de la vista previa salía como símbolos. El PDF descargado no cambia.
+
+## Avisos de carga: tarjeta con franja y tres puntos (04/12/2026)
+- El cuadro general de espera (`#ocupado`) y el de «Guardando balance» (`vGuardando`) usan el diseño E elegido por la autora: tarjeta blanca con franja azul arriba, tres puntos que rebotan, título y «Esto toma unos segundos». Los puntos tienen `animation … !important` porque `#sin-animaciones` apaga las demás.
