@@ -178,3 +178,9 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - **Modo de pruebas y Configuración como iconos** junto a los filtros de la lista, para no ocupar la barra superior. Activo, el modo de pruebas dice «Modo de pruebas · salir». Se corrigió el botón azul vacío: dentro del Portal el fondo y el texto eran del mismo azul.
 - **Correo al Decano:** los estudiantes salen agrupados por programa (con su cantidad), con nombre en mayúscula inicial y en orden alfabético.
 - **Iconos de Configuración y Modo de pruebas al final de los filtros** (a la derecha). Con el modo de pruebas activo, el marco de la pantalla es naranja (con la etiqueta «MODO DE PRUEBAS» junto al título) y el icono del frasco se pone azul.
+
+
+## Buscador de personas y ajustes del PDF (04/12/2026)
+- Bajo el encabezado «Balances» hay un buscador por nombre, apellido o documento (sin importar tildes ni orden de las palabras). Filtra la lista y también «seleccionar todos».
+- PDF: la columna «COD.» del pénsum cursado es más ancha (caben códigos como EPA01646) y el nombre de la materia queda separado ~1,5 mm del borde en ambos pénsums.
+- Modo de pruebas: botón «Crear 20 balances de prueba» (balances aleatorios completos para probar firma y envío).

@@ -146,8 +146,8 @@
 
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
-    texto('COD.', 65.5, by, 6.1, true, 'center'); texto('PÉNSUM VIGENTE', 82.2, by, 6.1, true);
-    texto('COD.', 266.25, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 287.3, by, 6.1, true);   // la columna de código del pénsum cursado es más ancha (autora, 04/12/2026): caben códigos como EPA01646
+    texto('COD.', 65.5, by, 6.1, true, 'center'); texto('PÉNSUM VIGENTE', 85.5, by, 6.1, true);
+    texto('COD.', 266.25, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 290.5, by, 6.1, true);   // la columna de código del pénsum cursado es más ancha (autora, 04/12/2026): caben códigos como EPA01646
     texto('CRÉDITOS', 474.8, by, 6.1, true, 'center'); texto('NOTA', 514.9, by, 6.1, true, 'center'); texto('HAB.', 555.0, by, 6.1, true, 'center');
 
     /* separadores finos entre filas */
@@ -164,10 +164,10 @@
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
         texto(l.codVig, 65.5, y, fs, false, 'center');
-        textoEl(l.nombreVig, 82.2, y, fs, X.vig1 - 82.2 - 2);
+        textoEl(l.nombreVig, 85.5, y, fs, X.vig1 - 85.5 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.cod, 266.25, y, fs, false, 'center', 37);
-      textoEl(l.nombre, 287.3, y, fs, X.cnom1 - 287.3 - 2);
+      textoEl(l.nombre, 290.5, y, fs, X.cnom1 - 290.5 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
