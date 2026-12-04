@@ -104,4 +104,4 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - El botón de los correos del Portal lleva el texto envuelto en `<font>`/`<span>` blancos: Outlook de escritorio lo pintaba morado sobre el azul.
 
 ## PDF: fecha y periodo (04/12/2026)
-- La fecha de elaboración y el periodo de terminación van alineados a la derecha de su celda (x = 571,5), para que el periodo no se pegue a la etiqueta «Periodo de terminación:».
+- La fecha de elaboración y el periodo de terminación van a la derecha de su etiqueta, justo después de los dos puntos y con un espacio (`xValor` en `pdf.js`), en las dos filas.
