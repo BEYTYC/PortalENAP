@@ -112,3 +112,19 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Enlace del correo al Jefe de Programa (04/12/2026)
 - El correo «El Decano firmó…» llevaba a `enap.vercel.app/balances`, que coincide con la carpeta `balances/` del módulo: Vercel servía el módulo suelto, sin el Portal ni la sesión, y no abría nada. Ahora lleva a `/ver-balances` (reescritura en `vercel.json` y ruta en `index.html`), que abre el Portal y entra directo al módulo. El mismo problema se evita en el enlace al Decano, que usa `/firmar-balances`.
+
+## Fallo momentáneo de la lista de permisos (04/12/2026)
+- Si SharePoint falla al leer la lista de permisos del Portal, `sesionDe` reintenta hasta 3 veces y ya no corta la sesión: la marca `noVerificado`.
+- Las acciones libres (firmar como Decano, «Mi firma», cargar balance) siguen funcionando con solo la identidad @enap.edu.co; `exigir` (todo lo del Jefe) responde el aviso de reintentar.
+- `infoSesion` deja pasar a quien tiene balances pendientes de firma como Decano; a los demás les muestra el aviso «No se pudo verificar su facultad…».
+
+## Decano encargado (E) (04/12/2026)
+- El diálogo «Enviar al Decano» tiene la casilla «Es Decano encargado (E)»; se recuerda junto con los datos del Decano.
+- `enviarADecano(keys, correo, nombre, encargado)` guarda `dec.encargado` en el índice; al firmar, `firmas.decano` conserva `encargado` y el cargo «Decano de Facultad (E)».
+- En el PDF el cargo sale «Decano Facultad de <facultad del programa> (E)», también en la vista previa del Decano antes de firmar.
+- Para balances ya enviados (pendientes): se vuelven a enviar al mismo correo con la casilla marcada; el servidor permite reenviar mientras el Decano no haya firmado.
+
+## Aviso al leer la cédula y promedio en segundo plano (04/12/2026)
+- Al cargar la cédula ya no sale el cuadro grande en el centro: la fila del estudiante se anima y dice «Leyendo cédula…», «Verificando cédula…» y «Guardando cédula…» (`S.filaBusy`).
+- El certificado de promedio se genera en segundo plano (sin cuadro que bloquee la pantalla): la fila dice «Generando certificado…» y abajo aparece el aviso «Generando el certificado de promedio… (n de N)» (`S.genFondo`, `vToastGen`). Al terminar sale el mensaje de siempre; si algo falló en un balance, se agrega «Con avisos: …».
+- Mientras algo corre en segundo plano (`S.segundoPlano`) las llamadas al servidor no muestran el cuadro de «Cargando» en el centro.
