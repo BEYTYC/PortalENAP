@@ -198,3 +198,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## Estado «Completo» (04/12/2026)
 - Si todos los balances seleccionados están completos, la barra inferior solo muestra «Descargar en ZIP».
 - En un balance completo ya no aparece el botón «Cambiar cédula».
+
+## Configuración más clara y «Leyendo cédula…» inmediato (04/12/2026)
+- Configuración de cuentas: cada cuenta es una tarjeta numerada con «Correo de la persona», «Facultad» y «Programas que puede ver» (los marcados llevan ✓), una línea que resume qué verá («Solo ve: …» o «Ve todos los programas de la facultad»), «Quitar cuenta» y tres pasos de ayuda arriba.
+- «Leyendo cédula…» aparece apenas se cierra el selector de archivos (antes solo cuando el navegador entregaba el archivo, lo que tardaba con archivos en OneDrive o muy pesados). Si se cancela, el aviso se quita.

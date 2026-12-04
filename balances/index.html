@@ -1626,18 +1626,24 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* Configuración (solo la administradora): correo, facultad y programas de cada Jefe de Programa. Sin programas marcados, ve todos los de su facultad. */
   function vCuentas() {
     var m = S.modal, fac = m.facultades || [];
+    var lbl = 'font-size:10.5px;font-weight:700;letter-spacing:.05em;color:var(--navy);text-transform:uppercase';
     var filas = m.cargando ? '<div class="vacío" style="padding:18px"><span class="spin"></span> Cargando cuentas…</div>' : (m.filas || []).map(function (f, i) {
       var fo = fac.filter(function (x) { return x.nombre === f.facultad; })[0], progs = fo ? fo.programas : [];
-      return '<div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">' +
-        '<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:8px;align-items:center">' +
-        '<input type="email" data-ce="' + i + '" value="' + h(f.email) + '" placeholder="correo@enap.edu.co" style="min-width:0">' +
-        '<select data-cf="' + i + '" style="min-width:0"><option value="">Facultad…</option>' + fac.map(function (x) { return '<option value="' + h(x.nombre) + '"' + (f.facultad === x.nombre ? ' selected' : '') + '>' + h(x.nombre) + '</option>'; }).join('') + '</select>' +
-        '<button class="btn sm" data-act="cuentas-quitar" data-i="' + i + '" title="Quitar esta cuenta" aria-label="Quitar esta cuenta">✕</button></div>' +
-        (progs.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + progs.map(function (id) { var mm = PR.porId(id), on = f.programas.indexOf(id) >= 0; return '<button class="btn sm' + (on ? ' pri' : '') + '" data-act="cuentas-prog" data-i="' + i + '" data-p="' + h(id) + '">' + h(mm ? mm.nombre : id) + '</button>'; }).join('') + '</div>' +
-          '<div style="font-size:10.5px;color:var(--mute);margin-top:4px">' + (f.programas.length ? 'Solo ve y trabaja los programas marcados.' : 'Sin marcar ninguno: ve todos los programas de la facultad.') + '</div>' : '') + '</div>';
+      var ve = !f.facultad ? 'Elija la facultad para ver sus programas.' : !f.programas.length ? 'Ve todos los programas de la facultad.' : 'Solo ve: ' + f.programas.map(function (id) { var mm = PR.porId(id); return mm ? mm.nombre : id; }).join(' · ') + '.';
+      return '<div style="flex:none;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#f3f7fc;border-bottom:1px solid var(--line)"><b style="font-size:12px;color:var(--navy)">Cuenta ' + (i + 1) + '</b>' +
+        '<button class="btn sm" data-act="cuentas-quitar" data-i="' + i + '" title="Quitar esta cuenta" aria-label="Quitar esta cuenta">Quitar cuenta</button></div>' +
+        '<div style="padding:12px;display:flex;flex-direction:column;gap:12px">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' +
+        '<label class="f"><span style="' + lbl + '">Correo de la persona</span><input type="email" data-ce="' + i + '" value="' + h(f.email) + '" placeholder="nombre@enap.edu.co" style="margin-top:4px;min-width:0"></label>' +
+        '<label class="f"><span style="' + lbl + '">Facultad</span><select data-cf="' + i + '" style="margin-top:4px;min-width:0"><option value="">Elija la facultad…</option>' + fac.map(function (x) { return '<option value="' + h(x.nombre) + '"' + (f.facultad === x.nombre ? ' selected' : '') + '>' + h(x.nombre) + '</option>'; }).join('') + '</select></label></div>' +
+        (progs.length ? '<div><div style="' + lbl + '">Programas que puede ver</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + progs.map(function (id) { var mm = PR.porId(id), on = f.programas.indexOf(id) >= 0; return '<button class="btn sm' + (on ? ' pri' : '') + '" data-act="cuentas-prog" data-i="' + i + '" data-p="' + h(id) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + h(mm ? mm.nombre : id) + '</button>'; }).join('') + '</div></div>' : '') +
+        '<div style="font-size:11.5px;color:#0b3d66;background:#eaf2fb;border-radius:8px;padding:7px 10px">' + h(ve) + '</div></div></div>';
     }).join('');
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Configuración de cuentas</b><div style="color:var(--mute);font-size:11px">Correos de los Jefes de Programa, su facultad y los programas que ven. Los cambios valen desde el próximo ingreso de cada persona (hasta 5 minutos).</div></div></div>' +
-      '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0">' + filas +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Configuración de cuentas</b><div style="color:var(--mute);font-size:11px">Quién entra al módulo, de qué facultad y qué programas ve.</div></div></div>' +
+      '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0">' +
+      (m.cargando ? '' : '<ol style="margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--ink,#212529)"><li>Escriba el <b>correo</b> de la persona y elija su <b>facultad</b>.</li><li>Marque los <b>programas</b> que puede ver. Si no marca ninguno, ve todos los de la facultad.</li><li>Pulse <b>Guardar cambios</b>. Los cambios valen desde su próximo ingreso (hasta 5 minutos).</li></ol>') +
+      filas +
       (m.cargando ? '' : '<div><button class="btn sm" data-act="cuentas-agregar">+ Agregar cuenta</button></div>') +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cuentas-cancelar">Cancelar</button><button class="btn pri" data-act="cuentas-guardar"' + (m.cargando || m.guardando ? ' disabled' : '') + '>' + (m.guardando ? 'Guardando…' : 'Guardar cambios') + '</button></div></div></div>';
@@ -2638,9 +2644,34 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'reabrir') reabrir();
   });
 
+  /* «Leyendo cédula…» sale apenas se cierra el selector de archivos: el navegador tarda en entregar el archivo (sobre todo si está en OneDrive o pesa mucho)
+     y la fila parecía no hacer nada (autora, 04/12/2026). Si se cancela, o no llega el archivo, el aviso se quita. */
+  var armadoCed = null;
+  function quitarPrevioCed(a) {
+    if (!a) return; if (a.timer) clearTimeout(a.timer);
+    if (a.mostrado && !a.cargando && S.filaBusy[a.key] === 'Leyendo cédula…') { delete S.filaBusy[a.key]; render(); }
+    if (armadoCed === a) armadoCed = null;
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target, inp = t && t.matches && t.matches('input[data-ced]') ? t : (t && t.closest && t.closest('label.btn') ? t.closest('label.btn').querySelector('input[data-ced]') : null);
+    if (inp) { quitarPrevioCed(armadoCed); armadoCed = { key: inp.getAttribute('data-ced'), mostrado: false, cargando: false, timer: null }; }
+  }, true);
+  document.addEventListener('cancel', function (ev) { var t = ev.target; if (t && t.matches && t.matches('input[data-ced]')) quitarPrevioCed(armadoCed); }, true);
+  window.addEventListener('focus', function () {
+    var a = armadoCed; if (!a || a.mostrado) return;
+    setTimeout(function () {
+      if (armadoCed !== a || a.cargando || S.filaBusy[a.key]) return;
+      S.filaBusy[a.key] = 'Leyendo cédula…'; a.mostrado = true; render();
+      a.timer = setTimeout(function () { quitarPrevioCed(a); }, 15000);   // por si se canceló y el navegador no avisó
+    }, 400);
+  });
   document.addEventListener('change', function (ev) {
     var t = ev.target;
-    if (t.getAttribute && t.getAttribute('data-ced')) { cargarCedula(t.getAttribute('data-ced'), t.files); t.value = ''; return; }
+    if (t.getAttribute && t.getAttribute('data-ced')) {
+      if (armadoCed) { armadoCed.cargando = true; if (armadoCed.timer) clearTimeout(armadoCed.timer); armadoCed = null; }
+      if (!t.files || !t.files.length) { if (S.filaBusy[t.getAttribute('data-ced')] === 'Leyendo cédula…') { delete S.filaBusy[t.getAttribute('data-ced')]; render(); } return; }
+      cargarCedula(t.getAttribute('data-ced'), t.files); t.value = ''; return;
+    }
     if (t.hasAttribute && t.hasAttribute('data-cf')) { var fcg = S.modal.filas[+t.getAttribute('data-cf')]; fcg.facultad = t.value; fcg.programas = []; render(); return; }
     if (t.id === 'fe-file') { cargarFirma(t.files && t.files[0]); return; }
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
