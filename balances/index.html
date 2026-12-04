@@ -207,7 +207,7 @@ input[type=checkbox]{padding:0;box-shadow:none}
 .modal .box{border-radius:16px;border-top:0;box-shadow:0 24px 60px -20px rgba(6,42,74,.55);animation:ent .2s ease both}
 .modal .hd{border-bottom:1px solid #e3eaf1}
 .vacío{color:#566370;text-align:center;padding:26px}
-html.embebido .tabs .btn.nav{background:#0b3d66;border-color:#0b3d66}
+/* (se quitó la regla que ponía azul marino el fondo de los botones de la barra dentro del Portal: el texto también era azul marino y el botón «Modo de pruebas» se veía como un bloque vacío) */
 </style>
 <style id="sin-desplazamiento-lateral">
 /* Móvil: la página nunca se desplaza hacia los lados */
@@ -392,6 +392,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       try { localStorage.setItem('balance.pensums', JSON.stringify(JSON.parse(localStorage.getItem('balance.pensums') || '[]').filter(function (x) { return x.id !== id; }))); } catch (e) {}
       return Promise.resolve(true);
     },
+    cuentas: function () { return GAS ? srvAuth('leerCuentas') : Promise.resolve({ cuentas: [], facultades: [], administradoras: [] }); },
+    guardarCuentas: function (lista) { return GAS ? srvAuth('guardarCuentas', JSON.stringify(lista)) : Promise.resolve(true); },
     listar: function (periodo) {
       if (GAS) return srvAuth('listarBalances', periodo || '');
       var out = [];
@@ -1090,7 +1092,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="tabs">' + deco +
       '<span class="titulo">Generador de Balances Académico</span>' +
       (hay && S.vista !== 'revision' ? estHtml() : '') +
-      '<div class="navbtns">' + (S.sesion && S.sesion.admin && GAS && S.vista === 'inicio' ? '<button class="btn nav' + (enPruebas() ? ' dorado' : '') + '" data-act="modo-pruebas" title="Balances y correos de prueba, aparte de los reales: nada de lo real se modifica y los correos llegan a su cuenta">' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas') + '</button>' : '') + (S.pendDec.length ? '<button class="btn nav dorado" data-act="abrir-decano">Firmar como Decano (' + S.pendDec.length + ')</button>' : '') + (hay && S.vista !== 'inicio' && S.vista !== 'revision' ? '<button class="btn nav" data-act="atras">' + icoAtras + 'Atrás</button>' : '') +
+      '<div class="navbtns">' + (S.pendDec.length ? '<button class="btn nav dorado" data-act="abrir-decano">Firmar como Decano (' + S.pendDec.length + ')</button>' : '') + (hay && S.vista !== 'inicio' && S.vista !== 'revision' ? '<button class="btn nav" data-act="atras">' + icoAtras + 'Atrás</button>' : '') +
       '</div>' +
       '</div>';
   }
@@ -1269,6 +1271,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:11px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
         '<span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0">' +
+        (S.sesion && S.sesion.admin && GAS ? '<button class="btn sm" data-act="cuentas-abrir" title="Configuración: correos, facultades y programas de cada Jefe de Programa" aria-label="Configuración" style="display:inline-flex;align-items:center;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm' + (enPruebas() ? ' dorado' : '') + '" data-act="modo-pruebas" title="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas: balances y correos de prueba, aparte de los reales; nada de lo real se modifica y los correos llegan a su cuenta') + '" aria-label="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas') + '" style="display:inline-flex;align-items:center;gap:5px;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 15h9"/></svg>' + (enPruebas() ? '<span style="font-size:11px">Modo de pruebas · salir</span>' : '') + '</button>' : '') +
         '<select id="f-estado" style="max-width:160px;min-width:118px;flex:1 1 118px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los estados</option>' + ESTADOS_LISTA.map(function (e) { return '<option value="' + e[0] + '"' + (S.filtroEstado === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>' +
         '<select id="f-periodo" title="Periodo en que se creó el balance (todos los periodos si no elige uno)" style="max-width:100px;min-width:84px;flex:0 1 84px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Periodo</option>' + opcionesPeriodo().map(function (x) { return '<option value="' + x + '"' + (S.filtroPeriodo === x ? ' selected' : '') + '>' + x.replace('-', ' - ') + '</option>'; }).join('') + '</select>' +
         (fil ? '<select id="f-programa" style="max-width:200px;min-width:130px;flex:1 1 140px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los programas</option>' + opsProg.map(function (j) { var m = PR.porId(j); return '<option value="' + h(j) + '"' + (S.filtroPrograma === j ? ' selected' : '') + '>' + h(m ? m.nombre : j) + '</option>'; }).join('') + '</select>' : '') +
@@ -1543,6 +1546,25 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* ───── modal de selección de asignatura del SMA ───── */
   /* ───── firma del Decano por correo ───── */
+  /* Configuración (solo la administradora): correo, facultad y programas de cada Jefe de Programa. Sin programas marcados, ve todos los de su facultad. */
+  function vCuentas() {
+    var m = S.modal, fac = m.facultades || [];
+    var filas = m.cargando ? '<div class="vacío" style="padding:18px"><span class="spin"></span> Cargando cuentas…</div>' : (m.filas || []).map(function (f, i) {
+      var fo = fac.filter(function (x) { return x.nombre === f.facultad; })[0], progs = fo ? fo.programas : [];
+      return '<div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff">' +
+        '<div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:8px;align-items:center">' +
+        '<input type="email" data-ce="' + i + '" value="' + h(f.email) + '" placeholder="correo@enap.edu.co" style="min-width:0">' +
+        '<select data-cf="' + i + '" style="min-width:0"><option value="">Facultad…</option>' + fac.map(function (x) { return '<option value="' + h(x.nombre) + '"' + (f.facultad === x.nombre ? ' selected' : '') + '>' + h(x.nombre) + '</option>'; }).join('') + '</select>' +
+        '<button class="btn sm" data-act="cuentas-quitar" data-i="' + i + '" title="Quitar esta cuenta" aria-label="Quitar esta cuenta">✕</button></div>' +
+        (progs.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + progs.map(function (id) { var mm = PR.porId(id), on = f.programas.indexOf(id) >= 0; return '<button class="btn sm' + (on ? ' pri' : '') + '" data-act="cuentas-prog" data-i="' + i + '" data-p="' + h(id) + '">' + h(mm ? mm.nombre : id) + '</button>'; }).join('') + '</div>' +
+          '<div style="font-size:10.5px;color:var(--mute);margin-top:4px">' + (f.programas.length ? 'Solo ve y trabaja los programas marcados.' : 'Sin marcar ninguno: ve todos los programas de la facultad.') + '</div>' : '') + '</div>';
+    }).join('');
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Configuración de cuentas</b><div style="color:var(--mute);font-size:11px">Correos de los Jefes de Programa, su facultad y los programas que ven. Los cambios valen desde el próximo ingreso de cada persona (hasta 5 minutos).</div></div></div>' +
+      '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0">' + filas +
+      (m.cargando ? '' : '<div><button class="btn sm" data-act="cuentas-agregar">+ Agregar cuenta</button></div>') +
+      (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cuentas-cancelar">Cancelar</button><button class="btn pri" data-act="cuentas-guardar"' + (m.cargando || m.guardando ? ' disabled' : '') + '>' + (m.guardando ? 'Guardando…' : 'Guardar cambios') + '</button></div></div></div>';
+  }
   function vEnviarDecano() {
     var m = S.modal;
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>' + (m.soloGuardar ? 'Datos del Decano' : 'Enviar al Decano para su firma') + '</b><div style="color:var(--mute);font-size:11px">' + (m.soloGuardar ? 'Se guardan para los próximos balances de esta facultad; puede editarlos cuando quiera.' : m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.') + '</div></div></div>' +
@@ -2225,6 +2247,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function avisoExceso(bq) { aviso('Ya se completaron los créditos', 'El pénsum exige ' + bq.req + ' créditos en ' + String(bq.label || 'electivas').toLowerCase() + ' y no se pueden poner más: el balance no puede superar los créditos del programa.'); }
   function vModal() {
+    if (S.modal.tipo === 'cuentas') return vCuentas();
     if (S.modal.tipo === 'enviarDecano') return vEnviarDecano();
     if (S.modal.tipo === 'decano') return vDecano();
     if (S.modal.tipo === 'pensum') return vPensum();
@@ -2274,6 +2297,26 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.modal = { tipo: 'enviarDecano', hayFirmados: hayFirmados, todosPend: todosPend, keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', encargado: !!dd.encargado, err: null, enviando: false }; render(); return;
     }
     if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', encargado: !!di0.encargado, err: null, enviando: false }; render(); return; }
+    if (act === 'cuentas-abrir') {
+      S.modal = { tipo: 'cuentas', cargando: true, filas: [], facultades: [], err: null }; render();
+      Backend.cuentas().then(function (r) { if (!S.modal || S.modal.tipo !== 'cuentas') return; S.modal.cargando = false; S.modal.facultades = r.facultades || []; S.modal.filas = (r.cuentas || []).map(function (c) { return { email: c.email, facultad: c.facultad || '', programas: (c.programas || []).slice() }; }); render(); })
+        .catch(function (err) { if (S.modal && S.modal.tipo === 'cuentas') { S.modal.cargando = false; S.modal.err = 'No se pudo cargar la configuración: ' + err.message; render(); } });
+      return;
+    }
+    if (act === 'cuentas-cancelar') { S.modal = null; render(); return; }
+    if (act === 'cuentas-agregar') { S.modal.filas.push({ email: '', facultad: '', programas: [] }); S.modal.err = null; render(); return; }
+    if (act === 'cuentas-quitar') { S.modal.filas.splice(+t.getAttribute('data-i'), 1); render(); return; }
+    if (act === 'cuentas-prog') { var cf = S.modal.filas[+t.getAttribute('data-i')], cp = t.getAttribute('data-p'), ci = cf.programas.indexOf(cp); if (ci >= 0) cf.programas.splice(ci, 1); else cf.programas.push(cp); render(); return; }
+    if (act === 'cuentas-guardar') {
+      var cm = S.modal; cm.err = null;
+      var vistos = {}, malo = '';
+      cm.filas.forEach(function (f) { f.email = String(f.email || '').trim().toLowerCase(); if (!malo) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) malo = 'Revise el correo «' + f.email + '».'; else if (vistos[f.email]) malo = 'El correo ' + f.email + ' está repetido.'; else if (!f.facultad) malo = 'Elija la facultad de ' + f.email + '.'; vistos[f.email] = true; } });
+      if (malo) { cm.err = malo; render(); return; }
+      cm.guardando = true; render();
+      Backend.guardarCuentas(cm.filas).then(function () { S.modal = null; S.msg = { t: 'ok', x: 'Configuración de cuentas guardada.' }; render(); })
+        .catch(function (err) { cm.guardando = false; cm.err = 'No se pudo guardar: ' + err.message; render(); });
+      return;
+    }
     if (act === 'ed-cancelar') { S.modal = null; render(); return; }
     if (act === 'ed-enviar') { enviarDecano(); return; }
     if (act === 'ed-marcar') {   // balances ya enviados y pendientes: solo cambia (E) sí/no, sin volver a escribirle al Decano
@@ -2499,6 +2542,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   document.addEventListener('change', function (ev) {
     var t = ev.target;
     if (t.getAttribute && t.getAttribute('data-ced')) { cargarCedula(t.getAttribute('data-ced'), t.files); t.value = ''; return; }
+    if (t.hasAttribute && t.hasAttribute('data-cf')) { var fcg = S.modal.filas[+t.getAttribute('data-cf')]; fcg.facultad = t.value; fcg.programas = []; render(); return; }
     if (t.id === 'fe-file') { cargarFirma(t.files && t.files[0]); return; }
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
     if (t.id === 'mm-tipo' || t.id === 'mm-desde') { if (S.modal && S.modal.tipo === 'manual') { S.modal.f = leerManual(); render(); } return; }
@@ -2545,6 +2589,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   document.addEventListener('input', function (ev) {
     var t = ev.target;
     if (t.hasAttribute && t.hasAttribute('data-pe')) { S.modal.items[+t.getAttribute('data-i')][t.getAttribute('data-pe')] = t.value; var tt = document.getElementById('pe-total'); if (tt) tt.innerHTML = '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(S.modal.items); return; }
+    if (t.hasAttribute && t.hasAttribute('data-ce')) { S.modal.filas[+t.getAttribute('data-ce')].email = t.value; return; }
     if (t.id === 'fe-grado') { S.firmaEd.grado = t.value.toUpperCase(); var nm = document.querySelector('.fenom b'); if (nm) nm.textContent = ((S.firmaEd.grado ? S.firmaEd.grado + ' ' : '') + datosFirmante().nombre).toUpperCase(); return; }
     if (t.id === 'fe-k') { S.firmaEd.pos.k = +t.value; if (S.firmaEd.poner) S.firmaEd.poner(); return; }
     if (t.id === 'pe-nombre') { S.modal.nombre = t.value; return; }

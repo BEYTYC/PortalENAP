@@ -84,3 +84,36 @@ test('el Decano no puede firmar más de 40 balances por tanda (el servidor lo re
   const claves = Array.from({ length: 41 }, (_, i) => 'balance:x:' + i);
   await assert.rejects(() => T.A.firmarDecano({ email: 'dfin@enap.edu.co' }, claves), (e) => e.status === 400 && /40/.test(e.message));
 });
+
+test('correo al Decano: estudiantes agrupados por programa, con mayúscula inicial y en orden', () => {
+  const h = T.listaPorPrograma([
+    { prog: 'Maestría en Gestión Logística', nombre: 'QUIMBAYO CAÑÓN FABIÁN FERNANDO' },
+    { prog: 'Administración', nombre: 'TORRES BUENO YERSON ALEJANDRO' },
+    { prog: 'Maestría en Gestión Logística', nombre: 'GUERRA MERCADO LAURENT YOLIMA' }]);
+  assert.ok(h.indexOf('Administración (1)') < h.indexOf('Maestría en Gestión Logística (2)'));
+  assert.ok(h.indexOf('Guerra Mercado Laurent Yolima') < h.indexOf('Quimbayo Cañón Fabián Fernando'));
+  assert.ok(!/QUIMBAYO/.test(h));
+});
+
+test('configuración de cuentas: solo la administradora, y se rechaza lo inválido antes de guardar', async () => {
+  const admin = { email: 'sea@enap.edu.co', admin: true }, jefe = { email: 'cpadm@enap.edu.co', admin: false };
+  await assert.rejects(() => T.A.leerCuentas(jefe), (e) => e.status === 403);
+  await assert.rejects(() => T.A.guardarCuentas(jefe, '[]'), (e) => e.status === 403);
+  await assert.rejects(() => T.A.guardarCuentas(admin, 'no es json'), (e) => e.status === 400);
+  const fila = (o) => JSON.stringify([Object.assign({ email: 'x@enap.edu.co', facultad: 'Administración', programas: [] }, o)]);
+  await assert.rejects(() => T.A.guardarCuentas(admin, fila({ email: 'x@gmail.com' })), (e) => e.status === 400 && /institucional/.test(e.message));
+  await assert.rejects(() => T.A.guardarCuentas(admin, fila({ facultad: 'Inventada' })), (e) => e.status === 400);
+  await assert.rejects(() => T.A.guardarCuentas(admin, JSON.stringify([{ email: 'a@enap.edu.co', facultad: 'Ingeniería' }, { email: 'A@enap.edu.co', facultad: 'Ingeniería' }])), (e) => e.status === 400 && /repetido/.test(e.message));
+});
+
+test('la configuración guardada manda sobre la lista del código, y quitar una cuenta le quita el acceso', () => {
+  try {
+    T.setCuentasCfg({ cuentas: { 'nuevo@enap.edu.co': { facultad: 'Ingeniería', programas: ['ing-naval'] }, 'cpadm@enap.edu.co': { facultad: 'Administración', programas: ['administracion'] } }, quitadas: ['jcley@enap.edu.co'] });
+    const ef = T.cuentasEfectivas();
+    assert.deepEqual(ef['nuevo@enap.edu.co'].programas, ['ing-naval']);
+    assert.equal(ef['nuevo@enap.edu.co'].siempre, true);
+    assert.deepEqual(ef['cpadm@enap.edu.co'].programas, ['administracion']);
+    assert.equal(ef['jcley@enap.edu.co'], undefined);
+    assert.deepEqual(ef['posfam@enap.edu.co'].programas, ['esp-logistica', 'mae-logistica']);   // lo no tocado sigue igual
+  } finally { T.setCuentasCfg({ cuentas: {}, quitadas: [] }); }
+});

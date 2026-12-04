@@ -37,7 +37,7 @@ const CARPETA_NUEVA = 'Balances Académicos';
    _PRUEBAS (los documentos reales no se tocan; las imágenes de firma se comparten) y todos los correos llegan a la administradora que está probando. */
 const CTX = new AsyncLocalStorage();
 const enPruebas = () => !!(CTX.getStore() && CTX.getStore().prueba);
-const rutaDe = (nombre) => (enPruebas() && !/^firma_/.test(nombre) ? CARPETA + '/_PRUEBAS' : CARPETA) + '/' + nombre;
+const rutaDe = (nombre) => (enPruebas() && !/^(firma_|_cuentas)/.test(nombre) ? CARPETA + '/_PRUEBAS' : CARPETA) + '/' + nombre;
 let CARPETA = CARPETA_ANTERIOR;   /* se resuelve en prepararCarpeta(): junto a "Promedios Académicos" */
 const REMITENTE = process.env.CORREO_REMITENTE || 'certificaciones@enap.edu.co';
 const PORTAL_URL = (process.env.PORTAL_URL || 'https://enap.vercel.app').replace(/\/+$/, '') + '/';
@@ -79,6 +79,17 @@ const PROGRAMAS_DE_CUENTA = {
   'cadoctoradocm@enap.edu.co': ['cn-navales']
 };
 
+/* Cuentas editables desde el botón «Configuración» (solo la administradora): _cuentas.json = { cuentas: { correo: { facultad, programas } }, quitadas: [correos] }.
+   Lo que se guarda ahí manda sobre la lista de arriba; sin archivo, rige la lista del código. */
+let CUENTAS_CFG = { cuentas: {}, quitadas: [] };
+function cuentasEfectivas() {
+  const ef = {};
+  Object.keys(FACULTAD_DE_CUENTA).forEach((c) => { ef[c] = { facultad: FACULTAD_DE_CUENTA[c], programas: (PROGRAMAS_DE_CUENTA[c] || []).slice(), siempre: true }; });
+  Object.keys(PROGRAMAS_DE_CUENTA).forEach((c) => { if (!ef[c]) ef[c] = { facultad: '', programas: PROGRAMAS_DE_CUENTA[c].slice(), siempre: false }; });
+  (CUENTAS_CFG.quitadas || []).forEach((c) => { delete ef[c]; });
+  Object.keys(CUENTAS_CFG.cuentas || {}).forEach((c) => { const x = CUENTAS_CFG.cuentas[c] || {}; ef[c] = { facultad: x.facultad || '', programas: Array.isArray(x.programas) ? x.programas.slice() : [], siempre: true }; });
+  return ef;
+}
 /* Programas de cada facultad (ids de balances/programas.js). Cada Jefe de Programa ve y trabaja los balances de los programas de su facultad (la que tiene en la lista de permisos del Portal). */
 const PROGRAMAS_FACULTAD = {
   'administracion': ['administracion', 'administracion-maritima', 'esp-logistica', 'mae-logistica'],
@@ -238,11 +249,13 @@ async function sesionDe(token) {
     } catch (e) { fallo = e; if (i < 1) await new Promise((ok) => setTimeout(ok, 400)); }
   }
   try { modulos = await require('./accesos-modulos.js').modulosDe(email); } catch (_) { /* sin módulos extra */ }
+  await cargarCuentasCfg();
+  const cta = cuentasEfectivas()[email], siempre = !!(cta && cta.siempre);
   const admin = ADMINS.includes(email) || rls.includes('ADMIN');
   /* Si la lista de permisos no se pudo leer, la sesión sigue (el Decano solo necesita su identidad para firmar lo que le enviaron), pero sin acceso de Jefe: eso lo corta `exigir`. */
-  const noVerificado = !!fallo && !admin && !SIEMPRE.includes(email) && !modulos.includes(MODULO);
-  const acceso = admin || SIEMPRE.includes(email) || !!facultad || modulos.includes(MODULO);
-  const programas = admin ? null : (PROGRAMAS_DE_CUENTA[email] || programasDeFacultad(facultad || FACULTAD_DE_CUENTA[email] || ''));
+  const noVerificado = !!fallo && !admin && !siempre && !modulos.includes(MODULO);
+  const acceso = admin || siempre || !!facultad || modulos.includes(MODULO);
+  const programas = admin ? null : (cta && cta.programas && cta.programas.length ? cta.programas : programasDeFacultad(facultad || (cta && cta.facultad) || ''));
   const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false, noVerificado };
   SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 5 * 1000 : 5 * 60 * 1000) });
   if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
@@ -263,7 +276,7 @@ const delJefe = (s, res) => deAdmin(res) && delPrograma(s, res);
 /* A quién avisar cuando el Decano firma: a quien generó el balance y, si lo generó la administradora, también a los Jefes de Programa del programa (autora, 04/12/2026). */
 const destinatariosJefe = (e) => {
   const l = [String(e.por || '').toLowerCase()].filter(Boolean);
-  if (deAdmin(e)) Object.keys(PROGRAMAS_DE_CUENTA).forEach((c) => { if (PROGRAMAS_DE_CUENTA[c].indexOf(e.programaId) >= 0 && l.indexOf(c) < 0) l.push(c); });
+  if (deAdmin(e)) { const ef = cuentasEfectivas(); Object.keys(ef).forEach((c) => { const ps = ef[c].programas.length ? ef[c].programas : programasDeFacultad(ef[c].facultad); if (ps.indexOf(e.programaId) >= 0 && l.indexOf(c) < 0) l.push(c); }); }
   return l;
 };
 const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || delJefe(s, res) || (res.dec && res.dec.correo === s.email));
@@ -338,6 +351,51 @@ A.infoSesion = async (s) => {
   }
   return s.admin ? Object.assign({}, s, { cuentas: FACULTAD_DE_CUENTA }) : s;
 };
+
+/* ───── Configuración de cuentas (solo la administradora): correos, facultades y programas de cada Jefe de Programa ───── */
+const FACULTADES = [['Administración', 'administracion'], ['Ciencias Navales', 'ciencias navales'], ['Infantería de Marina', 'infanteria de marina'], ['Ingeniería', 'ingenieria'], ['Marina Mercante', 'marina mercante'], ['Oceanografía', 'oceanografia']];
+async function cargarCuentasCfg() {
+  try { await prepararCarpeta(); const { valor } = await leerJson('_cuentas.json'); CUENTAS_CFG = valor && typeof valor === 'object' ? { cuentas: valor.cuentas || {}, quitadas: valor.quitadas || [] } : { cuentas: {}, quitadas: [] }; } catch (_) { /* sin lectura: rige lo último conocido o la lista del código */ }
+}
+A.leerCuentas = async (s) => {
+  if (!s.admin) throw error('Solo la administradora puede ver la configuración de cuentas.', 403);
+  await cargarCuentasCfg();
+  const ef = cuentasEfectivas();
+  return {
+    cuentas: Object.keys(ef).sort().map((c) => ({ email: c, facultad: ef[c].facultad, programas: ef[c].programas, acceso: ef[c].siempre })),
+    facultades: FACULTADES.map((f) => ({ nombre: f[0], programas: PROGRAMAS_FACULTAD[f[1]] || [] })),
+    administradoras: ADMINS
+  };
+};
+A.guardarCuentas = async (s, json) => {
+  if (!s.admin) throw error('Solo la administradora puede cambiar la configuración de cuentas.', 403);
+  if (enPruebas()) throw error('Salga del modo de pruebas para cambiar las cuentas: este cambio sí es real.', 400);
+  let lista; try { lista = JSON.parse(json); } catch (_) { lista = null; }
+  if (!Array.isArray(lista) || lista.length > 200) throw error('La lista de cuentas no es válida.', 400);
+  const cuentas = {}, vistos = new Set();
+  lista.forEach((x) => {
+    const c = String((x && x.email) || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c) || !c.endsWith('@' + DOMINIO)) throw error(`El correo «${c || '(vacío)'}» no es institucional válido (@${DOMINIO}).`, 400);
+    if (vistos.has(c)) throw error(`El correo ${c} está repetido.`, 400);
+    vistos.add(c);
+    const fac = FACULTADES.find((f) => f[0] === String((x && x.facultad) || ''));
+    if (!fac) throw error(`Elija la facultad de ${c}.`, 400);
+    const validos = PROGRAMAS_FACULTAD[fac[1]] || [];
+    const progs = (Array.isArray(x.programas) ? x.programas : []).filter((p) => validos.indexOf(p) >= 0);
+    cuentas[c] = { facultad: fac[0], programas: progs };
+  });
+  const base = Object.keys(cuentasEfectivasBase());
+  const quitadas = base.filter((c) => !vistos.has(c));
+  await asegurarCarpeta();
+  await escribirJson('_cuentas.json', { cuentas, quitadas, actualizado: ahora(), por: s.email });
+  CUENTAS_CFG = { cuentas, quitadas };
+  SESIONES.clear();
+  return true;
+};
+function cuentasEfectivasBase() {
+  const guardada = CUENTAS_CFG; CUENTAS_CFG = { cuentas: {}, quitadas: [] };
+  try { return cuentasEfectivas(); } finally { CUENTAS_CFG = guardada; }
+}
 
 A.obtenerDecano = async (s) => { const { valor } = await leerJson('_ajustes.json'); return (valor && valor.decano) || ''; };
 A.guardarDecano = async (s, nombre) => {
@@ -425,15 +483,23 @@ A.eliminarBalance = async (s, key) => {
 };
 
 /* ───── Firma del Decano por correo ───── */
+/* Lista de estudiantes del correo al Decano: agrupada por programa, con los nombres en mayúscula inicial (autora, 04/12/2026). */
+const listaPorPrograma = (grupos) => {
+  const { titulo } = require('../balances/motor.js'), por = {};
+  (grupos || []).forEach((g) => { (por[g.prog] = por[g.prog] || []).push(titulo(g.nombre)); });
+  return Object.keys(por).sort((a, b) => a.localeCompare(b, 'es')).map((p) =>
+    `<p style="margin:14px 0 4px;font-size:14.5px;color:#0b3d66;font-weight:600">${esc(p)} (${por[p].length})</p><ul style="font-size:14.5px;color:#334155;margin:0 0 6px;padding-left:22px">` +
+    por[p].sort((a, b) => a.localeCompare(b, 'es')).map((n) => `<li style="margin:2px 0">${esc(n)}</li>`).join('') + '</ul>').join('');
+};
 A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
   correoDecano = String(correoDecano || '').trim().toLowerCase();
   if (!correoValido(correoDecano)) throw error('Escriba un correo válido para el Decano.', 400);
   if (enPruebas()) correoDecano = s.email;   /* en pruebas la administradora hace de Decano: ve el balance pendiente y lo firma con su cuenta */
   const nom = String(nombreDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
-  const enviados = [], omitidos = [], enviadosKeys = [];
+  const enviados = [], omitidos = [], enviadosKeys = [], grupos = [];
   await mutar('_indice.json', () => ({}), (idx) => {
-    enviados.length = 0; omitidos.length = 0; enviadosKeys.length = 0;   /* si hay que reintentar por una escritura simultánea, se vuelve a calcular */
+    enviados.length = 0; omitidos.length = 0; enviadosKeys.length = 0; grupos.length = 0;   /* si hay que reintentar por una escritura simultánea, se vuelve a calcular */
     keys.forEach((k) => {
       const e = idx[k];
       if (!e || !puedeEditar(s, e)) return;
@@ -442,15 +508,15 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
       if (e.dec && e.dec.estado === 'firmado') { omitidos.push(`${nombre} (ya lo firmó el Decano)`); return; }
       e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nom, enviado: ahora() };
       if (encargado === true) e.dec.encargado = true;   /* Decano encargado (E): el cargo del balance sale con «(E)» */
-      enviados.push(nombre); enviadosKeys.push(k);
+      enviados.push(nombre); enviadosKeys.push(k); grupos.push({ prog: NOMBRES_PROGRAMA[e.programaId] || e.programaId || 'Sin programa', nombre });
     });
   });
   let aviso = '';
   if (enviados.length) {
-    const extra = '';
+    const extra = listaPorPrograma(grupos);
     aviso = await enviarCorreo(correoDecano, `Balances académicos para su firma (${enviados.length})`, 'Balances académicos para su firma',
       [`Ha recibido ${enviados.length === 1 ? 'un balance académico' : enviados.length + ' balances académicos'} para su firma digital, ${enviados.length === 1 ? 'enviado' : 'enviados'} por el Jefe de Programa <b>${esc(await conGrado(s.email, s.nombre))}</b>.`,
-       'Para revisarlos y firmarlos, pulse el botón <b>Firmar Balances Académicos</b>: ingresa con su cuenta institucional y llega directo a los balances.'], enviados, extra, { texto: 'Firmar Balances Académicos', url: PORTAL_URL + 'firmar-balances' + (enPruebas() ? '?prueba=1' : '') });
+       'Para revisarlos y firmarlos, pulse el botón <b>Firmar Balances Académicos</b>: ingresa con su cuenta institucional y llega directo a los balances.'], [], extra, { texto: 'Firmar Balances Académicos', url: PORTAL_URL + 'firmar-balances' + (enPruebas() ? '?prueba=1' : '') });
   }
   return { enviados: enviados.length, omitidos, avisoCorreo: aviso };
 };
@@ -729,4 +795,4 @@ module.exports = async function handler(req, res) {
     res.status(e && e.status ? e.status : 500).json({ error: e instanceof Error ? e.message : String(e) });
   }
 };
-module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres, PROGRAMAS_DE_CUENTA, PROGRAMAS_FACULTAD, programasDeFacultad, delPrograma, delJefe, deAdmin, destinatariosJefe, ADMINS, periodoDeBalance };
+module.exports._test = { cuentasEfectivas, cuentasEfectivasBase, setCuentasCfg: (c) => { CUENTAS_CFG = c; }, listaPorPrograma, limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres, PROGRAMAS_DE_CUENTA, PROGRAMAS_FACULTAD, programasDeFacultad, delPrograma, delJefe, deAdmin, destinatariosJefe, ADMINS, periodoDeBalance };
