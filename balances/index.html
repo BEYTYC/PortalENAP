@@ -2532,6 +2532,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (GAS && S.sesion && S.sesion.admin) (function reorg(i) { srvAuth('reorganizar').then(function (r) { if (r && r.movidos > 0 && r.pendientes > 0 && i < 40) reorg(i + 1); }).catch(function () {}); })(0);
       var directo = false; try { directo = sessionStorage.getItem('PortalENAP_firmarBalances') === '1'; sessionStorage.removeItem('PortalENAP_firmarBalances'); } catch (e) {}
       if (directo) abrirDecano(true);      // enlace del correo: va de una a los balances por firmar
+      else if (GAS && S.sesion && !S.sesion.roles.length) Backend.pendientesDecano().then(function (l) { if (l && l.length) abrirDecano(true); }).catch(function () {});   // entró por el menú sin permiso de módulo pero con balances por firmar (Decano, también encargado): pasa directo a firmarlos
     })
     .catch(function (err) {
       S.arranque = false; S.errorArranque = err.message; S.fueraPortal = !!err.fueraPortal; render();
