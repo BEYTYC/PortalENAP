@@ -3577,8 +3577,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           if (item.status === 'ok' && item.nombre === 'Registro Cursos de Extensión') abrirSubsistema('viewRegistro', 'Registro Cursos de Extensión');
           else if (item.status === 'ok' && item.nombre === 'Aprobación de Grados') { abrirSubsistema('viewTitulacion', 'Aprobación de Grados'); cargarTitulacion(); }
           else if (item.status === 'ok' && item.nombre === 'Generación de Balances Académicos') {
-            if (!tieneFacultad() && !modConcedido(item.nombre) && CUENTAS_TODO_ACCESO.indexOf(correoSesion()) === -1) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); window.PortalENAP.ventanaAcceso(item.nombre, item.quien); } catch (e) {} }
-            else { abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); }
+            /* Siempre se abre: el módulo verifica en el servidor. Quien no tiene permiso ve su pantalla «Sin acceso» con «Solicitar acceso»; un Decano (también encargado, de otra facultad) con balances pendientes de firma pasa directo a firmarlos (autora, 04/12/2026). */
+            if (!tieneFacultad() && !modConcedido(item.nombre) && CUENTAS_TODO_ACCESO.indexOf(correoSesion()) === -1) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); } catch (e) {} }
+            abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances();
           }
           else if (item.status === 'ok' && item.nombre === 'Antigüedades ENAP') { abrirSubsistema('viewAntiguedades', 'Antigüedades ENAP'); cargarAntiguedades(); }
           else if (item.status === 'ok' && item.nombre === 'Generación de Promedios Académicos') { if (rolesSesion.indexOf('ADMIN') === -1 && CUENTAS_TODO_ACCESO.indexOf(correoSesion()) === -1) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); } catch (er) {} window.PortalENAP.ventanaAcceso(item.nombre, 'Este módulo es solo para administradores del Portal.'); closeAllNav(); } else { abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); } }
