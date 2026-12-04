@@ -1804,7 +1804,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         S.grupo.msg = { t: t, x: x };
         render();
         var gg = S.guardados.filter(function (z) { return z.key === key; })[0];
-        if (gg && gg.dec && gg.dec.estado === 'firmado' && gg.ced && !gg.prom) generarPromedios([gg]);   // el promedio se genera solo, sin preguntar
+        if (gg && gg.dec && gg.dec.estado === 'firmado' && gg.ced && !gg.prom && gg.completo !== false) generarPromedios([gg]);   // el promedio se genera solo, sin preguntar
       });
     }).catch(function (err) { finCed(); render(); aviso(err.rechazo ? 'La cédula no corresponde' : 'No se pudo cargar la cédula', err.message); });
   }
@@ -1899,6 +1899,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function generarPromedios(lista) {
     var sel = lista || S.guardados.filter(function (g) { return S.sel[g.key] && g.dec && g.dec.estado === 'firmado' && g.ced && !g.prom; }); if (!sel.length) return;
+    /* El Decano puede firmar un balance con errores; el promedio no se genera hasta que el Jefe de Programa lo complete (autora, 04/12/2026). */
+    var incompletos = sel.filter(function (g) { return g.completo === false; });
+    if (incompletos.length) {
+      sel = sel.filter(function (g) { return g.completo !== false; });
+      var nomI = incompletos.map(function (g) { var e = g.estudiante || {}; return ((e.apellidos || '') + ' ' + (e.nombres || '')).trim() || g.key; }).slice(0, 5).join(' · ');
+      aviso('Balance incompleto', (incompletos.length === 1 ? 'Este balance está incompleto' : 'Estos ' + incompletos.length + ' balances están incompletos') + ' (' + nomI + (incompletos.length > 5 ? '…' : '') + '). El Jefe de Programa debe completarlo antes de generar el promedio.' + (sel.length ? ' Se generan los demás.' : ''));
+      if (!sel.length) return;
+    }
     if (!GAS) { aviso('Solo dentro del Portal', 'El certificado de promedio solo se genera dentro del Portal.'); return; }
     if (enPruebas()) { aviso('Modo de pruebas', 'En el modo de pruebas no se genera el certificado de promedio, porque quedaría registrado en el módulo de Promedios (documentos reales).'); return; }
     if (sel.length > 20) { aviso('Máximo 20 por vez', 'Seleccionó ' + sel.length + ' balances. Genere el promedio de máximo 20 a la vez: quite la selección de los demás y repita con el resto.'); return; }

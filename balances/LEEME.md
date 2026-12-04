@@ -141,3 +141,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Vista previa con las fuentes del Portal (04/12/2026)
 - La vista previa del balance (y la del Decano) se dibuja con pdf.js usando las fuentes incluidas en `vendor/standard_fonts/` (Liberation Sans, equivalente de Helvetica; licencia en `LICENSE_LIBERATION`) y no con las del computador (`useSystemFonts: false`). En un equipo (posfam) todo el texto de la vista previa salía como símbolos. El PDF descargado no cambia.
+
+## El promedio espera a que el balance esté completo (04/12/2026)
+- El Decano puede firmar un balance aunque tenga errores (el servidor no exige que esté completo). El certificado de promedio, en cambio, **no se genera** mientras el balance siga incompleto (`generarPromedios` omite los balances con `completo === false` y avisa; tampoco se genera solo al cargar la cédula). Cuando el Jefe de Programa lo completa, el promedio se genera como siempre.
+- Completar solo nombres cortados conserva las firmas del Jefe y del Decano; si el Jefe cambia el contenido (asignaturas, notas), el balance se reabre y las firmas se anulan.
