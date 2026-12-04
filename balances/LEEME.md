@@ -152,3 +152,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Avisos de carga: tarjeta con franja y tres puntos (04/12/2026)
 - El cuadro general de espera (`#ocupado`) y el de «Guardando balance» (`vGuardando`) usan el diseño E elegido por la autora: tarjeta blanca con franja azul arriba, tres puntos que rebotan, título y «Esto toma unos segundos». Los puntos tienen `animation … !important` porque `#sin-animaciones` apaga las demás.
+
+## Tanda del 04/12/2026 (texto de la observación del balance vencido)
+- Cambia el texto de la observación automática del balance vencido (con «pagó el balance previo» y «cumplió los requisitos» marcados): ahora dice «Este es un balance previo, con una vigencia de 3 años. El estudiante [realizó el Diplomado de Actualización y ] cumplió los requisitos de grado.» Las condiciones para que salga no cambian.
