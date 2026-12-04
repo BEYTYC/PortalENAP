@@ -103,5 +103,5 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - El modo de pruebas se guarda por navegador. Por eso el botón «Firmar Balances Académicos» de un correo de prueba lleva `?prueba=1`: el Portal (`index.html`) lo recuerda en la pestaña (`PortalENAP_pruebas`) y el módulo arranca en modo de pruebas, así el Decano de prueba ve el balance aunque el enlace se abra en otro navegador. «Salir del modo de pruebas» lo borra.
 - El botón de los correos del Portal lleva el texto envuelto en `<font>`/`<span>` blancos: Outlook de escritorio lo pintaba morado sobre el azul.
 
-## PDF: fecha y periodo (04/12/2026)
+## PDF: fecha y periodo (04/12/2026; letra a 6,1 pt)
 - La fecha de elaboración y el periodo de terminación van a la derecha de su etiqueta, justo después de los dos puntos y con un espacio (`xValor` en `pdf.js`), en las dos filas.
