@@ -65,7 +65,7 @@
     ], 324.8);
     var fin2 = parrafo([{ t: 'Este certificado se expide a solicitud de la Facultad de ' + d.facultad + '. Dado en Cartagena de Indias D. T. y C., ' + N.fechaLarga(d.fecha) + '.' }], fin1 + 11.1);
     var yA = fin2 + 11.3;
-    txt('ESTE CERTIFICADO FUE GENERADO AUTOMÁTICAMENTE EN EL PORTAL ESTADÍSTICO.', X0, yA, 10.4, 'bold');
+    txt('ESTE CERTIFICADO FUE GENERADO Y FIRMADO AUTOMÁTICAMENTE.', X0, yA, 10.4, 'bold');
     txt('NINGUNA ANOTACIÓN POSTERIOR TIENE VALIDEZ.', X0, yA + 23.8, 10.4, 'bold');
 
     var f = d.firmante || {};
