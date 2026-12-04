@@ -200,14 +200,14 @@ async function sesionDe(token) {
   if (!email.endsWith('@' + DOMINIO)) throw error('Este usuario no tiene acceso a este módulo.', 403);
   /* roles, módulos concedidos y facultad: lista de permisos del Portal (SharePoint). Si no se puede leer, los administradores entran igual. */
   let rls = [], facultad = '', modulos = [], fallo = null;
-  for (let i = 0; i < 3; i++) {   /* un fallo momentáneo de SharePoint no debe sacar a nadie: se reintenta */
+  for (let i = 0; i < 2; i++) {   /* un fallo momentáneo de SharePoint no debe sacar a nadie: se reintenta una vez (pocas veces, para no alargar la carga) */
     try {
       const t = await tokenApp();
       const sid = await roles.resolveSiteId(t), lid = await roles.resolveListId(t, sid), filas = await roles.leerFilas(t, sid, lid);
       rls = roles.rolesActivosPara(filas, email) || [];
       facultad = String(roles.facultadActivaPara(filas, email) || '');
       fallo = null; break;
-    } catch (e) { fallo = e; if (i < 2) await new Promise((ok) => setTimeout(ok, 600 * (i + 1))); }
+    } catch (e) { fallo = e; if (i < 1) await new Promise((ok) => setTimeout(ok, 400)); }
   }
   try { modulos = await require('./accesos-modulos.js').modulosDe(email); } catch (_) { /* sin módulos extra */ }
   const admin = ADMINS.includes(email) || rls.includes('ADMIN');
