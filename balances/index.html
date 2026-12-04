@@ -337,10 +337,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     return intento(false);
   }
-  var VER_RESUMEN = 18;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 19;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
-    return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, motivo: info.motivo || '', actualizado: new Date().toISOString() };
+    return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, nombresPend: info.nombresPend || 0, motivo: info.motivo || '', actualizado: new Date().toISOString() };
   }
   var Backend = {
     sesion: function () {
@@ -602,7 +602,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.ver = M.verificarEstudiante(S.res.sma, S.est.estudiante);
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
-    S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length), pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length };
+    S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length), pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length, nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
@@ -645,7 +645,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return progDe(est).then(function (prog) {
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
-      est.info = { completo: !!(res.completo && ver.ok && !bl.length), pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length };
+      est.info = { completo: !!(res.completo && ver.ok && !bl.length), pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length, nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length) }; });
     });
@@ -1261,7 +1261,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
         return '<div class="gd' + (bor ? ' borrando' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(nomLista(g)) + '</b><span>' + h(m ? m.nombre : g.programaId) + '</span></div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : chipLista(g)) +
-          (!g.prom && g.dec && g.dec.estado === 'firmado' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer">' + (g.ced ? 'Cambiar cédula' : 'Cargar cédula') + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + '<button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (listoDescarga(g) ? 'Descargar ZIP con el balance y el certificado' : 'Se habilita cuando el Decano firma el balance y se carga la cédula') + '" aria-label="Descargar ZIP"' + (listoDescarga(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + ('<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="' + (jFirmo(g) ? (esAdmin() ? 'Editar: reabre el balance y anula las firmas' : 'No se puede editar: el balance ya lo firmó el Jefe de Programa') : 'Editar') + '" aria-label="Editar"' + (jFirmo(g) && !esAdmin() ? ' disabled' : '') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
+          (!g.prom && g.dec && g.dec.estado === 'firmado' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer">' + (g.ced ? 'Cambiar cédula' : 'Cargar cédula') + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + '<button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (listoDescarga(g) ? 'Descargar ZIP con el balance y el certificado' : 'Se habilita cuando el Decano firma el balance y se carga la cédula') + '" aria-label="Descargar ZIP"' + (listoDescarga(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + ('<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="' + (jFirmo(g) ? (g.nombresPend > 0 ? 'Completar los nombres incompletos (las firmas se conservan)' : esAdmin() ? 'Editar: reabre el balance y anula las firmas' : 'No se puede editar: el balance ya lo firmó el Jefe de Programa') : 'Editar') + '" aria-label="Editar"' + (jFirmo(g) && !esAdmin() && !(g.nombresPend > 0) ? ' disabled' : '') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') + '</div>' +
       panelFirmaGrupo(nSel) +
       '</div></div></div>';
@@ -1327,7 +1327,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
-      if (!lock && (l.nombreTruncado || l.nombreEditado || l.credEditable)) acc = btnEd + acc;   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
+      if ((!lock && (l.nombreTruncado || l.nombreEditado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
@@ -2271,7 +2271,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'firmar-todos') firmarTodos();
     else if (act === 'abrir-g') {
       var g = S.guardados[+t.getAttribute('data-i')]; if (!g) return;
-      var reabre = t.getAttribute('data-vista-a') === 'revision' && jFirmo(g) && esAdmin();   /* la administradora puede editar un balance firmado: se anulan las firmas */
+      var reabre = t.getAttribute('data-vista-a') === 'revision' && jFirmo(g) && esAdmin() && !(g.nombresPend > 0);   /* la administradora puede editar un balance firmado: se anulan las firmas */
       var seguir = reabre
         ? pregunta('Editar un balance firmado', 'Para editarlo se anulan las firmas del Jefe de Programa' + (g.dec && g.dec.estado === 'firmado' ? ' y del Decano' : '') + ' y el balance vuelve a "En elaboración"; habrá que firmarlo de nuevo.' + (g.prom ? ' Este balance ya tiene certificado de promedio: el certificado ya emitido no se modifica.' : '') + ' ¿Continuar?', 'Editar y anular firmas')
         : Promise.resolve(true);
@@ -2340,11 +2340,24 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'editar-fila') {
       var eo = t.getAttribute('data-opt') === '1', eid = t.getAttribute('data-id');
       var el = S.res.lineas.filter(function (x) { return (eo ? x.regKey : x.id) === eid; })[0];
-      if (el) { S.modal = { tipo: 'editfila', id: eid, esOpt: eo, codVig: el.codVig || '', cod: el.cod || '', nombreEditable: !!(el.nombreTruncado || el.nombreEditado), credEditable: !!el.credEditable, nombreVig: el.nombreVig || '', nombre: el.nombre || '', cred: el.cred > 0 ? el.cred : '' }; render(); }
+      if (el) { S.modal = { tipo: 'editfila', id: eid, esOpt: eo, codVig: el.codVig || '', cod: el.cod || '', nombreEditable: !!(el.nombreTruncado || el.nombreEditado), credEditable: !!el.credEditable && !bloqueado(), nombreVig: el.nombreVig || '', nombre: el.nombre || '', cred: el.cred > 0 ? el.cred : '' }; render(); }
     }
     else if (act === 'editfila-guardar') {
       var em = S.modal, el2 = S.res.lineas.filter(function (x) { return (em.esOpt ? x.regKey : x.id) === em.id; })[0];
       S.modal = null;
+      if (el2 && bloqueado()) {   /* balance firmado: solo se completa un nombre cortado; las firmas se conservan (autora, 04/12/2026) */
+        var nn0 = $('#ef-nombre') ? $('#ef-nombre').value : null;
+        if (nn0 !== null && el2.nombreTruncado && String(nn0).trim() && !/…|\.\.\./.test(nn0)) {
+          var fs0 = M.estadoFirmas(S.est), antesNom = el2.nombre;
+          if (em.esOpt) M.editarOptativa(S.est, em.id, 'nombre', nn0, quien(), el2.nombre); else M.editarCursado(S.est, el2, 'nombre', nn0, quien());
+          var nh = M.huella(S.est);
+          if (fs0.jefe && S.est.firmas.jefe) S.est.firmas.jefe.huella = nh;
+          if (fs0.decano && S.est.firmas.decano) S.est.firmas.decano.huella = nh;
+          M.registrar(S.est, quien(), 'completó el nombre de una asignatura con el balance firmado', 'las firmas se conservaron');
+          recalcular(); guardar().then(refrescarGuardados);
+        } else aviso('Nombre incompleto', 'Escriba el nombre completo de la asignatura, sin puntos suspensivos.');
+        render(); return;
+      }
       if (el2) aplicarCambio(function () {
         if (!em.esOpt && S.est.ediciones) delete S.est.ediciones[el2.id];   // se parte del valor original; solo cuenta lo que se cambie ahora
         var nn = $('#ef-nombre') ? $('#ef-nombre').value : null;

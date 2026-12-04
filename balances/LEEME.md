@@ -87,3 +87,10 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - En la lista, el lápiz «Editar» de un balance firmado está activo solo para administradoras. Al pulsarlo pregunta, anula las firmas del Jefe y del Decano (y el envío al Decano), deja el balance «En elaboración» y anota en la bitácora que lo reabrió la administradora. Hay que firmarlo de nuevo.
 - La cédula cargada y el certificado de promedio ya emitido se conservan; el certificado no se modifica.
 - El servidor lo permite solo con `s.admin` (`A.guardarBalance`); un Jefe de Programa sigue sin poder reabrir ni editar un balance firmado.
+
+## Completar nombres en balances firmados (04/12/2026)
+- Un balance firmado que tiene asignaturas con el nombre cortado por el SMA (puntos suspensivos) muestra el lápiz «Editar» activo para el Jefe de Programa que lo cargó (y la administradora). Abre la revisión bloqueada: solo se puede completar el nombre de esas filas.
+- Las firmas del Jefe y del Decano se conservan: la huella guardada se actualiza al nombre nuevo y la bitácora anota «completó el nombre de una asignatura con el balance firmado».
+- El servidor (`soloNombres` en `api/balances.js`) rechaza cualquier otro cambio en un balance firmado hecho por un Jefe de Programa.
+- La lista guarda `nombresPend` en el resumen (`VER_RESUMEN` 19: los balances guardados se revisan solos).
+- La administradora, si el balance tiene nombres pendientes, completa nombres con este mismo camino; para otros cambios reabre el balance (se anulan las firmas) cuando no tiene nombres pendientes.
