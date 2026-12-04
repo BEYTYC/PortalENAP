@@ -114,6 +114,21 @@
       else { doc.setTextColor(0, 0, 0); doc.text(t, x, y); }
       x += w;
     });
+    /* QR de verificación (mismo del módulo Promedios): abajo a la derecha, con el código del promedio ya registrado. */
+    if (d.QR && d.codigo) {
+      try {
+        var enlV = d.enlace || 'https://enap.vercel.app/verificar';
+        var qr = d.QR(0, 'M'); qr.addData(enlV + '?codigo=' + encodeURIComponent(d.codigo)); qr.make();
+        var nq = qr.getModuleCount(), T = 40, cel = T / nq, qy = 685, qx = 612 - 14 - 128 / 2 - T / 2;
+        doc.setFillColor(255, 255, 255); doc.rect(qx - 3, qy - 3, T + 6, T + 6, 'F');
+        doc.setFillColor(0, 0, 0);
+        for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
+        var cxq = qx + T / 2;
+        txt('Verifique este certificado', cxq, qy + T + 10, 6.5, 'bold', { align: 'center' }, 'helvetica');
+        txt('Código ' + d.codigo, cxq, qy + T + 18, 6.5, 'normal', { align: 'center' }, 'helvetica');
+        txt(enlV.replace(/^https?:\/\//, ''), cxq, qy + T + 26, 5.5, 'normal', { align: 'center' }, 'helvetica');
+      } catch (e) {}
+    }
     doc.setTextColor(0, 0, 0);
     return doc;
   }
