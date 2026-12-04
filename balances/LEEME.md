@@ -71,3 +71,5 @@ Las notas que se carguen se toman siempre: la cédula y el nombre del SMA ya no 
 
 ## Edición de materias (04/12/2026)
 A ninguna materia se le editan códigos ni créditos. «Editar» solo aparece donde el SMA cortó el nombre con «…» (o ya se había completado) y solo permite completar el nombre. Las ediciones antiguas de código o créditos se ignoran (`edValida`); las de nombre se respetan.
+
+MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y solo deja cambiar sus créditos (`creditosEditables` en `programas.js`). Hoy cuenta 4; el jefe puede dejarla en 3.

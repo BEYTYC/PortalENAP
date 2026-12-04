@@ -1316,14 +1316,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var nom = '<input class="cell' + (l.editado ? ' edit' : '') + (l.nombreTruncado ? ' falta-nombre' : '') + '" data-edit="nombre" data-id="' + h(rowId) + '" data-opt="' + (esOpt ? 1 : 0) + '" value="' + h(l.nombre) + '"' + ' disabled' + ' aria-label="Nombre cursado" placeholder="' + (l.estado === 'ok' ? '' : '—') + '">';
       var acc = '';
       if (!lock) {
-        var btnEd = '<button class="btn sm" data-act="editar-fila" data-id="' + h(rowId) + '" data-opt="' + (esOpt ? 1 : 0) + '" title="Completar el nombre que cortó el SMA">Editar</button> ';
+        var btnEd = '<button class="btn sm" data-act="editar-fila" data-id="' + h(rowId) + '" data-opt="' + (esOpt ? 1 : 0) + '" title="' + (l.credEditable ? 'Cambiar los créditos de esta materia' : 'Completar el nombre que cortó el SMA') + '">Editar</button> ';
         if (esOpt) acc = '<button class="btn sm" data-act="cambiar-opt" data-id="' + h(l.regKey) + '" data-b="' + h(l.bloque) + '" title="Cambiar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' por otra">Cambiar</button>' + ' <button class="btn sm" data-act="quitar-opt" data-id="' + h(l.regKey) + '" title="Quitar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' del balance">Quitar</button>';
         else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar electiva' : 'Elegir electiva') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
         else if (l.origen === 'manual') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar equiv.</button>';
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
-      if (!lock && (l.nombreTruncado || l.nombreEditado)) acc = btnEd + acc;   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
+      if (!lock && (l.nombreTruncado || l.nombreEditado || l.credEditable)) acc = btnEd + acc;   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
@@ -1908,9 +1908,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vEditFila() {
     var m = S.modal;
     function campo(id, etq, v, ayuda) { return '<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)">' + etq + '<input id="' + id + '" class="cell" style="border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink);padding:7px 9px" value="' + h(v) + '"></label>'; }
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,94vw)"><div class="hd"><div><b>Completar nombre</b><div style="color:var(--mute);font-size:11px">Los cambios quedan registrados en el balance.</div></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,94vw)"><div class="hd"><div><b>' + (m.credEditable ? 'Editar créditos' : 'Completar nombre') + '</b><div style="color:var(--mute);font-size:11px">Los cambios quedan registrados en el balance.</div></div></div>' +
       '<div class="bd" style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
-      campo('ef-nombre', 'Nombre cursado (completar el cortado por el SMA)', m.nombre) + '</div>' +
+      (m.nombreEditable ? campo('ef-nombre', 'Nombre cursado (completar el cortado por el SMA)', m.nombre) : '') + (m.credEditable ? campo('ef-cred', 'Créditos de ' + m.codVig, m.cred) : '') + '</div>' +
       '<div class="ft" style="display:flex;gap:8px;justify-content:flex-end;padding:10px 18px"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn pri" data-act="editfila-guardar">Guardar</button></div></div></div>';
   }
   function vFisica() {
@@ -2320,7 +2320,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'editar-fila') {
       var eo = t.getAttribute('data-opt') === '1', eid = t.getAttribute('data-id');
       var el = S.res.lineas.filter(function (x) { return (eo ? x.regKey : x.id) === eid; })[0];
-      if (el) { S.modal = { tipo: 'editfila', id: eid, esOpt: eo, codVig: el.codVig || '', cod: el.cod || '', nombreEditable: !!(el.nombreTruncado || el.nombreEditado), nombreVig: el.nombreVig || '', nombre: el.nombre || '', cred: el.cred > 0 ? el.cred : '' }; render(); }
+      if (el) { S.modal = { tipo: 'editfila', id: eid, esOpt: eo, codVig: el.codVig || '', cod: el.cod || '', nombreEditable: !!(el.nombreTruncado || el.nombreEditado), credEditable: !!el.credEditable, nombreVig: el.nombreVig || '', nombre: el.nombre || '', cred: el.cred > 0 ? el.cred : '' }; render(); }
     }
     else if (act === 'editfila-guardar') {
       var em = S.modal, el2 = S.res.lineas.filter(function (x) { return (em.esOpt ? x.regKey : x.id) === em.id; })[0];
@@ -2328,9 +2328,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (el2) aplicarCambio(function () {
         if (!em.esOpt && S.est.ediciones) delete S.est.ediciones[el2.id];   // se parte del valor original; solo cuenta lo que se cambie ahora
         var nn = $('#ef-nombre') ? $('#ef-nombre').value : null;
-        if (nn === null) return;
-        if (em.esOpt) M.editarOptativa(S.est, em.id, 'nombre', nn, quien(), el2.nombre);
-        else M.editarCursado(S.est, el2, 'nombre', nn, quien());
+        if (em.esOpt) { if (nn !== null) M.editarOptativa(S.est, em.id, 'nombre', nn, quien(), el2.nombre); return; }
+        if (nn !== null) M.editarCursado(S.est, el2, 'nombre', nn, quien());
+        if (em.credEditable && $('#ef-cred')) M.editarCursado(S.est, el2, 'cred', $('#ef-cred').value, quien());
       }); else render();
     }
     else if (act === 'quitar-opt') { var k = t.getAttribute('data-id'), lo = S.res.lineas.filter(function (l) { return l.regKey === k; })[0]; aplicarCambio(function () { M.quitarOptativa(S.est, k, quien(), lo ? lo.cod + ' ' + lo.nombre : ''); }); }
