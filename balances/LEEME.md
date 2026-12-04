@@ -198,3 +198,15 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## Estado «Completo» (04/12/2026)
 - Si todos los balances seleccionados están completos, la barra inferior solo muestra «Descargar en ZIP».
 - En un balance completo ya no aparece el botón «Cambiar cédula».
+
+## Configuración más clara y «Leyendo cédula…» inmediato (04/12/2026)
+- Configuración de cuentas: cada cuenta es una tarjeta numerada con «Correo de la persona», «Facultad» y «Programas que puede ver» (los marcados llevan ✓), una línea que resume qué verá («Solo ve: …» o «Ve todos los programas de la facultad»), «Quitar cuenta» y tres pasos de ayuda arriba.
+- «Leyendo cédula…» aparece apenas se cierra el selector de archivos (antes solo cuando el navegador entregaba el archivo, lo que tardaba con archivos en OneDrive o muy pesados). Si se cancela, el aviso se quita.
+
+## Scroll, periodo inicial, sombra y programas desplegables (04/12/2026)
+- Al cerrar un cuadro (equivalencias, optativas…) la lista o la tabla quedan donde estaban: `render()` guarda y restaura la posición de los contenedores con scroll (no aplica a la pantalla de firma del Decano ni a la vista de firma).
+- La lista abre en el periodo actual (hoy 2026-2); la opción «Periodo» vacía muestra todos.
+- Se quitó la sombra sobre la barra inferior de acciones.
+- Configuración: «Programas que puede ver» es una lista desplegable con casillas y «Todos los programas de la facultad».
+- PDF: las dos columnas «COD.» (pénsum vigente y cursado) miden lo mismo (34 pt); la celda del escudo del encabezado queda alineada con la primera.
+- El grado es opcional al cargar la firma y en los datos del Decano (si el nombre ya trae el grado desde el ingreso). Si se deja vacío, el nombre sale sin grado.
