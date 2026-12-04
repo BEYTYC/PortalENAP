@@ -138,3 +138,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## Decano con balances pendientes entra por el menú del Portal (04/12/2026)
 - El ítem «Generación de Balances Académicos» del menú ya no abre la ventana «Solicitar acceso» del Portal: siempre abre el módulo, que verifica en el servidor. Sin permiso de módulo se ve la pantalla «Sin acceso» del propio módulo (con «Solicitar acceso» y el registro de «Sin permiso» en actividad).
 - Si esa cuenta tiene balances pendientes de firma a su correo (`pendientesDecano`), el módulo abre directo la pantalla del Decano. Los permisos no cambian: sigue sin ver nada de los Jefes de Programa.
+
+## Vista previa con las fuentes del Portal (04/12/2026)
+- La vista previa del balance (y la del Decano) se dibuja con pdf.js usando las fuentes incluidas en `vendor/standard_fonts/` (Liberation Sans, equivalente de Helvetica; licencia en `LICENSE_LIBERATION`) y no con las del computador (`useSystemFonts: false`). En un equipo (posfam) todo el texto de la vista previa salía como símbolos. El PDF descargado no cambia.

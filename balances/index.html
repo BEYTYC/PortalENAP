@@ -1415,6 +1415,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* vista previa con pdf.js */
   var pdfjsListo = null;
+  /* Las vistas previas dibujan el PDF con las fuentes del Portal (Liberation Sans, equivalente de Helvetica) y no con las del computador: en algunos equipos las letras salían como símbolos (autora, 04/12/2026). */
+  var FUENTES_PDF = new URL('vendor/standard_fonts/', document.baseURI).href;
   function prepararPdfjs() {
     if (pdfjsListo) return pdfjsListo;
     pdfjsListo = new Promise(function (ok, no) {
@@ -1505,7 +1507,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     cont.innerHTML = '<div class="card vacío" style="height:100%;display:flex;align-items:center;justify-content:center">Armando vista previa…</div>';
     function armar() { try {
       var docPrev = construirPDF(true), buf = docPrev.output('arraybuffer');
-      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: buf }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
+      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: buf, useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
         if (mio !== tokenPrevia || !$('#prev')) return;
         var ancho = Math.max(300, Math.min(900, $('#prev').clientWidth - 24)), vp0 = page.getViewport({ scale: 1 });
         var esc = ancho / vp0.width * (window.devicePixelRatio || 1), vp = page.getViewport({ scale: esc });
@@ -1626,7 +1628,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (mio !== m.tok) return;
       var pend = S.pendDec.filter(function (g) { return g.key === key; })[0], nd = pend && pend.dec && pend.dec.nombre || (((S.firma && S.firma.grado) ? S.firma.grado + ' ' : '') + String(S.sesion.nombre || '').toUpperCase()).trim();
       var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd, decanoEncargado: !!(pend && pend.dec && pend.dec.encargado) }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
-      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer') }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
+      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
         if (mio !== m.tok) return;
         m.page = page; m.zoom = 3;
         return decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; m.cargando = false; render(); var c = document.getElementById('dprev'); if (c) { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; c.scrollTop = 0; } });
