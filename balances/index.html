@@ -1820,7 +1820,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!num && !lin && !apC && !noC && !pc.cara.frente && !pc.cara.reverso) return { rechazo: 'El documento cargado no parece una cédula de ciudadanía: no se encontró número, apellidos ni nombres. Cargue la foto o el escaneo de la cédula (ambas caras).' };
     var sA = apC ? NP.similitud(ap, apC) : null, sN = noC ? NP.similitud(no, noC) : null;
     var leido = lin || num;
-    if (leido && doc && leido !== doc && num !== doc && lin !== doc) return { rechazo: 'El número de la cédula cargada (' + NP.cedulaPuntos(leido) + ') no es el de ' + (ap + ' ' + no).trim() + ' (' + NP.cedulaPuntos(doc) + '). Verifique que sea la cédula de esa persona.' };
+    var avisoNum = '';
+    if (leido && doc && leido !== doc && num !== doc && lin !== doc) {
+      /* El SMA puede traer la tarjeta de identidad vieja: si el nombre coincide bien, vale el número de la cédula (autora, 04/12/2026); si no, es otra persona. */
+      if (!(sA != null && sN != null && sA >= 0.8 && sN >= 0.6)) return { rechazo: 'El número de la cédula cargada (' + NP.cedulaPuntos(leido) + ') no es el de ' + (ap + ' ' + no).trim() + ' (' + NP.cedulaPuntos(doc) + '). Verifique que sea la cédula de esa persona.' };
+      avisoNum = 'El número de la cédula (' + NP.cedulaPuntos(leido) + ') es distinto del que trae el balance (' + NP.cedulaPuntos(doc) + '), que puede ser una tarjeta de identidad anterior. El certificado usará el de la cédula: verifíquelo.';
+    }
     var numOk = !!(doc && (num === doc || lin === doc));
     if (!numOk && !leido) {   // no se leyó el número: el nombre debe coincidir
       if (sA == null || sA < 0.6 || (sN != null && sN < 0.4)) return { rechazo: 'No se pudo leer el número de la cédula y el nombre que aparece (' + (apC + ' ' + noC).trim() + ') no coincide con el del balance (' + (ap + ' ' + no).trim() + ').' };
@@ -1830,6 +1835,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (distinto && sA != null && sN != null && sA >= 0.6 && sN >= 0.5) { salida.apellidos = apC; salida.nombres = noC; }          // casi igual: vale el de la cédula
     else if (distinto && numOk) salida.aviso = 'El nombre leído en la cédula (' + (apC + ' ' + noC).trim() + ') difiere bastante del del balance; se mantiene el del balance.';
     else if (distinto) return { rechazo: 'El nombre de la cédula (' + (apC + ' ' + noC).trim() + ') no coincide con el del balance (' + (ap + ' ' + no).trim() + ').' };
+    if (avisoNum) salida.aviso = (avisoNum + ' ' + salida.aviso).trim();
     return salida;
   }
   var IMGP = {};
@@ -1875,10 +1881,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!(pc.cara.frente && pc.cara.reverso)) dudas.push('No se confirmó que la cédula tenga las dos caras.');
     if (doc && (num === doc || lin === doc)) { /* el número de la cédula coincide con el del SMA */ }
     else if (!num && !lin) dudas.push('No se leyó el número de la cédula; se usará el del balance (' + NP.cedulaPuntos(doc) + ').');
-    else dudas.push('El número leído en la cédula (' + NP.cedulaPuntos(lin || num) + ') no coincide con el del balance (' + NP.cedulaPuntos(doc) + ').');
+    var leidoC = lin || num, nomOk = !!(pc.apellidos && pc.nombres && NP.similitud(ap, NP.mayus(pc.apellidos)) >= 0.8 && NP.similitud(no, NP.mayus(pc.nombres)) >= 0.6);
+    var usaCedula = !!(leidoC && doc && leidoC !== doc && num !== doc && lin !== doc && nomOk);   // el balance trae otro número (tarjeta de identidad vieja): vale el de la cédula
+    if (doc && (num === doc || lin === doc)) { /* coincide */ }
+    else if (!num && !lin) { /* ya avisado arriba */ }
+    else if (usaCedula) dudas.push('El balance trae otro número (' + NP.cedulaPuntos(doc) + '); el certificado usa el de la cédula (' + NP.cedulaPuntos(leidoC) + ').');
+    else dudas.push('El número leído en la cédula (' + NP.cedulaPuntos(leidoC) + ') no coincide con el del balance (' + NP.cedulaPuntos(doc) + ').');
     if ((pc.apellidos && NP.similitud(ap, NP.mayus(pc.apellidos)) < 0.6) || (pc.nombres && !/APELL|NOMBR|FECHA|NUMERO|CEDULA|REPUBL/i.test(pc.nombres) && NP.similitud(no, NP.mayus(pc.nombres)) < 0.4)) dudas.push('El nombre del balance difiere del de la cédula (' + NP.mayus((pc.apellidos || '') + ' ' + (pc.nombres || '')).trim() + ').');
     var fd = est.firmas && est.firmas.decano && est.firmas.decano.fecha ? new Date(est.firmas.decano.fecha) : new Date();
-    var datos = { cedula: doc || lin || num, lugar: '', programaId: est.programaId, programa: meta.nombre, sigla: meta.sigla, nivel: nivel, facultad: facultad,
+    var datos = { cedula: usaCedula ? leidoC : (doc || lin || num), lugar: '', programaId: est.programaId, programa: meta.nombre, sigla: meta.sigla, nivel: nivel, facultad: facultad,
       promedio: Math.round(x.res.promedio * 1000) / 1000, periodoTerminacion: term.replace(/^(\d{4})-?(\d)$/, '$1-$2'), diplomado: '', fechaBalance: aISOp(isNaN(fd) ? new Date() : fd), apellidos: ap, nombres: no, estadoVigencia: vig.estado === 'actualizado' ? 'actualizado' : 'vigente' };
     return { datos: datos, dudas: dudas, cedHint: (num || lin) ? 'Cédula: ' + NP.cedulaPuntos(lin || num) + ' · Balance: ' + NP.cedulaPuntos(doc) : '', cedNombre: NP.mayus((pc.apellidos || '') + ' ' + (pc.nombres || '')).trim() };
   }
@@ -2551,7 +2562,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   render();
   iniciar();
-  window.BalanceApp = { estado: S, pdfDe: pdfDe, M: M }; // útil para pruebas
+  window.BalanceApp = { estado: S, pdfDe: pdfDe, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio }; // útil para pruebas
 })();
 </script>
 </body>

@@ -145,3 +145,7 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## El promedio espera a que el balance esté completo (04/12/2026)
 - El Decano puede firmar un balance aunque tenga errores (el servidor no exige que esté completo). El certificado de promedio, en cambio, **no se genera** mientras el balance siga incompleto (`generarPromedios` omite los balances con `completo === false` y avisa; tampoco se genera solo al cargar la cédula). Cuando el Jefe de Programa lo completa, el promedio se genera como siempre.
 - Completar solo nombres cortados conserva las firmas del Jefe y del Decano; si el Jefe cambia el contenido (asignaturas, notas), el balance se reabre y las firmas se anulan.
+
+## Número de la cédula cuando el balance trae la tarjeta de identidad (04/12/2026)
+- Si el SMA trae un número anterior (tarjeta de identidad) y la cédula cargada trae otro, pero el nombre coincide bien (apellidos ≥ 0,8 y nombres ≥ 0,6 de parecido), la cédula **se acepta** con aviso y el certificado de promedio usa **el número de la cédula** (`datosPromedio`: `usaCedula`). Si el nombre no coincide, se rechaza como antes (otra persona).
+- Si el número de la cédula no se logra leer, se sigue usando el del balance. Pasaportes de extranjeros: pendiente (ver pregunta a la autora).
