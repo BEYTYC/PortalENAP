@@ -139,9 +139,9 @@
     texto(String(prog.nombre || '').toUpperCase(), 135.9, Y2, 6.5, false, 'left', 310);
     texto('Fecha elaboración:', 454.0, Y1, 7.1, true);
     var hoy = new Date();                      // la fecha de elaboración es siempre la del día en que se genera el PDF
-    texto(hoy.getDate() + '/' + (hoy.getMonth() + 1) + '/' + hoy.getFullYear(), 537.0, Y1, 7.1, false);
+    texto(hoy.getDate() + '/' + (hoy.getMonth() + 1) + '/' + hoy.getFullYear(), 571.5, Y1, 7.1, false, 'right');   // valores alineados a la derecha de la celda: nunca se pegan a la etiqueta
     texto('Periodo de terminación:', 454.0, Y2, 7.1, true);
-    texto(res.periodoTerm, 537.0, Y2, 7.1, false);
+    texto(res.periodoTerm, 571.5, Y2, 7.1, false, 'right');
 
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
