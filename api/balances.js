@@ -23,6 +23,7 @@
  */
 
 const crypto = require('crypto');
+const { AsyncLocalStorage } = require('async_hooks');
 const roles = require('./roles.js');
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
@@ -32,6 +33,11 @@ const CLAVE_BALANCE = /^balance:[a-z0-9\-]+:\d{1,20}$/;
 const USUARIO = process.env.BALANCES_ONEDRIVE_USUARIO || process.env.ONEDRIVE_USUARIO || 'programacion.ditic@enap.edu.co';
 const CARPETA_ANTERIOR = (process.env.BALANCES_CARPETA || process.env.ONEDRIVE_CARPETA || 'Balances Académicos ENAP').replace(/^\/+|\/+$/g, '');
 const CARPETA_NUEVA = 'Balances Académicos';
+/* Modo de pruebas (solo administradoras, decisión de la autora 04/12/2026): cada petición lleva su contexto. En pruebas los balances viven en la subcarpeta
+   _PRUEBAS (los documentos reales no se tocan; las imágenes de firma se comparten) y todos los correos llegan a la administradora que está probando. */
+const CTX = new AsyncLocalStorage();
+const enPruebas = () => !!(CTX.getStore() && CTX.getStore().prueba);
+const rutaDe = (nombre) => (enPruebas() && !/^firma_/.test(nombre) ? CARPETA + '/_PRUEBAS' : CARPETA) + '/' + nombre;
 let CARPETA = CARPETA_ANTERIOR;   /* se resuelve en prepararCarpeta(): junto a "Promedios Académicos" */
 const REMITENTE = process.env.CORREO_REMITENTE || 'certificaciones@enap.edu.co';
 const PORTAL_URL = (process.env.PORTAL_URL || 'https://enap.vercel.app').replace(/\/+$/, '') + '/';
@@ -129,7 +135,7 @@ async function prepararCarpeta() {
 
 async function asegurarCarpeta() {
   let acum = '';
-  for (const p of CARPETA.split('/')) {
+  for (const p of (CARPETA + (enPruebas() ? '/_PRUEBAS' : '')).split('/')) {
     const padre = acum ? rutaItem(acum) + ':/children' : driveBase() + '/root/children';
     acum = acum ? acum + '/' + p : p;
     const ya = await g(rutaItem(acum));
@@ -142,7 +148,7 @@ async function asegurarCarpeta() {
 
 /* Lee un JSON con su eTag (null si no existe). */
 async function leerJson(nombre) {
-  const ruta = rutaItem(`${CARPETA}/${nombre}`);
+  const ruta = rutaItem(rutaDe(nombre));
   const m = await g(ruta);
   if (m.status === 404) return { valor: null, eTag: null };
   if (!m.ok) throw error(`No se pudo leer ${nombre} (${m.status}).`, 502);
@@ -156,7 +162,7 @@ async function leerJson(nombre) {
 async function escribirJson(nombre, v, eTag) {
   const headers = { 'Content-Type': 'application/json' };
   if (eTag) headers['If-Match'] = eTag;
-  const r = await g(rutaItem(`${CARPETA}/${nombre}`) + ':/content', { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers });
+  const r = await g(rutaItem(rutaDe(nombre)) + ':/content', { method: 'PUT', body: Buffer.from(JSON.stringify(v)), headers });
   if (r.status === 412) { const e = error('Otro usuario modificó los datos al mismo tiempo.', 409); e.conflicto = true; throw e; }
   if (!r.ok) throw require('./_almacenamiento.js').falloGuardar(nombre, r.status, await r.text());
 }
@@ -171,7 +177,7 @@ async function mutar(nombre, porDefecto, fn) {
   }
 }
 async function borrarArchivo(nombre) {
-  const r = await g(rutaItem(`${CARPETA}/${nombre}`), { method: 'DELETE' });
+  const r = await g(rutaItem(rutaDe(nombre)), { method: 'DELETE' });
   if (!r.ok && r.status !== 404) throw error(`No se pudo borrar ${nombre} (${r.status}).`, 502);
 }
 
@@ -253,6 +259,11 @@ const nombreEst = (e) => { const x = e.estudiante || {}; return String((x.apelli
 /** Correo con el aspecto del Portal, desde Certificaciones. Devuelve '' si salió bien, o el motivo. */
 async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, boton) {
   try {
+    if (enPruebas()) {   /* modo de pruebas: nada sale a terceros; llega a quien está probando */
+      const quien = (CTX.getStore() || {}).correo || para;
+      parrafos = ['<b>MODO DE PRUEBAS.</b> Este correo iba dirigido a ' + String(para).replace(/[<>&]/g, '') + '; llegó a su cuenta porque está probando.'].concat(parrafos);
+      asunto = '[PRUEBA] ' + asunto; para = quien;
+    }
     const { correoPortal, P } = require('./_correo-portal.js');
     const cuerpo = correoPortal({ modulo: 'Generación de Balances Académicos', titulo, saludo: false, cuerpo: parrafos.map((p) => P(p)).join(''), lista, extra: extraHtml, boton: { texto: (boton && boton.texto) || 'Ingrese al Portal', url: (boton && boton.url) || PORTAL_URL }, pre: asunto });
     const r = await g(`/users/${encodeURIComponent(REMITENTE)}/sendMail`, { method: 'POST', body: { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }] }, saveToSentItems: true } });
@@ -343,6 +354,7 @@ A.eliminarBalance = async (s, key) => {
 A.enviarADecano = async (s, keys, correoDecano, nombreDecano) => {
   correoDecano = String(correoDecano || '').trim().toLowerCase();
   if (!correoValido(correoDecano)) throw error('Escriba un correo válido para el Decano.', 400);
+  if (enPruebas()) correoDecano = s.email;   /* en pruebas la administradora hace de Decano: ve el balance pendiente y lo firma con su cuenta */
   const nom = String(nombreDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
   const enviados = [], omitidos = [], enviadosKeys = [];
@@ -595,12 +607,12 @@ module.exports = async function handler(req, res) {
     const f = A[b.accion];
     if (typeof f !== 'function' || !Object.prototype.hasOwnProperty.call(A, b.accion)) throw error('Acción no válida.', 400);
     const s = LIBRES.has(b.accion) ? await sesionDe(b.accessToken) : await exigir(b.accessToken);
-    await prepararCarpeta();
     const args = Array.isArray(b.args) ? b.args : [];
-    const out = await f(s, ...args);
+    const prueba = b.prueba === true && !!s.admin;   /* solo una administradora puede entrar al modo de pruebas */
+    const out = await CTX.run({ prueba, correo: s.email }, async () => { await prepararCarpeta(); return f(s, ...args); });
     res.status(200).json({ ok: true, datos: out === undefined ? null : out });
   } catch (e) {
     res.status(e && e.status ? e.status : 500).json({ error: e instanceof Error ? e.message : String(e) });
   }
 };
-module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A };
+module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe };

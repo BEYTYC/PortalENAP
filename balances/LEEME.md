@@ -73,3 +73,12 @@ Las notas que se carguen se toman siempre: la cédula y el nombre del SMA ya no 
 A ninguna materia se le editan códigos ni créditos. «Editar» solo aparece donde el SMA cortó el nombre con «…» (o ya se había completado) y solo permite completar el nombre. Las ediciones antiguas de código o créditos se ignoran (`edValida`); las de nombre se respetan.
 
 MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y solo deja cambiar sus créditos (`creditosEditables` en `programas.js`). Hoy cuenta 4; el jefe puede dejarla en 3.
+
+## Estado «Completo» y modo de pruebas (04/12/2026)
+- **Completo**: balance firmado por el Jefe y el Decano y con la cédula cargada (o el promedio ya generado). Sale como etiqueta y como opción del filtro de estado. «Firmado Decano» queda para el que aún no tiene cédula.
+- **Modo de pruebas** (solo administradoras; el servidor lo valida con `s.admin`): botón «Modo de pruebas» en la barra. Mientras está activo:
+  - los balances se leen y guardan en la subcarpeta `_PRUEBAS` de la carpeta de balances; los documentos reales no se tocan (`rutaDe` y `CTX` en `api/balances.js`). Las imágenes de firma se comparten con lo real;
+  - todos los correos llegan a la cuenta de quien prueba, con «[PRUEBA]» en el asunto y la línea «Este correo iba dirigido a…»;
+  - al enviar al Decano, la administradora queda como Decano del balance de prueba y lo firma con su cuenta;
+  - no se genera el certificado de promedio (quedaría registrado en el módulo de Promedios, que es real);
+  - la pantalla lleva la etiqueta «MODO DE PRUEBAS» y un borde dorado. La opción se recuerda en el navegador.
