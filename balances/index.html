@@ -690,6 +690,53 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* Del SMA salen el programa, la cédula, los apellidos, los nombres y las notas. Se pueden pegar varios estudiantes seguidos. */
   /* Programas de complementación (CCP): sus notas se pegan primero y luego las de Ciencias. */
   function esCCP(id) { return ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'].indexOf(id) >= 0; }
+  /* ───── Balances de prueba (solo administradora, en modo de pruebas): estudiantes inventados con todo el pénsum aprobado, para ensayar firmas y envíos.
+     Se guardan en la carpeta de pruebas, aparte de los reales; las cédulas empiezan por 99 y los correos llegan a quien está probando. ───── */
+  var PR_AP = ['Rodríguez', 'Gómez', 'Martínez', 'López', 'Hernández', 'García', 'Pérez', 'Sánchez', 'Ramírez', 'Torres', 'Díaz', 'Vargas', 'Castro', 'Rojas', 'Moreno', 'Jiménez', 'Ortiz', 'Mendoza', 'Herrera', 'Medina', 'Cárdenas', 'Barrios', 'Pineda', 'Acosta', 'Villalobos', 'Arrieta', 'Caballero', 'Ospina', 'Quintero', 'Salcedo'];
+  var PR_NO = ['Carlos Andrés', 'Juan Camilo', 'Luis Fernando', 'Andrés Felipe', 'Jorge Iván', 'Diego Alejandro', 'Camilo Ernesto', 'Sergio Luis', 'Daniel Esteban', 'Mario José', 'Laura Valentina', 'María Camila', 'Ana María', 'Paola Andrea', 'Diana Carolina', 'Natalia Isabel', 'Kelly Johana', 'Sandra Milena', 'Edgar Mauricio', 'Pedro Pablo'];
+  function alAzar(l) { return l[Math.floor(Math.random() * l.length)]; }
+  function smaPrueba(prog, meta, d) {
+    var mats = prog.items.filter(function (it) { return it.kind === 'mat' || it.kind === 'slot'; }), nPer = meta.nivel === 'posgrado' ? 4 : 8, pers = [], a = 2026, q = 1;
+    for (var i = 0; i < nPer; i++) { pers.unshift(a + ' - ' + q); if (q === 1) { q = 2; a--; } else q = 1; }
+    var porPer = Math.ceil(mats.length / nPer), nota = function () { return (meta.nivel === 'posgrado' ? 8 : 7.2) + Math.round(Math.random() * 18) / 10; };
+    var t = ['Historia Academica', 'Código\t' + d.codigo + ' N° Ident. ' + d.documento + ' Sexo M', 'Apellidos\t' + d.apellidos.toUpperCase(), 'Nombre\t' + d.nombres.toUpperCase(), 'Programa\t' + meta.nombre + ' Sem: ' + nPer];
+    pers.forEach(function (pe, k) {
+      var grupo = mats.slice(k * porPer, (k + 1) * porPer); if (!grupo.length) return;
+      t.push(pe);
+      grupo.forEach(function (it, j) {
+        var n = nota().toFixed(1).replace('.', ','), cod = it.kind === 'slot' ? 'EP' + (k * 10 + j) : it.cod;
+        t.push([j + 1, cod, it.kind === 'slot' ? 'Electiva de Prueba ' + (k * 10 + j + 1) : it.nombre, it.cred || 3, n, n, n, n, n, '', n].join('\t'));
+      });
+    });
+    // bloques de optativas: asignaturas de relleno hasta cubrir los créditos que pide el bloque
+    var extra = prog.items.filter(function (it) { return it.kind === 'bloque'; }), cur = pers[pers.length - 1], c = 0;
+    if (extra.length) t.push(cur);
+    extra.forEach(function (b) { for (var cr = 0; cr < Math.max(b.req || 0, 3); cr += 3) { var n = nota().toFixed(1).replace('.', ','); t.push([100 + c, 'OB' + (++c), 'Optativa de Prueba ' + c, 3, n, n, n, n, n, '', n].join('\t')); } });
+    return t.join('\n');
+  }
+  function generarPruebas(n) {
+    if (!enPruebas() && !(location.search || '').match(/local=1/)) return;
+    var progs = PR.activos(), listos = 0, creados = 0, fallos = [], txt = document.getElementById('ocupado-t');
+    function uno(i) {
+      if (i >= n) return Promise.resolve();
+      var meta = alAzar(progs), d = { apellidos: alAzar(PR_AP) + ' ' + alAzar(PR_AP), nombres: alAzar(PR_NO), documento: String(990000000 + Math.floor(Math.random() * 9000000)), codigo: String(2100000 + Math.floor(Math.random() * 900000)) };
+      var est = M.nuevoEstado(meta.id, { nombres: d.nombres.toUpperCase(), apellidos: d.apellidos.toUpperCase(), tipoDoc: 'CC', documento: d.documento, nivel: meta.nivel }, quien());
+      if (txt) txt.textContent = 'Creando balance de prueba ' + (i + 1) + ' de ' + n;
+      return progDe(est).then(function (prog) {
+        M.agregarNotas(est, smaPrueba(prog, meta, d), quien());
+        var res = M.calcular(prog, est), libres = (res.sinUsar || []).slice();
+        prog.items.filter(function (it) { return it.kind === 'slot' || it.kind === 'bloque'; }).forEach(function (it) {   // se asignan las optativas de relleno a sus ranuras
+          if (it.kind === 'slot') { var rs = libres.shift(); if (rs) est.vinculos[it.id] = rs.key; return; }   // una electiva suelta se vincula a su fila
+          var falta = Math.max(it.req || 0, 3), puestos = 0;
+          while (libres.length && puestos < falta) { var r = libres.shift(); est.optativas.push({ bloque: it.id, reg: r.key }); puestos += (r.crd || 3); }
+        });
+        return evaluar(est).then(function (x) { if (x.ok) listos++; return Backend.guardar(est); }).then(function () { creados++; });
+      }).catch(function (err) { fallos.push(meta.nombre + ': ' + (err && err.message || err)); }).then(function () { return uno(i + 1); });
+    }
+    return ocupar('Creando balances de prueba', uno(0)).then(refrescarGuardados).then(function () {
+      S.msg = { t: fallos.length ? 'warn' : 'ok', x: creados + ' balances de prueba creados (' + listos + ' listos para firmar).' + (fallos.length ? ' No se pudieron crear ' + fallos.length + ': ' + fallos[0] : '') }; render();
+    });
+  }
   function crear() {
     var texto = S.form.notas;
     if (!S.form.programaId || !PR.porId(S.form.programaId)) { S.formErr = ['Elija el programa del que se gradúa el estudiante.']; S.formAv = null; render(); return; }
@@ -1258,6 +1305,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (fil && S.filtroPrograma && opsProg.indexOf(S.filtroPrograma) < 0) S.filtroPrograma = '';
     if (fil && S.filtroPrograma) guard = guard.filter(function (g) { return g.programaId === S.filtroPrograma; });   // el administrador ve todos los programas, o uno a la vez
     if (S.filtroEstado) guard = guard.filter(function (g) { return estadoLista(g) === S.filtroEstado; });
+    if (S.busca) guard = guard.filter(coincideBusca);
     var todos = guard.length && guard.every(function (g) { return S.sel[g.key] || noFirmable(g); });
     return '<div class="inicio"><div class="col">' +
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
@@ -1266,7 +1314,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>' +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
-      '<div style="display:flex;gap:10px;align-items:center"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button></div>' +
+      '<div style="display:flex;gap:10px;align-items:center"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-generar" title="Crea 20 balances inventados, con todo el pénsum aprobado, en la carpeta de pruebas"' + (S.creando ? ' disabled' : '') + '>Crear 20 balances de prueba</button>' : '') + '</div>' +
       '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f6f9fd">' + bloqueFirmantes(false) + '</div>' +
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:11px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
@@ -1276,6 +1324,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         (fil ? '<select id="f-programa" style="max-width:200px;min-width:130px;flex:1 1 140px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los programas</option>' + opsProg.map(function (j) { var m = PR.porId(j); return '<option value="' + h(j) + '"' + (S.filtroPrograma === j ? ' selected' : '') + '>' + h(m ? m.nombre : j) + '</option>'; }).join('') + '</select>' : '') +
         (S.sesion && S.sesion.admin && GAS ? '<button class="btn sm" data-act="cuentas-abrir" title="Configuración: correos, facultades y programas de cada Jefe de Programa" aria-label="Configuración" style="display:inline-flex;align-items:center;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm' + (enPruebas() ? ' pri' : '') + '" data-act="modo-pruebas" title="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas: balances y correos de prueba, aparte de los reales; nada de lo real se modifica y los correos llegan a su cuenta') + '" aria-label="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas') + '" style="display:inline-flex;align-items:center;gap:5px;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 15h9"/></svg></button>' : '') +
         '</span></div>' +
+      '<div style="padding:8px 14px;border-bottom:1px solid var(--line)"><input id="b-personas" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar persona por nombre, apellido o documento" value="' + h(S.busca || '') + '" style="width:100%;font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px"></div>' +
       (S.errLista ? '<div class="alert bad" style="margin:10px 14px 0">' + h(S.errLista) + '</div>' : '') +
       (S.grupo.msg && S.grupo.msg.t === 'bad' ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
       '<div class="lista-scroll">' + (guard.length ? guard.map(function (g) {
@@ -1620,6 +1669,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function nomLista(g) { return String((g.estudiante.apellidos || '') + ' ' + (g.estudiante.nombres || '')).replace(/\s+/g, ' ').trim(); }   // en las listas, con mayúscula inicial y los artículos en minúscula (autora, 04/12/2026); el PDF conserva las mayúsculas
   function nomListaTxt(g) { return M.titulo(nomLista(g)); }
+  function sinTildes(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function coincideBusca(g) {   // buscador de personas: por nombre o apellidos (sin importar tildes ni orden) y por documento (autora, 04/12/2026)
+    var q = sinTildes(S.busca).trim(); if (!q) return true;
+    var base = sinTildes(nomLista(g)) + ' ' + String((g.estudiante && g.estudiante.documento) || '').replace(/\D/g, '');
+    return q.split(/\s+/).every(function (w) { return base.indexOf(w) >= 0; });
+  }
   var MAX_DEC = 40;   // el Decano firma como máximo 40 balances por tanda (autora, 04/12/2026); el servidor también lo exige
   function tandasDec(n) { return Math.ceil(n / MAX_DEC); }
   function vDecano() {
@@ -2297,6 +2352,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.modal = { tipo: 'enviarDecano', hayFirmados: hayFirmados, todosPend: todosPend, keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', encargado: !!dd.encargado, err: null, enviando: false }; render(); return;
     }
     if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', encargado: !!di0.encargado, err: null, enviando: false }; render(); return; }
+    if (act === 'pruebas-generar') { generarPruebas(20); return; }
     if (act === 'cuentas-abrir') {
       S.modal = { tipo: 'cuentas', cargando: true, filas: [], facultades: [], err: null }; render();
       Backend.cuentas().then(function (r) { if (!S.modal || S.modal.tipo !== 'cuentas') return; S.modal.cargando = false; S.modal.facultades = r.facultades || []; S.modal.filas = (r.cuentas || []).map(function (c) { return { email: c.email, facultad: c.facultad || '', programas: (c.programas || []).slice() }; }); render(); })
@@ -2564,7 +2620,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'f-periodo') { S.filtroPeriodo = t.value; S.sel = {}; ocupar('Cargando balances', refrescarGuardados()).then(render); return; }
     if (t.id === 'f-estado') { S.filtroEstado = t.value; S.sel = {}; render(); return; }
     if (t.id === 'f-programa') { S.filtroPrograma = t.value; S.sel = {}; render(); return; }
-    if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if ((!S.filtroPrograma || g.programaId === S.filtroPrograma) && (!S.filtroEstado || estadoLista(g) === S.filtroEstado) && !noFirmable(g)) S.sel[g.key] = true; }); render(); return; }
+    if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if ((!S.filtroPrograma || g.programaId === S.filtroPrograma) && (!S.filtroEstado || estadoLista(g) === S.filtroEstado) && coincideBusca(g) && !noFirmable(g)) S.sel[g.key] = true; }); render(); return; }
     if (t.hasAttribute && t.hasAttribute('data-sel')) { var kk = t.getAttribute('data-sel'); if (t.checked) S.sel[kk] = true; else delete S.sel[kk]; render(); return; }
     if (t.id && t.id.indexOf('f-') === 0) {
       var k = t.id.slice(2); S.form[k] = t.value;
@@ -2593,6 +2649,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'fe-grado') { S.firmaEd.grado = t.value.toUpperCase(); var nm = document.querySelector('.fenom b'); if (nm) nm.textContent = ((S.firmaEd.grado ? S.firmaEd.grado + ' ' : '') + datosFirmante().nombre).toUpperCase(); return; }
     if (t.id === 'fe-k') { S.firmaEd.pos.k = +t.value; if (S.firmaEd.poner) S.firmaEd.poner(); return; }
     if (t.id === 'pe-nombre') { S.modal.nombre = t.value; return; }
+    if (t.id === 'b-personas') { S.busca = t.value; var pb = t.selectionStart; render(); var qb = $('#b-personas'); if (qb) { qb.focus(); qb.setSelectionRange(pb, pb); } return; }
     if (t.id === 'modal-q') { S.modal.q = t.value; var pos = t.selectionStart; render(); var q = $('#modal-q'); q.focus(); q.setSelectionRange(pos, pos); }
     if (t.id === 'f-notas') {
       S.form.notas = t.value;
