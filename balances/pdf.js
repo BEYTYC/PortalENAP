@@ -264,7 +264,7 @@
         var fd = new Date(f1.fecha), ft = '';
         try { ft = fd.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); } catch (err) { ft = String(f1.fecha); }
         doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(150, 150, 150);
-        doc.text('Firmado digitalmente: ' + ft, cx, yFin + 8.6, { align: 'center' }); doc.setTextColor(0, 0, 0);
+        doc.text('Firmado electrónicamente: ' + ft, cx, yFin + 8.6, { align: 'center' }); doc.setTextColor(0, 0, 0);
       }
     }
     bloqueFirma('jefe', f.jefe, 181.6, 80.9, 282.3);
