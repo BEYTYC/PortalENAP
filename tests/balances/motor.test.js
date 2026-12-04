@@ -52,3 +52,8 @@ test('normCode quita espacios y pasa a mayúscula', () => {
   assert.equal(M.normCode(' ab 123 '), 'AB123');
   assert.equal(M.normCode(null), '');
 });
+
+test('titulo en nombres de la lista: apellidos primero, tildes y partículas en minúscula', () => {
+  assert.equal(M.titulo('SÁNCHEZ HERRERA CRISTHIAN FABIÁN'), 'Sánchez Herrera Cristhian Fabián');
+  assert.equal(M.titulo('DE LA HOZ PEÑA JOSÉ DE JESÚS'), 'De la Hoz Peña José de Jesús');
+});
