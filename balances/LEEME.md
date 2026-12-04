@@ -112,3 +112,8 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Enlace del correo al Jefe de Programa (04/12/2026)
 - El correo «El Decano firmó…» llevaba a `enap.vercel.app/balances`, que coincide con la carpeta `balances/` del módulo: Vercel servía el módulo suelto, sin el Portal ni la sesión, y no abría nada. Ahora lleva a `/ver-balances` (reescritura en `vercel.json` y ruta en `index.html`), que abre el Portal y entra directo al módulo. El mismo problema se evita en el enlace al Decano, que usa `/firmar-balances`.
+
+## Fallo momentáneo de la lista de permisos (04/12/2026)
+- Si SharePoint falla al leer la lista de permisos del Portal, `sesionDe` reintenta hasta 3 veces y ya no corta la sesión: la marca `noVerificado`.
+- Las acciones libres (firmar como Decano, «Mi firma», cargar balance) siguen funcionando con solo la identidad @enap.edu.co; `exigir` (todo lo del Jefe) responde el aviso de reintentar.
+- `infoSesion` deja pasar a quien tiene balances pendientes de firma como Decano; a los demás les muestra el aviso «No se pudo verificar su facultad…».

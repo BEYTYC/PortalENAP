@@ -200,24 +200,30 @@ async function sesionDe(token) {
   if (!email.endsWith('@' + DOMINIO)) throw error('Este usuario no tiene acceso a este módulo.', 403);
   /* roles, módulos concedidos y facultad: lista de permisos del Portal (SharePoint). Si no se puede leer, los administradores entran igual. */
   let rls = [], facultad = '', modulos = [], fallo = null;
-  try {
-    const t = await tokenApp();
-    const sid = await roles.resolveSiteId(t), lid = await roles.resolveListId(t, sid), filas = await roles.leerFilas(t, sid, lid);
-    rls = roles.rolesActivosPara(filas, email) || [];
-    facultad = String(roles.facultadActivaPara(filas, email) || '');
-  } catch (e) { fallo = e; }
+  for (let i = 0; i < 3; i++) {   /* un fallo momentáneo de SharePoint no debe sacar a nadie: se reintenta */
+    try {
+      const t = await tokenApp();
+      const sid = await roles.resolveSiteId(t), lid = await roles.resolveListId(t, sid), filas = await roles.leerFilas(t, sid, lid);
+      rls = roles.rolesActivosPara(filas, email) || [];
+      facultad = String(roles.facultadActivaPara(filas, email) || '');
+      fallo = null; break;
+    } catch (e) { fallo = e; if (i < 2) await new Promise((ok) => setTimeout(ok, 600 * (i + 1))); }
+  }
   try { modulos = await require('./accesos-modulos.js').modulosDe(email); } catch (_) { /* sin módulos extra */ }
   const admin = ADMINS.includes(email) || rls.includes('ADMIN');
-  if (fallo && !admin && !SIEMPRE.includes(email) && !modulos.includes(MODULO)) throw error('No se pudo verificar su facultad en la lista de permisos del Portal. Intente de nuevo en un momento.', 502);
+  /* Si la lista de permisos no se pudo leer, la sesión sigue (el Decano solo necesita su identidad para firmar lo que le enviaron), pero sin acceso de Jefe: eso lo corta `exigir`. */
+  const noVerificado = !!fallo && !admin && !SIEMPRE.includes(email) && !modulos.includes(MODULO);
   const acceso = admin || SIEMPRE.includes(email) || !!facultad || modulos.includes(MODULO);
   const programas = admin ? null : programasDeFacultad(facultad || FACULTAD_DE_CUENTA[email] || '');
-  const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false };
-  SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 30 * 1000 : 5 * 60 * 1000) });
+  const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false, noVerificado };
+  SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 5 * 1000 : 5 * 60 * 1000) });
   if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
   return u;
 }
+const ERR_PERMISOS = 'No se pudo verificar su facultad en la lista de permisos del Portal. Intente de nuevo en un momento.';
 async function exigir(token) {
   const s = await sesionDe(token);
+  if (s.noVerificado) throw error(ERR_PERMISOS, 502);
   if (!s.acceso) throw error('Su cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Solicítelo desde el Portal.', 403);
   return s;
 }
@@ -289,7 +295,15 @@ async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, bo
 /* ------------------------------ Acciones ------------------------------ */
 const A = {};
 
-A.infoSesion = async (s) => (s.admin ? Object.assign({}, s, { cuentas: FACULTAD_DE_CUENTA }) : s);   /* la administradora puede ver el módulo como cada jefe de programa */
+A.infoSesion = async (s) => {
+  /* Con la lista de permisos caída solo pasa quien tiene balances pendientes de firma como Decano; los demás reciben el aviso de reintentar. */
+  if (s.noVerificado) {
+    let hay = false;
+    try { const { valor } = await leerJson('_indice.json'); hay = Object.keys(valor || {}).some((k) => { const e = valor[k]; return e && e.dec && e.dec.estado === 'pendiente' && e.dec.correo === s.email; }); } catch (_) { /* sin lectura */ }
+    if (!hay) throw error(ERR_PERMISOS, 502);
+  }
+  return s.admin ? Object.assign({}, s, { cuentas: FACULTAD_DE_CUENTA }) : s;
+};
 
 A.obtenerDecano = async (s) => { const { valor } = await leerJson('_ajustes.json'); return (valor && valor.decano) || ''; };
 A.guardarDecano = async (s, nombre) => {
