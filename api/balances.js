@@ -224,6 +224,17 @@ async function exigir(token) {
 const delPrograma = (s, res) => !!(res && s.programas && s.programas.indexOf(res.programaId) >= 0);   /* es de un programa de su facultad */
 /* Cada Jefe de Programa ve y trabaja solo los balances que él generó (decisión de la autora, 01/12/2026); la administradora ve todos. */
 const puedeVer = (s, res) => !!res && (s.admin || res.por === s.email || (res.dec && res.dec.correo === s.email));
+/* Un balance firmado solo admite que se complete el nombre de una asignatura (cortado por el SMA): lo demás debe quedar idéntico; las firmas se conservan con la huella nueva. */
+const ordenado = (v) => Array.isArray(v) ? v.map(ordenado) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = ordenado(v[k]); return o; }, {}) : v);
+function sinNombres(o) {
+  const c = JSON.parse(JSON.stringify(o || {}));
+  delete c.bitacora; delete c.info; delete c.actualizado;
+  ['jefe', 'decano'].forEach((k) => { if (c.firmas && c.firmas[k]) delete c.firmas[k].huella; });
+  Object.keys(c.ediciones || {}).forEach((k) => { const x = c.ediciones[k]; if (x && typeof x === 'object') { delete x.nombre; delete x.nombreVig; if (!Object.keys(x).length) delete c.ediciones[k]; } });
+  (c.optativas || []).forEach((x) => { if (x) { delete x.nombre; delete x._e; } });
+  return JSON.stringify(ordenado(c));
+}
+const soloNombres = (antes, nuevo) => !antes || sinNombres(antes) === sinNombres(nuevo);
 const puedeEditar = (s, res) => !res || s.admin || res.por === s.email;
 const validarClave = (k) => { if (!CLAVE_BALANCE.test(String(k))) throw error('Identificador de balance no válido.', 400); };
 const nombreArchivo = (k) => k.replace(/:/g, '_') + '.json';
@@ -308,7 +319,7 @@ A.guardarBalance = async (s, key, json, resumen) => {
     if (ant && (ant.fase === 'firmado' || (ant.dec && ant.dec.estado === 'firmado'))) {   /* ya firmado por el Jefe (o el Decano): no se puede reabrir, editar ni volver a firmar */
       const { valor: vf } = await leerJson(archivoBalanceDe(key, ant));
       const hf = vf && vf.firmas && vf.firmas.jefe && vf.firmas.jefe.huella;
-      if (!s.admin && (!firmado || (hf && obj.firmas.jefe.huella !== hf))) throw error(ant.dec && ant.dec.estado === 'firmado' ? 'Este balance ya fue firmado por el Decano; no se puede reabrir ni volver a firmar.' : 'Este balance ya está firmado por el Jefe de Programa; no se puede reabrir ni volver a firmar.', 403);
+      if (!s.admin && (!firmado || (hf && obj.firmas.jefe.huella !== hf && !soloNombres(vf, obj)))) throw error(ant.dec && ant.dec.estado === 'firmado' ? 'Este balance ya fue firmado por el Decano; no se puede reabrir ni volver a firmar.' : 'Este balance ya está firmado por el Jefe de Programa; no se puede reabrir ni volver a firmar.', 403);
     }
     if (!firmado && obj.firmas) obj.firmas.decano = null;
     if (firmado && ant && ant.dec && ant.dec.estado === 'firmado' && !obj.firmas.decano) {   /* el navegador pudo cargar el balance antes de la firma del Decano: se conserva */
@@ -615,4 +626,4 @@ module.exports = async function handler(req, res) {
     res.status(e && e.status ? e.status : 500).json({ error: e instanceof Error ? e.message : String(e) });
   }
 };
-module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe };
+module.exports._test = { limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres };
