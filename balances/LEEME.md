@@ -128,3 +128,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - Al cargar la cédula ya no sale el cuadro grande en el centro: la fila del estudiante se anima y dice «Leyendo cédula…», «Verificando cédula…» y «Guardando cédula…» (`S.filaBusy`).
 - El certificado de promedio se genera en segundo plano (sin cuadro que bloquee la pantalla): la fila dice «Generando certificado…» y abajo aparece el aviso «Generando el certificado de promedio… (n de N)» (`S.genFondo`, `vToastGen`). Al terminar sale el mensaje de siempre; si algo falló en un balance, se agrega «Con avisos: …».
 - Mientras algo corre en segundo plano (`S.segundoPlano`) las llamadas al servidor no muestran el cuadro de «Cargando» en el centro.
+
+## Periodo de terminación nunca futuro (04/12/2026)
+- `periodoTerminacion(registros, hoy)` ignora los periodos posteriores al actual (enero–junio = 1, julio–diciembre = 2). Con fecha de hoy en diciembre de 2026, un 2027-1 en el SMA ya no da «2027 - 1»: el balance muestra 2026-2. Probado con fechas simuladas.

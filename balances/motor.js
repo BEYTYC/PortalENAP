@@ -158,11 +158,17 @@
     return (+x[0] - +y[0]) || (+x[1] - +y[1]);
   }
 
-  /* Periodo de terminación: el periodo más reciente con notas (definitivas o parciales), nunca el más antiguo. Como en la plantilla, 3 o más cuenta como 2. */
-  function periodoTerminacion(registros) {
-    var ult = null;
+  /* Periodo que corre hoy: 1 de enero a junio, 2 de julio a diciembre. */
+  function periodoActual(hoy) { var d = hoy instanceof Date ? hoy : new Date(); return d.getFullYear() + ' - ' + (d.getMonth() < 6 ? 1 : 2); }
+
+  /* Periodo de terminación: el periodo más reciente con notas (definitivas o parciales), nunca el más antiguo. Como en la plantilla, 3 o más cuenta como 2.
+     Nunca pasa del periodo actual (autora, 04/12/2026): un periodo futuro que traiga el SMA (preinscripción o dato fuera de lugar) no cuenta como terminación. */
+  function periodoTerminacion(registros, hoy) {
+    var tope = periodoActual(hoy), ult = null;
     registros.forEach(function (r) {
       if (!(r.def > 0 || r.hab > 0 || r.final > 0 || (r.p || []).some(function (x) { return x > 0; }))) return;   // también cuenta el periodo en curso (solo parciales)
+      var pr = String(r.periodo).split(/\s*-\s*/); if (+pr[1] > 2) pr[1] = 2;   // 3 o más cuenta como 2
+      if (compararPeriodo(pr[0] + ' - ' + pr[1], tope) > 0) return;   // periodo que aún no empieza
       if (!ult || compararPeriodo(r.periodo, ult) > 0) ult = r.periodo;
     });
     if (!ult) return '';
@@ -862,7 +868,7 @@
 
   return {
     normCode: normCode, normTexto: normTexto, titulo: titulo, fmtNota: fmtNota, fmtFecha: fmtFecha,
-    parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, compararPeriodo: compararPeriodo,
+    parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, periodoActual: periodoActual, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
