@@ -109,3 +109,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## El Decano abre el modo correcto (04/12/2026)
 - Si una administradora abre «Firmar como Decano» (o el enlace del correo) y no tiene pendientes en el modo actual, el módulo pregunta al servidor (`pistaDecano`) si los tiene en el otro modo (normal o pruebas) y cambia solo a ese modo. Así el enlace de un correo de prueba funciona aunque se abra en otro navegador.
 - La pantalla vacía muestra el correo de la sesión (y si está en modo de pruebas): el Decano solo ve lo enviado exactamente a ese correo.
+
+## Enlace del correo al Jefe de Programa (04/12/2026)
+- El correo «El Decano firmó…» llevaba a `enap.vercel.app/balances`, que coincide con la carpeta `balances/` del módulo: Vercel servía el módulo suelto, sin el Portal ni la sesión, y no abría nada. Ahora lleva a `/ver-balances` (reescritura en `vercel.json` y ruta en `index.html`), que abre el Portal y entra directo al módulo. El mismo problema se evita en el enlace al Decano, que usa `/firmar-balances`.

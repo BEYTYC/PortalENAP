@@ -64,6 +64,10 @@
     {
       "source": "/balances",
       "destination": "/index.html"
+    },
+    {
+      "source": "/ver-balances",
+      "destination": "/index.html"
     }
   ]
 }

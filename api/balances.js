@@ -438,7 +438,7 @@ A.firmarDecano = async (s, keys) => {
   for (const jefe of Object.keys(porJefe)) {
     const n = porJefe[jefe].length;
     const m = await enviarCorreo(jefe, `El Decano firmó ${n === 1 ? 'un balance académico' : n + ' balances académicos'}`, 'Balances firmados por el Decano',
-      [`El Decano <b>${esc([...nombresDec][0] || await conGrado(s.email, s.nombre))}</b> firmó ${n === 1 ? 'el siguiente balance académico' : 'los siguientes balances académicos'}. Ya puede descargarlos con ambas firmas en el módulo <b>Generación de Balances Académicos</b>.`], porJefe[jefe], '', { texto: 'Abrir los balances firmados', url: PORTAL_URL + 'balances' });
+      [`El Decano <b>${esc([...nombresDec][0] || await conGrado(s.email, s.nombre))}</b> firmó ${n === 1 ? 'el siguiente balance académico' : 'los siguientes balances académicos'}. Ya puede descargarlos con ambas firmas en el módulo <b>Generación de Balances Académicos</b>.`], porJefe[jefe], '', { texto: 'Abrir los balances firmados', url: PORTAL_URL + 'ver-balances' });
     if (m) avisos.push(`${jefe}: ${m}`);
   }
   return { firmados: firmados.length, avisoCorreo: avisos.join(' · ') };
