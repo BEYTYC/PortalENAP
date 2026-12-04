@@ -1093,7 +1093,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
         return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () {
           var out = new JsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
-          out.setProperties({ title: doc.getProperties().title || 'Certificado', creator: 'Portal de servicios digitales Estadística' });
+          out.setProperties({ title: 'Certificado - ' + String(est.estudiante.apellidos + ' ' + est.estudiante.nombres).replace(/\s+/g, ' ').trim(), creator: 'Portal de servicios digitales Estadística' });
           out.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 612, 792, undefined, 'FAST');
           cv.width = cv.height = 0; return out;
         });
