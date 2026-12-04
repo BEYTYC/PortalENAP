@@ -13,7 +13,7 @@ function botonCorreo(url, texto) {
   const txt = esc(texto || 'Abrir el Portal'), ancho = Math.max(150, Math.round(String(txt).replace(/&[a-z#0-9]+;/g, 'x').length * 7.8 + 56));
   return `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${esc(url)}" style="height:42px;v-text-anchor:top;width:${ancho}px" arcsize="50%" stroke="f" fillcolor="#0b3d66"><w:anchorlock/><v:textbox inset="0,5px,0,0"><center style="color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:18px;mso-line-height-rule:exactly">${txt}</center></v:textbox></v:roundrect><![endif]-->
 <!--[if !mso]><!-->
-<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:36px;height:36px;padding:0 26px;border-radius:18px;text-decoration:none"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">${txt}</span></font></a>
+<a href="${esc(url)}" target="_blank" style="display:inline-block;background:#0b3d66;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;line-height:20px;padding:10px 26px;border-radius:20px;text-decoration:none"><font color="#ffffff"><span style="color:#ffffff;text-decoration:none">${txt}</span></font></a>
 <!--<![endif]-->`;
 }
 
