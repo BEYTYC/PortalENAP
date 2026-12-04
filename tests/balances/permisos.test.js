@@ -79,3 +79,8 @@ test('soloNombres: completar el nombre de una asignatura no cuenta como cambio e
   b.ediciones.x.cred = 4;
   assert.equal(T.soloNombres(a, b), false);
 });
+
+test('el Decano no puede firmar más de 40 balances por tanda (el servidor lo rechaza)', async () => {
+  const claves = Array.from({ length: 41 }, (_, i) => 'balance:x:' + i);
+  await assert.rejects(() => T.A.firmarDecano({ email: 'dfin@enap.edu.co' }, claves), (e) => e.status === 400 && /40/.test(e.message));
+});

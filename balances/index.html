@@ -1598,6 +1598,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function nomLista(g) { return String((g.estudiante.apellidos || '') + ' ' + (g.estudiante.nombres || '')).replace(/\s+/g, ' ').trim(); }   // en las listas, con mayúscula inicial y los artículos en minúscula (autora, 04/12/2026); el PDF conserva las mayúsculas
   function nomListaTxt(g) { return M.titulo(nomLista(g)); }
+  var MAX_DEC = 40;   // el Decano firma como máximo 40 balances por tanda (autora, 04/12/2026); el servidor también lo exige
+  function tandasDec(n) { return Math.ceil(n / MAX_DEC); }
   function vDecano() {
     var m = S.modal, l = S.pendDec, n = Object.keys(m.sel).filter(function (k) { return m.sel[k]; }).length;
     var filas = l.length ? l.map(function (g) {
@@ -1611,7 +1613,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="decpage">' +
       '<div class="decgrid"><div class="declista">' +
         (S.firma ? '' : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn sm" data-act="firma-abrir" style="margin-top:6px">Cargar firma</button></div>') +
-        (l.length ? '<div style="padding:8px 12px;border-bottom:1px solid var(--line)"><button class="btn sm" data-act="dec-todos">' + (n === l.length ? 'Quitar selección' : 'Seleccionar todos') + '</button></div>' : '') +
+        (l.length ? '<div style="padding:8px 12px;border-bottom:1px solid var(--line)"><button class="btn sm" data-act="dec-todos">' + (n >= Math.min(l.length, MAX_DEC) ? 'Quitar selección' : (l.length > MAX_DEC ? 'Seleccionar ' + MAX_DEC : 'Seleccionar todos')) + '</button>' +
+          (l.length > MAX_DEC ? '<div style="font-size:11px;color:var(--mute);margin-top:6px;line-height:1.35">Se firman máximo ' + MAX_DEC + ' balances por tanda. Tiene ' + l.length + ' pendientes: se firmarán en ' + tandasDec(l.length) + ' tandas.</div>' : '') + '</div>' : '') +
         '<div class="decfilas">' + filas + '</div>' +
       '</div><div class="decder"><div class="decbarra"><b style="font-size:14px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
         (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
@@ -1656,12 +1659,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function firmarComoDecano(solo) {
     var m = S.modal, keys = solo ? [solo] : Object.keys(m.sel).filter(function (k) { return m.sel[k]; }); if (!keys.length) return;
     if (!S.firma) { m.msg = { t: 'bad', x: 'Cargue la imagen de su firma antes de firmar.' }; render(); return; }
+    if (keys.length > MAX_DEC) { m.msg = { t: 'warn', x: 'Elija máximo ' + MAX_DEC + ' balances por tanda.' }; render(); return; }
     m.trabajando = true; m.msg = null; render();
     Backend.firmarDecano(keys).then(function (r) {
       m.trabajando = false; m.sel = {}; keys.forEach(function (k) { delete S.firmasBal[k]; });
       m.msg = { t: r.firmados && !r.avisoCorreo ? 'ok' : 'warn', x: (r.firmados ? r.firmados + (r.firmados === 1 ? ' balance firmado.' : ' balances firmados.') : 'No se firmó ningún balance.') + (r.avisoCorreo ? ' El correo al Jefe de Programa no pudo salir (' + r.avisoCorreo + ').' : ' Se avisó por correo al Jefe de Programa.') };
       return Backend.pendientesDecano().then(function (l) {
         S.pendDec = l || [];
+        if (r.firmados && S.pendDec.length) m.msg.x += ' Quedan ' + S.pendDec.length + ' pendientes' + (S.pendDec.length > MAX_DEC ? ' (' + tandasDec(S.pendDec.length) + ' tandas más)' : '') + ': elija la siguiente tanda.';
         var sigue = S.pendDec.some(function (g) { return g.key === m.cur; });
         if (sigue) { render(); return; }
         m.cur = null; m.canvas = null; m.doc = null;
@@ -2285,9 +2290,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })
         .catch(function (e) { S.grupo.msg = { t: 'bad', x: 'No se pudo descargar el promedio: ' + e.message }; render(); }).then(function () { t.disabled = false; }); return; }
     if (act === 'dec-zoom') { decanoZoom(+t.getAttribute('data-z')); return; }
-    if (act === 'dec-sel') { var kk = t.getAttribute('data-k'); S.modal.sel[kk] = !S.modal.sel[kk]; render(); return; }
+    if (act === 'dec-sel') {
+      var kk = t.getAttribute('data-k'), nSel = Object.keys(S.modal.sel).filter(function (k) { return S.modal.sel[k]; }).length;
+      if (S.modal.msg && S.modal.msg.lim) S.modal.msg = null;
+      if (!S.modal.sel[kk] && nSel >= MAX_DEC) { S.modal.msg = { t: 'warn', lim: true, x: 'Solo se pueden elegir ' + MAX_DEC + ' balances por tanda. Firme estos ' + MAX_DEC + ' y luego elija los siguientes: con ' + S.pendDec.length + ' pendientes, la firma se hará en ' + tandasDec(S.pendDec.length) + ' tandas.' }; render(); return; }
+      S.modal.sel[kk] = !S.modal.sel[kk]; render(); return;
+    }
     if (act === 'dec-elegir') { if (S.modal.cur !== t.getAttribute('data-k')) decanoElegir(t.getAttribute('data-k')); return; }
-    if (act === 'dec-todos') { var tod = S.pendDec.length && Object.keys(S.modal.sel).filter(function (k) { return S.modal.sel[k]; }).length === S.pendDec.length; S.modal.sel = {}; if (!tod) S.pendDec.forEach(function (g) { S.modal.sel[g.key] = true; }); render(); return; }
+    if (act === 'dec-todos') {
+      var tope = Math.min(S.pendDec.length, MAX_DEC), tod = S.pendDec.length && Object.keys(S.modal.sel).filter(function (k) { return S.modal.sel[k]; }).length >= tope;
+      S.modal.sel = {}; if (S.modal.msg && S.modal.msg.lim) S.modal.msg = null;
+      if (!tod) {
+        S.pendDec.slice(0, MAX_DEC).forEach(function (g) { S.modal.sel[g.key] = true; });
+        if (S.pendDec.length > MAX_DEC) S.modal.msg = { t: 'warn', lim: true, x: 'Solo se eligen ' + MAX_DEC + ' balances por tanda, por eso la firma se hará en ' + tandasDec(S.pendDec.length) + ' tandas (tiene ' + S.pendDec.length + ' pendientes). Firme estos ' + MAX_DEC + ' y luego elija los siguientes.' };
+      }
+      render(); return;
+    }
     if (act === 'dec-bajar') { if (S.modal.doc) bajar(S.modal.doc.output('blob'), (S.modal.nombre || 'BALANCE.pdf').replace(/^BALANCE /, 'BALANCE (PARA REVISIÓN) ')); return; }
     if (act === 'dec-firmar') { firmarComoDecano(); return; }
     if (act === 'dec-firmar-uno') { firmarComoDecano(S.modal.cur); return; }

@@ -500,7 +500,9 @@ A.pendientesDecano = async (s) => {
 
 /** El Decano firma: queda su firma digital (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
 A.firmarDecano = async (s, keys) => {
-  keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
+  keys = keys || [];
+  if (keys.length > 40) throw error('El Decano firma como máximo 40 balances por tanda. Elija 40 o menos y firme los demás en la siguiente tanda.', 400);
+  keys.forEach(validarClave);
   if (!datosFirma((await leerJson(archivoFirma(s.email))).valor)) throw error('Cargue la imagen de su firma (botón «Mi firma») antes de firmar los balances.', 400);
   const firmados = [], porJefe = {}, nombresDec = new Set();
   await mutar('_indice.json', () => ({}), async (idx) => {
