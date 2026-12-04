@@ -1583,8 +1583,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="decpage">' +
       '<div class="decgrid"><div class="declista">' +
         (S.firma ? '' : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn sm" data-act="firma-abrir" style="margin-top:6px">Cargar firma</button></div>') +
+        (l.length ? '<div style="padding:8px 12px;border-bottom:1px solid var(--line)"><button class="btn sm" data-act="dec-todos">' + (n === l.length ? 'Quitar selección' : 'Seleccionar todos') + '</button></div>' : '') +
         '<div class="decfilas">' + filas + '</div>' +
-        (l.length ? '<div style="padding:8px 12px;border-top:1px solid var(--line)"><button class="btn sm" data-act="dec-todos">' + (n === l.length ? 'Quitar selección' : 'Seleccionar todos') + '</button></div>' : '') +
       '</div><div class="decder"><div class="decbarra"><b style="font-size:14px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
         (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
         '<div id="dprev" class="dprev"></div></div></div>' +
