@@ -155,3 +155,8 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Tanda del 04/12/2026 (texto de la observación del balance vencido)
 - Cambia el texto de la observación automática del balance vencido (con «pagó el balance previo» y «cumplió los requisitos» marcados): ahora dice «Este es un balance previo, con una vigencia de 3 años. El estudiante [realizó el Diplomado de Actualización y ] cumplió los requisitos de grado.» Las condiciones para que salga no cambian.
+
+## Cada cuenta ve solo sus programas (04/12/2026)
+- `PROGRAMAS_DE_CUENTA` en `api/balances.js` asigna a cada cuenta de Jefe de Programa los programas que lleva (p. ej. cpadm@ → Administración y Administración Marítima; posfam@ → Especialización y Maestría en Gestión Logística; mauro.herrera@ → Ciencias Náuticas Máquinas; jpcn@ → Puente). Esa cuenta ve, edita y elige en «Programa del que se gradúa» solo esos programas, no los de toda la facultad.
+- Una cuenta que no esté en esa lista sigue viendo los programas de su facultad (lista de permisos del Portal). La administradora ve todos. El acceso al módulo no cambia: solo qué balances ve cada cuenta.
+- Para sumar o cambiar una cuenta o un programa: editar `PROGRAMAS_DE_CUENTA`.

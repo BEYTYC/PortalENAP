@@ -60,6 +60,25 @@ const FACULTAD_DE_CUENTA = {
 };
 const SIEMPRE = Object.keys(FACULTAD_DE_CUENTA);
 
+/* Programa(s) que lleva cada cuenta (decisión de la autora, 04/12/2026): quien aparece aquí ve y trabaja SOLO los balances de esos programas, no los de toda la facultad.
+   Una cuenta que no esté en esta lista sigue viendo los programas de su facultad. */
+const PROGRAMAS_DE_CUENTA = {
+  'posfam@enap.edu.co': ['esp-logistica', 'mae-logistica'],
+  'cpadm@enap.edu.co': ['administracion', 'administracion-maritima'],
+  'jpfof@enap.edu.co': ['oceanografia-fisica'],
+  'maestriaoceanografia@enap.edu.co': ['mae-oceanografia'],
+  'maestriaingnaval@enap.edu.co': ['mae-ing-naval'],
+  'jdiv.electronica@enap.edu.co': ['ing-electronica'],
+  'jdivmecanica@enap.edu.co': ['ing-naval'],
+  'jpcn@enap.edu.co': ['cn-puente'],
+  'mauro.herrera@enap.edu.co': ['cn-maquinas'],
+  'cpmim@enap.edu.co': ['cn-infanteria'],
+  'jpfim@enap.edu.co': ['cn-infanteria'],
+  'jpcna@enap.edu.co': ['cn-navales'],
+  'jcley@enap.edu.co': ['cn-navales'],
+  'cadoctoradocm@enap.edu.co': ['cn-navales']
+};
+
 /* Programas de cada facultad (ids de balances/programas.js). Cada Jefe de Programa ve y trabaja los balances de los programas de su facultad (la que tiene en la lista de permisos del Portal). */
 const PROGRAMAS_FACULTAD = {
   'administracion': ['administracion', 'administracion-maritima', 'esp-logistica', 'mae-logistica'],
@@ -214,7 +233,7 @@ async function sesionDe(token) {
   /* Si la lista de permisos no se pudo leer, la sesión sigue (el Decano solo necesita su identidad para firmar lo que le enviaron), pero sin acceso de Jefe: eso lo corta `exigir`. */
   const noVerificado = !!fallo && !admin && !SIEMPRE.includes(email) && !modulos.includes(MODULO);
   const acceso = admin || SIEMPRE.includes(email) || !!facultad || modulos.includes(MODULO);
-  const programas = admin ? null : programasDeFacultad(facultad || FACULTAD_DE_CUENTA[email] || '');
+  const programas = admin ? null : (PROGRAMAS_DE_CUENTA[email] || programasDeFacultad(facultad || FACULTAD_DE_CUENTA[email] || ''));
   const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false, noVerificado };
   SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 5 * 1000 : 5 * 60 * 1000) });
   if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
@@ -324,6 +343,7 @@ A.guardarBalance = async (s, key, json, resumen) => {
   await mutar('_indice.json', () => ({}), async (idx) => {
     const ant = idx[key];
     if (!puedeEditar(s, ant)) throw error(`Este balance lo generó otro usuario (${ant.por || ''}); no se puede modificar.`, 403);
+    if (!ant && !s.admin && s.programas && s.programas.length && res.programaId && s.programas.indexOf(res.programaId) < 0) throw error('Su cuenta no lleva ese programa; no puede crear balances de él.', 403);
     res.por = ant && ant.por ? ant.por : s.email;
     res.deAdmin = ant ? (ant.deAdmin || deAdmin(ant)) : !!s.admin;
     res.creado = (ant && (ant.creado || ant.actualizado)) || res.actualizado;
