@@ -339,7 +339,7 @@
             '“Protegemos el azul de la Bandera”',
             'Línea anticorrupción Armada Nacional 01 8000 11 69 69 – 24 Horas · Oficina de Estadística – Registro Académico',
             'Barrio Manzanillo, Avenida El Bosque – Conmutador 5-6724610 Ext 143 - Cartagena, Colombia'], anchoPie = RIGHT - (LEFT + T + 10);   // QR abajo a la izquierda; el texto va a su derecha, pegado a él
-          pie.forEach(function (t, k) { texto(t, LEFT + T + 10, qy + T + 12.6 - (pie.length - 1 - k) * 8.6, 6.9, k === 0, 'left', anchoPie); });
+          pie.forEach(function (t, k) { texto(t, LEFT + T + 10, qy + 5.2 + k * (T + 12.6 - 5.2) / (pie.length - 1), 6.9, k === 0, 'left', anchoPie); });
         }
       } catch (err) {}
     }
