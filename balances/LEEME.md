@@ -257,3 +257,8 @@ Las notas automáticas de OBSERVACIONES ahora dicen, según corresponda: «Homol
 
 ## Observaciones visibles para el Decano
 En la pantalla de firma del Decano, bajo el balance y encima de «Cerrar / Firmar como Decano», aparece el recuadro «Observaciones del balance» con el mismo texto que sale en OBSERVACIONES del PDF (notas automáticas + texto del Jefe de Programa). Solo se muestra si el balance tiene observaciones; si son largas, el recuadro tiene su propio scroll.
+
+## Curso Básico de Comando y «Para revisar» (05/12/2026)
+- El texto pegado del SMA **no carga** las materias cuyo nombre sea «Curso Básico de Comando»: se omiten y se avisa; se agregan a mano con «Agregar asignatura».
+- Las asignaturas agregadas a mano se reconocen como del Curso Básico por «Homologada desde el programa: Curso Básico» o, si se agregaron sin ese dato, porque el nombre dice «Curso Básico de Comando». Salen en OBSERVACIONES.
+- Si el balance tiene homologaciones, el recuadro de observaciones del Decano sale en amarillo suave con el título «Para revisar antes de firmar».

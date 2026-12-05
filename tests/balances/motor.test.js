@@ -66,3 +66,9 @@ test('titulo no confunde nombres con tilde con números romanos (Iván, Ivonne, 
   assert.equal(M.titulo('DE LA ROSA'), 'De la Rosa');
   assert.equal(M.titulo('MARÍA DEL CARMEN'), 'María del Carmen');
 });
+
+test('parseSMA no carga el Curso Básico de Comando: lo omite y avisa', () => {
+  const s = M.parseSMA('2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0\n2\tMAT1\tCálculo\t3\t8\t8\t8\t8\t8,0\t0\t8,0');
+  assert.deepEqual(s.registros.map(r => r.nombre), ['Cálculo']);
+  assert.equal(s.avisos.length, 1);
+});

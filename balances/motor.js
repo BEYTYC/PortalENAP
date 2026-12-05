@@ -82,6 +82,7 @@
   }
 
   /* ───────── lector del SMA ───────── */
+  var RE_CURSO_BASICO = /curso\s+b[aá]sico\s+de\s+comando/i;
   var RE_PERIODO = /^\s*(\d{4})\s*-\s*(\d)\b/;
 
   function parseSMA(texto) {
@@ -115,6 +116,7 @@
       }
       // fila de materia: Item, Código, Materia, Crd, 1P..4P, Def, Hab, Final
       if (/^\d+$/.test(c0) && celdas.length >= 10 && periodoActual) {
+        if (RE_CURSO_BASICO.test(celdas[2] || '')) { avisos.push('Se omitió «' + celdas[2] + '» (' + periodoActual + '): el Curso Básico de Comando no se carga del SMA, se agrega a mano con «Agregar asignatura».'); return; }   // autora, 05/12/2026
         var cod = celdas[1];
         var k = periodoActual + '|' + normCode(cod);
         cont[k] = (cont[k] || 0) + 1;
@@ -133,9 +135,9 @@
 
   /* Une varios pegados; los grupos repetidos (mismo periodo, código y notas) se cuentan una vez. */
   function unirSMA(textos) {
-    var vistos = {}, registros = [], periodos = [], ids = [], cont = {};
+    var vistos = {}, registros = [], periodos = [], ids = [], cont = {}, avisosSMA = [];
     (textos || []).forEach(function (t, idx) {
-      var s = parseSMA(t);
+      var s = parseSMA(t); s.avisos.forEach(function (a) { if (avisosSMA.indexOf(a) < 0) avisosSMA.push(a); });
       var estaVez = {};
       s.registros.forEach(function (r) {
         var f = firmaRegistro(r);
@@ -151,7 +153,7 @@
       if (s.identidad.documento || s.identidad.nombres || s.identidad.apellidos) { s.identidad.periodoMax = s.periodos.slice().sort(compararPeriodo).pop() || ''; ids.push(s.identidad); }
     });
     periodos.sort(compararPeriodo);
-    return { identidades: ids, periodos: periodos, registros: registros };
+    return { identidades: ids, periodos: periodos, registros: registros, avisos: avisosSMA };
   }
 
   function compararPeriodo(a, b) {
@@ -848,7 +850,7 @@
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
     var notasAuto = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     var disc = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && /^(manual|equiv|codigo-editado)/.test(l.origen); });
-    var cb = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'homologada' && /curso\s+b[aá]sico/i.test(l.desde || ''); });
+    var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.manual !== false && l.tipoMan !== undefined && (/curso\s+b[aá]sico/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || '')); });   // por «Homologada desde» o, si se agregó sin ese dato, porque el nombre es del Curso Básico de Comando
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
     if (disc.length) notasAuto.push('Homologaciones (materias homologadas por asignaturas con menos créditos)\n' + disc.map(function (l) { return l.nombreVig + ': ' + cr(l.cred) + ' = ' + (l.nombre || l.cod) + ': ' + cr(l.credVisto) + '.'; }).join('\n'));

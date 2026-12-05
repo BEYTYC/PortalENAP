@@ -173,7 +173,7 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .deczoom{display:flex;gap:4px;align-items:center;margin-right:6px}.deczoom span{min-width:46px;text-align:center;font-size:11px;color:var(--mute)}
 .dprev{flex:1;min-height:0;display:flex;padding:16px;overflow:auto}
 .decpag{box-shadow:0 4px 18px rgba(15,35,70,.18);background:#fff;flex:none;margin:auto}
-.decobs{margin:8px 20px 0;padding:10px 14px;background:#fff;border:1px solid #BCD3EE;border-left:4px solid #3B82C4;border-radius:10px;box-shadow:0 2px 8px rgba(11,45,92,.08);max-height:24vh;overflow-y:auto;flex:none}.decobs .lbl{margin-bottom:4px}.decobs-t p{margin:0 0 5px;font-size:12.5px;line-height:1.45;color:var(--ink);white-space:pre-line;text-align:justify}.decobs-t p:last-child{margin-bottom:0}
+.decobs{margin:8px 20px 0;padding:10px 14px;background:#fff;border:1px solid #BCD3EE;border-left:4px solid #3B82C4;border-radius:10px;box-shadow:0 2px 8px rgba(11,45,92,.08);max-height:24vh;overflow-y:auto;flex:none}.decobs.porrev{background:#FFF8E6;border-color:#EBD08A;border-left-color:#E0A526}.decobs.porrev .lbl{color:#8A5A00}.decobs .lbl{margin-bottom:4px}.decobs-t p{margin:0 0 5px;font-size:12.5px;line-height:1.45;color:var(--ink);white-space:pre-line;text-align:justify}.decobs-t p:last-child{margin-bottom:0}
 .decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
 .febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
@@ -1784,7 +1784,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div><div class="decder"><div class="decbarra"><b style="font-size:14px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
         (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
         '<div id="dprev" class="dprev prot"></div></div></div>' +
-      (actual && m.obs && m.obs.length ? '<div class="decobs"><div class="lbl">Observaciones del balance</div><div class="decobs-t">' + m.obs.map(function (x) { return '<p>' + h(x) + '</p>'; }).join('') + '</div></div>' : '') +
+      (actual && m.obs && m.obs.length ? '<div class="decobs' + (m.rev ? ' porrev' : '') + '"><div class="lbl">' + (m.rev ? 'Para revisar antes de firmar · Observaciones del balance' : 'Observaciones del balance') + '</div><div class="decobs-t">' + m.obs.map(function (x) { return '<p>' + h(x) + '</p>'; }).join('') + '</div></div>' : '') +
       (m.msg ? '<div class="alert ' + m.msg.t + '" style="margin:8px 20px 0">' + h(m.msg.x) + '</div>' : '') +
       '<div class="decpie">' + cerrar + '<span style="flex:1"></span>' + '<button class="btn pri" data-act="dec-firmar"' + (n && !m.trabajando && S.firma ? '' : ' disabled') + '>' + (m.trabajando ? 'Firmando…' : 'Firmar como Decano (' + n + ')') + '</button></div></div>';
   }
@@ -1818,12 +1818,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function decanoElegir(key) {
     var m = S.modal; if (!m || m.tipo !== 'decano') return;
-    m.cur = key; m.canvas = null; m.doc = null; m.obs = null; m.err = null; m.cargando = true; m.msg = null;
+    m.cur = key; m.canvas = null; m.doc = null; m.obs = null; m.rev = false; m.err = null; m.cargando = true; m.msg = null;
     var mio = ++m.tok; render();
     cargarEstado(key).then(function (est) { return evaluar(est); }).then(function (x) {
       if (mio !== m.tok) return;
       var pend = S.pendDec.filter(function (g) { return g.key === key; })[0], nd = pend && pend.dec && pend.dec.nombre || (((S.firma && S.firma.grado) ? S.firma.grado + ' ' : '') + String(S.sesion.nombre || '').toUpperCase()).trim();
       m.obs = ((x.res && x.res.notasAuto) || []).concat([String(x.est.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean);   // lo mismo que sale en OBSERVACIONES del PDF: el Decano lo ve aparte (autora, 05/12/2026)
+      m.rev = m.obs.some(function (x) { return /^Homologa|homologaciones/i.test(x); });   // homologaciones (Curso Básico, Diplomado, menos créditos): el Decano debe revisarlas antes de firmar
       var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd, decanoEncargado: !!(pend && pend.dec && pend.dec.encargado) }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
       return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
         if (mio !== m.tok) return;
