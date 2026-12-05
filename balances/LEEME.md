@@ -426,4 +426,4 @@ Observaciones: la frase de cierre ahora dice «El balance académico, junto con 
 
 La constancia de observaciones incluye el plan de estudios: con ajustes dice «El balance académico, junto con el plan de estudios y sus ajustes, fue revisado y validado por el Jefe de Programa.»; sin ajustes, «El balance académico, junto con el plan de estudios, fue revisado y validado por el Jefe de Programa.» (05/12/2026).
 
-Nota al generar el balance (05/12/2026): al crear un balance nuevo, el editor muestra una nota azul que dice que el Jefe de Programa deberá revisar la reforma vigente y que las asignaturas y los créditos correspondan. Se guarda la marca `revisarPlan` en el balance y la nota desaparece al guardar.
+Nota al generar el balance (05/12/2026): al abrir un balance recién creado sale un cuadro («Nota importante») que el Jefe debe aceptar: debe revisar la reforma vigente y que las asignaturas y los créditos correspondan; además aclara que la aplicación es una ayuda para la generación y que cualquier inconsistencia en la malla académica debe informarse a Estadística. Sale una vez por balance abierto; la marca `revisarPlan` se quita al guardar.
