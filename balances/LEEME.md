@@ -243,3 +243,6 @@ Las dos filas «TOTAL CRÉDITOS APROBADOS» y «PROMEDIO PONDERADO ACUMULADO» m
 
 ## Electivas en un solo cuadro azul
 El bloque de electivas/optativas del PDF es un único cuadro azul (la franja de la izquierda y el rótulo «Electivas» van juntos, sin la línea vertical entre ellos), con el rótulo centrado en todo el cuadro.
+
+## Totales más juntos
+«TOTAL CRÉDITOS APROBADOS» va pegado al borde inferior de su fila y «PROMEDIO PONDERADO ACUMULADO» al borde superior de la suya, para que los dos renglones queden juntos.
