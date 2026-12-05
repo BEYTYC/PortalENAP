@@ -408,3 +408,5 @@ Excel de balances firmados (05/12/2026): congelado hasta la fila 5 y sin columna
 Créditos de más (05/12/2026): un balance que pasa de los créditos del programa (Administración = 133) queda «Incompleto» con el motivo «créditos de más: 134 de 133 del programa» y no se puede firmar hasta que el Jefe lo corrija. Solo la Maestría en Oceanografía acepta 57 o 58; los demás programas deben quedar exactos.
 
 Excel de balances firmados (05/12/2026): se leen 5 balances a la vez en vez de uno por uno, y por eso se demora menos; la cédula cargada de cada estudiante se consulta para poner la cédula correcta.
+
+El Excel de balances firmados se llama «Reporte Balances y Promedios.xlsx» (05/12/2026).
