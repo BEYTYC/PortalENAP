@@ -397,3 +397,6 @@ Equivalencia no es homologación: equivalencia = mismo programa con otro código
 QR del balance: si debajo de las firmas sobra hoja (balance corto, Carta) va abajo a la izquierda con la leyenda a su derecha («Este balance fue creado automáticamente en el Portal Estadístico…»), como en los certificados; si no sobra (Oficio lleno o dos hojas) va al centro entre las firmas (05/12/2026).
 
 «Homologada desde» ofrece: Básico (guarda «Curso Básico de Comando»), Especialización, Otra maestría, CCP y Programa externo a la ENAP, en una sola línea; lo ya guardado con otro origen se conserva. En observaciones salen como «el Curso Básico», «una especialización», «otra maestría» y «el CCP» (05/12/2026).
+
+El certificado de promedio sale como imagen (sin texto editable) y además cifrado con permisos de solo impresión, igual que el balance y los certificados de Promedios (05/12/2026).
+La lista de balances (Jefe) y la de pendientes del Decano van siempre en orden alfabético: apellidos y luego nombres, sin distinguir tildes ni mayúsculas (05/12/2026).

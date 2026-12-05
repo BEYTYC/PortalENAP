@@ -567,10 +567,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (window.requestIdleCallback) window.requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 1500);
   }
   var revisando = false;
+  /* La lista de balances siempre va en orden alfabético: apellidos y luego nombres, sin importar tildes ni mayúsculas (autora, 05/12/2026) */
+  function ordenAlfabetico(l) {
+    var clave = function (g) { var x = g.estudiante || {}; return String((x.apellidos || '') + ' ' + (x.nombres || '')).replace(/\s+/g, ' ').trim(); };
+    return l.sort(function (a, b) { return clave(a).localeCompare(clave(b), 'es', { sensitivity: 'base' }) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
+  }
   function refrescarGuardados() {
     return Backend.listar(S.filtroPeriodo || '').then(function (l) {
       S.errLista = '';
-      S.guardados = (l || []).sort(function (a, b) { return String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
+      S.guardados = ordenAlfabetico(l || []);
       revisarResumenes();
       precalentarLector();
     }).catch(function (err) {
@@ -590,7 +595,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         return cargarEstado(g.key).then(function (est) { return est ? evaluar(est).then(function () { return Backend.guardar(est); }) : null; }).catch(function () {});
       });
     }, Promise.resolve()).then(function () { revisando = false; return Backend.listar(); }).then(function (l) {
-      S.guardados = (l || []).sort(function (a, b) { return String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
+      S.guardados = ordenAlfabetico(l || []);
       if (S.vista === 'inicio') render();
     }).catch(function () { revisando = false; });
   }
@@ -1247,7 +1252,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var vp = page.getViewport({ scale: 300 / 72 }), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
         var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
         return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () {
-          var out = new JsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+          var out = new JsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true, encryption: { userPermissions: ['print'], ownerPassword: Math.random().toString(36).slice(2) + Date.now().toString(36) } });   // solo se puede imprimir: no se edita, no se copia, no se anota (autora, 05/12/2026)
           out.setProperties({ title: 'Certificado - ' + String(est.estudiante.apellidos + ' ' + est.estudiante.nombres).replace(/\s+/g, ' ').trim(), creator: 'Portal de servicios digitales Estadística' });
           out.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 612, 792, undefined, 'FAST');
           cv.width = cv.height = 0; return out;
@@ -1955,7 +1960,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.modal = { tipo: 'decano', directo: !!directo, zoom: 1, sel: {}, msg: null, trabajando: false, cur: null, canvas: null, cargando: false, err: null, tok: 0, doc: null };
     render();
     function mostrar(l) {
-      S.pendDec = l || [];
+      S.pendDec = ordenAlfabetico(l || []);
       if (S.modal && S.modal.tipo === 'decano') S.modal.listo = true;
       if (S.modal && S.modal.tipo === 'decano') { if (S.pendDec.length) { decanoElegir(S.pendDec[0].key); resumenObsDec(); } else render(); }
     }
@@ -2127,7 +2132,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       m.trabajando = false; m.sel = {}; keys.forEach(function (k) { delete S.firmasBal[k]; delete (S.obsDec || {})[k]; });
       m.msg = { t: r.firmados && !r.avisoCorreo ? 'ok' : 'warn', x: (r.firmados ? r.firmados + (r.firmados === 1 ? ' balance firmado.' : ' balances firmados.') : 'No se firmó ningún balance.') + (r.avisoCorreo ? ' El correo al Jefe de Programa no pudo salir (' + r.avisoCorreo + ').' : ' Se avisó por correo al Jefe de Programa.') };
       return Backend.pendientesDecano().then(function (l) {
-        S.pendDec = l || [];
+        S.pendDec = ordenAlfabetico(l || []);
         if (r.firmados && S.pendDec.length) m.msg.x += ' Quedan ' + S.pendDec.length + ' pendientes' + (S.pendDec.length > MAX_DEC ? ' (' + tandasDec(S.pendDec.length) + ' tandas más)' : '') + ': elija la siguiente tanda.';
         resumenObsDec();
         var sigue = S.pendDec.some(function (g) { return g.key === m.cur; });
@@ -2138,7 +2143,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           m.fin = { t: m.msg.t, x: m.msg.x, n: r.firmados }; render();
         } else render();
       });
-    }).catch(function (err) { m.trabajando = false; m.msg = { t: 'bad', x: 'No se pudo firmar: ' + err.message + (err.firmadosAntes ? ' Alcanzaron a firmarse ' + err.firmadosAntes + '; el aviso por correo al Jefe de Programa saldrá con la siguiente firma.' : '') }; Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; render(); }).catch(function () { render(); }); });
+    }).catch(function (err) { m.trabajando = false; m.msg = { t: 'bad', x: 'No se pudo firmar: ' + err.message + (err.firmadosAntes ? ' Alcanzaron a firmarse ' + err.firmadosAntes + '; el aviso por correo al Jefe de Programa saldrá con la siguiente firma.' : '') }; Backend.pendientesDecano().then(function (l) { S.pendDec = ordenAlfabetico(l || []); render(); }).catch(function () { render(); }); });
   }
 
   /* ───── Mi firma: cada persona carga la imagen de su firma y la ubica sobre la línea ───── */
@@ -2834,7 +2839,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'modo-pruebas') {
       S.pruebas = !S.pruebas; try { localStorage.setItem('balance.pruebas', S.pruebas ? '1' : '0'); if (!S.pruebas) sessionStorage.removeItem('PortalENAP_pruebas'); } catch (e) {}
       S.est = null; S.prog = null; S.res = null; S.guardados = []; S.pendDec = []; S.sel = {}; S.firmasBal = {}; S.vista = 'inicio'; S.cargando = true; render();
-      Promise.all([refrescarGuardados(), Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; }).catch(function () { S.pendDec = []; })]).then(function () { S.cargando = false; render(); });
+      Promise.all([refrescarGuardados(), Backend.pendientesDecano().then(function (l) { S.pendDec = ordenAlfabetico(l || []); }).catch(function () { S.pendDec = []; })]).then(function () { S.cargando = false; render(); });
       return;
     }
     if (act === 'generar-promedios') { generarPromedios(); return; }
@@ -3162,7 +3167,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function iniciar() {
     var assets = cargarAssets();
     leerSesion().then(function () {         // primero se valida la sesión; luego lo demás
-      var pdc = Backend.pendientesDecano().then(function (l) { S.pendDec = l || []; }).catch(function () { S.pendDec = []; });
+      var pdc = Backend.pendientesDecano().then(function (l) { S.pendDec = ordenAlfabetico(l || []); }).catch(function () { S.pendDec = []; });
       var mf = Backend.miFirma().then(function (f) { if (f) aplicarFirma(f); }).catch(function () {});
       if (!S.sesion.roles.length) return Promise.all([assets, pdc, mf]);     // sin facultad asignada: solo puede firmar como Decano si tiene balances pendientes
       return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), Backend.nombres().then(function (o) { S.nombres = o || {}; M.fijarNombres(S.nombres); }).catch(function () { S.nombres = {}; }), Backend.equivalencias().then(function (o) { S.equivRec = o || {}; M.fijarEquivalencias(S.equivRec); }).catch(function () { S.equivRec = {}; }), pdc, mf]);
