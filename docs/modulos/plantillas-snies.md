@@ -190,3 +190,7 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 - Si la fecha de expedición es menor a la de nacimiento (o la cédula se expidió antes de los 18 años), las dos fechas quedan editables en la fila: se puede corregir cualquiera de las dos. Al corregirla, la novedad desaparece sola si ya son coherentes.
 - El error 5508 / edad que el SNIES devolvió (Excel de errores) ya no se repite aparte: la regla se evalúa siempre con el dato actual, así que si se corrigió y queda bien, no vuelve a salir.
 - En la vista previa de «Devolver» el botón pasa a «Guardar cambios» y guarda también las correcciones de datos, no solo la eliminación de filas.
+
+## Docentes Universidad Pública: FECHA_GRADO (autora, 05/12/2026)
+- `FECHA_GRADO` es obligatoria (manual del SNIES) y no puede ser posterior a la fecha actual: una fecha de grado futura no cuenta, la persona todavía no se ha graduado. Mensaje: «la fecha de grado (dd/mm/aaaa) no puede ser posterior a la fecha actual (…): la persona todavía no se ha graduado».
+- La plantilla no tiene columna de escalafonamiento; `FECHA_INGRESO` es el ingreso del docente a la IES y no se tocó.
