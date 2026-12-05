@@ -737,6 +737,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function bloqueado() { return fase() !== 'borrador' && !esAdmin(); }   // la administradora puede editar aunque esté firmado; las firmas se conservan (autora, 04/12/2026)
   function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length && !obsPend(S.est, S.res) && !creditosDeMas(S.est, S.res); }
 
+  /* Lista de reformas de pénsum: si falla se reintenta, y si sigue fallando se avisa; antes se dejaba vacía en silencio y los balances con reforma decían que «ya no existe» (autora, 05/12/2026) */
+  function cargarPensums() {
+    S.pensumsFallo = false;
+    return Backend.pensums().catch(function () { return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return Backend.pensums(); }); })
+      .then(function (l) { S.pensums = l || []; })
+      .catch(function () { S.pensums = S.pensums || []; S.pensumsFallo = true; });
+  }
   /* Pénsum de un balance: el vigente (Excel del programa) o una reforma creada por el Jefe de Programa. */
   function reformaPorId(id) { return (S.pensums || []).filter(function (p) { return p.id === id; })[0] || null; }
   function derivarPrograma(base, rf) {
@@ -752,7 +759,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return LE.cargarPrograma(meta, './', null).then(function (base) {
       if (!est.pensumId) { var ov = vigenteEd(est.programaId); if (ov) return derivarPrograma(base, ov); if (meta.vigenteNombre) base.pensumNombre = meta.vigenteNombre; return base; }
       var rf = reformaPorId(est.pensumId);
-      if (!rf) throw new Error('La reforma de pénsum de este balance ya no existe.');
+      if (!rf) throw new Error(S.pensumsFallo ? 'No se pudieron cargar las reformas de pénsum. Recargue la página (Ctrl + F5) e intente de nuevo.' : 'La reforma de pénsum de este balance («' + est.pensumId + '», ' + M.titulo(String((est.estudiante && (est.estudiante.apellidos + ' ' + est.estudiante.nombres)) || '').trim()) + ') ya no existe.');
       return derivarPrograma(base, rf);
     });
   }
@@ -3247,7 +3254,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var pdc = Backend.pendientesDecano().then(function (l) { S.pendDec = ordenAlfabetico(l || []); }).catch(function () { S.pendDec = []; });
       var mf = Backend.miFirma().then(function (f) { if (f) aplicarFirma(f); }).catch(function () {});
       if (!S.sesion.roles.length) return Promise.all([assets, pdc, mf]);     // sin facultad asignada: solo puede firmar como Decano si tiene balances pendientes
-      return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), Backend.ajusteFirmas().then(function (o) { S.ajusteProg = o || {}; }).catch(function () { S.ajusteProg = {}; }), Backend.nombres().then(function (o) { S.nombres = o || {}; M.fijarNombres(S.nombres); }).catch(function () { S.nombres = {}; }), Backend.equivalencias().then(function (o) { S.equivRec = o || {}; M.fijarEquivalencias(S.equivRec); }).catch(function () { S.equivRec = {}; }), pdc, mf]);
+      return Promise.all([assets, refrescarGuardados(), cargarPensums(), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), Backend.ajusteFirmas().then(function (o) { S.ajusteProg = o || {}; }).catch(function () { S.ajusteProg = {}; }), Backend.nombres().then(function (o) { S.nombres = o || {}; M.fijarNombres(S.nombres); }).catch(function () { S.nombres = {}; }), Backend.equivalencias().then(function (o) { S.equivRec = o || {}; M.fijarEquivalencias(S.equivRec); }).catch(function () { S.equivRec = {}; }), pdc, mf]);
     }).then(function () {
       activarFirmaPropia();
       return precargar();
