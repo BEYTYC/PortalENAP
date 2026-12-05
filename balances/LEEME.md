@@ -315,3 +315,6 @@ Al pulsar «Guardar balance», si el balance tiene observaciones (automáticas o
 ## Diplomado de Actualización = validación, no homologación (05/12/2026, 07:31)
 El Diplomado de Actualización **valida las asignaturas que el estudiante no vio**; no significa que las haya visto en el diplomado. En OBSERVACIONES: «El balance contiene asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante (…)», más la nota y el acta. No entra en «homologadas desde…» ni en las irregulares, y el resumen del Decano lo cuenta aparte («asignaturas validadas con el Diplomado de Actualización»). Otros diplomados (los de materias puntuales que se homologan materia a materia) se agregan como homologación con origen «Otro» escrito a mano y salen como «desde el Diplomado en …».
 «Nombre distinto» ahora dice «cuya denominación no es similar a la de la asignatura del plan de estudios».
+
+## La aprobación es el botón, no el texto (05/12/2026, 07:32)
+Las observaciones ya **no dicen** «fueron aprobadas por el Jefe de Programa» (ni en cada frase ni al cierre). Al guardar, el cuadro «Observaciones del balance» pregunta «¿Aprueba estas observaciones?» con los botones «Cancelar» y «Sí, aprobar observaciones»: esa es la aprobación del Jefe de Programa.

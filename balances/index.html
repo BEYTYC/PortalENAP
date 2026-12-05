@@ -875,7 +875,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (falta.length) { aviso('Faltan confirmaciones', falta.join('\n') + '\nMárquelas en «Requisitos del balance vencido» para guardar.'); return; }
     var obs = ((S.res && S.res.notasAuto) || []).concat([String(S.est.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean);   // las mismas que salen en el PDF
     if (obs.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
-      pregunta('Observaciones del balance', obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Desea guardar el balance con estas observaciones?', 'Sí, continuar', 'Cancelar', true).then(function (si) { if (si) guardarConfirmado(); });
+      pregunta('Observaciones del balance', obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Aprueba estas observaciones?', 'Sí, aprobar observaciones', 'Cancelar', true).then(function (si) { if (si) guardarConfirmado(); });
       if (S.dialogo) { S.dialogo.ancho = 'min(640px,94vw)'; render(); }
       return;
     }
@@ -1852,7 +1852,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var lin = [];
     if (nm) lin.push('Los balances contienen ' + pl(nm, 'asignatura homologada', 'asignaturas homologadas') + ' con menos créditos que las del plan de estudio.');
     if (nd) lin.push('Los balances contienen ' + pl(nd, 'asignatura homologada', 'asignaturas homologadas') + ' desde diplomados o cursos.');
-    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' con aprobación del Jefe de Programa (Curso Básico, o de pregrado, diplomado o curso a posgrado).');
+    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico, o desde pregrado, diplomados o cursos a un programa de posgrado.');
     if (ndis) lin.push('Los balances contienen ' + pl(ndis, 'asignatura homologada', 'asignaturas homologadas') + ' cuya denominación no es similar a la de la asignatura del plan de estudios.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
@@ -1864,7 +1864,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var o = f.o, p = [];
         if (o.dipl.length) p.push('validadas con el Diplomado de Actualización: ' + o.dipl.join(', '));
         if (o.distinto.length) p.push('denominación no similar a la del plan: ' + o.distinto.join(', '));
-        if (o.irreg.length) p.push('homologadas con aprobación del Jefe de Programa: ' + o.irreg.join(', '));
+        if (o.irreg.length) p.push('homologadas desde el Curso Básico o a posgrado: ' + o.irreg.join(', '));
         if (o.menos.length) p.push('con menos créditos: ' + o.menos.join(', '));
         if (o.desde.length) p.push('desde diplomados o cursos: ' + o.desde.join(', '));
         if (o.fuera.length) p.push('por fuera del SMA: ' + o.fuera.join(', '));

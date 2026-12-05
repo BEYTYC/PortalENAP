@@ -897,7 +897,7 @@
     porOrigen(disc).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', ' con menos créditos que los del plan de estudios', g.o)); });
     /* Homologación irregular: de pregrado, diplomado o curso a una especialización o maestría no está prevista, pero los Jefes de Programa la hacen: queda dicho que la aprobó el Jefe de Programa (autora, 05/12/2026) */
     var irregular = function (l) { return !esCC(l) && (esCB(l) || (rangoDest >= 2 && (l.dipl || rangoOrigen(l) === 1))); };   // Curso Básico de Comando: nunca es normal; de pregrado, diplomado o curso a posgrado tampoco
-    var irrFrase = function (ls, o) { return 'El balance contiene ' + (ls.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + o + (rangoDest >= 2 ? ' a un programa de posgrado' : '') + ' (' + ls.map(nm).join(', ') + '). ' + (ls.length === 1 ? 'Esta homologación fue aprobada por el Jefe de Programa.' : 'Estas homologaciones fueron aprobadas por el Jefe de Programa.'); };
+    var irrFrase = function (ls, o) { return 'El balance contiene ' + (ls.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + o + (rangoDest >= 2 ? ' a un programa de posgrado' : '') + ' (' + ls.map(nm).join(', ') + ').'; };   // la aprobación del Jefe de Programa se da con el botón «Sí, aprobar observaciones» al guardar (autora, 05/12/2026)
     var homoIrr = homoOk.filter(irregular), homoReg = homoOk.filter(function (l) { return !irregular(l); });
     porOrigen(homoReg).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '').replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
     porOrigen(homoIrr).forEach(function (g) { notasAuto.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
@@ -913,11 +913,6 @@
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
-    var nReg = homoReg.length + distinto.length;   // las irregulares ya dicen que las aprobó el Jefe de Programa
-    if (disc.length || nReg) {
-      var uno = (disc.length + nReg) === 1 || (disc.length === 1 && nReg === 1 && disc[0] === (homoReg[0] || distinto[0]));
-      notasAuto.push((uno ? 'La homologación' : 'Las homologaciones') + (disc.length ? (uno ? ', incluida la diferencia de créditos,' : ', incluida la diferencia de créditos,') : '') + (uno ? ' fue aprobada' : ' fueron aprobadas') + ' por el Jefe de Programa.');
-    }
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
