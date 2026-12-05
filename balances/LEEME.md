@@ -450,3 +450,5 @@ Título del pénsum (05/12/2026): cuando el balance usa una reforma de pénsum (
 
 Título del pénsum (05/12/2026, ajuste): la columna dice «PÉNSUM 2025-2» (el año de la reforma, sin «reforma» ni «vigente»); solo si el programa no tiene reforma escrita dice «PÉNSUM VIGENTE». Reformas escritas (`vigenteNombre` en `programas.js`): Ciencias Navales Navales 2024-1, Infantería de Marina 2024-2, Ing. Electrónica 2021-1, Ing. Naval 2025-1, Ciencias Náuticas Puente 2025-2, Ciencias Náuticas Máquinas 2025-1, Oceanografía Física 2022-1, Maestría en Ing. Naval 2025-2.
 Encabezado del PDF (05/12/2026): «Nombres y apellidos» y «Fecha elaboración» bajan 1,3 pt; «Programa académico» y «Periodo de terminación» suben 1,3 pt.
+
+Franja de totales del PDF (05/12/2026): «Total créditos aprobados» baja 1,3 pt y «Promedio ponderado acumulado» sube 1,3 pt (etiqueta y valor).
