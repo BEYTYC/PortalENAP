@@ -132,3 +132,27 @@ test('la habilitación nunca entra al promedio: se promedia con la NOTA (definit
   const esperado = M.promedioPonderado([{ cred: mats[0].cred, nota: 4.5 }, { cred: mats[1].cred, nota: 8 }]);
   assert.equal(r.promedio, esperado);   // con 7,000 de habilitación daría otro valor
 });
+
+test('agregarManual: condiciones de la homologación (nota mínima 7,500 y Ciencias Navales solo con estudiante de comisión)', () => {
+  const base = { tipo: 'homologada', desde: 'Maestría en Gerencia', cod: 'X1', nombre: 'Y', crd: 2, nota: '7,500', periodo: '2024-1' };
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  assert.equal(M.agregarManual(e, base, 't').ok, true);
+  const r = M.agregarManual(e, Object.assign({}, base, { cod: 'X2', nota: '7,499' }), 't');
+  assert.equal(r.ok, false); assert.match(r.error, /7,500/);
+  ['cn-navales', 'cn-infanteria'].forEach((id) => {
+    const c = M.nuevoEstado(id, { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+    const q = M.agregarManual(c, base, 't'); assert.equal(q.ok, false); assert.match(q.error, /comisión/);
+  });
+  const k = M.nuevoEstado('cn-navales', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  assert.equal(M.agregarManual(k, Object.assign({}, base, { comision: true }), 't').ok, true);
+  assert.equal(M.agregarManual(k, Object.assign({}, base, { cod: 'X3' }), 't').ok, true);   // la comisión queda marcada en el balance
+  const c = M.nuevoEstado('cn-navales', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  assert.equal(M.agregarManual(c, Object.assign({}, base, { tipo: 'suficiencia', nota: '8,000' }), 't').ok, true);
+});
+
+test('agregarManual: el examen de suficiencia exige nota de 8,000 o más', () => {
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const base = { tipo: 'suficiencia', cod: 'X1', nombre: 'Y', crd: 2, nota: '7,999', periodo: '2024-1' };
+  const r = M.agregarManual(e, base, 't'); assert.equal(r.ok, false); assert.match(r.error, /8,000/);
+  assert.equal(M.agregarManual(e, Object.assign({}, base, { nota: '8,000' }), 't').ok, true);
+});
