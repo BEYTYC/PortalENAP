@@ -1655,9 +1655,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var g = S.genFondo; if (!g) return '';
     return '<div id="toast-gen" role="status" aria-live="polite"><span class="spin"></span>Generando el certificado de promedio' + (g.total > 1 ? ' (' + Math.min(g.hecho + 1, g.total) + ' de ' + g.total + ')' : '') + '…</div>';
   }
+  /* De dónde viene una asignatura homologada, en corto, para verlo en la fila sin pasar el mouse (autora, 05/12/2026) */
+  function origenCorto(l) {
+    var d = String(l.desde || l.progOrigen || '').replace(/\s+/g, ' ').trim();
+    if (!d) return '';
+    if (/curso\s+b[aá]sico/i.test(d)) return 'Básico';
+    if (/programas?\s+externos?/i.test(d)) return 'Programa externo';
+    return d;
+  }
   function chipEstado(l) {
     if (l.absorbida) return '<span class="chip mute">Incluido en la materia anterior</span>';
-    if (l.estado === 'ok') return '<span class="chip ok"' + (l.hom || l.suf || l.fuera ? ' title="' + h((l.suf ? 'Examen de suficiencia' : l.hom ? 'Homologada' : 'Cargada por fuera del SMA') + (l.desde ? ' desde ' + l.desde : (l.progOrigen ? ' · programa cursado: ' + l.progOrigen : ''))) + '"' : '') + '>Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' : l.fuera ? ' - Por fuera del SMA' : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
+    if (l.estado === 'ok') return '<span class="chip ok"' + (l.hom || l.suf || l.fuera ? ' title="' + h((l.suf ? 'Examen de suficiencia' : l.hom ? 'Homologada' : 'Cargada por fuera del SMA') + (l.desde ? ' desde ' + l.desde : (l.progOrigen ? ' · programa cursado: ' + l.progOrigen : ''))) + '"' : '') + '>Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' + (origenCorto(l) ? ' desde ' + h(origenCorto(l)) : '') : l.fuera ? ' - Por fuera del SMA' : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
     if (l.estado === 'perdida') return '<span class="chip bad">No aprobada</span>';
     return '<span class="chip warn">Sin nota</span>';
   }
@@ -1739,7 +1747,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col style="width:17%"><col style="width:6.5%"><col style="width:17.5%"><col style="width:5%"><col style="width:6.5%"><col style="width:5%"><col style="width:17%"><col style="width:19%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6%"><col style="width:15.5%"><col style="width:6.5%"><col style="width:15.5%"><col style="width:5%"><col style="width:6.5%"><col style="width:5%"><col style="width:26%"><col style="width:13.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
