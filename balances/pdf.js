@@ -33,9 +33,10 @@
     return [t, ''];
   }
 
+  /* Título de la columna del pénsum: «PÉNSUM 2025-2» (el año de la reforma, sin las palabras «reforma» ni «vigente»); solo si el programa no tiene reforma escrita dice «PÉNSUM VIGENTE» (autora, 05/12/2026) */
   function tituloPensum(prog) {
-    var n = prog && prog.pensumId && prog.pensumNombre ? String(prog.pensumNombre).replace(/\s+/g, ' ').trim().toUpperCase() : '';
-    return n ? (/P[EÉ]NSUM/.test(n) ? n : 'PÉNSUM ' + n) : 'PÉNSUM VIGENTE';
+    var n = String((prog && prog.pensumNombre) || '').replace(/\b(reforma|p[eé]nsum)\b/gi, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    return !n || n === 'VIGENTE' ? 'PÉNSUM VIGENTE' : 'PÉNSUM ' + n;
   }
   function generar(JsPDF, o) {
     var G = G0;   // espacio en blanco del encabezado: se reduce solo cuando hace falta más espacio (autora, 05/12/2026)
@@ -168,7 +169,7 @@
 
     var nombreCompleto = (e.estudiante.nombres + ' ' + e.estudiante.apellidos).replace(/\s+/g, ' ').trim().toUpperCase();
     // las dos filas del bloque de datos van centradas verticalmente en su celda (72,9–83,9 y 84,6–95,6)
-    var Y1 = 72.9 + G + HR / 2 + 2.3, Y2 = 84.6 + G + E1 + HR / 2 + 2.3;
+    var Y1 = 72.9 + G + HR / 2 + 2.3 + 1.3, Y2 = 84.6 + G + E1 + HR / 2 + 2.3 - 1.3;   // nombres y fecha un poco más abajo, programa y periodo un poco más arriba (autora, 05/12/2026)
     texto('NOMBRES Y APELLIDOS:', 47.4, Y1, 6.5, true);
     texto(nombreCompleto, 135.9, Y1, 6.5, false, 'left', 310);
     texto('PROGRAMA ACADÉMICO:', 47.4, Y2, 6.5, true);
