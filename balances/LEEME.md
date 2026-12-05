@@ -39,7 +39,7 @@ Autora y desarrolladora: CAMARGO MARTÍNEZ BEYTY PATRICIA — Oficina de Estadí
 ## Reglas añadidas (03/12/2026)
 - Nombres: a la izquierda el del pénsum (Excel original), a la derecha el del SMA. Los nombres, códigos y créditos solo se cambian con el botón «Editar»; las Obligatorias y las electivas no tienen «Editar», salvo cuando el SMA trunca el nombre (ahí se puede completar) (solo «Cambiar» equivalencia o añadir manualmente). Las ediciones antiguas sin marca `_e` se ignoran (ya no salen en amarillo).
 - Asignaturas: el número oficial es el conteo del balance en Excel (en Maestría en Oceanografía, 19). Si hay más, se muestra p. ej. 20/19 en rojo; no se bloquea nada y las adicionales cuentan en el promedio.
-- Créditos: si superan los del programa se muestra p. ej. 61/57 en rojo. `creditosExtra` en `programas.js` es la tolerancia (Maestría en Oceanografía: 57 o 58, ambos válidos).
+- Créditos: si superan los del programa se muestra p. ej. 61/57 en rojo. `totalCreditos` en `programas.js` fija el total oficial cuando la plantilla trae otro (Maestría en Oceanografía: 58; la plantilla decía 57 y el bloque de 6 electivas de 3 créditos pedía 17 en vez de 18).
 - `correcciones` en `programas.js` corrige la plantilla Excel (MOF305 = Análisis de Series de Tiempo, 3 créditos).
 - Inglés/Idiomas: en la fila va solo el último nivel (la mejor nota); las repetidas del mismo código no se muestran como filas extra (autora, 03/12/2026).
 - «Añadir notas del SMA» (revisión, balance sin firmar): se pega de nuevo la historia del mismo estudiante y se suman solo las notas nuevas; no se pierden equivalencias ni ediciones (autora, 03/12/2026).
