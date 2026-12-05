@@ -706,20 +706,25 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!r.cumple) b.push('Falta confirmar que el estudiante cumplió los requisitos del pénsum para su graduación.');
     return b;
   }
+  /* Créditos de más: el balance no puede pasar de los créditos del programa (Administración = 133); el Jefe debe corregirlo antes de firmar (autora, 05/12/2026) */
+  function creditosDeMas(est, res) {
+    var m = PR.porId(est.programaId), tope = Math.max((res && res.creditosPrograma) || 0, (m && m.totalCreditos) || 0) + ((res && res.creditosTolerancia) || 0);
+    return tope > 0 && res && res.creditosBrutos > tope ? { total: res.creditosBrutos, tope: tope } : null;
+  }
   function recalcular() {
     S.res = M.calcular(S.prog, S.est);
     S.ver = M.verificarEstudiante(S.res.sma, S.est.estudiante);
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     var op = obsPend(S.est, S.res);
-    S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length && !op), obsPend: op || undefined, pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
+    S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
   function unirGrado(g, n) { g = String(g || '').trim(); n = String(n || '').trim(); if (!g) return n; var re = new RegExp('^' + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s|$)', 'i'); return re.test(n) ? n : (g + ' ' + n).trim(); }   // el grado sale una sola vez aunque el nombre ya lo traiga
   function fase() { return S.fs ? S.fs.fase : 'borrador'; }
   function bloqueado() { return fase() !== 'borrador' && !esAdmin(); }   // la administradora puede editar aunque esté firmado; las firmas se conservan (autora, 04/12/2026)
-  function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length && !obsPend(S.est, S.res); }
+  function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length && !obsPend(S.est, S.res) && !creditosDeMas(S.est, S.res); }
 
   /* Pénsum de un balance: el vigente (Excel del programa) o una reforma creada por el Jefe de Programa. */
   function reformaPorId(id) { return (S.pensums || []).filter(function (p) { return p.id === id; })[0] || null; }
@@ -757,7 +762,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       var op = obsPend(est, res);
-      est.info = { completo: !!(res.completo && ver.ok && !bl.length && !op), obsPend: op || undefined, pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0), nombresPend: res.avisosNombre || 0 };
+      est.info = { completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length && !op) }; });
     });
@@ -779,6 +784,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!x.ver.ok) return (x.ver.errores && x.ver.errores[0]) || 'los datos del estudiante no coinciden con el SMA';
     if (x.res.avisosNombre) return x.res.avisosNombre + (x.res.avisosNombre === 1 ? ' nombre cortado por el SMA sin completar' : ' nombres cortados por el SMA sin completar');
     if (obsPend(est, x.res)) return 'faltan aprobar las observaciones';
+    var cdm = creditosDeMas(est, x.res); if (cdm) return 'créditos de más: ' + cdm.total + ' de ' + cdm.tope + ' del programa';
     return bl.length ? bl[0].replace(/\.$/, '') : 'incompleto';
   }
 
