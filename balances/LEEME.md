@@ -251,3 +251,6 @@ En la vista previa del Decano la rueda acerca (hacia arriba) y aleja (hacia abaj
 
 ## La administradora edita sin volver a firmar
 Con un balance ya firmado, el botón «Editar» de la administradora lo abre en revisión sin pedir confirmación y sin anular las firmas: cada cambio que guarda conserva la firma del Jefe y la del Decano (solo se actualiza la huella del contenido) y queda anotado en el historial («editó el balance ya firmado»). El Jefe y los demás roles siguen sin poder editar un balance firmado.
+
+## Observaciones: homologaciones del Curso Básico y del Diplomado
+Las notas automáticas de OBSERVACIONES ahora dicen, según corresponda: «Homologadas desde el Curso Básico: …» (asignaturas agregadas como homologación con origen «Curso Básico»), «Homologadas desde el Diplomado de Actualización (nota, periodo, acta): …» y la de «Homologaciones (… menos créditos)». Siempre al final de las notas automáticas va el cierre «Las homologaciones fueron aprobadas por el Jefe de Programa.» (si además hay diferencia de créditos: «Las homologaciones, incluida la diferencia en el número de créditos, fueron aprobadas por el Jefe de Programa.»; si solo hay diferencia de créditos queda la frase de siempre).

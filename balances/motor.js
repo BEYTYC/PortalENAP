@@ -347,7 +347,7 @@
     return (e.manuales || []).map(function (m, i) {
       var per = m.periodo || ('0000 - ' + (i + 1)), dipl = m.tipo === 'diplomado', nota = +m.nota;
       return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: m.nombre, crd: +m.crd,
-               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, mid: m.id, dipl: dipl };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
+               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.desde || '', mid: m.id, dipl: dipl };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
     });
   }
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
@@ -718,7 +718,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true;
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.tipoMan = reg.tipo; linea.desde = reg.desde || '';
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -767,7 +767,7 @@
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
             estado: okOpt ? 'ok' : 'perdida', cod: r.cod, nombre: nombre,
-            nota: r.def, dipl: !!r.dipl, hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key,
+            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key,
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
@@ -848,15 +848,20 @@
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
     var notasAuto = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     var disc = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && /^(manual|equiv|codigo-editado)/.test(l.origen); });
-    if (disc.length) notasAuto.push('Homologaciones (materias homologadas por asignaturas con menos créditos)\n' + disc.map(function (l) { return l.nombreVig + ': ' + cr(l.cred) + ' = ' + (l.nombre || l.cod) + ': ' + cr(l.credVisto) + '.'; }).join('\n') + ' Hay una diferencia en el número de créditos aprobada por el Jefe de Programa.');
+    var cb = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'homologada' && /curso\s+b[aá]sico/i.test(l.desde || ''); });
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
-    if (dp.length) notasAuto.push('Cubiertas por el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + e.actaDipl.fecha.split('-').reverse().join('/') : '') + '): ' + (dp.length <= 8 ? dp.map(function (l) { return l.codVig || l.nombreVig; }).join(', ') : dp.length + ' asignaturas') + '.');
+    var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
+    if (disc.length) notasAuto.push('Homologaciones (materias homologadas por asignaturas con menos créditos)\n' + disc.map(function (l) { return l.nombreVig + ': ' + cr(l.cred) + ' = ' + (l.nombre || l.cod) + ': ' + cr(l.credVisto) + '.'; }).join('\n'));
+    if (cb.length) notasAuto.push('Homologadas desde el Curso Básico: ' + cb.map(nomL).join(', ') + '.');
+    if (dp.length) notasAuto.push('Homologadas desde el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + e.actaDipl.fecha.split('-').reverse().join('/') : '') + '): ' + (dp.length <= 8 ? dp.map(nomL).join(', ') : dp.length + ' asignaturas') + '.');
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }
     if (vencidoObs && reqs.pago && reqs.cumple) {   // vencido pero con todo confirmado: queda dicho en observaciones (autora, 04/12/2026)
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
+    /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
+    if (disc.length || cb.length || dp.length) notasAuto.push(disc.length && (cb.length || dp.length) ? 'Las homologaciones, incluida la diferencia en el número de créditos, fueron aprobadas por el Jefe de Programa.' : disc.length ? 'Hay una diferencia en el número de créditos aprobada por el Jefe de Programa.' : 'Las homologaciones fueron aprobadas por el Jefe de Programa.');
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
