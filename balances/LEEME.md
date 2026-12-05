@@ -217,3 +217,5 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 ## Certificado de promedio legible (04/12/2026)
 - El PROM (certificado con QR) se aplana a una imagen para que no sea editable, pero `pdf.js` lo dibujaba sin las fuentes estándar y las letras salían ilegibles. `promedios/js/lector.js` ahora carga `promedios/vendor/standard_fonts/` al convertir el PDF en imagen. Los certificados ya emitidos con ese defecto quedan como están; hay que volver a generarlos.
 - El texto del certificado de Promedios ahora dice «ESTE CERTIFICADO FUE GENERADO Y FIRMADO AUTOMÁTICAMENTE.»
+## Firma en negro puro
+Al cargar la firma (`procesarFirmaEd`), con «quitar fondo» activo la tinta pasa a negro 100 % (RGB 0,0,0) y el borde conserva su suavidad por transparencia, a hasta 1600×800 px. La forma del trazo no cambia. Las firmas ya guardadas se corrigen al volver a cargarlas.

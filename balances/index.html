@@ -1918,7 +1918,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var d = cx.getImageData(0, 0, w, hh), px = d.data;
         for (var i = 0; i < px.length; i += 4) {   // el blanco pasa a transparente y la tinta se mantiene sólida; solo el borde queda suave
           var lum = Math.min(px[i], px[i + 1], px[i + 2]), a0 = px[i + 3];
-          px[i + 3] = lum >= 240 ? 0 : lum <= 150 ? a0 : Math.round(a0 * (240 - lum) / 90);
+          px[i] = 0; px[i + 1] = 0; px[i + 2] = 0;   // tinta en negro puro (sin grises); la forma del trazo no cambia, solo su color
+          px[i + 3] = lum >= 245 ? 0 : lum <= 120 ? a0 : Math.round(a0 * (245 - lum) / 125);   // el borde conserva su suavidad, como en una firma de tableta
         }
         cx.putImageData(d, 0, 0);
       }
