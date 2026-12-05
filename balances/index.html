@@ -1297,9 +1297,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function listoDescarga(g) { return !!(g.dec && g.dec.estado === 'firmado' && g.ced && g.completo !== false); }   // descarga individual: firmó el Decano y ya está la cédula (autora, 03/12/2026)
   function chipLista(g) {
+    if (g.dec && g.dec.estado === 'firmado' && g.completo === false) return '<span class="chip warn" title="Firmado por el Decano, pero tiene nombres cortados por el SMA: ábralo, complételos y luego podrá descargarlo">Por completar</span>';
     if (g.dec && g.dec.estado === 'firmado' && (g.ced || g.prom)) return '<span class="chip ok" title="Firmado por el Jefe y el Decano, con la cédula cargada">Completo</span>';
     if (g.prom) return '';
-    if (g.dec && g.dec.estado === 'firmado' && g.completo === false) return '<span class="chip warn" title="Firmado por el Decano, pero tiene nombres cortados por el SMA: ábralo, complételos y luego podrá descargarlo">Por completar</span>';
     if (g.dec && g.dec.estado === 'firmado') return '<span class="chip ok" title="' + (g.ced ? 'Listo para generar el promedio' : 'Falta cargar la cédula para generar el promedio') + '">Firmado Decano</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado Jefe</span>';
