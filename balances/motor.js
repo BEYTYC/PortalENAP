@@ -847,6 +847,15 @@
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
+        /* Electivas I, II, III…: siempre de menor a mayor número romano; las que no terminan en número romano conservan su lugar (autora, 05/12/2026) */
+        (function () {
+          var ROM = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+          var rom = function (f) { var m = /\b(I|II|III|IV|V|VI|VII|VIII|IX|X)\s*$/i.exec(String(f.nombre || '').trim()); return m ? ROM[m[1].toUpperCase()] : 0; };
+          var pos = [], con = [];
+          filas.forEach(function (f, i) { if (rom(f)) { pos.push(i); con.push(f); } });
+          con.sort(function (x, y) { return rom(x) - rom(y); });
+          pos.forEach(function (i, k) { filas[i] = con[k]; });
+        })();
         var satisfecho = credSel >= it.req && it.req > 0 ? true : (it.req === 0 ? filas.length > 0 : false);
         bloques.push({ id: it.id, label: it.label, area: it.area, req: it.req, sel: credSel, ok: satisfecho });
         filas.forEach(function (f, i) { f.etiqueta = i === 0 ? it.label : ''; lineas.push(f); });

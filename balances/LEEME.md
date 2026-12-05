@@ -387,3 +387,5 @@ Firmas separadas: Jefe a la izquierda y Decano a la derecha, con el QR de valida
 
 ## Verificación del QR del balance (05/12/2026)
 El código BA-AAAA-XXXXXX sale de `BalanceMotor.codigoValidacion` (programa, cédula y huella del contenido), así el Decano ve el QR antes de firmar. El QR aparece cuando el Jefe firma. Al firmar el Decano, el servidor registra el código en `_validaciones.json`. La consulta pública es `GET /api/balances?verificar=BA-...` (nombre, cédula parcial, programa y firmas) y la página `/verificar?balance=BA-...` la muestra. Si el contenido cambia, cambia el código; el registro solo existe para balances firmados por ambos. Firmas: Jefe a la izquierda, QR al centro, Decano a la derecha.
+
+Estado en una sola línea (columna más ancha, sin partir «Aprobada - Homologada»). Las electivas se ordenan siempre I, II, III por el número romano del nombre (05/12/2026).

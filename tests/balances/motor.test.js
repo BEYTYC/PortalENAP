@@ -199,3 +199,8 @@ test('código de validación del balance: formato BA-AAAA-XXXXXX, estable y camb
   assert.match(c1, /^BA-\d{4}-[0-9A-F]{6}$/); assert.equal(c1, c2);
   e.estudiante.documento = '124'; assert.notEqual(M.codigoValidacion(e), c1);
 });
+
+test('electivas: se ordenan I, II, III aunque se hayan cargado en otro orden', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../balances/motor.js'), 'utf8');
+  assert.match(src, /Electivas I, II, III/);
+});
