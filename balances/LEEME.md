@@ -225,3 +225,6 @@ En pantallas ≤760 px `main` es el único que se desplaza (la tarjeta de la lis
 
 ## Grado una sola vez
 `unirGrado(grado, nombre)` evita repetir el grado cuando el nombre ya lo trae (antes salía «DV DV ERIKA…» en la firma). Se usa en la firma del PDF, el editor de firma y los avisos.
+
+## Descarga en ZIP: el cuadro se cierra solo
+Si el ZIP termina sin omitidos, el cuadro «Descargando balances y certificados» se quita enseguida (queda el aviso verde de la barra). Si hubo omitidos, el cuadro queda abierto con «Cerrar» para verlos.

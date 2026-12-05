@@ -1148,6 +1148,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var carpeta = unaClave && archivos.length ? archivos[0].nombre.replace(/^BAL - /, '').replace(/\.pdf$/, '') : 'Balances firmados ' + fechaISO();
       if (archivos.length) bajar(crearZip('', archivos), carpeta + '.zip');
       S.grupo.trabajando = false; a.fin = true;
+      if (hechos && !omitidos.length) S.avance = null;   // todo salió bien: el cuadro se quita enseguida (si hubo omitidos queda abierto para verlos)
       S.grupo.msg = { t: hechos ? 'ok' : 'warn', x: (hechos ? 'ZIP descargado con ' + hechos + (hechos === 1 ? ' estudiante' : ' estudiantes') + ' (balance y certificado de cada uno). ' : 'No se descargó nada. ') + (omitidos.length ? 'Omitidos: ' + omitidos.join(' · ') + '.' : '') };
       render();
     }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.grupo.msg = { t: 'bad', x: 'No se pudo armar el ZIP: ' + err.message }; render(); });
