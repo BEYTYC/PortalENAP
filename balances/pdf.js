@@ -336,9 +336,9 @@
         if (pieQR) {   // pie como el de los certificados: leyenda del balance y datos de la institución, alineados al fondo con el QR
           var pie = ['Este balance fue creado automáticamente en el Portal de Servicios Digitales Estadística.',
             'Verifique su autenticidad escaneando el código QR o ingresando el código de validación ' + v.codigo + ' en ' + String(v.enlace || '').replace(/^https?:\/\//, '') + '.',
-            '“Protegemos el azul de la Bandera”',
             'Línea anticorrupción Armada Nacional 01 8000 11 69 69 – 24 Horas · Oficina de Estadística – Registro Académico',
-            'Barrio Manzanillo, Avenida El Bosque – Conmutador 5-6724610 Ext 143 - Cartagena, Colombia'], anchoPie = RIGHT - (LEFT + T + 10);   // QR abajo a la izquierda; el texto va a su derecha, pegado a él
+            'Barrio Manzanillo, Avenida El Bosque – Conmutador 5-6724610 Ext 143 - Cartagena, Colombia',
+            '“Protegemos el azul de la Bandera”'], anchoPie = RIGHT - (LEFT + T + 10);   // QR abajo a la izquierda; el texto va a su derecha, pegado a él
           pie.forEach(function (t, k) { texto(t, LEFT + T + 10, qy + 5.2 + k * (T + 12.6 - 5.2) / (pie.length - 1), 6.9, k === 0, 'left', anchoPie); });
         }
       } catch (err) {}
