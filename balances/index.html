@@ -226,6 +226,7 @@ input[type=checkbox]{padding:0;box-shadow:none}
 .vacío{color:#566370;text-align:center;padding:26px}
 /* (se quitó la regla que ponía azul marino el fondo de los botones de la barra dentro del Portal: el texto también era azul marino y el botón «Modo de pruebas» se veía como un bloque vacío) */
 .gd.arrastre{outline:2px dashed #5b9bd5;outline-offset:-3px;background:#eaf3fc;transition:background .12s}
+.decobs .of-res li{background:#FFF8E1;border:1px solid #F3DF9B;color:#4A3B00}.decobs .of-res li::before{background:linear-gradient(135deg,#F7C948,#E0A800);box-shadow:0 0 0 3px #FFEFB5}.decobs .of-bal.decfo{border-color:#F3DF9B;background:#FFFCF0}.decobs .of-bal.decfo:hover{border-color:#E8C95A}.decobs .of-n{color:#8A6A00}
 </style>
 <style id="sin-desplazamiento-lateral">
 /* Móvil: la página nunca se desplaza hacia los lados */
@@ -1907,8 +1908,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var g = pend[i++];
       return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
         var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
-        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: [], fuera: h.fuera || [], irreg: h.irreg || [], distinto: [], dipl: h.dipl || [], hom: h.hom || [], externas: h.externas || [], suf: h.suf || [], extra: extra, nObs: ((x.res && x.res.notasAuto) || []).length + (extra ? 1 : 0) };
-      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [], hom: [], externas: [], suf: [], extra: '', nObs: 0, error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
+        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: [], fuera: h.fuera || [], irreg: h.irreg || [], distinto: [], dipl: h.dipl || [], hom: h.hom || [], externas: h.externas || [], suf: h.suf || [], extra: extra, nRev: (h.menos.length ? 1 : 0) + ((h.irreg || []).length ? 1 : 0) + ((h.dipl || []).length ? 1 : 0) + ((h.fuera || []).length ? 1 : 0) + (extra ? 1 : 0), nObs: ((x.res && x.res.notasAuto) || []).length + (extra ? 1 : 0) };
+      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [], hom: [], externas: [], suf: [], extra: '', nRev: 0, nObs: 0, error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
     }
     return Promise.all([uno(), uno(), uno()]);
   }
@@ -1916,23 +1917,32 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var c = S.obsDec || {}, l = S.pendDec || [], hechos = l.filter(function (g) { return c[g.key]; }), falta = l.length - hechos.length;
     if (!l.length) return '';
     var nm = 0, nf = 0, ni = 0, ndp = 0, nh = 0, nx = 0, ns = 0, filas = [];
-    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nf += o.fuera.length; ni += o.irreg.length; ndp += o.dipl.length; nh += o.hom.length; nx += o.externas.length; ns += o.suf.length; if (o.nObs > 0) filas.push({ k: g.key, o: o }); });
+    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nf += o.fuera.length; ni += o.irreg.length; ndp += o.dipl.length; nh += o.hom.length; nx += o.externas.length; ns += o.suf.length; if (o.nRev > 0) filas.push({ k: g.key, o: o }); });
     var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
     var lin = [];
-    if (nh) lin.push('Los balances contienen ' + pl(nh, 'asignatura homologada', 'asignaturas homologadas') + (nx ? ', ' + (nx === 1 ? 'una de ellas desde un programa externo' : nx + ' de ellas desde programas externos') + ' a la ENAP' : '') + '.');
-    if (ns) lin.push('Los balances contienen ' + pl(ns, 'asignatura aprobada', 'asignaturas aprobadas') + ' por examen de suficiencia.');
     if (nm) lin.push((nm === 1 ? 'Un balance tiene una asignatura homologada' : pl(nm, 'balance tiene', 'balances tienen') + ' asignaturas homologadas') + ' con un número de créditos inferior al establecido en el plan de estudios.');
     if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico, o desde pregrado, diplomados o cursos a un programa de posgrado.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
-    if (!lin.length && !filas.length && !falta) return '';
+    var det = '', cur = S.modal && S.modal.tipo === 'decano' ? S.modal.cur : '', oc = cur && c[cur];
+    if (oc && oc.nRev > 0) {
+      var dl = [];
+      if (oc.menos.length) dl.push('Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
+      if (oc.irreg.length) dl.push('Homologadas desde el Curso Básico, pregrado, diplomados o cursos a un programa de posgrado: ' + oc.irreg.join(', ') + '.');
+      if (oc.dipl.length) dl.push('Validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante: ' + oc.dipl.join(', ') + '.');
+      if (oc.fuera.length) dl.push('Asignaturas por fuera del SMA: ' + oc.fuera.join(', ') + '.');
+      if (oc.extra) dl.push('Observación del Jefe de Programa: ' + oc.extra);
+      det = '<div class="of-sec">Este balance · ' + h(oc.nombre) + '</div><ul class="of-res">' + dl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
+    }
+    if (!lin.length && !filas.length && !falta && !det) return '';
     var rev = nm || nf || ni || ndp;   // lo que pide revisión; contar homologadas o exámenes de suficiencia no
     var ico = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m9 13 2 2 4-4"/></svg>';
-    return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="of-hd"><span class="of-ico">' + ico + '</span><div class="of-tt"><b>Observaciones</b><span>' + (l.length === 1 ? 'del balance pendiente' : 'de los ' + l.length + ' balances pendientes') + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</span></div>' + (rev ? '<span class="of-pill">Para revisar</span>' : '') + '</div>' +
-      (lin.length ? '<div class="of-sec">Resumen</div><ul class="of-res">' + lin.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
+    return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="of-hd"><span class="of-ico">' + ico + '</span><div class="of-tt"><b>Observaciones a revisar</b><span>' + (l.length === 1 ? 'del balance pendiente' : 'de los ' + l.length + ' balances pendientes') + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</span></div>' + (rev ? '<span class="of-pill">Para revisar</span>' : '') + '</div>' +
+      det +
+      (lin.length ? '<div class="of-sec">' + (det ? 'Resumen de todos los balances' : 'Resumen') + '</div><ul class="of-res">' + lin.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
       (filas.length ? '<div class="of-sec">Ver observaciones por balance</div>' : '') +
       filas.map(function (f) {
-        var o = f.o, n = o.nObs;   // las observaciones que trae el balance y que el Jefe aprobó
+        var o = f.o, n = o.nRev;   // solo lo que el Decano debe revisar
         return '<div class="of-bal decfo" data-act="dec-elegir" data-k="' + h(f.k) + '" title="Abrir este balance"><span class="of-nom">' + h(o.nombre) + ' <span class="of-n">(' + n + (n === 1 ? ' observación' : ' observaciones') + ')</span></span><svg class="of-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>';
       }).join('') + '</div>';
   }

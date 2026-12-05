@@ -351,3 +351,5 @@ Los renglones de OBSERVACIONES pasados de 3 agrandan el cuadro y bajan las firma
 - PDF: el asterisco (y el doble) va en un canal propio a la izquierda del pénsum cursado; todos los nombres arrancan en la misma posición.
 - Un balance firmado por el Decano con nombres cortados por el SMA (puntos suspensivos) aparece como «Por completar» y no se puede descargar hasta completarlos; en el ZIP en grupo se omite.
 - Inglés: la fila de idiomas toma siempre el nivel más alto (reconoce números y romanos) y se puede cambiar la equivalencia con el selector de la fila.
+- PDF: las columnas de código (vigente y cursado) son más anchas (11 y 12 pt) para que códigos como POS500360 se vean con su tamaño normal; el encabezado se alineó con la nueva columna.
+- Decano: el panel lateral se llama «Observaciones a revisar» y solo muestra, en amarillo, lo que se revisa (menos créditos, homologadas desde Curso Básico, pregrado, diplomados o cursos a posgrado, Diplomado, fuera del SMA y la observación del Jefe). Al abrir un balance, arriba aparece el detalle de ese balance. Ya no cuenta homologadas ni exámenes de suficiencia.
