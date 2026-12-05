@@ -325,7 +325,7 @@
     if (v && v.QR && v.codigo) {
       try {
         var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
-        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 93.4 - T;   // el borde de arriba de «Validar balance» queda a la altura de la línea de firma (autora, 05/12/2026)
+        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 96.2 - T;   // el borde de abajo del QR queda a la altura de la línea de firma (autora, 05/12/2026)
         doc.setFillColor(0, 0, 0);
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
         texto('Validar balance', QR_CX, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
