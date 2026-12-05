@@ -240,3 +240,5 @@ La marca de agua del fondo del PDF es 30 % más grande (centrada igual). El escu
 
 ## Electivas en un solo cuadro azul
 El bloque de electivas/optativas del PDF es un único cuadro azul (la franja de la izquierda y el rótulo «Electivas» van juntos, sin la línea vertical entre ellos), con el rótulo centrado en todo el cuadro.
+## Decano: aviso de firma y «Reemplazar firma»
+En la ventana del Decano el aviso amarillo «Aún no ha cargado la imagen de su firma» va al final de la lista, justo encima de «Cerrar». Cuando la firma ya está cargada ese lugar muestra «Reemplazar firma». Se quitó el botón «Cargar firma» de la barra de abajo a la derecha.
