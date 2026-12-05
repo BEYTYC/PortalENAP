@@ -441,3 +441,5 @@ Firmas (05/12/2026): se quitó la barra «Ajustar firmas» con botones de tamañ
 Tabla de revisión (05/12/2026): las columnas Pénsum vigente y Pénsum cursado son más anchas y Estado más angosta (19 %); las reglas de la columna Estado y de los nombres ahora van por clase (`.est`, `.nomv`, `.nomc`) y no por posición, porque en las filas de electivas la celda «Añadir» ocupa dos columnas y el estado salía corrido respecto a las demás filas.
 
 Firmas (05/12/2026): el ajuste con el mouse se puede cambiar cuantas veces se quiera y solo se guarda (por programa) al pulsar «Atrás» o «Reiniciar»; mientras tanto vale en la vista previa.
+
+Chip de origen (05/12/2026): ya no se muestra la etiqueta «equivalencia recordada» junto al estado (la equivalencia sigue aplicándose igual; solo se quita el rótulo).
