@@ -46,7 +46,7 @@ button{font:inherit;font-weight:600;border:0;border-radius:10px;background:#0b3d
     fetch('/api/balances?verificar=' + encodeURIComponent(codigo)).then(function (x) { return x.json().then(function (j) { return { ok: x.ok, j: j }; }); }).then(function (o) {
       if (!o.ok || !o.j.valido) { formulario('<div class="sello no">No se encontró un balance con ese código</div><div style="font-size:13.5px;color:#566370">Revise que el código esté completo. Si el problema continúa, comuníquese con la Oficina de Estadística.</div>'); return; }
       var j = o.j, f = function (x) { return x ? new Date(x).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
-      r.innerHTML = '<div class="sello ok">Balance auténtico, firmado por el Jefe de Programa y el Decano</div><dl><dt>Código</dt><dd>' + esc(j.codigo) + '</dd><dt>Nombre</dt><dd>' + esc(j.nombre) + '</dd><dt>Cédula</dt><dd>' + esc(j.cedula) + '</dd><dt>Programa</dt><dd>' + esc(j.programa) + '</dd>'
+      r.innerHTML = '<div class="sello ok">' + (j.decano ? 'Balance auténtico, firmado por el Jefe de Programa y el Decano' : 'Balance auténtico, firmado por el Jefe de Programa. Pendiente de la firma del Decano') + '</div><dl><dt>Código</dt><dd>' + esc(j.codigo) + '</dd><dt>Nombre</dt><dd>' + esc(j.nombre) + '</dd><dt>Cédula</dt><dd>' + esc(j.cedula) + '</dd><dt>Programa</dt><dd>' + esc(j.programa) + '</dd>'
         + (j.jefe ? '<dt>Jefe de Programa</dt><dd>' + esc(j.jefe.nombre) + ' · ' + f(j.jefe.fecha) + '</dd>' : '') + (j.decano ? '<dt>Decano</dt><dd>' + esc(j.decano.nombre) + ' · ' + f(j.decano.fecha) + '</dd>' : '') + '</dl>';
     }).catch(function () { r.textContent = 'No se pudo consultar en este momento. Intente de nuevo más tarde.'; });
     return;

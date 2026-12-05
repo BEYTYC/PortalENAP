@@ -460,3 +460,5 @@ Constancia del Jefe en el PDF (05/12/2026): la frase final de las observaciones 
 Constancia (05/12/2026): la frase termina «…, en el Portal de Servicios Digitales de la Oficina de Estadística.»
 
 Constancia (05/12/2026): el nombre del Jefe sale capitalizado (grado en mayúscula, artículos en minúscula).
+
+QR del balance (05/12/2026): el código de verificación se registra en cuanto el Jefe firma (antes solo al firmar el Decano, y el QR salía «no se encontró»). La página dice «Pendiente de la firma del Decano» hasta que él firme. Los balances ya firmados por el Jefe se registran solos, hasta 12 por vez, al abrir la lista.

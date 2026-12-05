@@ -423,6 +423,14 @@ A.guardarAjusteFirmas = async (s, programaId, rol, aj) => {
   return limpio;
 };
 
+/* Registro público del código del QR (verificación): se anota en cuanto el Jefe firma, para que el QR ya funcione aunque el Decano aún no haya firmado; al firmar el Decano se completa (autora, 05/12/2026) */
+async function registrarCodigos(lista) {
+  const cods = [];
+  lista.forEach((x) => { try { const o = x.obj; if (!o || !o.firmas || !o.firmas.jefe) return; cods.push({ codigo: require('../balances/motor.js').codigoValidacion(o), key: x.key, nombre: x.nombre, cedula: String((o.estudiante || {}).documento || ''), programaId: o.programaId || x.programaId || '', jefe: { nombre: o.firmas.jefe.nombre || '', cargo: o.firmas.jefe.cargo || '', fecha: o.firmas.jefe.fecha || '' }, decano: o.firmas.decano ? { nombre: o.firmas.decano.nombre || '', cargo: o.firmas.decano.cargo || '', fecha: o.firmas.decano.fecha || '' } : null, huella: o.firmas.jefe.huella || '' }); } catch (_) { /* sin código */ } });
+  if (!cods.length) return;
+  await mutar('_validaciones.json', () => ({}), (reg) => { cods.forEach((n) => { const c = n.codigo; delete n.codigo; if (reg[c] && reg[c].key !== n.key) return; if (reg[c] && reg[c].decano && !n.decano) n.decano = reg[c].decano; reg[c] = n; }); }).catch(() => {});
+}
+
 A.guardarBalance = async (s, key, json, resumen) => {
   validarClave(key);
   const obj = JSON.parse(json); delete obj.firmasImg; delete obj.firmasDim;
@@ -459,6 +467,7 @@ A.guardarBalance = async (s, key, json, resumen) => {
     await escribirJson(archivoBalanceDe(key, res), obj);
     idx[key] = res;
   });
+  if (obj.firmas && obj.firmas.jefe) await registrarCodigos([{ key, obj, nombre: nombreEst(res), programaId: res.programaId }]).catch(() => {});
   return true;
 };
 
@@ -509,6 +518,13 @@ const periodoDeBalance = (e) => {
 /* Sin periodo: los 300 más recientes de todos los periodos (como antes). Con un periodo («2026-2»): todos los de ese periodo (hasta 1000). */
 A.listarBalances = async (s, periodo) => {
   const { valor } = await leerJson('_indice.json'); const idx = valor || {};
+  /* Balances ya firmados por el Jefe antes de este cambio: se registran sus códigos poco a poco (hasta 12 por consulta) para que su QR se pueda verificar */
+  try {
+    const regV = (await leerJson('_validaciones.json')).valor || {}, yaKeys = new Set(Object.keys(regV).map((c) => regV[c] && regV[c].key));
+    const falta = Object.keys(idx).filter((k) => idx[k] && idx[k].firmadoJefe && !yaKeys.has(k)).slice(0, 12), lote = [];
+    for (const k of falta) { const e = idx[k]; const { valor: o } = await leerJson(archivoBalanceDe(k, e)); if (o) lote.push({ key: k, obj: o, nombre: nombreEst(e), programaId: e.programaId }); }
+    await registrarCodigos(lote);
+  } catch (_) { /* la lista se entrega igual */ }
   const per = /^\d{4}-[12]$/.test(String(periodo || '')) ? String(periodo) : '';
   return Object.keys(idx).map((k) => idx[k]).filter((e) => (s.admin || e.por === s.email || delJefe(s, e)) && (!per || periodoDeBalance(e) === per))
     .sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))).slice(0, per ? 1000 : 300)
