@@ -41,7 +41,11 @@
   function generar(JsPDF, o) {
     var G = G0;   // espacio en blanco del encabezado: se reduce solo cuando hace falta más espacio (autora, 05/12/2026)
     var prog = o.prog, e = o.estado, res = o.res;
-    var obsTodas = ((res && res.notasAuto) || []).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
+    /* La constancia dice quién valida: «…validado por el Jefe de Programa Maestría Gestión Logística - DV NOMBRE.» Solo en el PDF, para no cambiar el texto que el Jefe ya aprobó (autora, 05/12/2026) */
+    var jf = (o.firmas && o.firmas.jefe) || {}, jfNom = String(jf.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
+    var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el ' + jfTxt + '.'); });
+    var obsTodas = notasPdf.concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
     /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
     var extraObsPre = 0;
