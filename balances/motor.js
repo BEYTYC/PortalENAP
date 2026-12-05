@@ -947,7 +947,7 @@
     /* Homologadas: solo se dice cuántas son (y cuántas vienen de programas externos a la ENAP); en el PDF cada una lleva un asterisco antes del pénsum cursado. Ya no se nombran por origen ni se avisa si el nombre es distinto (autora, 05/12/2026) */
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual')); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
-    hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; });
+    hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
     if (hom.length) {
       notasAuto.push('El balance contiene ' + (hom.length === 1 ? 'una asignatura homologada' : hom.length + ' asignaturas homologadas') + (homExt.length ? (homExt.length === 1 ? ', una de ellas desde un programa externo a la ENAP' : ', ' + homExt.length + ' de ellas desde programas externos a la ENAP') : '') + '.');
