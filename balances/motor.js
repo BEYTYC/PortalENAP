@@ -468,6 +468,7 @@
   }
   function quitarEquivalencia(e, fila, quien) {
     delete e.vinculos[fila.id];
+    if (fila.origen === 'equiv-rec' || (equivRec[e.programaId] || {})[normCode(fila.codVig)]) { e.sinRec = e.sinRec || {}; e.sinRec[normCode(fila.codVig)] = true; }   // la equivalencia recordada no vuelve a aplicarse a este estudiante
     registrar(e, quien, 'quitó la equivalencia de ' + fila.nombreVig);
   }
   function agregarOptativa(e, bloque, reg, quien) {
@@ -554,6 +555,9 @@
   }
   /* Nombres completados a mano (código → nombre): se recuerdan para que, cuando el SMA vuelva a traer ese nombre cortado, salga como se editó. */
   var nombresGuardados = {};
+  /* Equivalencias recordadas por programa ({ programaId: { CÓDIGO_VIGENTE: {cod, nombre} } }): lo que se cruzó a mano en un balance se aplica solo en los demás del mismo programa (autora, 05/12/2026). */
+  var equivRec = {};
+  function fijarEquivalencias(o) { equivRec = o && typeof o === 'object' ? o : {}; }
   function fijarNombres(o) { nombresGuardados = o && typeof o === 'object' ? o : {}; }
   function nombreCompleto(prog, cod, nombreSMA) {
     var c = prog.catalogo[normCode(cod)];
@@ -759,6 +763,8 @@
           cand.push({ c: normCode(it.cod), o: 'codigo' });
           var eq = sinEq[normCode(it.cod)] ? null : prog.equivalencias[normCode(it.cod)];
           if (eq) eq.alts.forEach(function (a, i) { cand.push({ c: normCode(a.cod), o: 'equiv' + (i + 1) }); });
+          var rec = !sinEq[normCode(it.cod)] && !(e.sinRec || {})[normCode(it.cod)] ? (equivRec[e.programaId] || {})[normCode(it.cod)] : null;
+          if (rec && rec.cod) cand.push({ c: normCode(rec.cod), o: 'equiv-rec' });
           for (var i = 0; i < cand.length && !reg; i++) {
             if (reservados[cand[i].c]) continue;
             var lista = porCodigo[cand[i].c];
@@ -978,7 +984,7 @@
     promedioPonderado: promedioPonderado, parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, periodoActual: periodoActual, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
-    quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
+    quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
     agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };

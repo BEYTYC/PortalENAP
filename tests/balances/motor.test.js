@@ -156,3 +156,21 @@ test('agregarManual: el examen de suficiencia exige nota de 8,000 o más', () =>
   const r = M.agregarManual(e, base, 't'); assert.equal(r.ok, false); assert.match(r.error, /8,000/);
   assert.equal(M.agregarManual(e, Object.assign({}, base, { nota: '8,000' }), 't').ok, true);
 });
+
+test('equivalencias recordadas por programa: se aplican solas y «quitar» no vuelve a aplicarlas', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const lista = require('../../balances/programas.js').lista;
+  const meta = lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[3];
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { tipo: 'manual', exigeDesde: true, desde: 'Curso Comando', cod: 'CS119', nombre: 'Materia equivalente', crd: m.cred, nota: '8,000', periodo: '2025-1', silencio: true }, 't');
+  const fila = () => M.calcular(prog, e).lineas.find(x => x.id === m.id);
+  M.fijarEquivalencias({});
+  assert.equal(fila().estado, 'falta');
+  M.fijarEquivalencias({ administracion: { [M.normCode(m.cod)]: { cod: 'CS119', nombre: 'x' } } });
+  assert.equal(fila().origen, 'equiv-rec'); assert.equal(fila().estado, 'ok');
+  M.quitarEquivalencia(e, fila(), 't');
+  assert.equal(fila().estado, 'falta');
+  M.fijarEquivalencias({});
+});
