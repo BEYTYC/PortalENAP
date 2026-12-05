@@ -854,7 +854,7 @@
     var promedio = ptos > 0 ? suma / ptos : 0;
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
     var notasAuto = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
-    var disc = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
+    var discBase = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
     var esCB = function (l) { return /curso\s+b[aá]sico/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };
     var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan !== undefined && esCB(l); });   // del Curso Básico: por «Homologada desde» o, si se agregó sin ese dato, por el nombre «Curso Básico de Comando»
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
@@ -865,10 +865,18 @@
     var hd = homo.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
     var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : 'el programa de ' + d; };
+    /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (propedéuticos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
+    var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
+    var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);
+    var rangoOrigen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico/i.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
+    var inferior = function (l) { var r = rangoOrigen(l); return r > 0 && r < rangoDest; };
+    var disc = discBase.filter(inferior);
+    var homoInf = homo.filter(inferior), homoOk = homo.filter(function (l) { return !inferior(l); });
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
     var frase = function (ls, sing, plu, extra, o) { return 'El balance contiene ' + (ls.length === 1 ? sing : plu) + extra + (o ? ', desde ' + o : '') + ' (' + ls.map(nm).join(', ') + ').'; };
     porOrigen(disc).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', ' con menos créditos que los del plan de estudios', g.o)); });
-    porOrigen(homo).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '') .replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
+    porOrigen(homoInf).forEach(function (g) { notasAuto.push('El balance contiene ' + (g.ls.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + g.o + ', de un grado académico inferior al de este programa (' + g.ls.map(nm).join(', ') + ').'); });
+    porOrigen(homoOk).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '') .replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
     if (dp.length) notasAuto.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde el Diplomado de Actualización (' + dp.map(nm).join(', ') + ').');
     porOrigen(fuera).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura que está', 'asignaturas que están', ' por fuera del SMA', g.o)); });
     if (dp.length) notasAuto.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían

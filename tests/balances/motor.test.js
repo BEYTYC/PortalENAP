@@ -81,3 +81,17 @@ test('agregarManual: «fuera del SMA» exige el programa o curso de origen', () 
   assert.equal(M.agregarManual(e, base, 't').ok, false);
   assert.equal(M.agregarManual(e, Object.assign({ desde: 'Curso Comando' }, base), 't').ok, true);
 });
+
+test('«menos créditos» y «grado inferior» solo si el origen es de un grado inferior (Curso Comando = especialización)', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const lista = require('../../balances/programas.js').lista;
+  const meta = lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const mats = prog.items.filter(i => i.kind === 'mat');
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Curso Comando', cod: mats[0].cod, nombre: 'A', crd: mats[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
+  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: 'B', crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
+  const n = M.calcular(prog, e).notasAuto.join('\n');
+  assert.match(n, /desde el Curso Comando, de un grado académico inferior/);
+  assert.doesNotMatch(n, /con menos créditos/);   // la maestría de origen no es de grado inferior
+});

@@ -282,3 +282,9 @@ Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBS
 ## Origen de cada asignatura (05/12/2026, opción A)
 - «Agregar asignatura»: tanto «Homologación» como «Cargada fuera del SMA» exigen el programa o curso de origen, elegido de la lista (programas del módulo, Curso Básico, Curso Comando). Ya no se ofrece «Otro» (lo ya guardado con «Otro» se conserva). El balance manual completo no lo exige.
 - OBSERVACIONES: una frase por origen, también para las de menos créditos y las de fuera del SMA: «…desde el Curso Básico (…)», «…desde el programa de Ingeniería Naval (…)», «…por fuera del SMA, desde el Curso Comando (…)». Las agregadas antes, sin origen, salen sin él.
+
+## Grado académico del origen (05/12/2026)
+- Grados: pregrado < especialización < maestría. El **Curso Comando equivale a una especialización**. El **Diplomado** es siempre «Diplomado de Actualización».
+- La observación «con menos créditos que los del plan de estudios» sale **solo** si el origen es de un grado inferior al del programa (los propedéuticos: Especialización → Maestría en Gestión Logística). Un origen del mismo grado o superior, con menos créditos, no genera observación.
+- Toda homologación desde un grado inferior (p. ej. Curso Comando → Maestría en Gestión Logística) sale en OBSERVACIONES: «…desde el Curso Comando, de un grado académico inferior al de este programa (…)».
+- Curso Básico y las agregadas sin origen no afirman grado.
