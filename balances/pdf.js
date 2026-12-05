@@ -221,9 +221,9 @@
     texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8, 6.8, true, 'center');
     if (hayObs) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1);
-    var x0 = 47.3 + doc.getTextWidth('OBSERVACIONES:') + 4, anchoObs = 570.5 - x0, lsObs = [];
+    var xIni = 41.5, xFin = 571.0, x0 = xIni + doc.getTextWidth('OBSERVACIONES:') + 4, anchoObs = xFin - x0, lsObs = [];   // sangría reducida a ambos lados (autora, 04/12/2026)
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1);
-    var xIni = 47.3, anchoTodo = 570.5 - xIni, segs = obsTodas.split('\n');       // el primer renglón va junto a la etiqueta; los demás ocupan todo el ancho del cuadro
+    var anchoTodo = xFin - xIni, segs = [obsTodas.replace(/\s*\n\s*/g, ' ')];       // todo seguido en un solo párrafo; el primer renglón va junto a la etiqueta y los demás ocupan todo el ancho
     var l1 = doc.splitTextToSize(segs[0], anchoObs);
     lsObs.push(l1[0]);
     var resto = l1.slice(1).join(' ');
@@ -233,8 +233,15 @@
     var extraObs = Math.max(0, lsObs.length - 3) * 7.4;     // cada renglón de más agranda el cuadro y baja las firmas
     negro(37.0, TS + 47.9 + extraObs, 574.9, TS + 48.6 + extraObs);
     negro(36.2, TS + 19.7, 37.0, TS + 48.6 + extraObs); negro(574.2, TS + 19.7, 574.9, TS + 48.6 + extraObs);
-    texto('OBSERVACIONES:', 47.3, TS + 27.1, 6.1, true);
-    lsObs.forEach(function (l, i) { texto(l, i === 0 ? x0 : xIni, TS + 27.1 + i * 7.4, 6.1, false); });
+    texto('OBSERVACIONES:', xIni, TS + 27.1, 6.1, true);
+    lsObs.forEach(function (l, i) {   // justificado: el espacio sobrante se reparte entre las palabras; el último renglón queda a la izquierda
+      var xl = i === 0 ? x0 : xIni, wl = xFin - xl, y = TS + 27.1 + i * 7.4, pal = l.split(' ');
+      if (i === lsObs.length - 1 || pal.length < 2) { texto(l, xl, y, 6.1, false); return; }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1); doc.setTextColor(0, 0, 0);
+      var sum = 0; pal.forEach(function (w) { sum += doc.getTextWidth(w); });
+      var gap = (wl - sum) / (pal.length - 1), cx = xl;
+      pal.forEach(function (w) { doc.text(w, cx, y, { baseline: 'alphabetic' }); cx += doc.getTextWidth(w) + gap; });
+    });
     TS += extraObs;
     } else TS -= SIN_OBS;                        // sin cuadro de observaciones: las firmas suben ese espacio
 
