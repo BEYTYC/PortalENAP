@@ -252,6 +252,7 @@
       optativas: [],       // [{bloque, reg, cod?, nombre?}]
       manuales: [],        // asignaturas homologadas o notas que no están en el SMA, que el jefe agrega a mano: [{id, cod, nombre, crd, nota, periodo?, tipo}]
       requisitos: { pago: false, cumple: false },   // el jefe confirma: pagó el balance previo / cumplió los requisitos del pénsum para graduarse
+      obsReq: true,        // balance nuevo: no se firma sin que el Jefe apruebe las observaciones (autora, 05/12/2026); los anteriores no llevan esta marca
       observaciones: '',   // texto libre del jefe que sale en el recuadro OBSERVACIONES del PDF
       creado: new Date().toISOString(),
       firmas: { jefe: null },

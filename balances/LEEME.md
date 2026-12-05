@@ -327,3 +327,9 @@ Las observaciones ya **no dicen** «fueron aprobadas por el Jefe de Programa» (
 - Se quitaron los botones «Crear 20 balances de prueba» y «Crear 5 con observaciones».
 - «Copiar balances reales a pruebas» (solo administradoras, en modo de pruebas): el servidor (`copiarRealesAPruebas` en `api/balances.js`) copia por lotes los balances reales a la carpeta `_PRUEBAS`, sin firmas, sin envío al Decano y sin cédula ni promedio emitido. Los reales no se modifican y los ya copiados se saltan.
 - «Eliminar todos los balances» sigue disponible.
+
+## Observaciones aprobadas para firmar (05/12/2026)
+- Los balances **nuevos** (marca `obsReq` en el estado) no se pueden firmar mientras tengan observaciones sin aprobar: quedan como «Incompleto» (motivo: faltan aprobar las observaciones) y no aparece la opción de firmar. Se aprueban con «Sí, aprobar observaciones» al guardar; si las observaciones cambian, hay que aprobarlas de nuevo.
+- Los balances anteriores no llevan la marca y se firman como siempre. Las copias de balances reales en pruebas sí la llevan.
+- El servidor rechaza guardar una firma si el balance trae `obsReq` y `info.obsPend`.
+- Formulario «Enviar al Decano»: el campo Grado se ensanchó y su etiqueta quedó en una línea.
