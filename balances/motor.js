@@ -974,7 +974,10 @@
       if (pd && po) return pd === po || pd.indexOf(po) >= 0 || po.indexOf(pd) >= 0;
       var a = normTexto(l.nombreVig), c = normTexto(l.nombre); return !!a && !!c && (a === c || (l.nombreTruncado && (a.indexOf(c.replace(/ ?\.\.\.$/, '')) === 0 || c.indexOf(a) === 0)));
     };
-    var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
+    /* CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física): las materias que vienen de Ciencias no son homologación (autora, 05/12/2026) */
+    var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
+    var ccpCiencias = function (l) { return CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.tipoMan === 'homologada' ? l.desde : (l.progOrigen || l.desde))); };
+    var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
