@@ -2382,8 +2382,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
   function desdeProgramaHtml(f) {
-    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico', 'Curso Comando', 'Otro']), sel = f.desdeSel || '';
-    return '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 260px"><span class="lbl">Homologada desde el programa</span><select id="mm-desde" style="margin-top:4px"><option value="">Seleccione…</option>' +
+    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico', 'Curso Comando']).concat(f.desdeSel === 'Otro' ? ['Otro'] : []), sel = f.desdeSel || '';   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
+    return '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 260px"><span class="lbl">' + (f.tipo === 'manual' ? 'Programa o curso de origen' : 'Homologada desde el programa') + '</span><select id="mm-desde" style="margin-top:4px"><option value="">Seleccione…</option>' +
       ops.map(function (n) { return '<option value="' + h(n) + '"' + (sel === n ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('') + '</select></label>' +
       (sel === 'Otro' ? '<label class="f" style="flex:1 1 260px"><span class="lbl">¿Cuál programa o curso?</span><input id="mm-desde-otro" value="' + h(f.desdeOtro || '') + '" placeholder="Escriba el programa o curso" autocomplete="off" style="margin-top:4px"></label>' : '') + '</div>';
   }
@@ -2395,7 +2395,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function leerManual() {
     function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
-    var dd = v('mm-desde'), d = { tipo: v('mm-tipo'), cod: v('mm-cod'), nombre: v('mm-nombre'), crd: v('mm-crd'), nota: v('mm-nota'), periodo: v('mm-periodo'), desdeSel: dd, desdeOtro: v('mm-desde-otro') };
+    var dd = v('mm-desde'), d = { tipo: v('mm-tipo'), cod: v('mm-cod'), nombre: v('mm-nombre'), crd: v('mm-crd'), nota: v('mm-nota'), periodo: v('mm-periodo'), desdeSel: dd, desdeOtro: v('mm-desde-otro'), exigeDesde: true };
     d.desde = dd === 'Otro' ? d.desdeOtro : dd;
     return d;
   }
@@ -2431,7 +2431,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:11px">Para una homologación o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option>' + (conDipl(S.est && S.est.programaId) ? '<option value="diplomado"' + (f.tipo === 'diplomado' ? ' selected' : '') + '>Diplomado Act</option>' : '') + '</select></label>' +
-      (f.tipo !== 'manual' && f.tipo !== 'diplomado' ? desdeProgramaHtml(f) : '') +
+      (f.tipo !== 'diplomado' ? desdeProgramaHtml(f) : '') +
       (f.tipo === 'diplomado' ? '<div style="font-size:11px;color:var(--mute)">La asignatura la cubre el Diplomado: escriba la nota y el periodo del Diplomado. Se pondera por créditos con esa nota.</div>' : '') +
       recordadasChips() +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +

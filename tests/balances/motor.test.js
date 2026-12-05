@@ -74,3 +74,10 @@ test('agregarNotas no carga el Curso Básico de Comando (solo lo nuevo) y lo inf
   assert.deepEqual(r.omitidos, ['CURSO BÁSICO DE COMANDO I']);
   assert.deepEqual(M.parseSMA('2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0').registros.length, 1);   // lo ya guardado se lee igual que antes
 });
+
+test('agregarManual: «fuera del SMA» exige el programa o curso de origen', () => {
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const base = { tipo: 'manual', cod: 'X1', nombre: 'Y', crd: 2, nota: '8,000', periodo: '2024-1', exigeDesde: true };
+  assert.equal(M.agregarManual(e, base, 't').ok, false);
+  assert.equal(M.agregarManual(e, Object.assign({ desde: 'Curso Comando' }, base), 't').ok, true);
+});

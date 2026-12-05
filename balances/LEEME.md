@@ -278,3 +278,7 @@ En cada balance (PDF) la observación dice de dónde viene cada grupo: «El bala
 
 ## Asignaturas por fuera del SMA (05/12/2026)
 Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBSERVACIONES: «El balance contiene asignaturas que están por fuera del SMA (asignaturas).». El resumen del Decano también las cuenta («Los balances contienen X asignaturas por fuera del SMA.») y marca el recuadro «Para revisar».
+
+## Origen de cada asignatura (05/12/2026, opción A)
+- «Agregar asignatura»: tanto «Homologación» como «Cargada fuera del SMA» exigen el programa o curso de origen, elegido de la lista (programas del módulo, Curso Básico, Curso Comando). Ya no se ofrece «Otro» (lo ya guardado con «Otro» se conserva). El balance manual completo no lo exige.
+- OBSERVACIONES: una frase por origen, también para las de menos créditos y las de fuera del SMA: «…desde el Curso Básico (…)», «…desde el programa de Ingeniería Naval (…)», «…por fuera del SMA, desde el Curso Comando (…)». Las agregadas antes, sin origen, salen sin él.
