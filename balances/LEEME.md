@@ -240,3 +240,6 @@ La marca de agua del fondo del PDF es 30 % más grande (centrada igual). El escu
 
 ## Filas de totales más bajas
 Las dos filas «TOTAL CRÉDITOS APROBADOS» y «PROMEDIO PONDERADO ACUMULADO» miden ~12 % menos que una fila de materias (mínimo 8,6 pt por fila para que el texto no se apriete); lo que va debajo sube lo que se redujo.
+
+## Electivas en un solo cuadro azul
+El bloque de electivas/optativas del PDF es un único cuadro azul (la franja de la izquierda y el rótulo «Electivas» van juntos, sin la línea vertical entre ellos), con el rótulo centrado en todo el cuadro.

@@ -93,7 +93,7 @@
     lineas.forEach(function (l, i) { if (iOpt < 0 && l.kind === 'opt') iOpt = i; });
     if (iOpt >= 0) finPensum = TOP + iOpt * pitch;
     fondo(AZUL, LEFT, TOP - 0.3, X.area1, finPensum + 0.3);
-    if (iOpt >= 0) fondo(AZUL2, LEFT, finPensum - 0.4, X.area1, T - 0.3);
+    if (iOpt >= 0) fondo(AZUL2, LEFT, finPensum - 0.4, X.vig1, T - 0.3);   // electivas: un solo cuadro azul (franja + rótulo)
 
     /* encabezado */
     negro(37.0, 36.1, 574.9, 36.8); negro(37.0, 72.1, 574.9, 72.9);
@@ -181,7 +181,7 @@
       var p = partirEtiqueta(bl.label || ''), cy = (a + b) / 2 + 2.3;
       doc.setFont('helvetica', 'bold'); doc.setFontSize(fs); var w1 = doc.getTextWidth(p[0] + (p[1] ? ' ' : ''));
       doc.setFont('helvetica', 'normal'); var w2 = doc.getTextWidth(p[1]);
-      var x0 = (X.cod0 + X.vig1) / 2 - (w1 + w2) / 2;
+      var x0 = (LEFT + X.vig1) / 2 - (w1 + w2) / 2;
       texto(p[0], x0, cy, fs, true); texto(p[1], x0 + w1, cy, fs, false);
     });
 
@@ -204,7 +204,7 @@
     /* líneas verticales y de contorno de la tabla */
     negro(36.2, 99.6 + GC, 37.0, T + 0.0);
     negro(574.2, 100.3 + GC, 574.9, T);
-    negro(49.7, TOP, 50.4, T);
+    negro(49.7, TOP, 50.4, iOpt >= 0 ? finPensum + 0.4 : T);
     negro(84.4, 100.3 + GC, 85.1, finPensum + 0.4);
     [246.0, 280.7, 453.9, 494.0, 534.1].forEach(function (x) { negro(x, 100.3 + GC, x + 0.7, T); });
     negro(37.0, T - 0.8, 574.9, T);
