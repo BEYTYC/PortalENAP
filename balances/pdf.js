@@ -15,6 +15,7 @@
   var X = { area0: 36.6, area1: 50.2, cod0: 50.4, cod1: 95.4, vig0: 96.1, vig1: 246.0, ccod0: 246.7, ccod1: 292.7,
             cnom0: 293.4, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
   var LEFT = 36.6, RIGHT = 574.9, G0 = 6, G = G0, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
+  var LOGO_X = 83.0, TC = (LOGO_X + 0.7 + 453.9) / 2;   // celda del logo angosta (autora, 05/12/2026); TC: centro del título
   var CARTA = 792, OFICIO = 936, BAJO = 150, SIN_OBS = 24;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
   var AZUL = [226, 238, 250], AZUL2 = [218, 233, 248], GRIS = [242, 242, 242];
 
@@ -116,15 +117,15 @@
     negro(37.0, 36.1, 574.9, 36.8); negro(37.0, 72.1, 574.9, 72.9);
     negro(37.0, 72.1 + G, 574.9, 72.9 + G); negro(37.0, 95.6 + GB, 574.9, 96.3 + GB);                  // cierra el bloque de datos
     negro(37.0, 99.6 + GC, 574.9, 100.3 + GC); negro(37.0, 112.7 + GT, 574.9, 113.4 + GT);   // encabezado de la tabla
-    negro(36.2, 36.1, 37.0, 72.9); negro(95.4, 36.8, 96.1, 72.9); negro(453.9, 36.8, 454.7, 72.9); negro(574.2, 36.8, 574.9, 72.9);
+    negro(36.2, 36.1, 37.0, 72.9); negro(LOGO_X, 36.8, LOGO_X + 0.7, 72.9); negro(453.9, 36.8, 454.7, 72.9); negro(574.2, 36.8, 574.9, 72.9);
     negro(36.2, 72.1 + G, 37.0, 96.3 + GB); negro(453.9, 72.1 + G, 454.7, 96.3 + GB); negro(574.2, 72.1 + G, 574.9, 96.3 + GB);
-    gris(96.1, 54.1, 453.9, 54.9); gris(454.7, 54.1, 574.2, 54.9); gris(534.1, 54.9, 534.8, 72.1);
+    gris(LOGO_X + 0.7, 54.1, 453.9, 54.9); gris(454.7, 54.1, 574.2, 54.9); gris(534.1, 54.9, 534.8, 72.1);
     gris(37.0, 83.9 + G + E1, 453.9, 84.6 + G + E1); gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);
 
-    if (o.logo) { try { doc.addImage(o.logo, 'PNG', 55.7, 37.9, 20.7, 32.0); } catch (err) {} }
+    if (o.logo) { try { doc.addImage(o.logo, 'PNG', (37.0 + LOGO_X) / 2 - 10.35, 37.9, 20.7, 32.0); } catch (err) {} }
 
     var h = prog.encabezado;
-    texto(h.titulo || 'BALANCE ACADÉMICO', 275.0, 49.0, 10.7, true, 'center');
+    texto(h.titulo || 'BALANCE ACADÉMICO', TC, 49.0, 10.7, true, 'center');
     // “Proceso: Educación” y “Código: …” con la etiqueta en negrilla
     function etiquetaValor(linea, cx, y, size) {
       var i = linea.indexOf(':');
@@ -134,8 +135,8 @@
       var x0 = cx - (wa + wb) / 2;
       texto(a, x0, y, size, true); texto(b, x0 + wa, y, size, false);
     }
-    etiquetaValor(h.proceso || 'Proceso: Educación', 275.0, 60.8, 6.1);
-    etiquetaValor(h.codigo || 'Código: EDUCA-FT-009-JINEN', 275.0, 69.8, 6.1);
+    etiquetaValor(h.proceso || 'Proceso: Educación', TC, 60.8, 6.1);
+    etiquetaValor(h.codigo || 'Código: EDUCA-FT-009-JINEN', TC, 69.8, 6.1);
     etiquetaValor(h.autoridad || 'Autoridad: JINEN', 514.5, 47.5, 6.8);
     texto('Rige a partir de:', 495.3, 61.4, 6.1, true, 'center');
     texto(h.rige || '', 495.3, 69.3, 6.1, false, 'center');
@@ -300,15 +301,27 @@
         doc.text('Firmado electrónicamente: ' + ft, cx, yFin + 8.6, { align: 'center' }); doc.setTextColor(0, 0, 0);
       }
     }
-    bloqueFirma('jefe', f.jefe, 181.6, 80.9, 282.3);
-    bloqueFirma('decano', f.decano, 442.1, 349.6, 534.6);
+    bloqueFirma('jefe', f.jefe, FIRMA_BASE.jefe.cx, FIRMA_BASE.jefe.cx - 80, FIRMA_BASE.jefe.cx + 80);
+    bloqueFirma('decano', f.decano, FIRMA_BASE.decano.cx, FIRMA_BASE.decano.cx - 80, FIRMA_BASE.decano.cx + 80);
+    /* QR de validación entre las dos firmas (autora, 05/12/2026): o.validacion = { QR: window.qrcode, enlace, codigo } */
+    var v = o.validacion;
+    if (v && v.QR && v.codigo) {
+      try {
+        var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
+        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 96.9 - T;   // el borde de abajo del QR queda a la altura de la línea de firma
+        doc.setFillColor(0, 0, 0);
+        for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
+        texto('Validar balance', QR_CX, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
+        texto(v.codigo, QR_CX, qy + T + 12.6, 4.8, false, 'center', T);
+      } catch (err) {}
+    }
     doc.balanceT = TS;                           // la pantalla lo necesita para ubicar la firma sobre la vista previa
     return doc;
   }
 
   /* Lugar de la firma: centro horizontal (cx), borde superior (top, desde el inicio del cuadro de firmas) y ancho (w), en puntos.
      Sin posición guardada va donde la plantilla la pone: abajo y centrada sobre la línea de firma. */
-  var FIRMA_BASE = { jefe: { cx: 181.6, bw: 137.1 }, decano: { cx: 442.1, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
+  var QR_DER = 574.9, QR_CX = QR_DER - 17, FIRMA_BASE = { jefe: { cx: 178.0, bw: 137.1 }, decano: { cx: 399.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
   function geometriaFirma(rol, w0, h0, pos) {
     var b = FIRMA_BASE[rol], ratio = w0 && h0 ? h0 / w0 : null, w, h;
     if (ratio) { var k = Math.min(b.bw / w0, FIRMA_ALTO / h0); w = w0 * k; h = h0 * k; } else { w = b.bw; h = FIRMA_ALTO; ratio = h / w; }
