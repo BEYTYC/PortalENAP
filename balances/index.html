@@ -1141,7 +1141,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (extra && extra.ocultarFirmas) { firmas.jefe.oculta = true; firmas.decano.oculta = true; }   // la vista previa las dibuja encima para poder moverlas con el mouse
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!JsPDF) throw new Error('No se cargó la librería de PDF (jsPDF). Recargue la página; si sigue igual, revise que el navegador no bloquee scripts.');
-    var conCodigo = firmado || !!(extra && extra.decanoVista);   // el QR sale cuando el Jefe ya firmó (y el Decano lo ve antes de firmar)
+    var conCodigo = decFirmado || !!(extra && extra.decanoVista);   // el QR sale solo cuando el Decano ya firmó (y el Decano lo ve antes de firmar) (autora, 05/12/2026)
     return PDF.generar(JsPDF, { prog: prog, estado: est, res: res, logo: imagenesAssets.logo, marca: imagenesAssets.marca, firmas: firmas,
       validacion: conCodigo && window.qrcode ? { QR: window.qrcode, enlace: 'https://enap.vercel.app/verificar', codigo: M.codigoValidacion(est) } : null });
   }
