@@ -222,3 +222,6 @@ Al cargar la firma (`procesarFirmaEd`), con «quitar fondo» activo la tinta pas
 
 ## Móvil: lista y barra inferior alcanzables
 En pantallas ≤760 px `main` es el único que se desplaza (la tarjeta de la lista ya no tiene scroll propio) y deja 96 px libres abajo, para que las últimas filas y la barra de acciones no queden tapadas por el pie del Portal.
+
+## Grado una sola vez
+`unirGrado(grado, nombre)` evita repetir el grado cuando el nombre ya lo trae (antes salía «DV DV ERIKA…» en la firma). Se usa en la firma del PDF, el editor de firma y los avisos.

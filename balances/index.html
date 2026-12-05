@@ -648,6 +648,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
+  function unirGrado(g, n) { g = String(g || '').trim(); n = String(n || '').trim(); if (!g) return n; var re = new RegExp('^' + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s|$)', 'i'); return re.test(n) ? n : (g + ' ' + n).trim(); }   // el grado sale una sola vez aunque el nombre ya lo traiga
   function fase() { return S.fs ? S.fs.fase : 'borrador'; }
   function bloqueado() { return fase() !== 'borrador'; }
   function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length; }
@@ -923,7 +924,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function guardarDecInfo(progId, d) { try { localStorage.setItem(claveDec(progId), JSON.stringify(d)); } catch (e) {} }
   function bloqueFirmantes(firmado) {
     var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad', di = decInfo();
-    var nomDec = di ? h((di.grado + ' ' + di.nombre).trim()) : (decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Sin definir</span>');
+    var nomDec = di ? h(unirGrado(di.grado, di.nombre)) : (decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Sin definir</span>');
     function col(rol, boton, nombre, cargo, extra, izq) {
       return '<div style="font-size:11.5px;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-height:34px"><div class="lbl">' + rol + '</div>' + boton + '</div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b>' + nombre + '</b><span>' + cargo + '</span></div></div>';
     }
@@ -969,7 +970,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
       jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ij && ij.pos, fecha: firmado ? f.fecha : '',
-              nombre: ((usar.grado ? usar.grado + ' ' : '') + (usar.nombre || '')).trim(), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre },
+              nombre: unirGrado(usar.grado, usar.nombre), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre },
       decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: idc && idc.pos, fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
                 nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && fd.encargado) || (!decFirmado && extra && extra.decanoEncargado)) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };
@@ -1161,7 +1162,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.modal = { tipo: 'avisoDesc', grado: (S.firma && S.firma.grado) || '', nombre: nom, programas: pr.length && pr.length <= 3 ? pr : [] }; render();
   }
   function vAvisoDesc() {
-    var m = S.modal, quien2 = ((m.grado ? m.grado + ' ' : '') + (m.nombre || '')).trim();
+    var m = S.modal, quien2 = unirGrado(m.grado, m.nombre);
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(480px,96vw)"><div class="hd"><div><b>Antes de descargar</b></div></div>' +
       '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
       '<p style="margin:0;font-size:14px;line-height:1.6">Descargar, imprimir y archivar la documentación emitida en esta aplicación es responsabilidad de ' + (quien2 ? '<b>' + h(quien2) + '</b> ' : 'quien descarga ') + 'como Jefe de Programa' + (m.programas && m.programas.length ? ' de <b>' + m.programas.map(h).join('</b> y <b>') + '</b>' : '') + '.</p>' +
@@ -1708,7 +1709,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     guardarDecInfo(m.prog, { grado: m.grado.toUpperCase(), nombre: m.nombre.toUpperCase(), correo: m.correo, encargado: m.encargado });
     if (m.soloGuardar) { S.modal = null; render(); return; }
     m.err = null; m.enviando = true; render();
-    var completo = (m.grado + ' ' + m.nombre).replace(/\s+/g, ' ').trim().toUpperCase();
+    var completo = unirGrado(m.grado, m.nombre).replace(/\s+/g, ' ').toUpperCase();
     Backend.enviarADecano(m.keys, m.correo, completo, m.encargado).then(function (r) {
       S.modal = null;
       var partes = [];
@@ -1850,14 +1851,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     render();
   }
   function escalaEd() { return Math.max(1.2, Math.min(3, (Math.min(window.innerWidth * 0.96, 760) - 44) / ED.W)); }
-  function nombreFirmante() { var d = datosFirmante(); return ((d.grado ? d.grado + ' ' : '') + d.nombre).trim(); }
+  function nombreFirmante() { var d = datosFirmante(); return unirGrado(d.grado, d.nombre); }
   function vMiFirma() {
     var e = S.firmaEd, sc = escalaEd(), W = ED.W * sc, Hh = ED.H * sc;
     return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:11px">Cargue su firma en <b>PNG sin fondo</b>, arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto">' +
       '<div id="fe-box" class="febox" style="width:' + W + 'px;height:' + Hh + 'px;max-width:100%">' +
         '<div class="feline" style="left:' + ((ED.W / 2 - 100.7) * sc) + 'px;width:' + (201.4 * sc) + 'px;top:' + ((96.2 - ED.Y0) * sc) + 'px"></div>' +
-        '<div class="fenom" style="top:' + ((101.5 - ED.Y0) * sc) + 'px;font-size:' + (7.6 * sc) + 'px"><b>' + h(((e.grado ? e.grado + ' ' : '') + datosFirmante().nombre).toUpperCase()) + '</b><br>' + h(datosFirmante().cargo || '') + '</div>' +
+        '<div class="fenom" style="top:' + ((101.5 - ED.Y0) * sc) + 'px;font-size:' + (7.6 * sc) + 'px"><b>' + h(unirGrado(e.grado, datosFirmante().nombre).toUpperCase()) + '</b><br>' + h(datosFirmante().cargo || '') + '</div>' +
         (e.uri ? '<img id="fe-img" class="feimg" alt="Su firma" draggable="false" src="' + e.uri + '">' : '<div class="vacío" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px">Aún no hay imagen. Pulse «Cargar imagen».</div>') +
       '</div>' +
       '<label class="f" style="max-width:200px"><span class="lbl">Grado (opcional)</span><input id="fe-grado" value="' + h(e.grado || '') + '" maxlength="12" placeholder="Opcional: CN, CC, DO…" style="margin-top:4px;text-transform:uppercase"></label>' +
@@ -2774,7 +2775,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var t = ev.target;
     if (t.hasAttribute && t.hasAttribute('data-pe')) { S.modal.items[+t.getAttribute('data-i')][t.getAttribute('data-pe')] = t.value; var tt = document.getElementById('pe-total'); if (tt) tt.innerHTML = '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(S.modal.items); return; }
     if (t.hasAttribute && t.hasAttribute('data-ce')) { S.modal.filas[+t.getAttribute('data-ce')].email = t.value; return; }
-    if (t.id === 'fe-grado') { S.firmaEd.grado = t.value.toUpperCase(); var nm = document.querySelector('.fenom b'); if (nm) nm.textContent = ((S.firmaEd.grado ? S.firmaEd.grado + ' ' : '') + datosFirmante().nombre).toUpperCase(); return; }
+    if (t.id === 'fe-grado') { S.firmaEd.grado = t.value.toUpperCase(); var nm = document.querySelector('.fenom b'); if (nm) nm.textContent = unirGrado(S.firmaEd.grado, datosFirmante().nombre).toUpperCase(); return; }
     if (t.id === 'fe-k') { S.firmaEd.pos.k = +t.value; if (S.firmaEd.poner) S.firmaEd.poner(); return; }
     if (t.id === 'pe-nombre') { S.modal.nombre = t.value; return; }
     if (t.id === 'b-personas') { S.busca = t.value; var pb = t.selectionStart; render(); var qb = $('#b-personas'); if (qb) { qb.focus(); qb.setSelectionRange(pb, pb); } return; }
