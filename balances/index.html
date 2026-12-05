@@ -173,13 +173,14 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .deczoom{display:flex;gap:4px;align-items:center;margin-right:6px}.deczoom span{min-width:46px;text-align:center;font-size:11px;color:var(--mute)}
 .dprev{flex:1;min-height:0;display:flex;padding:16px;overflow:auto}
 .decpag{box-shadow:0 4px 18px rgba(15,35,70,.18);background:#fff;flex:none;margin:auto}
+.decgrid.con-obs{grid-template-columns:300px minmax(0,1fr) minmax(300px,380px)}.decobs-lado{min-height:0;overflow-y:auto;padding:12px;border-left:1px solid var(--line);background:rgba(255,255,255,.55)}.decgrid .decobs{margin:0;max-height:none;overflow:visible;text-align:left}.decgrid .decobs p{text-align:left}
 .decobs{margin:8px 20px 0;padding:10px 14px;background:#fff;border:1px solid #BCD3EE;border-left:4px solid #3B82C4;border-radius:10px;box-shadow:0 2px 8px rgba(11,45,92,.08);max-height:24vh;overflow-y:auto;flex:none}.decobs.porrev{background:#FFF8E6;border-color:#EBD08A;border-left-color:#E0A526}.decobs.porrev .lbl{color:#8A5A00}.decobs .lbl{margin-bottom:4px}.decobs-t p{margin:0 0 5px;font-size:12.5px;line-height:1.45;color:var(--ink);white-space:pre-line;text-align:justify}.decfo:hover{background:#FFF1CC}.decobs-t p:last-child{margin-bottom:0}
 .decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
 .febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
 .fenom{position:absolute;left:0;right:0;text-align:center;line-height:1.25;color:#222}
 .feimg{position:absolute;cursor:move;touch-action:none;outline:1.5px dashed var(--gold);user-select:none}
-@media(max-width:760px){.dechd{flex-wrap:wrap;padding:10px 12px}.decgrid{grid-template-columns:1fr;grid-template-rows:minmax(0,34%) minmax(0,1fr)}.declista{border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:760px){.dechd{flex-wrap:wrap;padding:10px 12px}.decgrid,.decgrid.con-obs{grid-template-columns:1fr;grid-template-rows:minmax(0,28%) minmax(0,1fr)}.decgrid.con-obs{grid-template-rows:minmax(0,24%) minmax(0,1fr) minmax(0,30%)}.decobs-lado{border-left:0;border-top:1px solid var(--line);padding:8px}.declista{border-right:0;border-bottom:1px solid var(--line)}}
 .modal{position:fixed;inset:0;background:rgba(18,41,74,.45);display:flex;align-items:center;justify-content:center;z-index:50}
 .modal .box{background:#fff;border-radius:12px;width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;border-top:4px solid var(--gold)}
 .modal .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
@@ -1815,8 +1816,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var cerrar = '<button class="btn" data-act="dec-cerrar">Cerrar</button>';
     if (m.listo && !l.length && !m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:30px 40px;max-width:460px"><div style="font-size:18px;font-weight:600;color:var(--navy);margin-bottom:8px">No tiene balances pendientes por firmar</div><div style="color:var(--mute);font-size:13px;margin-bottom:20px">Cuando un Jefe de Programa le envíe balances, le llegará un correo.</div>' + (S.sesion && S.sesion.email ? '<div style="color:var(--mute);font-size:11px;margin:-10px 0 18px">Sesión: ' + h(S.sesion.email) + (enPruebas() ? ' · modo de pruebas' : '') + '</div>' : '') + '<button class="btn pri" data-act="dec-cerrar">Aceptar</button></div></div>';
     if (m.fin) return '<div class="decpage" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div class="card" style="padding:34px 44px;max-width:560px"><div style="font-size:41px;color:#1F7A4D;line-height:1">✓</div><div style="font-size:19px;font-weight:600;color:var(--navy);margin-top:10px">' + m.fin.n + (m.fin.n === 1 ? ' balance firmado' : ' balances firmados') + '</div><div style="margin-top:8px;color:var(--mute);font-size:13px">' + h(m.fin.x.replace(/^\d+ balances? firmados?\.\s*/, '')) + '</div><button class="btn pri" data-act="dec-cerrar" style="margin-top:18px">Cerrar</button></div></div>';
+    var obsHtml = vObsDec();
     return '<div class="decpage">' +
-      '<div class="decgrid"><div class="declista">' +
+      '<div class="decgrid' + (obsHtml ? ' con-obs' : '') + '"><div class="declista">' +
         (l.length ? '<div style="padding:8px 12px;border-bottom:1px solid var(--line)"><button class="btn sm" data-act="dec-todos">' + (n >= Math.min(l.length, MAX_DEC) ? 'Quitar selección' : (l.length > MAX_DEC ? 'Seleccionar ' + MAX_DEC : 'Seleccionar todos')) + '</button>' +
           (l.length > MAX_DEC ? '<div style="font-size:11px;color:var(--mute);margin-top:6px;line-height:1.35">Se firman máximo ' + MAX_DEC + ' balances por tanda. Tiene ' + l.length + ' pendientes: se firmarán en ' + tandasDec(l.length) + ' tandas.</div>' : '') + '</div>' : '') +
         '<div class="decfilas">' + filas + '</div>' +
@@ -1824,8 +1826,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
                  : '<div class="alert warn" style="margin:10px">Aún no ha cargado la imagen de su firma. <button class="btn" data-act="firma-abrir" style="display:inline-flex;align-items:center;gap:7px;margin-top:8px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Cargar firma</button></div>') +
       '</div><div class="decder"><div class="decbarra"><b style="font-size:14px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
         (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
-        '<div id="dprev" class="dprev prot"></div></div></div>' +
-      vObsDec() +
+        '<div id="dprev" class="dprev prot"></div></div>' + (obsHtml ? '<div class="decobs-lado">' + obsHtml + '</div>' : '') + '</div>' +
       (m.msg ? '<div class="alert ' + m.msg.t + '" style="margin:8px 20px 0">' + h(m.msg.x) + '</div>' : '') +
       '<div class="decpie">' + cerrar + '<span style="flex:1"></span>' + '<button class="btn pri" data-act="dec-firmar"' + (n && !m.trabajando && S.firma ? '' : ' disabled') + '>' + (m.trabajando ? 'Firmando…' : 'Firmar como Decano (' + n + ')') + '</button></div></div>';
   }
