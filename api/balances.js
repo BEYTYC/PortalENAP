@@ -443,6 +443,33 @@ A.guardarBalance = async (s, key, json, resumen) => {
   return true;
 };
 
+/* Modo de pruebas (autora, 05/12/2026): copia balances REALES a la carpeta de pruebas para ensayar sobre casos reales. Solo administradoras y solo dentro del modo de pruebas.
+   Los reales no se modifican; las copias quedan sin firmas y sin envío al Decano, y no se copian la cédula ni el promedio emitido. Se hace por lotes (los ya copiados se saltan). */
+A.copiarRealesAPruebas = async (s, lote) => {
+  if (!s.admin || !enPruebas()) throw error('Esta acción solo está disponible para administradoras en el modo de pruebas.', 403);
+  const n = Math.max(1, Math.min(10, parseInt(lote, 10) || 8));
+  const { valor: idxP } = await leerJson('_indice.json'); const yaP = idxP || {};
+  const reales = await CTX.run({ prueba: false, correo: s.email }, async () => {
+    const { valor } = await leerJson('_indice.json'); const idx = valor || {};
+    const faltan = Object.keys(idx).filter((k) => CLAVE_BALANCE.test(k) && !yaP[k]);
+    const lotes = [];
+    for (const k of faltan.slice(0, n)) {
+      let { valor: obj } = await leerJson(archivoBalanceDe(k, idx[k]));
+      if (!obj && idx[k].ruta) obj = (await leerJson(nombreArchivo(k))).valor;
+      if (obj) lotes.push({ key: k, obj, res: idx[k] }); else lotes.push({ key: k, obj: null });
+    }
+    return { lotes, quedan: Math.max(0, faltan.length - n) };
+  });
+  let copiados = 0, omitidos = 0;
+  for (const it of reales.lotes) {
+    if (!it.obj) { omitidos++; continue; }
+    const obj = JSON.parse(JSON.stringify(it.obj)); delete obj.firmasImg; delete obj.firmasDim; obj.firmas = { jefe: null };
+    const r = it.res, res = { v: r.v, key: it.key, programaId: r.programaId, pensumId: r.pensumId || '', estudiante: r.estudiante, fase: 'borrador', firmadoJefe: '', completo: r.completo, pendientes: r.pendientes, nombresPend: r.nombresPend || 0, motivo: r.motivo || '' };
+    try { await A.guardarBalance(s, it.key, JSON.stringify(obj), JSON.stringify(res)); copiados++; } catch (e) { console.error('copiarReales', it.key, e.message); omitidos++; }
+  }
+  return { copiados, omitidos, quedan: reales.quedan };
+};
+
 A.cargarBalance = async (s, key) => {
   validarClave(key);
   const { valor: idx } = await leerJson('_indice.json');

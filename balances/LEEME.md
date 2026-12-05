@@ -322,3 +322,8 @@ Las observaciones ya **no dicen** «fueron aprobadas por el Jefe de Programa» (
 ## Modo de pruebas: botones de ensayo (05/12/2026)
 - «Crear 5 con observaciones»: 5 balances del mismo programa, cada uno con novedades distintas (Curso Básico con menos créditos, pregrado hacia posgrado, Diplomado de Actualización, fuera del SMA con origen, y varias juntas).
 - «Eliminar todos los balances»: borra todos los de la lista, con confirmación. Solo en modo de pruebas.
+
+## Modo de pruebas: copiar balances reales (05/12/2026)
+- Se quitaron los botones «Crear 20 balances de prueba» y «Crear 5 con observaciones».
+- «Copiar balances reales a pruebas» (solo administradoras, en modo de pruebas): el servidor (`copiarRealesAPruebas` en `api/balances.js`) copia por lotes los balances reales a la carpeta `_PRUEBAS`, sin firmas, sin envío al Decano y sin cédula ni promedio emitido. Los reales no se modifican y los ya copiados se saltan.
+- «Eliminar todos los balances» sigue disponible.

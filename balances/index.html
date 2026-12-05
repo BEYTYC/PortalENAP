@@ -768,42 +768,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     });
   }
 
-  /* 5 balances de prueba del MISMO programa, cada uno con novedades distintas que generan observaciones (autora, 05/12/2026). */
-  function generarNovedades() {
-    if (!enPruebas() && !(location.search || '').match(/local=1/)) return;
-    var progs = PR.activos(), meta = progs.filter(function (p) { return p.nivel === 'posgrado'; })[0] || progs[0], creados = 0, fallos = [], txt = document.getElementById('ocupado-t');
-    var CASOS = [
-      { n: 'Curso Básico de Comando, con menos créditos', l: [{ t: 'homologada', desde: 'Curso Básico de Comando', crd: 1, nom: 'Liderazgo Naval Básico' }] },
-      { n: 'Programa de pregrado hacia posgrado', l: [{ t: 'homologada', desde: 'Administración Marítima (pregrado)', crd: 2, nom: 'Gestión de Operaciones Portuarias' }] },
-      { n: 'Diplomado de Actualización', l: [{ t: 'diplomado', crd: 3, nom: 'Diplomado de Actualización en Gestión Pública' }] },
-      { n: 'Fuera del SMA con programa de origen', l: [{ t: 'manual', desde: 'Escuela Superior de Guerra', crd: 3, nom: 'Seminario de Estrategia Marítima' }] },
-      { n: 'Varias novedades juntas', l: [{ t: 'homologada', desde: 'Curso Básico de Comando', crd: 2, nom: 'Doctrina Naval' }, { t: 'diplomado', crd: 3, nom: 'Diplomado de Actualización en Liderazgo' }, { t: 'manual', desde: 'Universidad Nacional de Colombia', crd: 3, nom: 'Métodos de Investigación Aplicada' }] }
-    ];
-    function uno(i) {
-      if (i >= CASOS.length) return Promise.resolve();
-      var caso = CASOS[i], d = { apellidos: alAzar(PR_AP) + ' ' + alAzar(PR_AP), nombres: alAzar(PR_NO), documento: String(990000000 + Math.floor(Math.random() * 9000000)), codigo: String(2100000 + Math.floor(Math.random() * 900000)) };
-      var est = M.nuevoEstado(meta.id, { nombres: d.nombres.toUpperCase(), apellidos: d.apellidos.toUpperCase(), tipoDoc: 'CC', documento: d.documento, nivel: meta.nivel }, quien());
-      if (txt) txt.textContent = 'Creando balance ' + (i + 1) + ' de ' + CASOS.length + ': ' + caso.n;
-      return progDe(est).then(function (prog) {
-        var smaTxt = smaPrueba(prog, meta, d);
-        M.agregarNotas(est, smaTxt, quien());
-        var mats = prog.items.filter(function (it) { return it.kind === 'mat'; });
-        caso.l.forEach(function (x, j) {
-          var fila = mats[j * 2 + 1]; if (!fila) return;
-          var r = M.agregarManual(est, { cod: 'ZP' + (i * 10 + j + 1), nombre: x.nom, crd: x.crd, nota: '8,' + (200 + i * 40 + j * 10), periodo: '2025-' + (j % 2 + 1), tipo: x.t, desde: x.desde || '', exigeDesde: x.t === 'manual', silencio: true }, quien());
-          if (r.ok) est.vinculos[fila.id] = r.key;
-        });
-        var res = M.calcular(prog, est), libres = (res.sinUsar || []).slice();
-        prog.items.filter(function (it) { return it.kind === 'slot' || it.kind === 'bloque'; }).forEach(function (it) {
-          if (it.kind === 'slot') { if (est.vinculos[it.id]) return; var rs = libres.shift(); if (rs) est.vinculos[it.id] = rs.key; return; }
-          var falta = Math.max(it.req || 0, 3), puestos = 0;
-          while (libres.length && puestos < falta) { var r2 = libres.shift(); est.optativas.push({ bloque: it.id, reg: r2.key }); puestos += (r2.crd || 3); }
-        });
-        return Backend.guardar(est);
-      }).then(function () { creados++; }).catch(function (err) { fallos.push(caso.n + ': ' + (err && err.message || err)); }).then(function () { return uno(i + 1); });
-    }
-    return ocupar('Creando balances con observaciones', uno(0)).then(refrescarGuardados).then(function () {
-      S.msg = { t: fallos.length ? 'warn' : 'ok', x: creados + ' balances de ' + meta.nombre + ' creados con novedades.' + (fallos.length ? ' No se pudieron crear ' + fallos.length + ': ' + fallos[0] : '') }; render();
+  /* Copia los balances reales a la carpeta de pruebas (solo administradora, en modo de pruebas), por lotes. */
+  function copiarReales() {
+    if (!enPruebas()) return;
+    pregunta('Copiar balances reales a pruebas', 'Se copiarán a la carpeta de pruebas los balances reales, sin firmas ni cédulas. Los reales no se modifican. Los que ya estén copiados se saltan.', 'Copiar').then(function (si) {
+      if (!si) return;
+      var tot = { c: 0, o: 0 }, txt = document.getElementById('ocupado-t');
+      function lote() { return srvAuth('copiarRealesAPruebas', 8).then(function (r) { tot.c += r.copiados; tot.o += r.omitidos; if (txt) txt.textContent = 'Copiando balances reales: ' + tot.c + ' copiados' + (r.quedan ? ', faltan ' + r.quedan : ''); return r.quedan > 0 && (r.copiados + r.omitidos) > 0 ? lote() : null; }); }
+      ocupar('Copiando balances reales', lote()).then(refrescarGuardados).then(function () { S.msg = { t: tot.o ? 'warn' : 'ok', x: tot.c + ' balances copiados a pruebas.' + (tot.o ? ' No se pudieron copiar ' + tot.o + '.' : '') }; render(); })
+        .catch(function (e) { refrescarGuardados().then(function () { aviso('No se pudo copiar', e.message); }); });
     });
   }
   function eliminarTodos() {
@@ -1440,7 +1413,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>' +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
-      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-generar" title="Crea 20 balances inventados, con todo el pénsum aprobado, en la carpeta de pruebas"' + (S.creando ? ' disabled' : '') + '>Crear 20 balances de prueba</button><button class="btn" data-act="pruebas-novedades" title="Crea 5 balances del mismo programa, cada uno con distintas novedades que generan observaciones"' + (S.creando ? ' disabled' : '') + '>Crear 5 con observaciones</button><button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (enPruebas() ? '<button class="btn" data-act="pruebas-copiar" title="Copia los balances reales a la carpeta de pruebas, sin firmas; los reales no se tocan"' + (S.creando ? ' disabled' : '') + '>Copiar balances reales a pruebas</button>' : '') + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
       '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f6f9fd">' + bloqueFirmantes(false) + '</div>' +
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px 6px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:11px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
@@ -2587,8 +2560,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.modal = { tipo: 'enviarDecano', hayFirmados: hayFirmados, todosPend: todosPend, keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', encargado: !!dd.encargado, err: null, enviando: false }; render(); return;
     }
     if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', encargado: !!di0.encargado, err: null, enviando: false }; render(); return; }
-    if (act === 'pruebas-generar') { generarPruebas(20); return; }
-    if (act === 'pruebas-novedades') { generarNovedades(); return; }
+    if (act === 'pruebas-copiar') { copiarReales(); return; }
     if (act === 'pruebas-borrar') { eliminarTodos(); return; }
     if (act === 'cuentas-abrir') {
       S.modal = { tipo: 'cuentas', cargando: true, filas: [], facultades: [], err: null }; render();
