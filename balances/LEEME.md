@@ -368,3 +368,4 @@ Sin la cédula cargada no se descarga el ZIP (ni individual ni en grupo): el bot
 
 ## Logo angosto y QR de validación en el PDF (05/12/2026)
 La celda del logo mide 46 pt (antes 58) y el título se centra en el resto. Las dos firmas van juntas a la izquierda y, a la derecha, un QR pequeño con «Validar balance» y un código. `pdf.js` lo dibuja si recibe `validacion: { QR, enlace, codigo }`; **todavía no se pasa desde `index.html`** porque falta la página y el servicio que validen ese código.
+- Desde el 05/12/2026, al corregir un nombre cortado por el SMA desaparece el botón «Editar» de esa fila (solo reaparece si el nombre vuelve a quedar truncado). Las materias con créditos editables (MOF114) lo conservan.
