@@ -989,6 +989,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardarConfirmado() {
     if (!S.est) return;
+    delete S.est.revisarPlan;   // ya se revisó al guardar: la nota inicial desaparece
     var k = claveEstado(S.est), nom = M.titulo(S.est.estudiante.nombres + ' ' + S.est.estudiante.apellidos);
     S.guardandoBal = true; render();
     Promise.resolve(guardar()).then(refrescarGuardados).then(function () {
@@ -1738,7 +1739,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-            '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col style="width:17%"><col style="width:6.5%"><col style="width:17.5%"><col style="width:5%"><col style="width:6.5%"><col style="width:5%"><col style="width:17%"><col style="width:19%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col style="width:17%"><col style="width:6.5%"><col style="width:17.5%"><col style="width:5%"><col style="width:6.5%"><col style="width:5%"><col style="width:17%"><col style="width:19%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
@@ -1775,6 +1776,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function render() {
     var app = $('#app'), sv = (S.vista !== 'firma' && !(S.modal && S.modal.tipo === 'decano') && app) ? guardarScroll(app) : null;
     try { renderBase(); } finally { if (sv && sv.length) restaurarScroll($('#app'), sv); }
+    avisoReforma();
+  }
+  /* Balance recién generado: cuadro que el Jefe debe aceptar antes de revisar (autora, 05/12/2026). Se muestra una sola vez por balance abierto. */
+  function avisoReforma() {
+    var e = S.est;
+    if (S.vista !== 'revision' || !e || !e.revisarPlan || S.dialogo || S.modal || S.avance || S.guardandoBal || S.vistoReforma === e) return;
+    try { if (bloqueado()) return; } catch (x) { return; }
+    S.vistoReforma = e;
+    pregunta('Nota importante', 'El Jefe de Programa deberá revisar la reforma vigente de este programa y que las asignaturas y los créditos de este balance correspondan.\n\nEsta aplicación es una ayuda para la generación del balance. Cualquier inconsistencia en la malla académica aquí reportada debe ser informada a Estadística para su corrección.', 'Aceptar', null, true);
   }
   function renderBase() {
     var app = $('#app');
