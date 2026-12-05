@@ -1824,7 +1824,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (mio !== m.tok) return;
       var pend = S.pendDec.filter(function (g) { return g.key === key; })[0], nd = pend && pend.dec && pend.dec.nombre || (((S.firma && S.firma.grado) ? S.firma.grado + ' ' : '') + String(S.sesion.nombre || '').toUpperCase()).trim();
       m.obs = ((x.res && x.res.notasAuto) || []).concat([String(x.est.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean);   // lo mismo que sale en OBSERVACIONES del PDF: el Decano lo ve aparte (autora, 05/12/2026)
-      m.rev = m.obs.some(function (x) { return /^Homologa|homologaciones/i.test(x); });   // homologaciones (Curso Básico, Diplomado, menos créditos): el Decano debe revisarlas antes de firmar
+      m.rev = m.obs.some(function (x) { return /homologad|homologaciones/i.test(x); });   // homologaciones (Curso Básico, Diplomado, menos créditos): el Decano debe revisarlas antes de firmar
       var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd, decanoEncargado: !!(pend && pend.dec && pend.dec.encargado) }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
       return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
         if (mio !== m.tok) return;

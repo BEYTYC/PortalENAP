@@ -262,3 +262,8 @@ En la pantalla de firma del Decano, bajo el balance y encima de «Cerrar / Firma
 - El texto pegado del SMA **no carga** las materias cuyo nombre sea «Curso Básico de Comando»: se omiten y se avisa; se agregan a mano con «Agregar asignatura».
 - Las asignaturas agregadas a mano se reconocen como del Curso Básico por «Homologada desde el programa: Curso Básico» o, si se agregaron sin ese dato, porque el nombre dice «Curso Básico de Comando». Salen en OBSERVACIONES.
 - Si el balance tiene homologaciones, el recuadro de observaciones del Decano sale en amarillo suave con el título «Para revisar antes de firmar».
+
+## Texto de las observaciones de homologación (05/12/2026)
+- «El balance contiene asignaturas homologadas con menos créditos que los del plan de estudios (asignaturas).»
+- «El balance contiene asignaturas homologadas desde diplomados o cursos (asignaturas).» (Curso Básico y Diplomado juntos; en singular si es una sola).
+- Cierre: «Las homologaciones, incluida la diferencia de créditos, fueron aprobadas por el Jefe de Programa.» (sin la parte de créditos si no la hay; en singular si es una).

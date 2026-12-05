@@ -849,13 +849,14 @@
     var promedio = ptos > 0 ? suma / ptos : 0;
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
     var notasAuto = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
-    var disc = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && /^(manual|equiv|codigo-editado)/.test(l.origen); });
+    var disc = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
     var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.manual !== false && l.tipoMan !== undefined && (/curso\s+b[aá]sico/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || '')); });   // por «Homologada desde» o, si se agregó sin ese dato, porque el nombre es del Curso Básico de Comando
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
-    if (disc.length) notasAuto.push('Homologaciones (materias homologadas por asignaturas con menos créditos)\n' + disc.map(function (l) { return l.nombreVig + ': ' + cr(l.cred) + ' = ' + (l.nombre || l.cod) + ': ' + cr(l.credVisto) + '.'; }).join('\n'));
-    if (cb.length) notasAuto.push('Homologadas desde el Curso Básico: ' + cb.map(nomL).join(', ') + '.');
-    if (dp.length) notasAuto.push('Homologadas desde el Diplomado de Actualización (nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ', periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + e.actaDipl.fecha.split('-').reverse().join('/') : '') + '): ' + (dp.length <= 8 ? dp.map(nomL).join(', ') : dp.length + ' asignaturas') + '.');
+    var nm = function (l) { return l.nombreVig || l.nombre || l.cod; };
+    if (disc.length) notasAuto.push('El balance contiene ' + (disc.length === 1 ? 'una asignatura homologada con menos créditos que los del plan de estudios' : 'asignaturas homologadas con menos créditos que los del plan de estudios') + ' (' + disc.map(nm).join(', ') + ').');   // texto de la autora, 05/12/2026
+    var hd = lineas.filter(function (l) { return cb.indexOf(l) >= 0 || dp.indexOf(l) >= 0; });
+    if (hd.length) notasAuto.push('El balance contiene ' + (hd.length === 1 ? 'una asignatura homologada desde diplomados o cursos' : 'asignaturas homologadas desde diplomados o cursos') + ' (' + hd.map(nm).join(', ') + ').');
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }
@@ -863,7 +864,10 @@
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
-    if (disc.length || cb.length || dp.length) notasAuto.push(disc.length && (cb.length || dp.length) ? 'Las homologaciones, incluida la diferencia en el número de créditos, fueron aprobadas por el Jefe de Programa.' : disc.length ? 'Hay una diferencia en el número de créditos aprobada por el Jefe de Programa.' : 'Las homologaciones fueron aprobadas por el Jefe de Programa.');
+    if (disc.length || hd.length) {
+      var uno = (disc.length + hd.length) === 1 || (disc.length === 1 && hd.length === 1 && disc[0] === hd[0]);
+      notasAuto.push((uno ? 'La homologación' : 'Las homologaciones') + (disc.length ? (uno ? ', incluida la diferencia de créditos,' : ', incluida la diferencia de créditos,') : '') + (uno ? ' fue aprobada' : ' fueron aprobadas') + ' por el Jefe de Programa.');
+    }
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
