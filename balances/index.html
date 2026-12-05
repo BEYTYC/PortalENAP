@@ -1921,14 +1921,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
     var lin = [];
     if (nm) lin.push((nm === 1 ? 'Un balance tiene una asignatura homologada' : pl(nm, 'balance tiene', 'balances tienen') + ' asignaturas homologadas') + ' con un número de créditos inferior al establecido en el plan de estudios.');
-    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico, o desde pregrado, diplomados o cursos a un programa de posgrado.');
+    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico a un programa de pregrado o de posgrado, o desde pregrado, diplomados o cursos a un programa de posgrado, casos en los que no procede la homologación.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
     var det = '', cur = S.modal && S.modal.tipo === 'decano' ? S.modal.cur : '', oc = cur && c[cur];
     if (oc && oc.nRev > 0) {
       var dl = [];
       if (oc.menos.length) dl.push('Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
-      if (oc.irreg.length) dl.push('Homologadas desde el Curso Básico, pregrado, diplomados o cursos a un programa de posgrado: ' + oc.irreg.join(', ') + '.');
+      if (oc.irreg.length) dl.push('Homologadas que no proceden (del Curso Básico a pregrado o posgrado, o de pregrado, diplomados o cursos a posgrado): ' + oc.irreg.join(', ') + '.');
       if (oc.dipl.length) dl.push('Validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante: ' + oc.dipl.join(', ') + '.');
       if (oc.fuera.length) dl.push('Asignaturas por fuera del SMA: ' + oc.fuera.join(', ') + '.');
       if (oc.extra) dl.push('Observación del Jefe de Programa: ' + oc.extra);
