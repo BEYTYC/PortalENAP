@@ -400,3 +400,5 @@ QR del balance: si debajo de las firmas sobra hoja (balance corto, Carta) va aba
 
 El certificado de promedio sale como imagen (sin texto editable) y además cifrado con permisos de solo impresión, igual que el balance y los certificados de Promedios (05/12/2026).
 La lista de balances (Jefe) y la de pendientes del Decano van siempre en orden alfabético: apellidos y luego nombres, sin distinguir tildes ni mayúsculas (05/12/2026).
+
+Lista de balances: el cuadro de la derecha es más ancho y cada fila muestra la fecha del último estado (firma del Decano, firma del Jefe, envío al Decano o última vez que se guardó/completó); al pasar el mouse dice qué estado y la hora (05/12/2026).
