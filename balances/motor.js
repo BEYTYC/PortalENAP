@@ -876,8 +876,14 @@
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
     var frase = function (ls, sing, plu, extra, o) { return 'El balance contiene ' + (ls.length === 1 ? sing : plu) + extra + (o ? ', desde ' + o : '') + ' (' + ls.map(nm).join(', ') + ').'; };
     porOrigen(disc).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', ' con menos créditos que los del plan de estudios', g.o)); });
-    porOrigen(homoOk).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '') .replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
-    if (dp.length) notasAuto.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde el Diplomado de Actualización (' + dp.map(nm).join(', ') + ').');
+    /* Homologación irregular: de pregrado, diplomado o curso a una especialización o maestría no está prevista, pero los Jefes de Programa la hacen: queda dicho que la aprobó el Jefe de Programa (autora, 05/12/2026) */
+    var irregular = function (l) { return rangoDest >= 2 && !esCC(l) && (l.dipl || esCB(l) || rangoOrigen(l) === 1); };
+    var irrFrase = function (ls, o) { return 'El balance contiene ' + (ls.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + o + ' a un programa de posgrado (' + ls.map(nm).join(', ') + '). ' + (ls.length === 1 ? 'Esta homologación no está prevista y fue aprobada por el Jefe de Programa.' : 'Estas homologaciones no están previstas y fueron aprobadas por el Jefe de Programa.'); };
+    var homoIrr = homoOk.filter(irregular), homoReg = homoOk.filter(function (l) { return !irregular(l); }), dpIrr = dp.filter(irregular), dpReg = dp.filter(function (l) { return !irregular(l); });
+    porOrigen(homoReg).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '').replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
+    porOrigen(homoIrr).forEach(function (g) { notasAuto.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
+    if (dpReg.length) notasAuto.push('El balance contiene ' + (dpReg.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde el Diplomado de Actualización (' + dpReg.map(nm).join(', ') + ').');
+    if (dpIrr.length) notasAuto.push(irrFrase(dpIrr, 'el Diplomado de Actualización'));
     porOrigen(fuera).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura que está', 'asignaturas que están', ' por fuera del SMA', g.o)); });
     if (dp.length) notasAuto.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
@@ -887,8 +893,9 @@
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
-    if (disc.length || hd.length) {
-      var uno = (disc.length + hd.length) === 1 || (disc.length === 1 && hd.length === 1 && disc[0] === hd[0]);
+    var nReg = homoReg.length + dpReg.length;   // las irregulares ya dicen que las aprobó el Jefe de Programa
+    if (disc.length || nReg) {
+      var uno = (disc.length + nReg) === 1 || (disc.length === 1 && nReg === 1 && disc[0] === (homoReg[0] || dpReg[0]));
       notasAuto.push((uno ? 'La homologación' : 'Las homologaciones') + (disc.length ? (uno ? ', incluida la diferencia de créditos,' : ', incluida la diferencia de créditos,') : '') + (uno ? ' fue aprobada' : ' fueron aprobadas') + ' por el Jefe de Programa.');
     }
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
@@ -898,7 +905,7 @@
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
-      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), desde: hd.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), fuera: fuera.map(nm) }   // para el resumen del Decano
+      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), desde: homoReg.concat(dpReg).map(nm), fuera: fuera.map(nm), irreg: homoIrr.concat(dpIrr).map(nm) }   // para el resumen del Decano
     };
   }
 

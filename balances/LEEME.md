@@ -288,3 +288,6 @@ Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBS
 - La observación «con menos créditos que los del plan de estudios» sale **solo** si el origen es de un grado inferior al del programa (los propedéuticos: Especialización → Maestría en Gestión Logística). Un origen del mismo grado o superior, con menos créditos, no genera observación.
 - **Corrección (05/12/2026, 07:06):** una especialización sí se puede homologar a una maestría. El **Curso Comando no va en observaciones** (no hay frase de «grado inferior»). El **Curso Básico de Comando** (que es un curso/diplomado) sí: «…desde el Curso Básico de Comando (…)». En la lista de origen la opción se llama «Curso Básico de Comando».
 - Curso Básico y las agregadas sin origen no afirman grado.
+
+## Homologación irregular a posgrado (05/12/2026, 07:07)
+Pregrado → pregrado se puede (sin observación). Especialización → maestría se puede (el Curso Comando equivale a una especialización y no va en observaciones). **De pregrado, Diplomado o Curso (Curso Básico de Comando) a una especialización o maestría no está prevista**, pero los Jefes de Programa la hacen: sale en OBSERVACIONES «…desde X a un programa de posgrado (…). Esta homologación no está prevista y fue aprobada por el Jefe de Programa.». El resumen del Decano la cuenta en su propia línea.

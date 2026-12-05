@@ -1826,28 +1826,30 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (i >= pend.length || !S.modal || S.modal !== m) return Promise.resolve();
       var g = pend[i++];
       return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
-        var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
-        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, fuera: h.fuera || [], extra: extra };
-      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
+        var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
+        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, fuera: h.fuera || [], irreg: h.irreg || [], extra: extra };
+      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
     }
     return Promise.all([uno(), uno(), uno()]);
   }
   function vObsDec() {
     var c = S.obsDec || {}, l = S.pendDec || [], hechos = l.filter(function (g) { return c[g.key]; }), falta = l.length - hechos.length;
     if (!l.length) return '';
-    var nm = 0, nd = 0, nf = 0, filas = [];
-    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; nf += o.fuera.length; if (o.menos.length || o.desde.length || o.fuera.length || o.extra) filas.push({ k: g.key, o: o }); });
+    var nm = 0, nd = 0, nf = 0, ni = 0, filas = [];
+    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; nf += o.fuera.length; ni += o.irreg.length; if (o.irreg.length || o.menos.length || o.desde.length || o.fuera.length || o.extra) filas.push({ k: g.key, o: o }); });
     var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
     var lin = [];
     if (nm) lin.push('Los balances contienen ' + pl(nm, 'asignatura homologada', 'asignaturas homologadas') + ' con menos créditos que las del plan de estudio.');
     if (nd) lin.push('Los balances contienen ' + pl(nd, 'asignatura homologada', 'asignaturas homologadas') + ' desde diplomados o cursos.');
+    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde pregrado, diplomados o cursos a un programa de posgrado, aprobadas por el Jefe de Programa.');
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
     if (!lin.length && !filas.length && !falta) return '';
-    var rev = nm || nd || nf;
+    var rev = nm || nd || nf || ni;
     return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="lbl">' + (rev ? 'Para revisar antes de firmar · ' : '') + 'Observaciones de ' + (l.length === 1 ? 'el balance' : 'los ' + l.length + ' balances') + ' pendientes' + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</div>' +
       '<div class="decobs-t">' + lin.map(function (x) { return '<p><b>' + h(x) + '</b></p>'; }).join('') +
       filas.map(function (f) {
         var o = f.o, p = [];
+        if (o.irreg.length) p.push('de pregrado, diplomado o curso a posgrado: ' + o.irreg.join(', '));
         if (o.menos.length) p.push('con menos créditos: ' + o.menos.join(', '));
         if (o.desde.length) p.push('desde diplomados o cursos: ' + o.desde.join(', '));
         if (o.fuera.length) p.push('por fuera del SMA: ' + o.fuera.join(', '));
