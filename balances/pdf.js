@@ -325,11 +325,19 @@
     if (v && v.QR && v.codigo) {
       try {
         var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
-        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 96.2 - T;   // el borde de abajo del QR queda a la altura de la línea de firma (autora, 05/12/2026)
+        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qcx = QR_CX, qx, qy;
+        /* Si debajo de las firmas sobra hoja (balance corto), el QR va abajo a la derecha y a la izquierda una leyenda, como en los certificados; si no cabe así, va al centro entre las dos firmas (autora, 05/12/2026) */
+        var pieQR = H - (TS + 112) >= T + 14 + 30;
+        if (pieQR) { qcx = QR_DER - T / 2; qx = QR_DER - T; qy = H - 22 - 13 - T; } else { qx = QR_CX - T / 2; qy = TS + 96.2 - T; }   // en el centro, el borde de abajo del QR queda a la altura de la línea de firma
         doc.setFillColor(0, 0, 0);
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
-        texto('Validar balance', QR_CX, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
-        texto(v.codigo, QR_CX, qy + T + 12.6, 4.8, false, 'center', T);
+        texto('Validar balance', qcx, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
+        texto(v.codigo, qcx, qy + T + 12.6, 4.8, false, 'center', T);
+        if (pieQR) {
+          texto('Este balance fue creado automáticamente en el Portal Estadístico.', LEFT, qy + T - 14, 6.1, false, 'left');
+          texto('Verifique su autenticidad con el código QR o en ' + String(v.enlace || '').replace(/^https?:\/\//, '') + '.', LEFT, qy + T - 6.5, 6.1, false, 'left');
+          texto('Código de validación ' + v.codigo, LEFT, qy + T + 1, 6.1, false, 'left');
+        }
       } catch (err) {}
     }
     doc.balanceT = TS;                           // la pantalla lo necesita para ubicar la firma sobre la vista previa

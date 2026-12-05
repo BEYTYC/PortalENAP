@@ -393,3 +393,5 @@ Estado en una sola línea (columna más ancha, sin partir «Aprobada - Homologad
 Una materia del SMA que se vincula a mano a otra fila es homologada solo si se cursó en otro programa (el programa del encabezado del SMA contra el del balance); si es el mismo programa, aunque haya cambiado el código, se cuenta como cursada normal. Sin dato de programa se compara el nombre (05/12/2026).
 
 Equivalencia no es homologación: equivalencia = mismo programa con otro código; homologación = viene de otro programa. En CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física) las materias que vienen de Ciencias no cuentan como homologadas ni llevan asterisco (05/12/2026).
+
+QR del balance: si debajo de las firmas sobra hoja (balance corto, Carta) va abajo a la derecha con una leyenda a la izquierda («Este balance fue creado automáticamente en el Portal Estadístico…»), como en los certificados; si no sobra (Oficio lleno o dos hojas) va al centro entre las firmas (05/12/2026).
