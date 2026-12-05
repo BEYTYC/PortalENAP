@@ -400,3 +400,22 @@ QR del balance: si debajo de las firmas sobra hoja (balance corto, Carta) va aba
 
 El certificado de promedio sale como imagen (sin texto editable) y además cifrado con permisos de solo impresión, igual que el balance y los certificados de Promedios (05/12/2026).
 La lista de balances (Jefe) y la de pendientes del Decano van siempre en orden alfabético: apellidos y luego nombres, sin distinguir tildes ni mayúsculas (05/12/2026).
+
+Lista de balances: el cuadro de la derecha es más ancho y cada fila muestra la fecha del último estado (firma del Decano, firma del Jefe, envío al Decano o última vez que se guardó/completó); al pasar el mouse dice qué estado y la hora (05/12/2026).
+
+Excel de balances firmados (05/12/2026): congelado hasta la fila 5 y sin columnas fijas; escudo un poco más a la derecha; sin las columnas «Observaciones a revisar», fechas de firma y «Cédula cargada»; «Código del certificado» va justo después de N°; los créditos no pasan del total del programa (p. ej. Administración 133); la cédula es la de la cédula cargada si el SMA trae otro número (misma regla del certificado).
+
+Créditos de más (05/12/2026): un balance que pasa de los créditos del programa (Administración = 133) queda «Incompleto» con el motivo «créditos de más: 134 de 133 del programa» y no se puede firmar hasta que el Jefe lo corrija. Solo la Maestría en Oceanografía acepta 57 o 58; los demás programas deben quedar exactos.
+
+Excel de balances firmados (05/12/2026): se leen 5 balances a la vez en vez de uno por uno, y por eso se demora menos; la cédula cargada de cada estudiante se consulta para poner la cédula correcta.
+
+El Excel de balances firmados se llama «Reporte Balances y Promedios.xlsx» (05/12/2026).
+
+Excel de balances firmados: siempre ordenado por programa (en el orden de la lista del módulo) y luego por apellidos y nombres (05/12/2026).
+Tabla de revisión: el chip de estado va en una línea con puntos suspensivos y, al pasar el mouse, dice de dónde viene (p. ej. «Homologada desde Curso Básico»); créditos, nota y habilitación más angostas; los botones de las filas son solo «Cambiar» y «Quitar» (05/12/2026).
+
+Tabla de revisión: el botón «Equivalencia» ahora dice «Equiv.» (con tooltip) y las columnas Créd/Nota/Hab son un poco más anchas (05/12/2026).
+
+Columna de acciones de la tabla de revisión: los botones bajan a otra línea si no caben, en vez de montarse sobre el estado (05/12/2026).
+
+Tabla de revisión: todo en una sola línea; los botones no bajan y el estado se recorta con puntos suspensivos (tooltip con el texto completo); columna de acciones 19 % (05/12/2026).

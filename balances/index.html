@@ -88,7 +88,9 @@ label.f input:focus,label.f select:focus,label.f textarea:focus,.cell:focus{outl
 .alert.bad{background:var(--bad-bg);color:var(--bad)}.alert.warn{background:var(--warn-bg);color:var(--warn)}.alert.ok{background:var(--ok-bg);color:var(--ok)}.alert.mute{background:var(--mute-bg);color:var(--mute2)}
 
 /* inicio */
-.inicio{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.inicio{height:100%;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:16px}   /* el cuadro de balances más ancho: cabe la fecha del último estado (autora, 05/12/2026) */
+.gd .est{flex:0 0 158px;display:flex;justify-content:flex-end;min-width:0}.gd .est .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd .fe{font-size:11px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;flex:0 0 74px;text-align:right}
 .inicio .col{display:flex;flex-direction:column;gap:12px;min-height:0}
 .inicio textarea{flex:1;min-height:120px;resize:none;font-family:ui-monospace,Consolas,monospace;font-size:11px}
 .guardados{overflow:auto;display:flex;flex-direction:column}
@@ -242,8 +244,9 @@ table.revtab td,table.revtab th{padding-left:5px!important;padding-right:5px!imp
 table.revtab td:nth-child(2),table.revtab td:nth-child(4){min-width:0!important}
 table.revtab th{white-space:normal;line-height:1.15}
 table.revtab .cell{text-overflow:ellipsis;min-width:0}
-table.revtab td:nth-child(8){white-space:normal}table.revtab td:nth-child(8),table.revtab th:nth-child(8){text-align:left!important}table.revtab td:nth-child(8) .chip{white-space:nowrap;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
+table.revtab td:nth-child(8){white-space:normal}table.revtab td:nth-child(8),table.revtab th:nth-child(8){text-align:left!important}table.revtab td:nth-child(8) .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
 table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
+table.revtab td.acc{white-space:nowrap}table.revtab td.acc .btn{white-space:nowrap;padding-left:7px;padding-right:7px;margin-left:3px}   /* todo en una sola línea: los botones no bajan y el estado se recorta con puntos suspensivos */
 table.revtab tr.area td{text-align:center!important}
 table.revtab tr.sinfranja td{background:transparent!important;border-bottom:1px solid var(--line2)}
 table.revtab tr.area.elec td{font-size:14px;padding-top:9px!important;padding-bottom:9px!important}
@@ -704,20 +707,25 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!r.cumple) b.push('Falta confirmar que el estudiante cumplió los requisitos del pénsum para su graduación.');
     return b;
   }
+  /* Créditos de más: el balance no puede pasar de los créditos del programa (Administración = 133); el Jefe debe corregirlo antes de firmar (autora, 05/12/2026) */
+  function creditosDeMas(est, res) {
+    var m = PR.porId(est.programaId), tope = Math.max((res && res.creditosPrograma) || 0, (m && m.totalCreditos) || 0) + ((res && res.creditosTolerancia) || 0);
+    return tope > 0 && res && res.creditosBrutos > tope ? { total: res.creditosBrutos, tope: tope } : null;
+  }
   function recalcular() {
     S.res = M.calcular(S.prog, S.est);
     S.ver = M.verificarEstudiante(S.res.sma, S.est.estudiante);
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     var op = obsPend(S.est, S.res);
-    S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length && !op), obsPend: op || undefined, pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
+    S.est.info = { completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
   function unirGrado(g, n) { g = String(g || '').trim(); n = String(n || '').trim(); if (!g) return n; var re = new RegExp('^' + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s|$)', 'i'); return re.test(n) ? n : (g + ' ' + n).trim(); }   // el grado sale una sola vez aunque el nombre ya lo traiga
   function fase() { return S.fs ? S.fs.fase : 'borrador'; }
   function bloqueado() { return fase() !== 'borrador' && !esAdmin(); }   // la administradora puede editar aunque esté firmado; las firmas se conservan (autora, 04/12/2026)
-  function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length && !obsPend(S.est, S.res); }
+  function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length && !obsPend(S.est, S.res) && !creditosDeMas(S.est, S.res); }
 
   /* Pénsum de un balance: el vigente (Excel del programa) o una reforma creada por el Jefe de Programa. */
   function reformaPorId(id) { return (S.pensums || []).filter(function (p) { return p.id === id; })[0] || null; }
@@ -755,7 +763,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       var op = obsPend(est, res);
-      est.info = { completo: !!(res.completo && ver.ok && !bl.length && !op), obsPend: op || undefined, pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0), nombresPend: res.avisosNombre || 0 };
+      est.info = { completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length && !op) }; });
     });
@@ -777,6 +785,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!x.ver.ok) return (x.ver.errores && x.ver.errores[0]) || 'los datos del estudiante no coinciden con el SMA';
     if (x.res.avisosNombre) return x.res.avisosNombre + (x.res.avisosNombre === 1 ? ' nombre cortado por el SMA sin completar' : ' nombres cortados por el SMA sin completar');
     if (obsPend(est, x.res)) return 'faltan aprobar las observaciones';
+    var cdm = creditosDeMas(est, x.res); if (cdm) return 'créditos de más: ' + cdm.total + ' de ' + cdm.tope + ' del programa';
     return bl.length ? bl[0].replace(/\.$/, '') : 'incompleto';
   }
 
@@ -1322,26 +1331,33 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var limpio = function (t) { return String(t || '').replace(/\s+/g, ' ').trim().toUpperCase(); };
     var fechaTxt = function (v) { var d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; };
     avanzar(a, 0, 'Preparando…').then(function () {
-      return claves.reduce(function (p, key, n) {
-        return p.then(function () {
+      var sig = 0, hechos = 0;   // se leen varios balances a la vez (antes uno por uno, y cada lectura va a OneDrive)
+      return Promise.all([1, 2, 3, 4, 5].map(function () {
+        return (function trab() {
+          if (sig >= claves.length) return Promise.resolve();
+          var n = sig++, key = claves[n];
+          return (function () {
           return cargarEstado(key).then(function (est) {
             var nom = M.titulo(est.estudiante.nombres + ' ' + est.estudiante.apellidos);
-            return avanzar(a, n, nom).then(function () { return evaluar(est); }).then(function (x) {
+            return avanzar(a, hechos, nom).then(function () { return Promise.all([evaluar(est), Promise.resolve(Backend.cedulaDe(key)).catch(function () { return null; })]); }).then(function (zz) {
+              var x = zz[0], cedImg = zz[1];
               var r = x.res, hm = r.homol || {}, meta = PR.porId(est.programaId), gz = S.guardados.filter(function (z) { return z.key === key; })[0] || {}, fd = est.firmas && est.firmas.decano, fj = est.firmas && est.firmas.jefe;
               var rev = ((hm.menos || []).length ? 1 : 0) + ((hm.irreg || []).length ? 1 : 0) + ((hm.dipl || []).length ? 1 : 0);
-              var ced = String(est.estudiante.documento || '').replace(/\D/g, '');
-              filas.push([limpio(est.estudiante.apellidos), limpio(est.estudiante.nombres), ced ? Number(ced) : '', meta ? meta.nombre : '', facultadDe(est.programaId) || '', r.periodoTerm || '', r.totalCreditos != null ? r.totalCreditos : '', r.promedio != null ? Math.round(r.promedio * 1000) / 1000 : '', (hm.hom || []).length, rev ? 'Sí' : 'No', fechaTxt(fj && fj.fecha), fechaTxt(fd && fd.fecha), gz.ced || gz.prom ? 'Sí' : 'No', gz.prom && gz.prom.codigo ? gz.prom.codigo : '']);
+              var ced = ''; try { ced = cedulaFinal(est, cedImg); } catch (e0) { ced = String(est.estudiante.documento || '').replace(/\D/g, ''); }
+              filas.push([gz.prom && gz.prom.codigo ? gz.prom.codigo : '', limpio(est.estudiante.apellidos), limpio(est.estudiante.nombres), ced ? Number(ced) : '', meta ? meta.nombre : '', facultadDe(est.programaId) || '', r.periodoTerm || '', r.totalCreditos != null ? (r.creditosPrograma > 0 ? Math.min(r.totalCreditos, r.creditosPrograma) : r.totalCreditos) : '', r.promedio != null ? Math.round(r.promedio * 1000) / 1000 : '', (hm.hom || []).length]);
             });
-          }).then(function () { return avanzar(a, n + 1, ''); });
-        });
-      }, Promise.resolve());
+          }).then(function () { hechos++; return avanzar(a, hechos, ''); });
+          })().then(trab);
+        })();
+      }));
     }).then(function () { return cargaExcelJS(); }).then(function () {
-      filas.sort(function (u, v) { return (u[0] + ' ' + u[1]).localeCompare(v[0] + ' ' + v[1], 'es'); });
-      var cab = ['N°', 'Apellidos', 'Nombres', 'Cédula', 'Programa académico', 'Facultad', 'Periodo de terminación', 'Créditos aprobados', 'Promedio académico', 'Asignaturas homologadas', 'Observaciones a revisar', 'Fecha firma Jefe', 'Fecha firma Decano', 'Cédula cargada', 'Código del certificado'];
+      var ordP = function (n) { var i = -1; PR.lista.forEach(function (p, k) { if (p.nombre === n) i = k; }); return i < 0 ? 999 : i; };   // el orden de programas de la lista del módulo
+      filas.sort(function (u, v) { return (ordP(u[4]) - ordP(v[4])) || String(u[4]).localeCompare(String(v[4]), 'es') || (u[1] + ' ' + u[2]).localeCompare(v[1] + ' ' + v[2], 'es'); });   // siempre por programa y luego por apellidos y nombres (autora, 05/12/2026)
+      var cab = ['N°', 'Código del certificado', 'Apellidos', 'Nombres', 'Cédula', 'Programa académico', 'Facultad', 'Periodo de terminación', 'Créditos aprobados', 'Promedio académico', 'Asignaturas homologadas'];
       var datos = filas.map(function (f, i) { return [i + 1].concat(f); }), nc = cab.length;
       var wb = new window.ExcelJS.Workbook(); wb.creator = 'Escuela Naval de Cadetes · Estadística';
       var fec = new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
-      var ws = wb.addWorksheet('Promedios', { views: [{ state: 'frozen', xSplit: 3, ySplit: 6, showGridLines: false, zoomScale: 100, zoomScaleNormal: 100 }] });
+      var ws = wb.addWorksheet('Reporte', { views: [{ state: 'frozen', xSplit: 0, ySplit: 5, showGridLines: false, zoomScale: 100, zoomScaleNormal: 100 }] });
       ws.addRow([]);
       ws.addRow(['Balances académicos firmados por el Decano · Oficina de Estadística · Escuela Naval de Cadetes "Almirante Padilla"']);
       ws.addRow(['Descargada el ' + fec.replace(',', ' ·') + ' · por ' + (S.sesion.email || S.sesion.nombre || 'usuario del Portal')]);
@@ -1350,9 +1366,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       ws.addRow(cab.map(function (t) { return t.toUpperCase(); }));
       datos.forEach(function (f) { ws.addRow(f); });
       [2, 3, 4].forEach(function (r) { ws.mergeCells(r, 1, r, nc); });
-      var anchos = [6, 22, 24, 15, 44, 34, 17, 16, 16, 19, 19, 16, 16, 14, 22]; anchos.forEach(function (w, c) { ws.getColumn(c + 1).width = w; });
+      var anchos = [6, 22, 22, 24, 15, 44, 34, 17, 16, 16, 19]; anchos.forEach(function (w, c) { ws.getColumn(c + 1).width = w; });
       var borde = { style: 'thin', color: { argb: 'FFDDE3EE' } }, bd = { top: borde, bottom: borde, left: borde, right: borde };
-      var izq = { 2: 1, 3: 1, 5: 1, 6: 1 };
+      var izq = { 3: 1, 4: 1, 6: 1, 7: 1 };
       ws.eachRow({ includeEmpty: true }, function (row, n) {
         if (n === 1 || n === 5) { row.height = 14.4; return; }
         if (n === 2) { row.height = 21; var c2 = row.getCell(1); c2.font = { name: 'Aptos Display', size: 12, bold: true, color: { argb: 'FF0C2050' } }; c2.alignment = { vertical: 'bottom', horizontal: 'left', indent: 8 }; return; }
@@ -1363,9 +1379,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           cell.border = bd;
           if (n === 6) { cell.font = { name: 'Aptos Display', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0C2050' } }; cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; }
           else {
-            cell.font = { name: 'Aptos Display', size: 11, color: { argb: 'FF0C2050' }, bold: c === 9 };
+            cell.font = { name: 'Aptos Display', size: 11, color: { argb: 'FF0C2050' }, bold: c === 10 };
             cell.alignment = { vertical: 'middle', horizontal: izq[c] ? 'left' : 'center', indent: izq[c] ? 1 : 0 };
-            if (c === 4 && typeof cell.value === 'number') cell.numFmt = '#,##0'; if (c === 9 && typeof cell.value === 'number') cell.numFmt = '0.000';
+            if (c === 5 && typeof cell.value === 'number') cell.numFmt = '#,##0'; if (c === 10 && typeof cell.value === 'number') cell.numFmt = '0.000';
             if (n % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F8FD' } };
           }
         });
@@ -1373,11 +1389,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: nc } };
       ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
       return fetch('../assets/escudo-logo-excel.png').then(function (rs) { return rs.ok ? rs.arrayBuffer() : null; }).catch(function () { return null; }).then(function (ab) {
-        if (ab) { ws.addImage(wb.addImage({ buffer: ab, extension: 'png' }), { tl: { nativeCol: 0, nativeColOff: 66675, nativeRow: 1, nativeRowOff: 79000 }, ext: { width: 46, height: 62 } }); ws.getRow(1).height = 12; ws.getRow(2).height = 21; ws.getRow(3).height = 16; ws.getRow(4).height = 16; }
+        if (ab) { ws.addImage(wb.addImage({ buffer: ab, extension: 'png' }), { tl: { nativeCol: 0, nativeColOff: 142875, nativeRow: 1, nativeRowOff: 79000 }, ext: { width: 46, height: 62 } }); ws.getRow(1).height = 12; ws.getRow(2).height = 21; ws.getRow(3).height = 16; ws.getRow(4).height = 16; }
         return wb.xlsx.writeBuffer();
       });
     }).then(function (buf) {
-      bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Promedios balances firmados ' + fechaISO() + '.xlsx');
+      bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Reporte Balances y Promedios.xlsx');
       S.grupo.trabajando = false; S.avance = null;
       S.grupo.msg = { t: 'ok', x: 'Excel descargado con ' + filas.length + (filas.length === 1 ? ' estudiante.' : ' estudiantes.') }; render();
     }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.grupo.msg = { t: 'bad', x: 'No se pudo generar el Excel: ' + err.message }; render(); });
@@ -1431,6 +1447,19 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return (jf ? ' · Jefe firmó ' + h(fecha(jf)) : '') + (df ? ' · Decano firmó ' + h(fecha(df)) : '');
   }
   function listoDescarga(g) { return !!(g.dec && g.dec.estado === 'firmado' && (g.ced || esAdmin()) && g.completo !== false); }   // descarga individual: firmó el Decano y ya está la cédula (autora, 03/12/2026)
+  /* Fecha del último estado del balance: cuando el Decano firmó, o el Jefe firmó, o se envió al Decano, o se completó/guardó por última vez */
+  function fechaEstado(g) {
+    var jf = g.firmadoJefe || (g.fase === 'firmado' && !(g.dec && g.dec.estado === 'firmado') ? g.actualizado : '');
+    var f = '', q = '';
+    if (g.dec && g.dec.estado === 'firmado' && g.dec.firmado) { f = g.dec.firmado; q = 'Firmado por el Decano'; }
+    else if (jf) { f = jf; q = 'Firmado por el Jefe de Programa'; }
+    else if (g.dec && g.dec.estado === 'pendiente' && g.dec.enviado) { f = g.dec.enviado; q = 'Enviado al Decano'; }
+    else if (g.actualizado) { f = g.actualizado; q = g.completo === true ? 'Completado / guardado' : 'Última modificación'; }
+    if (!f) return '';
+    var d = new Date(f); if (isNaN(d.getTime())) return '';
+    var corta = d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Bogota' });
+    return '<span class="fe" title="' + h(q + ': ' + fecha(f)) + '">' + h(corta) + '</span>';
+  }
   function chipLista(g) {
     if (g.dec && g.dec.estado === 'firmado' && g.completo === false) return '<span class="chip warn" title="' + h(g.motivo ? 'Incompleto: ' + g.motivo + '. ' : '') + 'Firmado por el Decano, pero hay que cuadrar el balance: ábralo, complételo y luego podrá descargarlo">Por completar</span>';
     if (g.dec && g.dec.estado === 'firmado' && (g.ced || g.prom)) return '<span class="chip ok" title="Firmado por el Jefe y el Decano, con la cédula cargada">Completo</span>';
@@ -1614,7 +1643,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
         var ocu = S.filaBusy[g.key];
-        return '<div class="gd' + (bor ? ' borrando' : '') + (ocu ? ' ocupada' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(nomListaTxt(g)) + '</b>' + (fil ? '<span>' + h(m ? m.nombre : g.programaId) + '</span>' : '') + '</div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : ocu ? '<span class="ocup-t"><span class="spin"></span>' + h(ocu) + '</span>' : chipLista(g)) +
+        return '<div class="gd' + (bor ? ' borrando' : '') + (ocu ? ' ocupada' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(nomListaTxt(g)) + '</b>' + (fil ? '<span>' + h(m ? m.nombre : g.programaId) + '</span>' : '') + '</div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : ocu ? '<span class="ocup-t"><span class="spin"></span>' + h(ocu) + '</span>' : '<span class="est">' + chipLista(g) + '</span>' + fechaEstado(g)) +
           (!g.prom && g.dec && g.dec.estado === 'firmado' && estadoLista(g) !== 'completo' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer">' + (g.ced ? 'Cambiar cédula' : 'Cargar cédula') + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + '<button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (listoDescarga(g) ? 'Descargar ZIP con el balance y el certificado' : (g.dec && g.dec.estado === 'firmado' && g.completo === false ? 'Complete los nombres cortados por el SMA para poder descargarlo' : 'Se habilita cuando el Decano firma el balance y se carga la cédula')) + '" aria-label="Descargar ZIP"' + (listoDescarga(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + ('<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="' + (jFirmo(g) ? (g.completo === false ? 'Editar: el balance está incompleto; se anulan las firmas' : g.nombresPend > 0 ? 'Completar los nombres incompletos (las firmas se conservan)' : esAdmin() ? 'Editar: las firmas se conservan' : 'No se puede editar: el balance ya lo firmó el Jefe de Programa') : 'Editar') + '" aria-label="Editar"' + (jFirmo(g) && !esAdmin() && !(g.nombresPend > 0) && g.completo !== false ? ' disabled' : '') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') + '</div>' +
       panelFirmaGrupo(nSel) +
@@ -1627,7 +1656,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function chipEstado(l) {
     if (l.absorbida) return '<span class="chip mute">Incluido en la materia anterior</span>';
-    if (l.estado === 'ok') return '<span class="chip ok">Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' : l.fuera ? ' - Por fuera del SMA' : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
+    if (l.estado === 'ok') return '<span class="chip ok"' + (l.hom || l.suf || l.fuera ? ' title="' + h((l.suf ? 'Examen de suficiencia' : l.hom ? 'Homologada' : 'Cargada por fuera del SMA') + (l.desde ? ' desde ' + l.desde : (l.progOrigen ? ' · programa cursado: ' + l.progOrigen : ''))) + '"' : '') + '>Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' : l.fuera ? ' - Por fuera del SMA' : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
     if (l.estado === 'perdida') return '<span class="chip bad">No aprobada</span>';
     return '<span class="chip warn">Sin nota</span>';
   }
@@ -1680,15 +1709,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (!lock) {
         var btnEd = '<button class="btn sm" data-act="editar-fila" data-id="' + h(rowId) + '" data-opt="' + (esOpt ? 1 : 0) + '" title="' + (l.credEditable ? 'Cambiar los créditos de esta materia' : 'Completar el nombre que cortó el SMA') + '">Editar</button> ';
         if (esOpt) acc = '<button class="btn sm" data-act="cambiar-opt" data-id="' + h(l.regKey) + '" data-b="' + h(l.bloque) + '" title="Cambiar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' por otra">Cambiar</button>' + ' <button class="btn sm" data-act="quitar-opt" data-id="' + h(l.regKey) + '" title="Quitar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' del balance">Quitar</button>';
-        else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar electiva' : 'Elegir electiva') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
-        else if (l.origen === 'manual' || l.origen === 'equiv-rec') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar equiv.</button>';
-        else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
+        else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar' : 'Elegir') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
+        else if (l.origen === 'manual' || l.origen === 'equiv-rec') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>';
+        else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button>';
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
       if ((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
-        '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
+        '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>';
     });
     // pie de cada bloque con optativas: botón para agregar más
     var piesOpt = '';   // las líneas vacías de cada electiva ya traen su botón: el pie con «x de y créditos» se quitó
@@ -1709,7 +1738,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-            '<div class="scroll"><table class="revtab"><colgroup><col style="width:7%"><col style="width:19%"><col style="width:7%"><col style="width:17.5%"><col style="width:4.5%"><col style="width:6%"><col style="width:5%"><col style="width:19%"><col style="width:15%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+            '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col style="width:17%"><col style="width:6.5%"><col style="width:17.5%"><col style="width:5%"><col style="width:6.5%"><col style="width:5%"><col style="width:17%"><col style="width:19%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
@@ -2380,6 +2409,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       im.onerror = function () { ok(doc); }; im.src = src; }); }); }, Promise.resolve(null)).then(function (d) { return d ? d.output('datauristring').split(',')[1] : null; });
   }
   /* Arma los datos del certificado desde el balance (ya exacto) y la cédula. Devuelve { datos, dudas:[…] } o lanza un error con el motivo. */
+  /* Cédula que vale para el balance: la del SMA, salvo que la cédula cargada traiga otro número (misma regla del certificado) */
+  function cedulaFinal(est, ced) {
+    var NP = window.PromediosNucleo, doc = String(est.estudiante.documento || '').replace(/\D/g, '').replace(/^0+/, '');
+    if (!NP || !ced || !ced.texto) return doc;
+    var pc = NP.parseCedula(ced.texto), ap = NP.mayus(ced.apellidos || est.estudiante.apellidos || '').trim(), no = NP.mayus(ced.nombres || est.estudiante.nombres || '').trim();
+    var num = /^\d{6,11}$/.test(pc.numero || '') ? pc.numero.replace(/^0+/, '') : '', lin = /^\d{6,11}$/.test(pc.numeroLinea || '') ? pc.numeroLinea.replace(/^0+/, '') : '';
+    if (/^\d{6,11}$/.test(ced.numero || '')) { num = lin = String(ced.numero).replace(/^0+/, ''); }
+    var leidoC = lin || num, nomOk = !!(pc.apellidos && pc.nombres && NP.similitud(ap, NP.mayus(pc.apellidos)) >= 0.8 && NP.similitud(no, NP.mayus(pc.nombres)) >= 0.6);
+    return (leidoC && doc && leidoC !== doc && num !== doc && lin !== doc && nomOk) ? leidoC : (doc || lin || num);
+  }
   function datosPromedio(x, ced, aj) {
     var NP = window.PromediosNucleo, est = x.est, pc = NP.parseCedula(ced.texto), dudas = [];
     var meta = aj.programas.filter(function (p) { return p.id === est.programaId; })[0] || PR.porId(est.programaId);

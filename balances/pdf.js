@@ -333,13 +333,12 @@
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
         texto('Validar balance', qcx, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
         texto(v.codigo, qcx, qy + T + 12.6, 4.8, false, 'center', T);
-        if (pieQR) {   // pie como el de los certificados: leyenda del balance y datos de la institución, alineados al fondo con el QR
+        if (pieQR) {   // pie como el de los certificados: leyenda del balance y datos de la institución, centrados verticalmente con el bloque del QR (cuadro + «Validar balance» y código)
           var pie = ['Este balance fue creado automáticamente en el Portal de Servicios Digitales Estadística.',
-            'Verifique su autenticidad escaneando el código QR o ingresando el código de validación ' + v.codigo + ' en ' + String(v.enlace || '').replace(/^https?:\/\//, '') + '.',
             'Línea anticorrupción Armada Nacional 01 8000 11 69 69 – 24 Horas · Oficina de Estadística – Registro Académico',
             'Barrio Manzanillo, Avenida El Bosque – Conmutador 5-6724610 Ext 143 - Cartagena, Colombia',
             '“Protegemos el azul de la Bandera”'], anchoPie = RIGHT - (LEFT + T + 10);   // QR abajo a la izquierda; el texto va a su derecha, pegado a él
-          pie.forEach(function (t, k) { texto(t, LEFT + T + 10, qy + 5.2 + k * (T + 12.6 - 5.2) / (pie.length - 1), 6.9, k === 0, 'left', anchoPie); });
+          pie.forEach(function (t, k) { texto(t, LEFT + T + 10, qy + 11.1 + k * (T - 1.2 - 5.2) / (pie.length - 1), 6.9, k === 0, 'left', anchoPie); });
         }
       } catch (err) {}
     }
