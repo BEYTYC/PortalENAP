@@ -181,7 +181,8 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .of-sec{margin:14px 0 8px;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#6B87A8}
 .of-res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}.of-res li{position:relative;padding:9px 12px 9px 30px;background:#F4F8FD;border-radius:10px;line-height:1.45;text-align:left;transition:background .15s}.of-res li::before{content:"";position:absolute;left:12px;top:15px;width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#5BA3E6,#2F7BC9);box-shadow:0 0 0 3px #DDEBFA}
 .of-bal{padding:11px 13px;margin-bottom:9px;background:#fff;border:1px solid #E1EAF6;border-radius:12px;box-shadow:0 1px 4px rgba(11,45,92,.05);cursor:pointer;transition:box-shadow .15s,border-color .15s,transform .15s}.of-bal:hover{border-color:#B9D2EF;box-shadow:0 4px 14px rgba(11,45,92,.10);transform:translateY(-1px)}.of-bal:last-child{margin-bottom:0}
-.of-nom{font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px}.of-r{display:flex;flex-direction:column;gap:1px;padding:5px 0;border-top:1px dashed #E3ECF7}.of-r:first-of-type{border-top:0}.of-k{font-size:10.5px;font-weight:600;color:#4A74A6}.of-v{line-height:1.4;text-align:left}
+.of-bal{display:flex;align-items:center;gap:8px;padding:10px 12px}.of-nom{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:var(--navy)}.of-n{font-weight:500;color:#4A74A6}.of-go{flex:none;color:#7FA3CC}.of-r{display:flex;flex-direction:column;gap:1px;padding:5px 0;border-top:1px dashed #E3ECF7}.of-r:first-of-type{border-top:0}.of-k{font-size:10.5px;font-weight:600;color:#4A74A6}.of-v{line-height:1.4;text-align:left}
+.decmsg{margin:8px 20px 0;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 12px;background:#fff;border:1px solid #DCE7F5;border-radius:14px;box-shadow:0 6px 22px rgba(11,45,92,.09),0 1px 3px rgba(11,45,92,.06);font-size:12.5px;line-height:1.4}.decmsg .dm-ico{flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#EAF3FE;color:#1F5FA8}.decmsg.ok .dm-ico{background:#E4F5EC;color:#17803D}.decmsg.bad .dm-ico{background:#FDECEC;color:#C62828}.decmsg .dm-tx{flex:1;min-width:0}.decmsg .btn{flex:none}
 .decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
 .febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
@@ -1834,7 +1835,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div><div class="decder"><div class="decbarra"><b style="font-size:14px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
         (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
         '<div id="dprev" class="dprev prot"></div></div>' + (obsHtml ? '<div class="decobs-lado">' + obsHtml + '</div>' : '') + '</div>' +
-      (m.msg ? '<div class="alert ' + m.msg.t + '" style="margin:8px 20px 0">' + h(m.msg.x) + '</div>' : '') +
+      (m.msg ? '<div class="decmsg ' + m.msg.t + '" role="status"><span class="dm-ico">' + (m.msg.t === 'ok' ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg>') + '</span><span class="dm-tx">' + h(m.msg.x) + '</span><button class="btn sm" data-act="dec-msg-cerrar">Cerrar</button></div>' : '') +
       '<div class="decpie">' + cerrar + '<span style="flex:1"></span>' + '<button class="btn pri" data-act="dec-firmar"' + (n && !m.trabajando && S.firma ? '' : ' disabled') + '>' + (m.trabajando ? 'Firmando…' : 'Firmar como Decano (' + n + ')') + '</button></div></div>';
   }
   /* Después de pintar: deja en el panel derecho el PDF ya armado (o el aviso que corresponda). */
@@ -1898,17 +1899,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var ico = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m9 13 2 2 4-4"/></svg>';
     return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="of-hd"><span class="of-ico">' + ico + '</span><div class="of-tt"><b>Observaciones</b><span>' + (l.length === 1 ? 'del balance pendiente' : 'de los ' + l.length + ' balances pendientes') + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</span></div>' + (rev ? '<span class="of-pill">Para revisar</span>' : '') + '</div>' +
       (lin.length ? '<div class="of-sec">Resumen</div><ul class="of-res">' + lin.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
-      (filas.length ? '<div class="of-sec">Por balance</div>' : '') +
+      (filas.length ? '<div class="of-sec">Ver novedades por balance</div>' : '') +
       filas.map(function (f) {
-        var o = f.o, p = [];
-        if (o.dipl.length) p.push(['Diplomado de Actualización', o.dipl.join(', ')]);
-        if (o.distinto.length) p.push(['Denominación no similar', o.distinto.join(', ')]);
-        if (o.irreg.length) p.push(['Desde el Curso Básico o a posgrado', o.irreg.join(', ')]);
-        if (o.menos.length) p.push(['Con menos créditos', o.menos.join(', ')]);
-        if (o.desde.length) p.push(['Desde diplomados o cursos', o.desde.join(', ')]);
-        if (o.fuera.length) p.push(['Por fuera del SMA', o.fuera.join(', ')]);
-        if (o.extra) p.push(['Observación del Jefe de Programa', o.extra]);
-        return '<div class="of-bal decfo" data-act="dec-elegir" data-k="' + h(f.k) + '"><div class="of-nom">' + h(o.nombre) + '</div>' + p.map(function (r) { return '<div class="of-r"><span class="of-k">' + h(r[0]) + '</span><span class="of-v">' + h(r[1]) + '</span></div>'; }).join('') + '</div>';
+        var o = f.o, n = (o.dipl.length ? 1 : 0) + (o.distinto.length ? 1 : 0) + (o.irreg.length ? 1 : 0) + (o.menos.length ? 1 : 0) + (o.desde.length ? 1 : 0) + (o.fuera.length ? 1 : 0) + (o.extra ? 1 : 0);   // novedades = tipos de observación que trae el balance
+        return '<div class="of-bal decfo" data-act="dec-elegir" data-k="' + h(f.k) + '" title="Abrir este balance"><span class="of-nom">' + h(o.nombre) + ' <span class="of-n">(' + n + (n === 1 ? ' novedad' : ' novedades') + ')</span></span><svg class="of-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>';
       }).join('') + '</div>';
   }
   function decanoElegir(key) {
@@ -2612,6 +2606,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     if (act === 'abrir-decano') { abrirDecano(); return; }
     if (act === 'dec-resumen-ok') { if (S.modal) S.modal.resumen = null; render(); return; }
+    if (act === 'dec-msg-cerrar') { if (S.modal) S.modal.msg = null; render(); return; }
     if (act === 'dec-cerrar') { var alInicio = S.modal.directo || S.modal.fin || (S.modal.listo && !S.pendDec.length) || !S.sesion.roles.length; S.modal = null; if (alInicio && window.parent !== window) { try { window.parent.postMessage('volverAlInicio', '*'); } catch (e) {} } render(); return; }
     if (act === 'prom-bajar') { var kp = t.getAttribute('data-k'), gp = S.guardados.filter(function (z) { return z.key === kp; })[0]; if (!gp || !gp.prom) return; t.disabled = true;
       apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })
