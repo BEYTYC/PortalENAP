@@ -318,3 +318,7 @@ El Diplomado de Actualización **valida las asignaturas que el estudiante no vio
 
 ## La aprobación es el botón, no el texto (05/12/2026, 07:32)
 Las observaciones ya **no dicen** «fueron aprobadas por el Jefe de Programa» (ni en cada frase ni al cierre). Al guardar, el cuadro «Observaciones del balance» pregunta «¿Aprueba estas observaciones?» con los botones «Cancelar» y «Sí, aprobar observaciones»: esa es la aprobación del Jefe de Programa.
+
+## Modo de pruebas: botones de ensayo (05/12/2026)
+- «Crear 5 con observaciones»: 5 balances del mismo programa, cada uno con novedades distintas (Curso Básico con menos créditos, pregrado hacia posgrado, Diplomado de Actualización, fuera del SMA con origen, y varias juntas).
+- «Eliminar todos los balances»: borra todos los de la lista, con confirmación. Solo en modo de pruebas.
