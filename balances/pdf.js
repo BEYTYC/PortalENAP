@@ -41,7 +41,15 @@
   function generar(JsPDF, o) {
     var G = G0;   // espacio en blanco del encabezado: se reduce solo cuando hace falta más espacio (autora, 05/12/2026)
     var prog = o.prog, e = o.estado, res = o.res;
-    var obsTodas = ((res && res.notasAuto) || []).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
+    /* La constancia dice quién valida: «…validado por el Jefe de Programa Maestría Gestión Logística - DV NOMBRE.» Solo en el PDF, para no cambiar el texto que el Jefe ya aprobó (autora, 05/12/2026) */
+    var jf = (o.firmas && o.firmas.jefe) || {}, jfNom = String(jf.nombre || '').replace(/\s+/g, ' ').trim().split(' ').map(function (w, i) {   // grado (primera palabra) en mayúscula; el resto capitalizado, salvo artículos y preposiciones
+      var m = w.toLowerCase();
+      if (i === 0 && jf.nombre && /\s/.test(String(jf.nombre).trim())) return w.toUpperCase();
+      return i > 0 && /^(de|del|la|las|los|el|y|e)$/.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1);
+    }).join(' ');
+    var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
+    var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el ' + jfTxt + ', en el Portal de Servicios Digitales de la Oficina de Estadística.'); });
+    var obsTodas = notasPdf.concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
     /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
     var extraObsPre = 0;
