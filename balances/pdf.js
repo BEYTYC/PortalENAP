@@ -301,18 +301,18 @@
         doc.text('Firmado electrónicamente: ' + ft, cx, yFin + 8.6, { align: 'center' }); doc.setTextColor(0, 0, 0);
       }
     }
-    bloqueFirma('jefe', f.jefe, FIRMA_BASE.jefe.cx, FIRMA_BASE.jefe.cx - 100.7, FIRMA_BASE.jefe.cx + 100.7);
-    bloqueFirma('decano', f.decano, FIRMA_BASE.decano.cx, FIRMA_BASE.decano.cx - 92.5, FIRMA_BASE.decano.cx + 92.5);
+    bloqueFirma('jefe', f.jefe, FIRMA_BASE.jefe.cx, FIRMA_BASE.jefe.cx - 80, FIRMA_BASE.jefe.cx + 80);
+    bloqueFirma('decano', f.decano, FIRMA_BASE.decano.cx, FIRMA_BASE.decano.cx - 80, FIRMA_BASE.decano.cx + 80);
     /* QR de validación entre las dos firmas (autora, 05/12/2026): o.validacion = { QR: window.qrcode, enlace, codigo } */
     var v = o.validacion;
     if (v && v.QR && v.codigo) {
       try {
         var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
-        var nq = qr.getModuleCount(), T = 46, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 62;
+        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 74;
         doc.setFillColor(0, 0, 0);
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
-        texto('Validar balance', QR_CX, qy + T + 7.4, 5.8, true, 'center');
-        texto(v.codigo, QR_CX, qy + T + 14.2, 5.4, false, 'center');
+        texto('Validar balance', QR_CX, qy + T + 6.8, 5.2, true, 'center');
+        texto(v.codigo, QR_CX, qy + T + 12.6, 4.8, false, 'center');
       } catch (err) {}
     }
     doc.balanceT = TS;                           // la pantalla lo necesita para ubicar la firma sobre la vista previa
@@ -321,7 +321,7 @@
 
   /* Lugar de la firma: centro horizontal (cx), borde superior (top, desde el inicio del cuadro de firmas) y ancho (w), en puntos.
      Sin posición guardada va donde la plantilla la pone: abajo y centrada sobre la línea de firma. */
-  var QR_CX = 306.0, FIRMA_BASE = { jefe: { cx: 162.0, bw: 137.1 }, decano: { cx: 442.1, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
+  var QR_CX = 520.0, FIRMA_BASE = { jefe: { cx: 125.0, bw: 137.1 }, decano: { cx: 305.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
   function geometriaFirma(rol, w0, h0, pos) {
     var b = FIRMA_BASE[rol], ratio = w0 && h0 ? h0 / w0 : null, w, h;
     if (ratio) { var k = Math.min(b.bw / w0, FIRMA_ALTO / h0); w = w0 * k; h = h0 * k; } else { w = b.bw; h = FIRMA_ALTO; ratio = h / w; }

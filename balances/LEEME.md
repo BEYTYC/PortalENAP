@@ -367,4 +367,4 @@ Los renglones de OBSERVACIONES pasados de 3 agrandan el cuadro y bajan las firma
 Sin la cédula cargada no se descarga el ZIP (ni individual ni en grupo): el botón queda deshabilitado y, si se intenta, el estudiante se omite («falta cargar la cédula»). Solo la administradora puede descargar sin cédula (sale solo el balance).
 
 ## Logo angosto y QR de validación en el PDF (05/12/2026)
-La celda del logo mide 46 pt (antes 58) y el título se centra en el resto. Entre las firmas va un QR con «Validar balance» y un código; las firmas se corrieron para dejarle sitio. `pdf.js` lo dibuja si recibe `validacion: { QR, enlace, codigo }`; **todavía no se pasa desde `index.html`** porque falta la página y el servicio que validen ese código.
+La celda del logo mide 46 pt (antes 58) y el título se centra en el resto. Las dos firmas van juntas a la izquierda y, a la derecha, un QR pequeño con «Validar balance» y un código. `pdf.js` lo dibuja si recibe `validacion: { QR, enlace, codigo }`; **todavía no se pasa desde `index.html`** porque falta la página y el servicio que validen ese código.
