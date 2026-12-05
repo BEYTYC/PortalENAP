@@ -1837,31 +1837,33 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (i >= pend.length || !S.modal || S.modal !== m) return Promise.resolve();
       var g = pend[i++];
       return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
-        var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [], distinto: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
-        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distinto || [], extra: extra };
-      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
+        var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
+        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distinto || [], dipl: h.dipl || [], extra: extra };
+      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
     }
     return Promise.all([uno(), uno(), uno()]);
   }
   function vObsDec() {
     var c = S.obsDec || {}, l = S.pendDec || [], hechos = l.filter(function (g) { return c[g.key]; }), falta = l.length - hechos.length;
     if (!l.length) return '';
-    var nm = 0, nd = 0, nf = 0, ni = 0, ndis = 0, filas = [];
-    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; nf += o.fuera.length; ni += o.irreg.length; ndis += o.distinto.length; if (o.distinto.length || o.irreg.length || o.menos.length || o.desde.length || o.fuera.length || o.extra) filas.push({ k: g.key, o: o }); });
+    var nm = 0, nd = 0, nf = 0, ni = 0, ndis = 0, ndp = 0, filas = [];
+    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; nf += o.fuera.length; ni += o.irreg.length; ndis += o.distinto.length; ndp += o.dipl.length; if (o.dipl.length || o.distinto.length || o.irreg.length || o.menos.length || o.desde.length || o.fuera.length || o.extra) filas.push({ k: g.key, o: o }); });
     var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
     var lin = [];
     if (nm) lin.push('Los balances contienen ' + pl(nm, 'asignatura homologada', 'asignaturas homologadas') + ' con menos créditos que las del plan de estudio.');
     if (nd) lin.push('Los balances contienen ' + pl(nd, 'asignatura homologada', 'asignaturas homologadas') + ' desde diplomados o cursos.');
     if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' con aprobación del Jefe de Programa (Curso Básico, o de pregrado, diplomado o curso a posgrado).');
-    if (ndis) lin.push('Los balances contienen ' + pl(ndis, 'asignatura homologada', 'asignaturas homologadas') + ' cuyo nombre no se parece al de la asignatura del plan de estudios.');
+    if (ndis) lin.push('Los balances contienen ' + pl(ndis, 'asignatura homologada', 'asignaturas homologadas') + ' cuya denominación no es similar a la de la asignatura del plan de estudios.');
+    if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
     if (!lin.length && !filas.length && !falta) return '';
-    var rev = nm || nd || nf || ni || ndis;
+    var rev = nm || nd || nf || ni || ndis || ndp;
     return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="lbl">' + (rev ? 'Para revisar antes de firmar · ' : '') + 'Observaciones de ' + (l.length === 1 ? 'el balance' : 'los ' + l.length + ' balances') + ' pendientes' + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</div>' +
       '<div class="decobs-t">' + lin.map(function (x) { return '<p><b>' + h(x) + '</b></p>'; }).join('') +
       filas.map(function (f) {
         var o = f.o, p = [];
-        if (o.distinto.length) p.push('nombre distinto al del plan: ' + o.distinto.join(', '));
+        if (o.dipl.length) p.push('validadas con el Diplomado de Actualización: ' + o.dipl.join(', '));
+        if (o.distinto.length) p.push('denominación no similar a la del plan: ' + o.distinto.join(', '));
         if (o.irreg.length) p.push('homologadas con aprobación del Jefe de Programa: ' + o.irreg.join(', '));
         if (o.menos.length) p.push('con menos créditos: ' + o.menos.join(', '));
         if (o.desde.length) p.push('desde diplomados o cursos: ' + o.desde.join(', '));

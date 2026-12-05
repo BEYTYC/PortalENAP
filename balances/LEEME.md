@@ -311,3 +311,7 @@ Promedio = Σ(créditos del plan × NOTA) / Σ créditos, igual que el Excel (`S
 
 ## Confirmación de observaciones al guardar (05/12/2026)
 Al pulsar «Guardar balance», si el balance tiene observaciones (automáticas o escritas por el Jefe de Programa), sale un cuadro «Observaciones del balance» con el mismo texto que saldrá en el PDF y los botones «Cancelar» y «Sí, continuar». Cancelar deja al Jefe en la pantalla de revisión sin guardar. Sin observaciones, guarda directo.
+
+## Diplomado de Actualización = validación, no homologación (05/12/2026, 07:31)
+El Diplomado de Actualización **valida las asignaturas que el estudiante no vio**; no significa que las haya visto en el diplomado. En OBSERVACIONES: «El balance contiene asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante (…)», más la nota y el acta. No entra en «homologadas desde…» ni en las irregulares, y el resumen del Decano lo cuenta aparte («asignaturas validadas con el Diplomado de Actualización»). Otros diplomados (los de materias puntuales que se homologan materia a materia) se agregan como homologación con origen «Otro» escrito a mano y salen como «desde el Diplomado en …».
+«Nombre distinto» ahora dice «cuya denominación no es similar a la de la asignatura del plan de estudios».

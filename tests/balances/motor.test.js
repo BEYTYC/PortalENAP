@@ -95,7 +95,7 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; el Cu
   const n = M.calcular(prog, e).notasAuto.join('\n');
   assert.doesNotMatch(n, /Curso Comando/);
   assert.match(n, /con menos créditos que los del plan de estudios, desde el programa de Maestría en Ingeniería Naval/);
-  assert.match(n, /cuyo nombre no se parece/);
+  assert.match(n, /cuya denominación no es similar/);
 });
 
 test('promedioPonderado: redondeo exacto a 3 decimales y la nota con 3 decimales', () => {
