@@ -171,7 +171,7 @@
     negro(37.0, 72.1 + G, 574.9, 72.9 + G); negro(37.0, 95.6 + GB, 574.9, 96.3 + GB);                  // cierra el bloque de datos
     negro(37.0, 99.6 + GC, 574.9, 100.3 + GC); negro(37.0, 112.7 + GT, 574.9, 113.4 + GT);   // encabezado de la tabla
     negro(36.2, 72.1 + G, 37.0, 96.3 + GB); negro(453.9, 72.1 + G, 454.7, 96.3 + GB); negro(574.2, 72.1 + G, 574.9, 96.3 + GB);
-    gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);   // sin la línea entre «Nombres y apellidos» y «Programa académico» (autora, 05/12/2026)
+    /* sin la línea entre «Nombres y apellidos» y «Programa académico», ni entre «Fecha elaboración» y «Periodo de terminación» (autora, 05/12/2026) */
 
     cabecera(1, hojasTot);
 

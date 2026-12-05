@@ -459,3 +459,5 @@ Lista de balances (05/12/2026): todo balance firmado (por el Jefe o el Decano) a
 Encabezado del PDF (05/12/2026): se quitó la línea entre «Nombres y apellidos» y «Programa académico», y el nombre y el programa van pegados a los dos puntos de su etiqueta.
 Decano encargado (05/12/2026): los balances firmados por CF Yecson Omar Rico Granados siempre salen como «Decano Facultad de Administración (E)», también los ya firmados al regenerar el PDF.
 Observaciones (05/12/2026): en la frase de «número de créditos inferior» cada asignatura lleva al final de su nombre los créditos originales, p. ej. «(Gerencia de Mercadeo: 2 créditos)».
+
+Encabezado del PDF (05/12/2026): también se quitó la línea entre «Fecha elaboración» y «Periodo de terminación».
