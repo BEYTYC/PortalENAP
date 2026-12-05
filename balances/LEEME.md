@@ -308,3 +308,6 @@ Promedio = Σ(créditos del plan × NOTA) / Σ créditos, igual que el Excel (`S
 - Al pegar notas del SMA se **exige el cuadro completo desde el inicio**, con el encabezado donde sale el programa: sin él no se carga y se pide copiar todo (regla pedida por la autora; vale también para los pegados adicionales).
 - «Nombre distinto» se revisa en las asignaturas agregadas a mano como homologación **y en las que se eligen del SMA con el botón de homologación** (origen manual). Las equivalencias automáticas no se marcan.
 - La habilitación nunca entra al promedio (se promedia con la NOTA); hay prueba.
+
+## Confirmación de observaciones al guardar (05/12/2026)
+Al pulsar «Guardar balance», si el balance tiene observaciones (automáticas o escritas por el Jefe de Programa), sale un cuadro «Observaciones del balance» con el mismo texto que saldrá en el PDF y los botones «Cancelar» y «Sí, continuar». Cancelar deja al Jefe en la pantalla de revisión sin guardar. Sin observaciones, guarda directo.

@@ -592,8 +592,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function aviso(titulo, texto) { return pregunta(titulo, texto, 'Entendido', null); }
   function vDialogo() {
     var d = S.dialogo;
-    return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:min(460px,94vw)"><div class="hd"><b>' + h(d.titulo) + '</b></div>' +
-      '<div style="padding:16px 18px;white-space:pre-line">' + h(d.texto) + '</div><div style="padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end">' +
+    return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd"><b>' + h(d.titulo) + '</b></div>' +
+      '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div><div style="padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end">' +
       (d.cancelar ? '<button class="btn" data-act="dialogo-no">' + h(d.cancelar) + '</button>' : '') + '<button class="btn pri" data-act="dialogo-si" id="dialogo-ok">' + h(d.ok) + '</button></div></div></div>';
   }
 
@@ -873,6 +873,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!S.est) return;
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
     if (falta.length) { aviso('Faltan confirmaciones', falta.join('\n') + '\nMárquelas en «Requisitos del balance vencido» para guardar.'); return; }
+    var obs = ((S.res && S.res.notasAuto) || []).concat([String(S.est.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean);   // las mismas que salen en el PDF
+    if (obs.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
+      pregunta('Observaciones del balance', 'Estas observaciones saldrán en el balance:\n\n' + obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Desea guardar el balance con estas observaciones?', 'Sí, continuar', 'Cancelar', true).then(function (si) { if (si) guardarConfirmado(); });
+      if (S.dialogo) { S.dialogo.ancho = 'min(640px,94vw)'; render(); }
+      return;
+    }
+    guardarConfirmado();
+  }
+  function guardarConfirmado() {
+    if (!S.est) return;
     var k = claveEstado(S.est), nom = M.titulo(S.est.estudiante.nombres + ' ' + S.est.estudiante.apellidos);
     S.guardandoBal = true; render();
     Promise.resolve(guardar()).then(refrescarGuardados).then(function () {
