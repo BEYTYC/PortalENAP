@@ -147,7 +147,7 @@ test('agregarManual: condiciones de la homologación (nota mínima 7,500 y Cienc
   assert.equal(M.agregarManual(k, Object.assign({}, base, { comision: true }), 't').ok, true);
   assert.equal(M.agregarManual(k, Object.assign({}, base, { cod: 'X3' }), 't').ok, true);   // la comisión queda marcada en el balance
   const c = M.nuevoEstado('cn-navales', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
-  assert.equal(M.agregarManual(c, Object.assign({}, base, { tipo: 'suficiencia' }), 't').ok, true);
+  assert.equal(M.agregarManual(c, Object.assign({}, base, { tipo: 'suficiencia', nota: '8,000' }), 't').ok, true);
 });
 
 test('agregarManual: el examen de suficiencia exige nota de 8,000 o más', () => {
