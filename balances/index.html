@@ -1562,7 +1562,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function chipEstado(l) {
     if (l.absorbida) return '<span class="chip mute">Incluido en la materia anterior</span>';
-    if (l.estado === 'ok') return '<span class="chip ok">Aprobada</span>';
+    if (l.estado === 'ok') return '<span class="chip ok">Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' : l.fuera ? ' - Por fuera del SMA' : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
     if (l.estado === 'perdida') return '<span class="chip bad">No aprobada</span>';
     return '<span class="chip warn">Sin nota</span>';
   }
