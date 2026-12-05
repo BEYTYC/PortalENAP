@@ -237,3 +237,6 @@ El texto de OBSERVACIONES queda centrado en el alto del cuadro (`yObs` en `balan
 
 ## Logo del balance y marca de agua
 La marca de agua del fondo del PDF es 30 % más grande (centrada igual). El escudo del encabezado mide 20,7 × 32,0 pt y va más a la derecha, centrado en su caja.
+
+## Filas de totales más bajas
+Las dos filas «TOTAL CRÉDITOS APROBADOS» y «PROMEDIO PONDERADO ACUMULADO» miden ~12 % menos que una fila de materias (mínimo 8,6 pt por fila para que el texto no se apriete); lo que va debajo sube lo que se redujo.

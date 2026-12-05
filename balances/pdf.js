@@ -210,7 +210,7 @@
     negro(37.0, T - 0.8, 574.9, T);
 
     /* totales y observaciones: cajas contiguas, una sola línea entre cada una. Los dos renglones de totales miden lo mismo que los de materias. */
-    var HB = 2 * pitch, TS = T + HB - 19.7;      // TS: lo que va debajo de los totales se corre lo que crecieron
+    var HB = 2 * Math.max(pitch * 0.88, 8.6), TS = T + HB - 19.7;      // TS: lo que va debajo de los totales se corre lo que crecieron
     fondo(AZUL, LEFT, T, 574.7, T + HB);
     negro(37.0, T + HB - 0.7, 574.9, T + HB);
     negro(36.2, T, 37.0, T + HB); negro(453.9, T, 454.7, T + HB); negro(574.2, T, 574.9, T + HB);
