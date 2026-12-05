@@ -2315,7 +2315,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         '<span class="c">' + (f.crd !== '' && !f.libre ? h(f.crd) : '') + '</span>' +
         '<input data-mb="nota" data-r="' + h(f.id) + '" value="' + h(f.dipl ? mb.dNota : f.nota) + '" placeholder="Nota"' + (f.dipl ? ' disabled title="Lleva la nota del Diplomado"' : '') + ' aria-label="Nota" inputmode="decimal">' +
         '<input data-mb="periodo" data-r="' + h(f.id) + '" value="' + h(f.dipl ? mb.dPeriodo : f.periodo) + '" placeholder="2023-1"' + (f.dipl ? ' disabled' : '') + ' aria-label="Periodo">' +
-        (conDipl(mb.meta.id) && mb.usaDipl ? '<label class="dp" title="La cubre el Diplomado de Actualización: toma la nota y el periodo del Diplomado de Actualización"><input type="checkbox" data-mb="dipl" data-r="' + h(f.id) + '"' + (f.dipl ? ' checked' : '') + '>Diplomado</label>' : '<span></span>') +
+        (conDipl(mb.meta.id) && mb.usaDipl ? '<label class="dp" title="La cubre el Diplomado de Actualización: toma la nota y el periodo del Diplomado de Actualización"><input type="checkbox" data-mb="dipl" data-r="' + h(f.id) + '"' + (f.dipl ? ' checked' : '') + '>Diplomado de Actualización</label>' : '<span></span>') +
         (f.itemId ? '<span></span>' : '<button class="btn sm" data-act="mb-del" data-r="' + h(f.id) + '" aria-label="Quitar" style="padding:2px 8px">×</button>') + '</div>';
     }
     function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 130px"><span class="lbl">' + et + '</span><input id="' + id + '" data-mb="' + id.slice(3) + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
