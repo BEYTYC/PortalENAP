@@ -290,6 +290,14 @@
     return Math.floor((2 * sp + sc) / (2 * sc)) / 1000;
   }
 
+  /* Código de validación del balance (el que lleva el QR): sale del contenido y del estudiante, así el Decano lo ve antes de firmar y es el mismo que el servidor registra al firmar. Formato BA-AAAA-XXXXXX (autora, 05/12/2026) */
+  function codigoValidacion(e) {
+    var j = e.firmas && e.firmas.jefe, h = (j && j.huella) || huella(e), base = [e.programaId, (e.estudiante || {}).documento, h].join('|');
+    function fnv(t, h0) { var x = h0 >>> 0; for (var i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x; }
+    var n = (fnv(base, 2166136261) ^ fnv(base + '#', 0x9747b28c)) >>> 0, anio = j && j.fecha ? new Date(j.fecha).getFullYear() : new Date().getFullYear();
+    return 'BA-' + anio + '-' + ('00000000' + n.toString(16).toUpperCase()).slice(-6);
+  }
+
   function huella(e) {
     return hash(JSON.stringify({
       p: e.programaId, s: e.estudiante, t: e.textos.map(function (x) { return hash(x); }),
@@ -989,7 +997,7 @@
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });
