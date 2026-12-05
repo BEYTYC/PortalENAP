@@ -968,7 +968,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function atras() {
     if (!S.est) return;
     S.guardandoBal = true; render();
-    Promise.resolve(guardar()).then(refrescarGuardados).then(function () {
+    Promise.resolve(guardarAjustesFirmas()).then(function () { return guardar(); }).then(refrescarGuardados).then(function () {
       S.guardandoBal = false;
       S.est = null; S.prog = null; S.res = null; S.fs = null; S.ver = null; S.msg = null; S.formErr = null; S.formAv = null; S.filtro = 'todas';
       S.vista = 'inicio'; render();
@@ -979,7 +979,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var hay = !!S.est;
     pregunta('Reiniciar solicitud', hay ? 'Se cierra el balance abierto (queda guardado tal como está) y se vuelve al inicio con el formulario vacío. ¿Continuar?' : 'Se borra lo pegado y los avisos. ¿Continuar?', 'Reiniciar').then(function (si) {
       if (!si) return;
-      Promise.resolve(hay ? guardar() : null).then(refrescarGuardados).then(function () {
+      Promise.resolve(hay ? guardarAjustesFirmas() : null).then(function () { return hay ? guardar() : null; }).then(refrescarGuardados).then(function () {
         S.est = null; S.prog = null; S.res = null; S.fs = null; S.ver = null; S.msg = null; S.formErr = null; S.formAv = null; S.filtro = 'todas';
         S.form.notas = ''; S.sel = {}; S.grupo.msg = null; S.editDecano = false; S.vista = 'inicio'; render();
       });
@@ -1100,14 +1100,20 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function posJefe(est) { return null; }
   /* Tamaño y posición de las firmas ya puestas: solo la administradora los cambia, aun con el balance firmado; no tocan la huella ni anulan firmas (autora, 05/12/2026) */
   function ajusteFirma(est, rol) { var a = (est && est.firmasAjuste && est.firmasAjuste[rol]) || (est && S.ajusteProg && S.ajusteProg[est.programaId] && S.ajusteProg[est.programaId][rol]); return a ? { dx: a.dx || 0, dy: a.dy || 0, k: a.k > 0 ? a.k : 1 } : null; }
-  /* El ajuste de una firma se guarda por programa y vale para todos sus balances; el que el balance traía por su cuenta se descarta (autora, 05/12/2026) */
+  /* El ajuste de una firma vale para todos los balances del programa. Se puede mover y cambiar de tamaño cuantas veces se quiera: solo se guarda al pulsar «Atrás» (autora, 05/12/2026). */
   function fijarAjusteProg(rol, a) {
     var pid = S.est && S.est.programaId; if (!pid) return;
     S.ajusteProg = S.ajusteProg || {};
     if (a) { S.ajusteProg[pid] = S.ajusteProg[pid] || {}; S.ajusteProg[pid][rol] = a; }
     else if (S.ajusteProg[pid]) { delete S.ajusteProg[pid][rol]; if (!Object.keys(S.ajusteProg[pid]).length) delete S.ajusteProg[pid]; }
-    if (S.est.firmasAjuste && S.est.firmasAjuste[rol]) { delete S.est.firmasAjuste[rol]; guardar(); }
-    Backend.guardarAjusteFirmas(pid, rol, a).catch(function (err) { S.msg = { t: 'bad', x: 'No se pudo guardar el ajuste de la firma: ' + err.message }; render(); });
+    if (S.est.firmasAjuste && S.est.firmasAjuste[rol]) delete S.est.firmasAjuste[rol];   // el que el balance traía por su cuenta se descarta; se guarda junto con el balance al salir
+    S.ajusteSucio = S.ajusteSucio || {};
+    S.ajusteSucio[pid + '|' + rol] = { pid: pid, rol: rol, a: a };
+  }
+  function guardarAjustesFirmas() {
+    var s = S.ajusteSucio || {}, ks = Object.keys(s); if (!ks.length) return Promise.resolve();
+    S.ajusteSucio = {};
+    return Promise.all(ks.map(function (k) { return Backend.guardarAjusteFirmas(s[k].pid, s[k].rol, s[k].a); })).catch(function (err) { S.ajusteSucio = s; throw new Error('No se guardó el ajuste de las firmas: ' + err.message); });
   }
   function selloFirma(iso) {                      // 08/10/2026 05:55 p. m. (hora de Colombia)
     var d = new Date(iso); if (isNaN(d)) return null;
@@ -1856,7 +1862,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var ratio = g0.ratio, base = g0.top + g0.h;                               // base: borde inferior de la firma sin ajuste (relativo al cuadro de firmas)
     var w = g0.w * aj.k, cx = g0.cx + aj.dx, top = base - w * ratio + aj.dy;
     var el = document.createElement('div'); el.className = 'sigdrag'; el.tabIndex = 0;
-    el.title = 'Arrastre para mover · esquinas para cambiar el tamaño · flechas para ajustar · doble clic para restablecer';
+    el.title = 'Arrastre para mover · esquinas para cambiar el tamaño · flechas para ajustar · doble clic para restablecer · se guarda al pulsar Atrás';
     el.innerHTML = '<img alt="Firma" draggable="false" src="' + fi.uri + '">' + ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="hd ' + c + '" data-h="' + c + '"></i>'; }).join('');
     pw.appendChild(el);
     function alto() { return w * ratio; }
