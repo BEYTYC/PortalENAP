@@ -406,3 +406,5 @@ Lista de balances: el cuadro de la derecha es más ancho y cada fila muestra la 
 Excel de balances firmados (05/12/2026): congelado hasta la fila 5 y sin columnas fijas; escudo un poco más a la derecha; sin las columnas «Observaciones a revisar», fechas de firma y «Cédula cargada»; «Código del certificado» va justo después de N°; los créditos no pasan del total del programa (p. ej. Administración 133); la cédula es la de la cédula cargada si el SMA trae otro número (misma regla del certificado).
 
 Créditos de más (05/12/2026): un balance que pasa de los créditos del programa (Administración = 133) queda «Incompleto» con el motivo «créditos de más: 134 de 133 del programa» y no se puede firmar hasta que el Jefe lo corrija. Solo la Maestría en Oceanografía acepta 57 o 58; los demás programas deben quedar exactos.
+
+Excel de balances firmados (05/12/2026): se leen 5 balances a la vez en vez de uno por uno, y por eso se demora menos; la cédula cargada de cada estudiante se consulta para poner la cédula correcta.

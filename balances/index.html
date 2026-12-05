@@ -1330,20 +1330,25 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var limpio = function (t) { return String(t || '').replace(/\s+/g, ' ').trim().toUpperCase(); };
     var fechaTxt = function (v) { var d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toLocaleDateString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; };
     avanzar(a, 0, 'Preparando…').then(function () {
-      return claves.reduce(function (p, key, n) {
-        return p.then(function () {
+      var sig = 0, hechos = 0;   // se leen varios balances a la vez (antes uno por uno, y cada lectura va a OneDrive)
+      return Promise.all([1, 2, 3, 4, 5].map(function () {
+        return (function trab() {
+          if (sig >= claves.length) return Promise.resolve();
+          var n = sig++, key = claves[n];
+          return (function () {
           return cargarEstado(key).then(function (est) {
             var nom = M.titulo(est.estudiante.nombres + ' ' + est.estudiante.apellidos);
-            return avanzar(a, n, nom).then(function () { return Promise.all([evaluar(est), Promise.resolve(Backend.cedulaDe(key)).catch(function () { return null; })]); }).then(function (zz) {
+            return avanzar(a, hechos, nom).then(function () { return Promise.all([evaluar(est), Promise.resolve(Backend.cedulaDe(key)).catch(function () { return null; })]); }).then(function (zz) {
               var x = zz[0], cedImg = zz[1];
               var r = x.res, hm = r.homol || {}, meta = PR.porId(est.programaId), gz = S.guardados.filter(function (z) { return z.key === key; })[0] || {}, fd = est.firmas && est.firmas.decano, fj = est.firmas && est.firmas.jefe;
               var rev = ((hm.menos || []).length ? 1 : 0) + ((hm.irreg || []).length ? 1 : 0) + ((hm.dipl || []).length ? 1 : 0);
               var ced = ''; try { ced = cedulaFinal(est, cedImg); } catch (e0) { ced = String(est.estudiante.documento || '').replace(/\D/g, ''); }
               filas.push([gz.prom && gz.prom.codigo ? gz.prom.codigo : '', limpio(est.estudiante.apellidos), limpio(est.estudiante.nombres), ced ? Number(ced) : '', meta ? meta.nombre : '', facultadDe(est.programaId) || '', r.periodoTerm || '', r.totalCreditos != null ? (r.creditosPrograma > 0 ? Math.min(r.totalCreditos, r.creditosPrograma) : r.totalCreditos) : '', r.promedio != null ? Math.round(r.promedio * 1000) / 1000 : '', (hm.hom || []).length]);
             });
-          }).then(function () { return avanzar(a, n + 1, ''); });
-        });
-      }, Promise.resolve());
+          }).then(function () { hechos++; return avanzar(a, hechos, ''); });
+          })().then(trab);
+        })();
+      }));
     }).then(function () { return cargaExcelJS(); }).then(function () {
       filas.sort(function (u, v) { return (u[1] + ' ' + u[2]).localeCompare(v[1] + ' ' + v[2], 'es'); });
       var cab = ['N°', 'Código del certificado', 'Apellidos', 'Nombres', 'Cédula', 'Programa académico', 'Facultad', 'Periodo de terminación', 'Créditos aprobados', 'Promedio académico', 'Asignaturas homologadas'];
