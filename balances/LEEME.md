@@ -251,3 +251,70 @@ En la vista previa del Decano la rueda acerca (hacia arriba) y aleja (hacia abaj
 
 ## La administradora edita sin volver a firmar
 Con un balance ya firmado, el botón «Editar» de la administradora lo abre en revisión sin pedir confirmación y sin anular las firmas: cada cambio que guarda conserva la firma del Jefe y la del Decano (solo se actualiza la huella del contenido) y queda anotado en el historial («editó el balance ya firmado»). El Jefe y los demás roles siguen sin poder editar un balance firmado.
+
+## Observaciones: homologaciones del Curso Básico y del Diplomado
+Las notas automáticas de OBSERVACIONES ahora dicen, según corresponda: «Homologadas desde el Curso Básico: …» (asignaturas agregadas como homologación con origen «Curso Básico»), «Homologadas desde el Diplomado de Actualización (nota, periodo, acta): …» y la de «Homologaciones (… menos créditos)». Siempre al final de las notas automáticas va el cierre «Las homologaciones fueron aprobadas por el Jefe de Programa.» (si además hay diferencia de créditos: «Las homologaciones, incluida la diferencia en el número de créditos, fueron aprobadas por el Jefe de Programa.»; si solo hay diferencia de créditos queda la frase de siempre).
+
+## Observaciones visibles para el Decano
+En la pantalla de firma del Decano, bajo el balance y encima de «Cerrar / Firmar como Decano», aparece el recuadro «Observaciones del balance» con el mismo texto que sale en OBSERVACIONES del PDF (notas automáticas + texto del Jefe de Programa). Solo se muestra si el balance tiene observaciones; si son largas, el recuadro tiene su propio scroll.
+
+## Curso Básico de Comando y «Para revisar» (05/12/2026)
+- Al pegar notas del SMA **no se cargan** las materias cuyo nombre sea «Curso Básico de Comando»: se omiten y se avisa; se agregan a mano con «Agregar asignatura». Solo aplica a lo que se pega desde ahora: los balances ya creados quedan como estaban.
+- Las asignaturas agregadas a mano se reconocen como del Curso Básico por «Homologada desde el programa: Curso Básico» o, si se agregaron sin ese dato, porque el nombre dice «Curso Básico de Comando». Salen en OBSERVACIONES.
+- Si el balance tiene homologaciones, el recuadro de observaciones del Decano sale en amarillo suave con el título «Para revisar antes de firmar».
+
+## Texto de las observaciones de homologación (05/12/2026)
+- «El balance contiene asignaturas homologadas con menos créditos que los del plan de estudios (asignaturas).»
+- «El balance contiene asignaturas homologadas desde diplomados o cursos (asignaturas).» (Curso Básico y Diplomado juntos; en singular si es una sola).
+- Cierre: «Las homologaciones, incluida la diferencia de créditos, fueron aprobadas por el Jefe de Programa.» (sin la parte de créditos si no la hay; en singular si es una).
+
+## Resumen de observaciones para el Decano (05/12/2026)
+El recuadro bajo la vista previa del Decano ya no muestra solo el balance abierto: junta las observaciones de **todos** los balances pendientes. Arriba, los totales («Los balances contienen X asignaturas homologadas con menos créditos que las del plan de estudio», «…desde diplomados o cursos»); abajo, una línea por estudiante (al pulsarla se abre ese balance) con sus asignaturas y la observación escrita por el Jefe de Programa. Los balances se revisan en segundo plano (el título dice «revisando N de M…» mientras termina) y el recuadro sale en amarillo «Para revisar antes de firmar» si hay homologaciones. Datos: `res.homol` de `motor.js`.
+
+- Las observaciones se calculan al abrir o descargar, así que se actualizan también en los balances ya firmados; las firmas siguen válidas.
+
+## Observaciones por balance: curso o diplomado exacto (05/12/2026)
+En cada balance (PDF) la observación dice de dónde viene cada grupo: «El balance contiene asignaturas homologadas desde el Curso Básico (asignaturas).» y «…desde el Diplomado de Actualización (asignaturas).», más la nota y el acta del Diplomado. La frase genérica «desde diplomados o cursos» queda solo en el resumen del Decano.
+
+## Asignaturas por fuera del SMA (05/12/2026)
+Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBSERVACIONES: «El balance contiene asignaturas que están por fuera del SMA (asignaturas).». El resumen del Decano también las cuenta («Los balances contienen X asignaturas por fuera del SMA.») y marca el recuadro «Para revisar».
+
+## Origen de cada asignatura (05/12/2026, opción A)
+- «Agregar asignatura»: tanto «Homologación» como «Cargada fuera del SMA» exigen el programa o curso de origen, elegido de la lista (programas del módulo, Curso Básico, Curso Comando). Ya no se ofrece «Otro» (lo ya guardado con «Otro» se conserva). El balance manual completo no lo exige.
+- OBSERVACIONES: una frase por origen, también para las de menos créditos y las de fuera del SMA: «…desde el Curso Básico (…)», «…desde el programa de Ingeniería Naval (…)», «…por fuera del SMA, desde el Curso Comando (…)». Las agregadas antes, sin origen, salen sin él.
+
+## Grado académico del origen (05/12/2026)
+- Grados: pregrado < especialización < maestría. El **Curso Comando equivale a una especialización**. El **Diplomado** es siempre «Diplomado de Actualización».
+- La observación «con menos créditos que los del plan de estudios» sale **solo** si el origen es de un grado inferior al del programa (los propedéuticos: Especialización → Maestría en Gestión Logística). Un origen del mismo grado o superior, con menos créditos, no genera observación.
+- **Corrección (05/12/2026, 07:06):** una especialización sí se puede homologar a una maestría. El **Curso Comando no va en observaciones** (no hay frase de «grado inferior»). El **Curso Básico de Comando** (que es un curso/diplomado) sí: «…desde el Curso Básico de Comando (…)». En la lista de origen la opción se llama «Curso Básico de Comando».
+- Curso Básico y las agregadas sin origen no afirman grado.
+
+## Homologación irregular a posgrado (05/12/2026, 07:07)
+Pregrado → pregrado se puede (sin observación). Especialización → maestría se puede (el Curso Comando equivale a una especialización y no va en observaciones). **De pregrado, Diplomado o Curso (Curso Básico de Comando) a una especialización o maestría no está prevista**, pero los Jefes de Programa la hacen: sale en OBSERVACIONES «…desde X a un programa de posgrado (…). Esta homologación no está prevista y fue aprobada por el Jefe de Programa.». El resumen del Decano la cuenta en su propia línea.
+
+- En OBSERVACIONES el Curso Básico de Comando se llama siempre solo «Curso Básico» (en la lista de origen del formulario conserva su nombre completo).
+
+## Reglas de homologación (05/12/2026, 07:17)
+- «Otro» vuelve en la lista de origen para **escribir el programa a mano**.
+- En un posgrado (especialización o maestría) **no se cargan del SMA** notas de un programa de pregrado (p. ej. Ingeniería Naval): se avisa y se agregan manualmente. Solo se bloquea si el encabezado «Programa» del SMA es claramente de pregrado; ante la duda se acepta.
+- Las homologaciones irregulares (Curso Básico de Comando siempre; de pregrado, Diplomado o curso a posgrado) dicen solo que se hicieron y **fueron aprobadas por el Jefe de Programa** (sin «no están previstas»).
+- **Menos créditos**: siempre va en observaciones, sin importar el nivel; también las que no tienen origen («…homologadas con menos créditos que los del plan de estudios (…)»).
+- **Nombre distinto**: si el nombre con que se homologa no se parece al de la asignatura del plan, sale en observaciones («…cuyo nombre no se parece… (plan, homologada por «nombre»)»).
+
+## Promedio ponderado (revisión 05/12/2026)
+Promedio = Σ(créditos del plan × NOTA) / Σ créditos, igual que el Excel (`SUMPRODUCT(J,K)/SUM(J)`): la habilitación no entra, entran las asignaturas perdidas, no las ausentes. Se redondea a 3 decimales de forma normal (8,7243 → 8,724; 8,7246 → 8,725), con enteros en `promedioPonderado`; con decimales binarios, 8,724 y 8,725 daban 8,724 en vez de 8,725. Auditado con notas sintéticas en los 13 programas (65 casos, 0 diferencias).
+
+## Pegado del SMA y nombre distinto (05/12/2026, 07:24)
+- Al pegar notas del SMA se **exige el cuadro completo desde el inicio**, con el encabezado donde sale el programa: sin él no se carga y se pide copiar todo (regla pedida por la autora; vale también para los pegados adicionales).
+- «Nombre distinto» se revisa en las asignaturas agregadas a mano como homologación **y en las que se eligen del SMA con el botón de homologación** (origen manual). Las equivalencias automáticas no se marcan.
+- La habilitación nunca entra al promedio (se promedia con la NOTA); hay prueba.
+
+## Confirmación de observaciones al guardar (05/12/2026)
+Al pulsar «Guardar balance», si el balance tiene observaciones (automáticas o escritas por el Jefe de Programa), sale un cuadro «Observaciones del balance» con el mismo texto que saldrá en el PDF y los botones «Cancelar» y «Sí, continuar». Cancelar deja al Jefe en la pantalla de revisión sin guardar. Sin observaciones, guarda directo.
+
+## Diplomado de Actualización = validación, no homologación (05/12/2026, 07:31)
+El Diplomado de Actualización **valida las asignaturas que el estudiante no vio**; no significa que las haya visto en el diplomado. En OBSERVACIONES: «El balance contiene asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante (…)», más la nota y el acta. No entra en «homologadas desde…» ni en las irregulares, y el resumen del Decano lo cuenta aparte («asignaturas validadas con el Diplomado de Actualización»). Otros diplomados (los de materias puntuales que se homologan materia a materia) se agregan como homologación con origen «Otro» escrito a mano y salen como «desde el Diplomado en …».
+«Nombre distinto» ahora dice «cuya denominación no es similar a la de la asignatura del plan de estudios».
+
+## La aprobación es el botón, no el texto (05/12/2026, 07:32)
+Las observaciones ya **no dicen** «fueron aprobadas por el Jefe de Programa» (ni en cada frase ni al cierre). Al guardar, el cuadro «Observaciones del balance» pregunta «¿Aprueba estas observaciones?» con los botones «Cancelar» y «Sí, aprobar observaciones»: esa es la aprobación del Jefe de Programa.
