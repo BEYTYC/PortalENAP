@@ -219,3 +219,6 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 - El texto del certificado de Promedios ahora dice «ESTE CERTIFICADO FUE GENERADO Y FIRMADO AUTOMÁTICAMENTE.»
 ## Firma en negro puro
 Al cargar la firma (`procesarFirmaEd`), con «quitar fondo» activo la tinta pasa a negro 100 % (RGB 0,0,0) y el borde conserva su suavidad por transparencia, a hasta 1600×800 px. La forma del trazo no cambia. Las firmas ya guardadas se corrigen al volver a cargarlas.
+
+## Móvil: lista y barra inferior alcanzables
+En pantallas ≤760 px `main` es el único que se desplaza (la tarjeta de la lista ya no tiene scroll propio) y deja 96 px libres abajo, para que las últimas filas y la barra de acciones no queden tapadas por el pie del Portal.
