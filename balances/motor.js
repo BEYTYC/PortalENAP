@@ -400,7 +400,7 @@
     if (/curso\s+b[aá]sico|curso\s+comando|^(diplomado|curso)\b/i.test(d)) return false;
     return PROG_ENAP.length > 0 && !esProgramaEnap(d);
   }
-  var NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // Cadete Naval Regular y Cadete de Infantería de Marina
+  var NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // programas de Ciencias Navales: sin homologación, salvo estudiantes de comisión
   function agregarManual(e, d, quien) {
     var cod = String(d.cod || '').replace(/\s+/g, ' ').trim().toUpperCase(), nombre = limpiarNombre(d.nombre);
     var crd = parseFloat(String(d.crd).replace(',', '.')), nota = parseFloat(String(d.nota).replace(',', '.'));
@@ -415,10 +415,11 @@
     var desde = String(d.desde || '').replace(/\s+/g, ' ').trim().slice(0, 100);
     if (d.tipo === 'homologada' && !desde) return { ok: false, error: 'Indique desde qué programa se homologa la asignatura.' };
     if (d.tipo === 'homologada') {   // condiciones de la homologación (autora, 05/12/2026)
-      if (PROG_SIN_HOMOL.indexOf(e.programaId) >= 0) return { ok: false, error: 'Los estudiantes de pregrado incorporados como Cadete Naval Regular y Cadete de Infantería de Marina no pueden solicitar homologación de asignaturas.' };
+      if (PROG_SIN_HOMOL.indexOf(e.programaId) >= 0 && !d.comision && !e.comision) return { ok: false, error: 'En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.' };
       if (nota < NOTA_MIN_HOMOL) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
     }
     if (d.tipo === 'manual' && d.exigeDesde && !desde) return { ok: false, error: 'Indique el programa o curso de origen de la asignatura.' };   // autora, 05/12/2026
+    if (d.tipo === 'homologada' && d.comision && !e.comision) e.comision = true;   // estudiante que viene de comisión: sí puede homologar
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     var tipo = dipl ? 'diplomado' : d.tipo === 'suficiencia' ? 'suficiencia' : d.tipo === 'homologada' ? 'homologada' : 'manual';
