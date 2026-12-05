@@ -425,3 +425,5 @@ QR entre las firmas: el final de su texto (el código) queda a la altura de «Fi
 Observaciones: la frase de cierre ahora dice «El balance académico, junto con sus ajustes, fue revisado y validado por el Jefe de Programa.» ; sale en todos los balances, también en los ya creados (sin ajustes dice «El balance académico fue revisado y validado por el Jefe de Programa.»), para dejar constancia de que el Jefe responde por todo (05/12/2026).
 
 La constancia de observaciones incluye el plan de estudios: con ajustes dice «El balance académico, junto con el plan de estudios y sus ajustes, fue revisado y validado por el Jefe de Programa.»; sin ajustes, «El balance académico, junto con el plan de estudios, fue revisado y validado por el Jefe de Programa.» (05/12/2026).
+
+Nota al generar el balance (05/12/2026): al crear un balance nuevo, el editor muestra una nota azul que dice que el Jefe de Programa deberá revisar la reforma vigente y que las asignaturas y los créditos correspondan. Se guarda la marca `revisarPlan` en el balance y la nota desaparece al guardar.
