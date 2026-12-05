@@ -157,7 +157,6 @@
     var totalExcel = 0;
     if (fin < rows.length) rows[fin].forEach(function (v, ci) { if (ci > 3 && esNum(v) && v > totalExcel) totalExcel = v; });
 
-    if (meta.totalCreditos > 0) totalExcel = meta.totalCreditos;   // total oficial del programa cuando la plantilla trae otro (Maestría en Oceanografía: 58, autora 04/12/2026)
     // Con un solo bloque de electivas, los créditos que se le exigen son los que completan el TOTAL del Excel (no el número del rótulo)
     var blqs = items.filter(function (it) { return it.kind === 'bloque'; });
     if (totalExcel > 0 && blqs.length === 1) {
