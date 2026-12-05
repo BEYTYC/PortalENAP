@@ -314,7 +314,7 @@
       if (f1 && f1.img && f1.fecha) {             // fecha y hora de la firma digital, debajo del cargo
         var fd = new Date(f1.fecha), ft = '';
         try { ft = fd.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); } catch (err) { ft = String(f1.fecha); }
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(150, 150, 150);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.setTextColor(100, 100, 100);   // un poco más oscuro (autora, 05/12/2026)
         doc.text('Firmado electrónicamente: ' + ft, cx, yFin + 8.6, { align: 'center' }); doc.setTextColor(0, 0, 0);
       }
     }
