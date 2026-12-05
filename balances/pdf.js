@@ -215,10 +215,10 @@
     negro(37.0, T + HB - 0.7, 574.9, T + HB);
     negro(36.2, T, 37.0, T + HB); negro(453.9, T, 454.7, T + HB); negro(574.2, T, 574.9, T + HB);
     gris(37.0, T + HB / 2 - 0.35, 453.9, T + HB / 2 + 0.35); gris(454.7, T + HB / 2 - 0.35, 574.2, T + HB / 2 + 0.35);
-    texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 2 - 1.6, 6.1, true, 'right');
-    texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 2 - 1.5, 6.8, true, 'center');
-    texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + HB / 2 + 5.6, 6.1, true, 'right');
-    texto(fmt(res.promedio), 514.85, T + HB / 2 + 5.8, 6.8, true, 'center');
+    texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 4 + 2.6, 6.1, true, 'right');
+    texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8, 6.8, true, 'center');
+    texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6, 6.1, true, 'right');
+    texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8, 6.8, true, 'center');
     if (hayObs) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1);
     var xIni = 41.5, xFin = 571.0, x0 = xIni + doc.getTextWidth('OBSERVACIONES:') + 4, anchoObs = xFin - x0, lsObs = [];   // sangría reducida a ambos lados (autora, 04/12/2026)
