@@ -410,3 +410,5 @@ Créditos de más (05/12/2026): un balance que pasa de los créditos del program
 Excel de balances firmados (05/12/2026): se leen 5 balances a la vez en vez de uno por uno, y por eso se demora menos; la cédula cargada de cada estudiante se consulta para poner la cédula correcta.
 
 El Excel de balances firmados se llama «Reporte Balances y Promedios.xlsx» (05/12/2026).
+
+Excel de balances firmados: siempre ordenado por programa (en el orden de la lista del módulo) y luego por apellidos y nombres (05/12/2026).

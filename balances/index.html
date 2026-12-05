@@ -1350,7 +1350,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         })();
       }));
     }).then(function () { return cargaExcelJS(); }).then(function () {
-      filas.sort(function (u, v) { return (u[1] + ' ' + u[2]).localeCompare(v[1] + ' ' + v[2], 'es'); });
+      var ordP = function (n) { var i = -1; PR.lista.forEach(function (p, k) { if (p.nombre === n) i = k; }); return i < 0 ? 999 : i; };   // el orden de programas de la lista del módulo
+      filas.sort(function (u, v) { return (ordP(u[4]) - ordP(v[4])) || String(u[4]).localeCompare(String(v[4]), 'es') || (u[1] + ' ' + u[2]).localeCompare(v[1] + ' ' + v[2], 'es'); });   // siempre por programa y luego por apellidos y nombres (autora, 05/12/2026)
       var cab = ['N°', 'Código del certificado', 'Apellidos', 'Nombres', 'Cédula', 'Programa académico', 'Facultad', 'Periodo de terminación', 'Créditos aprobados', 'Promedio académico', 'Asignaturas homologadas'];
       var datos = filas.map(function (f, i) { return [i + 1].concat(f); }), nc = cab.length;
       var wb = new window.ExcelJS.Workbook(); wb.creator = 'Escuela Naval de Cadetes · Estadística';
