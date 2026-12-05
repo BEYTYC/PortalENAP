@@ -1066,13 +1066,33 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (usados) usados[f] = 1;
     return f;
   }
+  /* El balance firmado se entrega "plano": cada página es una imagen (220 ppp) dentro de un PDF con edición bloqueada (solo imprimir). Sin texto editable y igual en cualquier visor (autora, 05/12/2026). */
+  function balancePlano(doc, titulo) {
+    var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF, n = doc.getNumberOfPages(), pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), out = null;
+    return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) {
+      var p = Promise.resolve();
+      for (var i = 1; i <= n; i++) (function (k) { p = p.then(function () { return pdf.getPage(k); }).then(function (page) {
+        var vp = page.getViewport({ scale: 220 / 72 }), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+        return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () {
+          if (!out) { out = new JsPDF({ unit: 'pt', format: [pw, ph], orientation: pw > ph ? 'l' : 'p', compress: true, encryption: { userPermissions: ['print'], ownerPassword: Math.random().toString(36).slice(2) + Date.now().toString(36) } }); out.setProperties({ title: titulo || 'Balance académico', creator: 'Portal de servicios digitales Estadística' }); }
+          else out.addPage([pw, ph], pw > ph ? 'l' : 'p');
+          out.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, pw, ph, undefined, 'FAST'); cv.width = cv.height = 0;
+        });
+      }); })(i);
+      return p.then(function () { return out; });
+    }).catch(function () { throw new Error('No se pudo generar el balance como imagen no editable. Recargue el Portal (Ctrl+F5) e intente de nuevo.'); });
+  }
   function faltaImagenFirmada() { return aviso('Falta la imagen de su firma', 'Cargue la imagen de su firma en «Mi firma» para descargar el PDF con su firma.'); }
   function descargarPDF() {
     if (!S.fs || !S.fs.jefe) { S.msg = { t: 'bad', x: 'Firme el balance antes de descargar el PDF.' }; render(); return; }
     if (!puedeEmitir()) return;
     if (S.fs.jefe && requiereImagen() && !S.imgs.jefe) { faltaImagenFirmada(); return; }
-    bajar(construirPDF().output('blob'), nombreArchivo(S.est, null, 'BAL'));
-    M.registrar(S.est, quien(), 'descargó el PDF', S.fs.jefe ? 'firmado' : 'sin firma'); guardar();
+    var estD = S.est, fsD = S.fs;
+    balancePlano(construirPDF(), 'Balance académico').then(function (pl) {
+      bajar(pl.output('blob'), nombreArchivo(estD, null, 'BAL'));
+      M.registrar(estD, quien(), 'descargó el PDF', fsD.jefe ? 'firmado' : 'sin firma'); guardar();
+    }).catch(function (e) { S.msg = { t: 'bad', x: e.message }; render(); });
   }
 
   /* ───── en grupo: varios balances con una sola firma ───── */
@@ -1205,9 +1225,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var sub = nombreArchivo(est, usados).replace(/\.pdf$/, ''), dir = unaClave ? '' : sub + '/';   // nombre corto: BALANCE - CCPAM - APELLIDOS NOMBRES
               if (!facultadDe(est.programaId)) { omitidos.push(nom + ': falta definir la facultad del programa'); a.lineas.push({ ok: false, t: nom + ': falta definir la facultad del programa, se omitió' }); return; }
               var bal = pdfDe(est, x.prog, x.res, x.fs, false), gz = S.guardados.filter(function (z) { return z.key === key; })[0], conCed = !!(gz && gz.ced);   // el certificado solo sale con la cédula cargada (autora, 04/12/2026)
-              archivos.push({ datos: new Uint8Array(bal.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' });
-              var pp = Promise.resolve();
-              if (conCed) pp = certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
+              var pp = balancePlano(bal, 'Balance académico - ' + sub).then(function (pl) { archivos.push({ datos: new Uint8Array(pl.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' }); });
+              if (conCed) pp = pp.then(function () { return certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo); }).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
               else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               return pp.then(function () {
                 M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;
@@ -2265,7 +2284,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var correo = aj.estadistica ? (g.por || S.sesion.email) : '';
               return apiProm('reservar', { datos: d, loteId: loteId, correo: correo, revision: false }).then(function (res) {
                 var guardarOrig = pdfDeImagenesP(ced.imagenes || []).then(function (b) { return b ? apiProm('guardar-original', { codigo: res.codigo, tipo: 'cedula', ext: 'pdf', archivo: b }) : null; })
-                  .then(function () { return window.Lector ? Promise.resolve(pdfDe(x.est, x.prog, x.res, x.fs, false).output('datauristring').split(',')[1]) : null; })
+                  .then(function () { return window.Lector ? balancePlano(pdfDe(x.est, x.prog, x.res, x.fs, false), 'Balance académico').then(function (pl) { return pl.output('datauristring').split(',')[1]; }) : null; })
                   .then(function (b) { return b ? apiProm('guardar-original', { codigo: res.codigo, tipo: 'balance', ext: 'pdf', archivo: b }) : null; }).catch(function () {});
                 return guardarOrig.then(function () { return pdfPromedio(d, res.codigo, aj); }).then(function (pdf) { return apiProm('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true }); })
                   .then(function () { return Backend.marcarPromedio(g.key, res.codigo); })
@@ -2994,7 +3013,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var ahora = Date.now(); if (ahora - ruedaDecano < 90) return; ruedaDecano = ahora;
     decanoZoom(ev.deltaY < 0 ? 1 : -1);
   }, { passive: false });
-  window.BalanceApp = { obsPend: obsPend, obsTexto: obsTexto, estado: S, pdfDe: pdfDe, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar }; // útil para pruebas
+  window.BalanceApp = { obsPend: obsPend, obsTexto: obsTexto, estado: S, pdfDe: pdfDe, balancePlano: balancePlano, abrir: abrir, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar }; // útil para pruebas
 })();
 </script>
 </body>
