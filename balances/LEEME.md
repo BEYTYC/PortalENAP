@@ -231,3 +231,6 @@ Si el ZIP termina sin omitidos, el cuadro «Descargando balances y certificados�
 
 ## Observaciones del PDF: seguidas y justificadas
 Las observaciones salen en un solo párrafo (sin saltos entre la nota automática y el texto del jefe), justificadas (el último renglón a la izquierda) y con la sangría reducida a ~4,5 pt por lado.
+
+## Observaciones centradas verticalmente
+El texto de OBSERVACIONES queda centrado en el alto del cuadro (`yObs` en `balances/pdf.js`), con el mismo margen arriba y abajo.

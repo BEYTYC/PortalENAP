@@ -233,9 +233,10 @@
     var extraObs = Math.max(0, lsObs.length - 3) * 7.4;     // cada renglón de más agranda el cuadro y baja las firmas
     negro(37.0, TS + 47.9 + extraObs, 574.9, TS + 48.6 + extraObs);
     negro(36.2, TS + 19.7, 37.0, TS + 48.6 + extraObs); negro(574.2, TS + 19.7, 574.9, TS + 48.6 + extraObs);
-    texto('OBSERVACIONES:', xIni, TS + 27.1, 6.1, true);
+    var yObs = (TS + 19.7 + TS + 48.6 + extraObs) / 2 - (lsObs.length - 1) * 7.4 / 2 + 2.2;   // el texto queda centrado verticalmente en el cuadro
+    texto('OBSERVACIONES:', xIni, yObs, 6.1, true);
     lsObs.forEach(function (l, i) {   // justificado: el espacio sobrante se reparte entre las palabras; el último renglón queda a la izquierda
-      var xl = i === 0 ? x0 : xIni, wl = xFin - xl, y = TS + 27.1 + i * 7.4, pal = l.split(' ');
+      var xl = i === 0 ? x0 : xIni, wl = xFin - xl, y = yObs + i * 7.4, pal = l.split(' ');
       if (i === lsObs.length - 1 || pal.length < 2) { texto(l, xl, y, 6.1, false); return; }
       doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1); doc.setTextColor(0, 0, 0);
       var sum = 0; pal.forEach(function (w) { sum += doc.getTextWidth(w); });
