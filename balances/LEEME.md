@@ -234,3 +234,6 @@ Las observaciones salen en un solo párrafo (sin saltos entre la nota automátic
 
 ## Observaciones centradas verticalmente
 El texto de OBSERVACIONES queda centrado en el alto del cuadro (`yObs` en `balances/pdf.js`), con el mismo margen arriba y abajo.
+
+## Decano: aviso de firma y «Reemplazar firma»
+En la ventana del Decano el aviso amarillo «Aún no ha cargado la imagen de su firma» va al final de la lista, justo encima de «Cerrar». Cuando la firma ya está cargada ese lugar muestra «Reemplazar firma». Se quitó el botón «Cargar firma» de la barra de abajo a la derecha.
