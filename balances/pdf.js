@@ -173,7 +173,6 @@
 
     /* filas */
     var gruposOpt = {};
-    var DXM = lineas.some(function (l) { return l.suf; }) ? 8.2 : 4.4;   // las asignaturas marcadas arrancan todas en la misma posición
     lineas.forEach(function (l, i) {
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
@@ -181,11 +180,11 @@
         textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.cod, 269.7, y, fs, false, 'center', 40);
-      var marca = l.suf ? '**' : l.hom ? '*' : '', dx = marca ? DXM : 0;   // asterisco en un canal propio: todos los nombres del pénsum cursado arrancan en la misma posición (autora, 05/12/2026)
-      if (marca) texto(marca, 297.7, y, fs, true, 'left', undefined, [0, 130, 60]);   // el asterisco abre la línea, alineado con el inicio de los demás nombres, en verde (autora, 05/12/2026)
-      textoEl(l.nombre, 297.7 + dx, y, fs, X.cnom1 - 297.7 - dx - 2);
+      var marca = l.suf ? '**' : l.hom ? '*' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
+      textoEl(l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
+      if (marca && l.nota != null) texto(marca, 524.6, y - 2.6, fs * 0.9, true, 'left', undefined, [0, 130, 60]);
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
       texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
