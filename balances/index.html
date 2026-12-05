@@ -875,7 +875,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (falta.length) { aviso('Faltan confirmaciones', falta.join('\n') + '\nMárquelas en «Requisitos del balance vencido» para guardar.'); return; }
     var obs = ((S.res && S.res.notasAuto) || []).concat([String(S.est.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean);   // las mismas que salen en el PDF
     if (obs.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
-      pregunta('Observaciones del balance', 'Estas observaciones saldrán en el balance:\n\n' + obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Desea guardar el balance con estas observaciones?', 'Sí, continuar', 'Cancelar', true).then(function (si) { if (si) guardarConfirmado(); });
+      pregunta('Observaciones del balance', obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Desea guardar el balance con estas observaciones?', 'Sí, continuar', 'Cancelar', true).then(function (si) { if (si) guardarConfirmado(); });
       if (S.dialogo) { S.dialogo.ancho = 'min(640px,94vw)'; render(); }
       return;
     }
