@@ -49,9 +49,10 @@
       extraObsPre = Math.max(0, mn - 3) * 7.4;   // sin tope de renglones: si no caben en una hoja pasan a la segunda página (autora, 05/12/2026)
     }
     var notasPie = [];   // notas debajo del cuadro de observaciones: qué significa cada marca
-    if (res.lineas.some(function (l) { return l.hom; })) notasPie.push('* Asignatura homologada.');
-    if (res.lineas.some(function (l) { return l.suf; })) notasPie.push('** Asignatura aprobada por examen de suficiencia.');
-    if (res.lineas.some(function (l) { return l.fuera; })) notasPie.push('+ Asignatura cargada por fuera del SMA.');
+    var cuenta = function (k) { return res.lineas.filter(function (l) { return l[k]; }).length; };   // cuántas materias llevan cada marca, entre paréntesis (autora, 05/12/2026)
+    if (cuenta('hom')) notasPie.push('* Asignatura homologada. (' + cuenta('hom') + ')');
+    if (cuenta('suf')) notasPie.push('** Asignatura aprobada por examen de suficiencia. (' + cuenta('suf') + ')');
+    if (cuenta('fuera')) notasPie.push('+ Asignatura cargada por fuera del SMA. (' + cuenta('fuera') + ')');
     var notaLinea = notasPie.join('      ');   // todas las notas en una sola fila (autora, 05/12/2026)
     var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + (notaLinea ? 8.4 : 0);
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias

@@ -380,3 +380,5 @@ Solo la administradora: en la vista del balance firmado aparece «Ajustar firmas
 
 ## Observaciones largas: segunda página (05/12/2026)
 Las observaciones ya no se cortan a 7 renglones. Si no caben en una sola hoja Oficio ni con los espacios del encabezado al mínimo y los renglones apretados hasta 9,6 pt, la primera página queda con la tabla y la franja de totales ("Página 1 de 2") y el cuadro de OBSERVACIONES, las notas de marcas, las firmas y el QR pasan a la segunda; las dos hojas son tamaño Carta, nunca Oficio ("Página 2 de 2", con la caja del título repetida). La vista previa muestra todas las páginas y el panel del Decano abre en la última, con botones ‹ › para cambiar de página. La frase «no procede la homologación» ya no se escribe: solo se dice de dónde se homologó. El cierre es «Los ajustes fueron validados por el Jefe de Programa.»
+
+Las notas de marcas (*, **, +) llevan entre paréntesis cuántas asignaturas tienen cada una, p. ej. «* Asignatura homologada. (3)».
