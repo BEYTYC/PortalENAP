@@ -402,3 +402,5 @@ El certificado de promedio sale como imagen (sin texto editable) y además cifra
 La lista de balances (Jefe) y la de pendientes del Decano van siempre en orden alfabético: apellidos y luego nombres, sin distinguir tildes ni mayúsculas (05/12/2026).
 
 Lista de balances: el cuadro de la derecha es más ancho y cada fila muestra la fecha del último estado (firma del Decano, firma del Jefe, envío al Decano o última vez que se guardó/completó); al pasar el mouse dice qué estado y la hora (05/12/2026).
+
+Excel de balances firmados (05/12/2026): congelado hasta la fila 5 y sin columnas fijas; escudo un poco más a la derecha; sin las columnas «Observaciones a revisar», fechas de firma y «Cédula cargada»; «Código del certificado» va justo después de N°; los créditos no pasan del total del programa (p. ej. Administración 133); la cédula es la de la cédula cargada si el SMA trae otro número (misma regla del certificado).
