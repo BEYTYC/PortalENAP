@@ -149,3 +149,10 @@ test('agregarManual: condiciones de la homologación (nota mínima 7,500 y Cienc
   const c = M.nuevoEstado('cn-navales', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
   assert.equal(M.agregarManual(c, Object.assign({}, base, { tipo: 'suficiencia' }), 't').ok, true);
 });
+
+test('agregarManual: el examen de suficiencia exige nota de 8,000 o más', () => {
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const base = { tipo: 'suficiencia', cod: 'X1', nombre: 'Y', crd: 2, nota: '7,999', periodo: '2024-1' };
+  const r = M.agregarManual(e, base, 't'); assert.equal(r.ok, false); assert.match(r.error, /8,000/);
+  assert.equal(M.agregarManual(e, Object.assign({}, base, { nota: '8,000' }), 't').ok, true);
+});
