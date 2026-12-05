@@ -173,8 +173,15 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .deczoom{display:flex;gap:4px;align-items:center;margin-right:6px}.deczoom span{min-width:46px;text-align:center;font-size:11px;color:var(--mute)}
 .dprev{flex:1;min-height:0;display:flex;padding:16px;overflow:auto}
 .decpag{box-shadow:0 4px 18px rgba(15,35,70,.18);background:#fff;flex:none;margin:auto}
-.decgrid.con-obs{grid-template-columns:300px minmax(0,1fr) minmax(300px,380px)}.decobs-lado{min-height:0;overflow-y:auto;padding:12px;border-left:1px solid var(--line);background:rgba(255,255,255,.55)}.decgrid .decobs{margin:0;max-height:none;overflow:visible;text-align:left}.decgrid .decobs p{text-align:left}
-.decobs{margin:8px 20px 0;padding:10px 14px;background:#fff;border:1px solid #BCD3EE;border-left:4px solid #3B82C4;border-radius:10px;box-shadow:0 2px 8px rgba(11,45,92,.08);max-height:24vh;overflow-y:auto;flex:none}.decobs.porrev{background:#FFF8E6;border-color:#EBD08A;border-left-color:#E0A526}.decobs.porrev .lbl{color:#8A5A00}.decobs .lbl{margin-bottom:4px}.decobs-t p{margin:0 0 5px;font-size:12.5px;line-height:1.45;color:var(--ink);white-space:pre-line;text-align:justify}.decfo:hover{background:#FFF1CC}.decobs-t p:last-child{margin-bottom:0}
+.decgrid.con-obs{grid-template-columns:300px minmax(0,1fr) minmax(300px,380px)}.decobs-lado{min-height:0;overflow-y:auto;padding:12px;border-left:1px solid var(--line);background:rgba(255,255,255,.55)}.decgrid .decobs{margin:0;max-height:none;overflow:visible}
+.decobs{margin:8px 20px 0;padding:16px;background:#fff;border:1px solid #DCE7F5;border-radius:16px;box-shadow:0 6px 22px rgba(11,45,92,.09),0 1px 3px rgba(11,45,92,.06);max-height:24vh;overflow-y:auto;flex:none;font-size:12.5px;color:var(--ink)}
+.of-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}.of-ico{flex:none;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#EAF3FE,#D6E7FB);color:#1F5FA8;box-shadow:inset 0 0 0 1px #C9DDF5}
+.of-tt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.of-tt b{font-size:14.5px;color:var(--navy)}.of-tt span{font-size:11.5px;color:var(--mute)}
+.of-pill{flex:none;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:4px 10px;border-radius:999px;background:#EAF3FE;color:#1F5FA8;border:1px solid #C9DDF5}
+.of-sec{margin:14px 0 8px;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#6B87A8}
+.of-res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}.of-res li{position:relative;padding:9px 12px 9px 30px;background:#F4F8FD;border-radius:10px;line-height:1.45;text-align:left;transition:background .15s}.of-res li::before{content:"";position:absolute;left:12px;top:15px;width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#5BA3E6,#2F7BC9);box-shadow:0 0 0 3px #DDEBFA}
+.of-bal{padding:11px 13px;margin-bottom:9px;background:#fff;border:1px solid #E1EAF6;border-radius:12px;box-shadow:0 1px 4px rgba(11,45,92,.05);cursor:pointer;transition:box-shadow .15s,border-color .15s,transform .15s}.of-bal:hover{border-color:#B9D2EF;box-shadow:0 4px 14px rgba(11,45,92,.10);transform:translateY(-1px)}.of-bal:last-child{margin-bottom:0}
+.of-nom{font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px}.of-r{display:flex;flex-direction:column;gap:1px;padding:5px 0;border-top:1px dashed #E3ECF7}.of-r:first-of-type{border-top:0}.of-k{font-size:10.5px;font-weight:600;color:#4A74A6}.of-v{line-height:1.4;text-align:left}
 .decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
 .febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
@@ -1888,19 +1895,21 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
     if (!lin.length && !filas.length && !falta) return '';
     var rev = nm || nd || nf || ni || ndis || ndp;
-    return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="lbl">' + (rev ? 'Para revisar antes de firmar · ' : '') + 'Observaciones ' + (l.length === 1 ? 'del balance pendiente' : 'de los ' + l.length + ' balances pendientes') + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</div>' +
-      '<div class="decobs-t">' + lin.map(function (x) { return '<p><b>' + h(x) + '</b></p>'; }).join('') +
+    var ico = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m9 13 2 2 4-4"/></svg>';
+    return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="of-hd"><span class="of-ico">' + ico + '</span><div class="of-tt"><b>Observaciones</b><span>' + (l.length === 1 ? 'del balance pendiente' : 'de los ' + l.length + ' balances pendientes') + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</span></div>' + (rev ? '<span class="of-pill">Para revisar</span>' : '') + '</div>' +
+      (lin.length ? '<div class="of-sec">Resumen</div><ul class="of-res">' + lin.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (filas.length ? '<div class="of-sec">Por balance</div>' : '') +
       filas.map(function (f) {
         var o = f.o, p = [];
-        if (o.dipl.length) p.push('validadas con el Diplomado de Actualización: ' + o.dipl.join(', '));
-        if (o.distinto.length) p.push('denominación no similar a la del plan: ' + o.distinto.join(', '));
-        if (o.irreg.length) p.push('homologadas desde el Curso Básico o a posgrado: ' + o.irreg.join(', '));
-        if (o.menos.length) p.push('con menos créditos: ' + o.menos.join(', '));
-        if (o.desde.length) p.push('desde diplomados o cursos: ' + o.desde.join(', '));
-        if (o.fuera.length) p.push('por fuera del SMA: ' + o.fuera.join(', '));
-        if (o.extra) p.push('observación del Jefe de Programa: ' + o.extra);
-        return '<p class="decfo" data-act="dec-elegir" data-k="' + h(f.k) + '" style="cursor:pointer"><b>' + h(o.nombre) + '</b> · ' + h(p.join(' · ')) + '.</p>';
-      }).join('') + '</div></div>';
+        if (o.dipl.length) p.push(['Diplomado de Actualización', o.dipl.join(', ')]);
+        if (o.distinto.length) p.push(['Denominación no similar', o.distinto.join(', ')]);
+        if (o.irreg.length) p.push(['Desde el Curso Básico o a posgrado', o.irreg.join(', ')]);
+        if (o.menos.length) p.push(['Con menos créditos', o.menos.join(', ')]);
+        if (o.desde.length) p.push(['Desde diplomados o cursos', o.desde.join(', ')]);
+        if (o.fuera.length) p.push(['Por fuera del SMA', o.fuera.join(', ')]);
+        if (o.extra) p.push(['Observación del Jefe de Programa', o.extra]);
+        return '<div class="of-bal decfo" data-act="dec-elegir" data-k="' + h(f.k) + '"><div class="of-nom">' + h(o.nombre) + '</div>' + p.map(function (r) { return '<div class="of-r"><span class="of-k">' + h(r[0]) + '</span><span class="of-v">' + h(r[1]) + '</span></div>'; }).join('') + '</div>';
+      }).join('') + '</div>';
   }
   function decanoElegir(key) {
     var m = S.modal; if (!m || m.tipo !== 'decano') return;
