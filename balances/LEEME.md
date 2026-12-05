@@ -362,3 +362,6 @@ Los renglones de OBSERVACIONES pasados de 3 agrandan el cuadro y bajan las firma
 - Balances incompletos (falta una materia, nombres cortados, etc.): al Decano no se le deja firmarlos (casilla bloqueada y aviso con el motivo) y no se pueden descargar (individual, ZIP ni desde el editor) hasta que el Jefe los cuadre. Si el balance se firmó y luego cambió, al intentar descargar se vuelve a evaluar, se bloquea y la fila queda como «Por completar» con el motivo.
 - PDF: si ni en Oficio cabe el balance, primero se achican los dos espacios en blanco del encabezado (de 6 a 2,2 pt) antes de apretar los renglones de la tabla. No se toca la altura del título.
 - Equivalencias recordadas: lo que el Jefe cruza a mano (fila del pénsum ↔ materia del SMA) se guarda por programa (`_equivalencias.json` en el servidor) y se aplica solo en los demás balances de ese programa, con la etiqueta «equivalencia recordada». «Quitar equiv.» la deshace solo para ese estudiante. Las homologaciones y materias agregadas a mano no se recuerdan.
+
+## Descarga sin cédula (05/12/2026)
+Sin la cédula cargada no se descarga el ZIP (ni individual ni en grupo): el botón queda deshabilitado y, si se intenta, el estudiante se omite («falta cargar la cédula»). Solo la administradora puede descargar sin cédula (sale solo el balance).
