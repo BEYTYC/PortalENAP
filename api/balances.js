@@ -405,6 +405,24 @@ A.guardarDecano = async (s, nombre) => {
   return n;
 };
 
+/* Tamaño y posición de las firmas por programa: lo fija la administradora y vale para todos los balances de ese programa (autora, 05/12/2026) */
+A.ajusteFirmas = async (s) => { const { valor } = await leerJson('_ajustes.json'); return (valor && valor.firmasProg) || {}; };
+A.guardarAjusteFirmas = async (s, programaId, rol, aj) => {
+  if (!s.admin) throw error('Solo la administradora puede ajustar las firmas.', 403);
+  const pid = String(programaId || '');
+  if (!/^[a-z0-9-]{2,60}$/.test(pid)) throw error('Programa no válido.', 400);
+  if (rol !== 'jefe' && rol !== 'decano') throw error('Firma no válida.', 400);
+  const lim = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : 0));
+  const limpio = aj ? { dx: Math.round(lim(aj.dx, -250, 250) * 100) / 100, dy: Math.round(lim(aj.dy, -80, 80) * 100) / 100, k: Math.round(lim(aj.k || 1, 0.4, 2.5) * 1000) / 1000 } : null;
+  await asegurarCarpeta();
+  await mutar('_ajustes.json', () => ({}), (o) => {
+    o.firmasProg = o.firmasProg || {};
+    if (limpio) { o.firmasProg[pid] = o.firmasProg[pid] || {}; o.firmasProg[pid][rol] = limpio; }
+    else if (o.firmasProg[pid]) { delete o.firmasProg[pid][rol]; if (!Object.keys(o.firmasProg[pid]).length) delete o.firmasProg[pid]; }
+  });
+  return limpio;
+};
+
 A.guardarBalance = async (s, key, json, resumen) => {
   validarClave(key);
   const obj = JSON.parse(json); delete obj.firmasImg; delete obj.firmasDim;
@@ -837,7 +855,7 @@ A.reorganizar = async (s) => {
   return { movidos, pendientes };
 };
 /* Acciones que no exigen acceso al módulo: solo cuenta @enap.edu.co válida (la pantalla muestra "Sin acceso"). */
-const LIBRES = new Set(['infoSesion', 'pendientesDecano', 'firmarDecano', 'cargarBalance', 'miFirma', 'guardarFirma', 'borrarFirma', 'firmasDe']);
+const LIBRES = new Set(['infoSesion', 'pendientesDecano', 'firmarDecano', 'cargarBalance', 'miFirma', 'guardarFirma', 'borrarFirma', 'firmasDe', 'ajusteFirmas']);
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
