@@ -327,7 +327,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     form: { notas: '' }, formErr: null, formAv: null, cargando: false, creando: false, filtro: 'todas', modal: null, firmaForm: { jefe: {} },
     sesion: { nombre: '', email: '', roles: ['jefe'], prueba: true }, msg: null,
     sel: {}, filaBusy: {}, segundoPlano: 0, genFondo: null, grupo: { msg: null, trabajando: false },
-    guardados: [], pendDec: [], pensums: [], electivas: {}, guardando: '', toast: null, dialogo: null, arranque: true, errorArranque: null, fueraPortal: false
+    guardados: [], ajusteProg: {}, pendDec: [], pensums: [], electivas: {}, guardando: '', toast: null, dialogo: null, arranque: true, errorArranque: null, fueraPortal: false
   };
 
   /* ───── servidor: /api/balances (Vercel). Con ?local=1 se usa el navegador solo (pruebas). ───── */
@@ -384,6 +384,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (GAS) return srvAuth('guardarDecano', nombre);
       try { localStorage.setItem('balance.decano', nombre); } catch (e) {}
       return Promise.resolve(nombre);
+    },
+    ajusteFirmas: function () {
+      if (GAS) return srvAuth('ajusteFirmas');
+      try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.ajusteFirmas') || '{}')); } catch (e) { return Promise.resolve({}); }
+    },
+    guardarAjusteFirmas: function (pid, rol, aj) {
+      if (GAS) return srvAuth('guardarAjusteFirmas', pid, rol, aj);
+      try { var o = JSON.parse(localStorage.getItem('balance.ajusteFirmas') || '{}'); o[pid] = o[pid] || {}; if (aj) o[pid][rol] = aj; else delete o[pid][rol]; localStorage.setItem('balance.ajusteFirmas', JSON.stringify(o)); } catch (e) {}
+      return Promise.resolve(aj);
     },
     electivas: function () {
       if (GAS) return srvAuth('listarElectivas');
@@ -1089,18 +1098,27 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function firmaEditable() { return false; }     // la firma va siempre en su sitio, sobre la línea del Jefe de Programa
   function posJefe(est) { return null; }
   /* Tamaño y posición de las firmas ya puestas: solo la administradora los cambia, aun con el balance firmado; no tocan la huella ni anulan firmas (autora, 05/12/2026) */
-  function ajusteFirma(est, rol) { var a = est && est.firmasAjuste && est.firmasAjuste[rol]; return a ? { dx: a.dx || 0, dy: a.dy || 0, k: a.k > 0 ? a.k : 1 } : null; }
+  function ajusteFirma(est, rol) { var a = (est && est.firmasAjuste && est.firmasAjuste[rol]) || (est && S.ajusteProg && S.ajusteProg[est.programaId] && S.ajusteProg[est.programaId][rol]); return a ? { dx: a.dx || 0, dy: a.dy || 0, k: a.k > 0 ? a.k : 1 } : null; }
+  /* El ajuste de una firma se guarda por programa y vale para todos sus balances; el que el balance traía por su cuenta se descarta (autora, 05/12/2026) */
+  function fijarAjusteProg(rol, a) {
+    var pid = S.est && S.est.programaId; if (!pid) return;
+    S.ajusteProg = S.ajusteProg || {};
+    if (a) { S.ajusteProg[pid] = S.ajusteProg[pid] || {}; S.ajusteProg[pid][rol] = a; }
+    else if (S.ajusteProg[pid]) { delete S.ajusteProg[pid][rol]; if (!Object.keys(S.ajusteProg[pid]).length) delete S.ajusteProg[pid]; }
+    if (S.est.firmasAjuste && S.est.firmasAjuste[rol]) { delete S.est.firmasAjuste[rol]; guardar(); }
+    Backend.guardarAjusteFirmas(pid, rol, a).catch(function (err) { S.msg = { t: 'bad', x: 'No se pudo guardar el ajuste de la firma: ' + err.message }; render(); });
+  }
   function barraAjusteFirmas() {
     if (!esAdmin() || !S.est || !S.fs || !(S.fs.jefe || S.fs.decano)) return '';
     function fila(rol, nombre) {
       if (!S.fs[rol]) return '';
       var a = ajusteFirma(S.est, rol) || { dx: 0, dy: 0, k: 1 }, b = function (act, d, t, tit) { return '<button class="btn sm" data-act="' + act + '" data-rol="' + rol + '" data-d="' + d + '" title="' + tit + '" style="min-width:30px;padding:3px 8px">' + t + '</button>'; };
       return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="min-width:96px;font-size:12px">Firma del ' + nombre + '</b>' +
-        '<span class="lbl" style="margin:0">Tamaño</span>' + b('fa-k', '-0.1', '−', 'Más pequeña') + '<span style="min-width:42px;text-align:center;font-size:12px">' + Math.round(a.k * 100) + ' %</span>' + b('fa-k', '0.1', '+', 'Más grande') +
+        '<span class="lbl" style="margin:0">Tamaño</span>' + b('fa-k', '-0.1', '−', 'Más pequeña') + '<span id="fa-pct-' + rol + '" style="min-width:42px;text-align:center;font-size:12px">' + Math.round(a.k * 100) + ' %</span>' + b('fa-k', '0.1', '+', 'Más grande') +
         '<span class="lbl" style="margin:0 0 0 8px">Mover</span>' + b('fa-m', '-3,0', '←', 'A la izquierda') + b('fa-m', '0,-3', '↑', 'Arriba') + b('fa-m', '0,3', '↓', 'Abajo') + b('fa-m', '3,0', '→', 'A la derecha') +
         '<button class="btn sm" data-act="fa-reset" data-rol="' + rol + '" style="margin-left:8px">Restablecer</button></div>';
     }
-    return '<div class="card" style="padding:10px 14px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px"><span class="lbl">Ajustar firmas (administradora): no anula las firmas</span>' + fila('jefe', 'Jefe') + fila('decano', 'Decano') + '</div>';
+    return '<div class="card" style="padding:10px 14px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px"><span class="lbl">Ajustar firmas (administradora): arrastre la firma en la vista previa o use los botones · vale para todos los balances de este programa · no anula las firmas</span>' + fila('jefe', 'Jefe') + fila('decano', 'Decano') + '</div>';
   }
   function selloFirma(iso) {                      // 08/10/2026 05:55 p. m. (hora de Colombia)
     var d = new Date(iso); if (isNaN(d)) return null;
@@ -1117,13 +1135,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: ajusteFirma(est, 'decano') || (idc && idc.pos), fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
                 nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && fd.encargado) || (!decFirmado && extra && extra.decanoEncargado)) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };
+    if (extra && extra.ocultarFirmas) { firmas.jefe.oculta = true; firmas.decano.oculta = true; }   // la vista previa las dibuja encima para poder moverlas con el mouse
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
     if (!JsPDF) throw new Error('No se cargó la librería de PDF (jsPDF). Recargue la página; si sigue igual, revise que el navegador no bloquee scripts.');
     var conCodigo = firmado || !!(extra && extra.decanoVista);   // el QR sale cuando el Jefe ya firmó (y el Decano lo ve antes de firmar)
     return PDF.generar(JsPDF, { prog: prog, estado: est, res: res, logo: imagenesAssets.logo, marca: imagenesAssets.marca, firmas: firmas,
       validacion: conCodigo && window.qrcode ? { QR: window.qrcode, enlace: 'https://enap.vercel.app/verificar', codigo: M.codigoValidacion(est) } : null });
   }
-  function construirPDF(vista) { return pdfDe(S.est, S.prog, S.res, S.fs, vista); }
+  function construirPDF(vista, extra) { return pdfDe(S.est, S.prog, S.res, S.fs, vista, extra); }
   function bajar(blob, nombre) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
     document.body.appendChild(a); a.click(); a.remove();
@@ -1840,28 +1859,29 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return pdfjsListo;
   }
   var tokenPrevia = 0;
-  /* ───── firma movible sobre la vista previa ───── */
-  function montarFirmaMovible(pw, k, T, PW, PH) {
-    var rol = 'jefe', dim = S.dims[rol] || {};
-    var g = PDF.geometriaFirma(rol, dim.w, dim.h, posJefe(S.est));
-    var cx = g.cx, top = g.top, w = g.w;                                  // top es relativo al cuadro de firmas (T)
+  /* ───── firma movible sobre la vista previa (solo la administradora) ─────
+     Se arrastra con el mouse y se cambia de tamaño desde las esquinas; al soltar se guarda para todos los balances del programa (autora, 05/12/2026). */
+  function montarFirmaMovible(pw, k, T, PW, PH, rol) {
+    var fi = firmaDe(S.est, rol); if (!fi || !fi.uri) return;
+    var g0 = PDF.geometriaFirma(rol, fi.w, fi.h, null), aj = ajusteFirma(S.est, rol) || { dx: 0, dy: 0, k: 1 };
+    var ratio = g0.ratio, base = g0.top + g0.h;                               // base: borde inferior de la firma sin ajuste (relativo al cuadro de firmas)
+    var w = g0.w * aj.k, cx = g0.cx + aj.dx, top = base - w * ratio + aj.dy;
     var el = document.createElement('div'); el.className = 'sigdrag'; el.tabIndex = 0;
     el.title = 'Arrastre para mover · esquinas para cambiar el tamaño · flechas para ajustar';
-    el.innerHTML = '<img alt="Firma" draggable="false" src="' + S.imgs[rol] + '">' + ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="hd ' + c + '" data-h="' + c + '"></i>'; }).join('');
+    el.innerHTML = '<img alt="Firma" draggable="false" src="' + fi.uri + '">' + ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="hd ' + c + '" data-h="' + c + '"></i>'; }).join('');
     pw.appendChild(el);
-    function alto() { return w * g.ratio; }
+    function alto() { return w * ratio; }
     function limitar() {
-      w = Math.max(18, Math.min(w, PW)); var h = alto();
-      cx = Math.max(w / 2, Math.min(cx, PW - w / 2));
-      top = Math.max(-T, Math.min(top, PH - T - h));
+      w = Math.max(g0.w * 0.4, Math.min(w, g0.w * 2.5));
+      cx = Math.max(g0.cx - 250, Math.min(cx, g0.cx + 250));
+      var dy = Math.max(-80, Math.min(80, top - (base - alto()))); top = base - alto() + dy;
     }
     function pintar() {
       limitar(); el.style.left = ((cx - w / 2) * k) + 'px'; el.style.top = ((T + top) * k) + 'px'; el.style.width = (w * k) + 'px'; el.style.height = (alto() * k) + 'px';
+      var pc = document.getElementById('fa-pct-' + rol); if (pc) pc.textContent = Math.round(w / g0.w * 100) + ' %';
     }
     function guardarPos() {
-      S.est.firmasPos = S.est.firmasPos || {}; S.est.firmasPos[rol] = { cx: +cx.toFixed(2), top: +top.toFixed(2), w: +w.toFixed(2) };
-      S.posPref = S.est.firmasPos[rol];            // la última posición se usa en los demás balances
-      guardar();
+      fijarAjusteProg(rol, { dx: +(cx - g0.cx).toFixed(2), dy: +(top - (base - alto())).toFixed(2), k: +(w / g0.w).toFixed(3) });
     }
     var drag = null;
     el.addEventListener('pointerdown', function (ev) {
@@ -1876,7 +1896,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (!drag) return;
       if (!drag.h) { cx = drag.cx + (ev.clientX - drag.x) / k; top = drag.top + (ev.clientY - drag.y) / k; pintar(); return; }
       var px = (ev.clientX - drag.r.left) / k, nw = drag.h === 'nw' || drag.h === 'sw' ? drag.ax - px : px - drag.ax;
-      w = Math.max(18, nw); var hh = alto();
+      w = Math.max(g0.w * 0.4, Math.min(nw, g0.w * 2.5)); var hh = alto();
       cx = (drag.h === 'nw' || drag.h === 'sw') ? drag.ax - w / 2 : drag.ax + w / 2;
       top = (drag.h === 'nw' || drag.h === 'ne') ? drag.ay - hh : drag.ay;
       pintar();
@@ -1917,7 +1937,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var mio = ++tokenPrevia;
     cont.innerHTML = '<div class="card vacío" style="height:100%;display:flex;align-items:center;justify-content:center">Armando vista previa…</div>';
     function armar() { try {
-      var docPrev = construirPDF(true), buf = docPrev.output('arraybuffer');
+      var editaFirmas = esAdmin() && S.prevMultipag !== S.est && !!(S.fs && (S.fs.jefe || S.fs.decano)), docPrev = construirPDF(true, editaFirmas ? { ocultarFirmas: true } : null), buf = docPrev.output('arraybuffer');
       return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: buf, useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) {
         var cs = [], p = Promise.resolve(), ancho = 0, vp0 = null;
         for (var n = 1; n <= pdf.numPages; n++) (function (k) { p = p.then(function () { return pdf.getPage(k); }).then(function (page) {
@@ -1930,10 +1950,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         }); })(n);
         return p.then(function () {
           var c = $('#prev'); if (!c || mio !== tokenPrevia || !cs.length) return;
+          if (editaFirmas && cs.length > 1) { S.prevMultipag = S.est; return pintarPrevia(); }   // con varias páginas las firmas no se mueven con el mouse: se vuelven a dibujar en el PDF
           c.innerHTML = '<div class="prevbox"><div class="pgwrap"></div></div>'; var pw = c.firstChild.firstChild; pw.style.width = ancho + 'px';
           cs.forEach(function (cv, i) { if (i) cv.style.marginTop = '10px'; pw.appendChild(cv); });
           c.classList.toggle('prot', vistaProtegida());   // sin las dos firmas: no se imprime, no se copia, no se baja
-          if (firmaEditable() && cs.length === 1) montarFirmaMovible(pw, ancho / vp0.width, docPrev.balanceT, vp0.width, vp0.height);
+          if (editaFirmas && cs.length === 1) ['jefe', 'decano'].forEach(function (rol) { if (S.fs[rol]) montarFirmaMovible(pw, ancho / vp0.width, docPrev.balanceT, vp0.width, vp0.height, rol); });
         });
       }).catch(function (err) { var c = $('#prev'); if (c) c.innerHTML = '<div class="alert warn">No se pudo mostrar la vista previa (' + h(err.message) + '). Puede descargar el PDF igualmente.</div>'; });
     } catch (err) { cont.innerHTML = '<div class="alert bad">No se pudo armar el PDF: ' + h(err.message) + '</div>'; return Promise.resolve(); } }
@@ -3083,12 +3104,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'fa-k' || act === 'fa-m' || act === 'fa-reset') {
       if (!esAdmin() || !S.est) return;
       var rolA = t.getAttribute('data-rol'), dA = t.getAttribute('data-d') || '';
-      S.est.firmasAjuste = S.est.firmasAjuste || {};
       var aA = ajusteFirma(S.est, rolA) || { dx: 0, dy: 0, k: 1 };
-      if (act === 'fa-reset') delete S.est.firmasAjuste[rolA];
-      else if (act === 'fa-k') { aA.k = Math.max(0.4, Math.min(2.5, Math.round((aA.k + parseFloat(dA)) * 10) / 10)); S.est.firmasAjuste[rolA] = aA; }
-      else { var pm = dA.split(','); aA.dx = Math.max(-200, Math.min(200, aA.dx + parseFloat(pm[0]))); aA.dy = Math.max(-60, Math.min(60, aA.dy + parseFloat(pm[1]))); S.est.firmasAjuste[rolA] = aA; }
-      guardar(); render();
+      if (act === 'fa-reset') aA = null;
+      else if (act === 'fa-k') aA.k = Math.max(0.4, Math.min(2.5, Math.round((aA.k + parseFloat(dA)) * 10) / 10));
+      else { var pm = dA.split(','); aA.dx = Math.max(-250, Math.min(250, aA.dx + parseFloat(pm[0]))); aA.dy = Math.max(-80, Math.min(80, aA.dy + parseFloat(pm[1]))); }
+      fijarAjusteProg(rolA, aA); render();
     }
     else if (act === 'reabrir') reabrir();
   });
@@ -3227,7 +3247,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var pdc = Backend.pendientesDecano().then(function (l) { S.pendDec = ordenAlfabetico(l || []); }).catch(function () { S.pendDec = []; });
       var mf = Backend.miFirma().then(function (f) { if (f) aplicarFirma(f); }).catch(function () {});
       if (!S.sesion.roles.length) return Promise.all([assets, pdc, mf]);     // sin facultad asignada: solo puede firmar como Decano si tiene balances pendientes
-      return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), Backend.nombres().then(function (o) { S.nombres = o || {}; M.fijarNombres(S.nombres); }).catch(function () { S.nombres = {}; }), Backend.equivalencias().then(function (o) { S.equivRec = o || {}; M.fijarEquivalencias(S.equivRec); }).catch(function () { S.equivRec = {}; }), pdc, mf]);
+      return Promise.all([assets, refrescarGuardados(), Backend.pensums().then(function (l) { S.pensums = l || []; }).catch(function () { S.pensums = []; }), Backend.electivas().then(function (o) { S.electivas = o || {}; }).catch(function () { S.electivas = {}; }), Backend.ajusteFirmas().then(function (o) { S.ajusteProg = o || {}; }).catch(function () { S.ajusteProg = {}; }), Backend.nombres().then(function (o) { S.nombres = o || {}; M.fijarNombres(S.nombres); }).catch(function () { S.nombres = {}; }), Backend.equivalencias().then(function (o) { S.equivRec = o || {}; M.fijarEquivalencias(S.equivRec); }).catch(function () { S.equivRec = {}; }), pdc, mf]);
     }).then(function () {
       activarFirmaPropia();
       return precargar();
