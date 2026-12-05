@@ -2627,10 +2627,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
   function desdeProgramaHtml(f) {
-    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico de Comando', 'Curso Comando', 'Programas externos a la ENAP', 'Otro']), sel = f.desdeSel || '';   // «Otro» permite escribir el programa a mano (autora, 05/12/2026)   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
-    return '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 260px"><span class="lbl">' + (f.tipo === 'manual' ? 'Programa o curso de origen' : 'Homologada desde el programa') + '</span><select id="mm-desde" style="margin-top:4px"><option value="">Seleccione…</option>' +
-      ops.map(function (n) { return '<option value="' + h(n) + '"' + (sel === n ? ' selected' : '') + '>' + h(n === 'Otro' ? 'Otro (escribir el programa)' : n) + '</option>'; }).join('') + '</select></label>' +
-      (sel === 'Otro' ? '<label class="f" style="flex:1 1 260px"><span class="lbl">¿Cuál programa o curso?</span><input id="mm-desde-otro" value="' + h(f.desdeOtro || '') + '" placeholder="Escriba el programa o curso" autocomplete="off" style="margin-top:4px"></label>' : '') + '</div>';
+    /* «Homologada desde»: solo cuatro orígenes, todo en una línea. «Básico» guarda «Curso Básico de Comando» (así se reconoce en todo el balance); lo ya guardado con otro origen se conserva (autora, 05/12/2026) */
+    var ops = [{ v: 'Curso Básico de Comando', t: 'Básico' }, { v: 'Especialización', t: 'Especialización' }, { v: 'Otra maestría', t: 'Otra maestría' }, { v: 'CCP', t: 'CCP' }], sel = f.desdeSel || '';
+    if (sel === 'Otro') sel = f.desdeOtro || '';
+    if (sel && !ops.some(function (o) { return o.v === sel; })) ops.push({ v: sel, t: sel });
+    return '<label class="f" style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap"><span class="lbl" style="white-space:nowrap;margin:0">' + (f.tipo === 'manual' ? 'Origen' : 'Homologada desde') + '</span><select id="mm-desde" style="flex:1;min-width:0"><option value="">Seleccione…</option>' +
+      ops.map(function (o) { return '<option value="' + h(o.v) + '"' + (sel === o.v ? ' selected' : '') + '>' + h(o.t) + '</option>'; }).join('') + '</select></label>';
   }
   function recordadasChips() {
     var o = (S.electivas && S.est && S.electivas[S.est.programaId]) || {}, l = Object.keys(o).sort().map(function (k) { return o[k]; });
