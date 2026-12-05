@@ -171,7 +171,7 @@
     negro(37.0, 72.1 + G, 574.9, 72.9 + G); negro(37.0, 95.6 + GB, 574.9, 96.3 + GB);                  // cierra el bloque de datos
     negro(37.0, 99.6 + GC, 574.9, 100.3 + GC); negro(37.0, 112.7 + GT, 574.9, 113.4 + GT);   // encabezado de la tabla
     negro(36.2, 72.1 + G, 37.0, 96.3 + GB); negro(453.9, 72.1 + G, 454.7, 96.3 + GB); negro(574.2, 72.1 + G, 574.9, 96.3 + GB);
-    gris(37.0, 83.9 + G + E1, 453.9, 84.6 + G + E1); gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);
+    gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);   // sin la línea entre «Nombres y apellidos» y «Programa académico» (autora, 05/12/2026)
 
     cabecera(1, hojasTot);
 
@@ -179,9 +179,10 @@
     // las dos filas del bloque de datos van centradas verticalmente en su celda (72,9–83,9 y 84,6–95,6)
     var Y1 = 72.9 + G + HR / 2 + 2.3 + 1.3, Y2 = 84.6 + G + E1 + HR / 2 + 2.3 - 1.3;   // nombres y fecha un poco más abajo, programa y periodo un poco más arriba (autora, 05/12/2026)
     texto('NOMBRES Y APELLIDOS:', 47.4, Y1, 6.5, true);
-    texto(nombreCompleto, 135.9, Y1, 6.5, false, 'left', 310);
+    function xIzq(etq) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5); return 47.4 + doc.getTextWidth(etq) + 3.2; }   // el nombre y el programa van pegados a los dos puntos de su etiqueta (autora, 05/12/2026)
+    texto(nombreCompleto, xIzq('NOMBRES Y APELLIDOS:'), Y1, 6.5, false, 'left', 400);
     texto('PROGRAMA ACADÉMICO:', 47.4, Y2, 6.5, true);
-    texto(String(prog.nombre || '').toUpperCase(), 135.9, Y2, 6.5, false, 'left', 310);
+    texto(String(prog.nombre || '').toUpperCase(), xIzq('PROGRAMA ACADÉMICO:'), Y2, 6.5, false, 'left', 400);
     function xValor(etq) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1); return 458.5 + doc.getTextWidth(etq) + 3.2; }   // el valor va pegado a los dos puntos de su etiqueta, con un espacio
     texto('Fecha elaboración:', 458.5, Y1, 6.1, true);
     var hoy = new Date();                      // la fecha de elaboración es siempre la del día en que se genera el PDF
