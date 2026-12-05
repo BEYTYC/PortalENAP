@@ -336,3 +336,12 @@ Las observaciones ya **no dicen** «fueron aprobadas por el Jefe de Programa» (
 
 ## PDF: observaciones largas dentro de la hoja (05/12/2026)
 Los renglones de OBSERVACIONES pasados de 3 agrandan el cuadro y bajan las firmas. Antes ese espacio no se reservaba y, con muchas observaciones, el pie quedaba pegado al borde (hasta 4,7 pt) y no salía en la impresión. Ahora `pdf.js` mide los renglones antes de escoger la hoja y reserva el espacio (`extraObsPre`); la tabla se aprieta lo necesario y el pie queda con unos 34 pt de margen.
+
+## Homologaciones, examen de suficiencia y PDF (05/12/2026)
+- Observaciones: ya no se nombran las homologadas por origen ni se avisa si la denominación es distinta. Solo sale cuántas son (y cuántas vienen de programas externos a la ENAP) y que «la facultad cuenta con los formatos de homologación para todos los casos». Se mantienen las observaciones de menos créditos, Curso Básico, pregrado a posgrado, Diplomado y fuera del SMA.
+- Origen «Programas externos a la ENAP»: nuevo ítem de la lista. Todo origen que no sea un programa de la ENAP (`setProgramasEnap`, desde `programas.js`), Curso Básico, Curso Comando, diplomado o curso cuenta como externo, también en lo ya cargado.
+- Tipo «Examen de suficiencia»: nuevo tipo al agregar asignatura (sin origen); sale en observaciones con su número.
+- PDF: asterisco antes del pénsum cursado en las homologadas (`*`) y doble asterisco en las de suficiencia (`**`), con su nota debajo del cuadro de observaciones. Los códigos largos (p. ej. POS500360) se achican para caber en su columna.
+- Los nombres de asignatura escritos a mano nunca quedan en mayúscula sostenida y se les ponen las tildes (`limpiarNombre`).
+- El resumen del Decano cuenta las observaciones reales de cada balance.
+- Cédula: además del botón «Cargar cédula», se puede arrastrar y soltar el PDF o las imágenes (PNG/JPG) sobre la fila del balance; la fila se resalta con borde punteado azul. Solo funciona donde aparece el botón.

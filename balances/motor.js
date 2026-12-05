@@ -63,6 +63,20 @@
       .replace(/(^|[^A-Za-záéíóúüñÁÉÍÓÚÜÑ])(De|Del|La|Las|Los|Y|E)(?![A-Za-záéíóúüñÁÉÍÓÚÜÑ])/g, function (m, pre, w, i) { return i === 0 ? m : pre + w.toLowerCase(); })
       .replace(/(^|[^A-Za-záéíóúüñÁÉÍÓÚÜÑ])(Ii|Iii|Iv|Vi|Vii|Viii|Ix)(?![A-Za-záéíóúüñÁÉÍÓÚÜÑ])/g, function (m, pre, w) { return pre + w.toUpperCase(); });   // \b no entiende las tildes: «Iván» salía «IVán»
   }
+  /* Nombre de asignatura escrito a mano: nunca en mayúscula sostenida, y con todas las tildes (autora, 05/12/2026) */
+  function limpiarNombre(s) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    var letras = s.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '');
+    if (letras.length >= 3 && s === s.toUpperCase()) s = titulo(s);
+    s = tildar(s, ['técnica técnicas técnico técnicos energética energético estadística matemáticas matemática física química lógica geología hidráulica mecánica electrónica táctica estratégico']);
+    return s.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, function (w) {   // reglas del español que no fallan: -ción/-sión, -logía, -grafía, -gogía, -nomía, -metría
+      var l = w.toLowerCase(), r = l;
+      if (/^[a-zñ]+(c|s)ion(es)?$/.test(l) && !/ones$/.test(l)) r = l.replace(/ion$/, 'ión');
+      else if (/^[a-zñ]+(logia|grafia|gogia|nomia|metria)$/.test(l)) r = l.replace(/ia$/, 'ía');
+      if (r === l) return w;
+      return w === w.toUpperCase() && w.length > 1 ? r.toUpperCase() : w.charAt(0) === w.charAt(0).toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r;
+    });
+  }
   /* Notas: siempre 3 decimales y coma (7,950 · 10,000). */
   function fmtNota(n) {
     if (n == null || n === '' || isNaN(n)) return '';
@@ -356,6 +370,7 @@
     var actual = campo === 'cod' ? fila.cod : campo === 'nombre' ? fila.nombre : campo === 'codVig' ? fila.codVig : campo === 'nombreVig' ? fila.nombreVig : fila.cred;
     var antes = actual == null ? '' : actual;
     valor = String(valor == null ? '' : valor).trim();
+    if (campo === 'nombre' || campo === 'nombreVig') valor = limpiarNombre(valor);
     if (campo === 'cred' && valor !== '') { var n = parseFloat(valor.replace(',', '.')); if (!isFinite(n) || n < 0) return false; valor = String(n); }
     if (valor === String(antes)) return false;
     if (valor === '') delete ed[campo]; else ed[campo] = valor;
@@ -368,13 +383,25 @@
   function registrosManuales(e) {
     return (e.manuales || []).map(function (m, i) {
       var per = m.periodo || ('0000 - ' + (i + 1)), dipl = m.tipo === 'diplomado', nota = +m.nota;
-      return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: m.nombre, crd: +m.crd,
+      return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: limpiarNombre(m.nombre), crd: +m.crd,
                p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.desde || '', mid: m.id, dipl: dipl };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
     });
   }
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
+  /* Programas de la ENAP (los pone la página desde programas.js): un origen que no sea uno de ellos ni Curso Básico, Curso Comando, Diplomado o curso, es un programa externo a la ENAP (autora, 05/12/2026) */
+  var PROG_ENAP = [];
+  function quitarTildes(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function setProgramasEnap(l) { PROG_ENAP = (l || []).map(quitarTildes).filter(Boolean); }
+  var RE_EXTERNOS = /externos?\s+a\s+la\s+enap/i;
+  function esProgramaEnap(d) { var n = quitarTildes(d); return !!n && PROG_ENAP.some(function (x) { return n.indexOf(x) >= 0 || x.indexOf(n) >= 0; }); }
+  function origenExterno(d) {
+    d = String(d || '').trim(); if (!d) return false;
+    if (RE_EXTERNOS.test(d)) return true;
+    if (/curso\s+b[aá]sico|curso\s+comando|^(diplomado|curso)\b/i.test(d)) return false;
+    return PROG_ENAP.length > 0 && !esProgramaEnap(d);
+  }
   function agregarManual(e, d, quien) {
-    var cod = String(d.cod || '').replace(/\s+/g, ' ').trim().toUpperCase(), nombre = String(d.nombre || '').replace(/\s+/g, ' ').trim();
+    var cod = String(d.cod || '').replace(/\s+/g, ' ').trim().toUpperCase(), nombre = limpiarNombre(d.nombre);
     var crd = parseFloat(String(d.crd).replace(',', '.')), nota = parseFloat(String(d.nota).replace(',', '.'));
     var per = String(d.periodo || '').replace(/\s+/g, '').trim();
     if (!cod) return { ok: false, error: 'Escriba el código de la asignatura.' };
@@ -389,9 +416,9 @@
     if (d.tipo === 'manual' && d.exigeDesde && !desde) return { ok: false, error: 'Indique el programa o curso de origen de la asignatura.' };   // autora, 05/12/2026
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-    var tipo = dipl ? 'diplomado' : d.tipo === 'homologada' ? 'homologada' : 'manual';
+    var tipo = dipl ? 'diplomado' : d.tipo === 'suficiencia' ? 'suficiencia' : d.tipo === 'homologada' ? 'homologada' : 'manual';
     e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: (tipo === 'homologada' || tipo === 'manual') ? desde : '' });
-    if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : ''));;
+    if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'suficiencia' ? 'agregó asignatura por examen de suficiencia' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : ''));;
     return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
   }
   function quitarManual(e, id, quien) {
@@ -459,7 +486,7 @@
     if (campo !== 'nombre') return false;   // el código no se edita
     var o = e.optativas.filter(function (x) { return x.reg === regKey; })[0];
     if (!o) return false;
-    valor = String(valor || '').trim();
+    valor = limpiarNombre(valor);
     if (valor === String(antes || '')) return false;
     o[campo] = valor; o._e = 1;
     registrar(e, quien, 'cambió el ' + (campo === 'cod' ? 'código' : 'nombre') + ' de una optativa', '“' + (antes || '—') + '” → “' + valor + '”');
@@ -879,18 +906,18 @@
     var toks = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !/^(del|las|los|para|con|por|una|uno)$/.test(w); }); };
     var parecidos = function (a, b2) { var x = toks(a), y = toks(b2); if (!x.length || !y.length) return true; var com = x.filter(function (w) { return y.indexOf(w) >= 0; }).length; return com / (x.length + y.length - com) >= 0.5 || com / Math.min(x.length, y.length) >= 0.8; };   // «se parece en su texto»
     var cursadoDe = function (l) { return l.tipoMan === 'homologada' ? (l.nombreMan || '') : (l.origen === 'manual' ? (l.nombre || '') : ''); };
-    var distinto = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.nombreVig && cursadoDe(l) && !parecidos(cursadoDe(l), l.nombreVig); });   // agregadas a mano como homologación o elegidas del SMA con el botón de homologación (origen «manual»); las equivalencias automáticas no se marcan
+    var distinto = [];   // «denominación no similar» ya no es observación (autora, 05/12/2026)
     var homo = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan === 'homologada' || cb.indexOf(l) >= 0; });
     var fuera = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'manual' && !l.dipl && cb.indexOf(l) < 0; });   // agregadas a mano, fuera del SMA
     var esCC = function (l) { return /curso\s+comando/i.test(l.desde || ''); };   // el Curso Comando es una especialización: se puede homologar a una maestría y no va en observaciones (autora, 05/12/2026)
     var homoOk = homo.filter(function (l) { return !esCC(l); });
     var hd = homoOk.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
-    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
+    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
     /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (propedéuticos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
     var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
     var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);
-    var rangoOrigen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico/i.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
+    var rangoOrigen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico/i.test(d) || RE_EXTERNOS.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
     var inferior = function (l) { var r = rangoOrigen(l); return r > 0 && r < rangoDest; };
     var disc = discBase;   // con menos créditos que el plan: siempre va en observaciones, sin importar el nivel (autora, 05/12/2026)
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
@@ -905,7 +932,16 @@
     var irregular = function (l) { return !esCC(l) && (esCB(l) || (rangoDest >= 2 && (l.dipl || rangoOrigen(l) === 1))); };   // Curso Básico de Comando: nunca es normal; de pregrado, diplomado o curso a posgrado tampoco
     var irrFrase = function (ls, o) { return 'El balance contiene ' + (ls.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + o + (rangoDest >= 2 ? ' a un programa de posgrado' : '') + ' (' + ls.map(nm).join(', ') + ').'; };   // la aprobación del Jefe de Programa se da con el botón «Sí, aprobar observaciones» al guardar (autora, 05/12/2026)
     var homoIrr = homoOk.filter(irregular), homoReg = homoOk.filter(function (l) { return !irregular(l); });
-    porOrigen(homoReg).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '').replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
+    /* Homologadas: solo se dice cuántas son (y cuántas vienen de programas externos a la ENAP); en el PDF cada una lleva un asterisco antes del pénsum cursado. Ya no se nombran por origen ni se avisa si el nombre es distinto (autora, 05/12/2026) */
+    var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual')); });
+    var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
+    hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; });
+    var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
+    if (hom.length) {
+      notasAuto.push('El balance contiene ' + (hom.length === 1 ? 'una asignatura homologada' : hom.length + ' asignaturas homologadas') + (homExt.length ? (homExt.length === 1 ? ', una de ellas desde un programa externo a la ENAP' : ', ' + homExt.length + ' de ellas desde programas externos a la ENAP') : '') + '.');
+      notasAuto.push('La facultad cuenta con los formatos de homologación para todos los casos.');
+    }
+    if (suf.length) notasAuto.push('El balance contiene ' + (suf.length === 1 ? 'una asignatura aprobada por examen de suficiencia' : suf.length + ' asignaturas aprobadas por examen de suficiencia') + '.');
     porOrigen(homoIrr).forEach(function (g) { notasAuto.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
     if (distinto.length) notasAuto.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
     /* El Diplomado de Actualización no es una homologación: valida las asignaturas que el estudiante no vio (autora, 05/12/2026) */
@@ -926,14 +962,14 @@
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
-      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), desde: homoReg.map(nm), dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
+      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), hom: hom.map(nm), externas: homExt.map(nm), suf: suf.map(nm), desde: [], dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
     };
   }
 
   return {
     normCode: normCode, normTexto: normTexto, titulo: titulo, fmtNota: fmtNota, fmtFecha: fmtFecha,
     promedioPonderado: promedioPonderado, parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, periodoActual: periodoActual, compararPeriodo: compararPeriodo,
-    verificarEstudiante: verificarEstudiante, nuevoEstado: nuevoEstado, registrar: registrar,
+    verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
     agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
