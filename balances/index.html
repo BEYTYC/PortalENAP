@@ -2844,6 +2844,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   render();
   iniciar();
+  var ruedaDecano = 0;
+  document.addEventListener('wheel', function (ev) {   // en la vista previa del Decano la rueda del mouse acerca y aleja (con Shift desplaza normal)
+    var m = S.modal; if (!m || m.tipo !== 'decano' || !m.page || ev.shiftKey || !ev.target.closest || !ev.target.closest('#dprev')) return;
+    ev.preventDefault();
+    var ahora = Date.now(); if (ahora - ruedaDecano < 90) return; ruedaDecano = ahora;
+    decanoZoom(ev.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
   window.BalanceApp = { estado: S, pdfDe: pdfDe, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar }; // útil para pruebas
 })();
 </script>

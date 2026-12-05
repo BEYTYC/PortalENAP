@@ -245,3 +245,6 @@ En la ventana del Decano el aviso amarillo «Aún no ha cargado la imagen de su 
 
 ## Firma obligatoria del Jefe y cuadros de avance
 Sin la imagen de la firma cargada, «Firmar como Jefe de Programa» queda deshabilitado (con aviso si se intenta). Los cuadros de avance (firmar en grupo, ZIP, promedios) se quitan solos al terminar sin problemas; si hubo omitidos o avisos quedan abiertos con «Cerrar».
+
+## Decano: zoom con la rueda del mouse
+En la vista previa del Decano la rueda acerca (hacia arriba) y aleja (hacia abajo) de a 25 %, entre 50 % y 400 %. Con Shift pulsado la rueda desplaza normalmente.
