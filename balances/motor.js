@@ -405,7 +405,7 @@
   function origenExterno(d) {
     d = String(d || '').trim(); if (!d) return false;
     if (RE_EXTERNOS.test(d)) return true;
-    if (/curso\s+b[aá]sico|curso\s+comando|^(diplomado|curso)\b/i.test(d)) return false;
+    if (/curso\s+b[aá]sico|curso\s+comando|^(diplomado|curso)\b|^(especializaci[oó]n|otra\s+maestr[ií]a|ccp)$/i.test(d)) return false;
     return PROG_ENAP.length > 0 && !esProgramaEnap(d);
   }
   var NOTA_MIN_SUF = 8, NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // programas de Ciencias Navales: sin homologación, salvo estudiantes de comisión
@@ -794,7 +794,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.nombreMan = reg.nombre || '';
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.nombreMan = reg.nombre || '';
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -847,6 +847,15 @@
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
+        /* Electivas I, II, III…: siempre de menor a mayor número romano; las que no terminan en número romano conservan su lugar (autora, 05/12/2026) */
+        (function () {
+          var ROM = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+          var rom = function (f) { var m = /\b(I|II|III|IV|V|VI|VII|VIII|IX|X)\s*$/i.exec(String(f.nombre || '').trim()); return m ? ROM[m[1].toUpperCase()] : 0; };
+          var pos = [], con = [];
+          filas.forEach(function (f, i) { if (rom(f)) { pos.push(i); con.push(f); } });
+          con.sort(function (x, y) { return rom(x) - rom(y); });
+          pos.forEach(function (i, k) { filas[i] = con[k]; });
+        })();
         var satisfecho = credSel >= it.req && it.req > 0 ? true : (it.req === 0 ? filas.length > 0 : false);
         bloques.push({ id: it.id, label: it.label, area: it.area, req: it.req, sel: credSel, ok: satisfecho });
         filas.forEach(function (f, i) { f.etiqueta = i === 0 ? it.label : ''; lineas.push(f); });
@@ -939,7 +948,7 @@
     var homoOk = homo.filter(function (l) { return !esCC(l); });
     var hd = homoOk.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
-    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
+    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : /^especializaci[oó]n$/i.test(d) ? 'una especialización' : /^otra\s+maestr[ií]a$/i.test(d) ? 'otra maestría' : /^ccp$/i.test(d) ? 'el CCP' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
     /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (propedéuticos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
     var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
     var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);
@@ -959,7 +968,16 @@
     var irrFrase = function (ls, o) { var des = rangoDest >= 2 ? 'posgrado' : 'pregrado'; return (ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + ls.length + ' asignaturas') + ' desde ' + o + ' a un programa de ' + des + ' (' + ls.map(nm).join(', ') + ').'; };   // sin decir «no procede»: solo el hecho (autora, 05/12/2026)   // Curso Básico: no se homologa a pregrado ni a posgrado; pregrado, diplomados y cursos: no a posgrado (autora, 05/12/2026)
     var homoIrr = homoOk.filter(irregular), homoReg = homoOk.filter(function (l) { return !irregular(l); });
     /* Homologadas: solo se dice cuántas son (y cuántas vienen de programas externos a la ENAP); en el PDF cada una lleva un asterisco antes del pénsum cursado. Ya no se nombran por origen ni se avisa si el nombre es distinto (autora, 05/12/2026) */
-    var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual')); });
+    /* Una materia del SMA vinculada a mano a otra fila es homologada solo si se cursó en OTRO programa; si el SMA dice que es el mismo programa (cambió de código, no de programa) es cursada normal, aunque el nombre sea igual o distinto. Sin dato de programa se usa el nombre (autora, 05/12/2026) */
+    var mismoNombre = function (l) {
+      var pd = normTexto(prog && prog.nombre), po = normTexto(l.progOrigen);
+      if (pd && po) return pd === po || pd.indexOf(po) >= 0 || po.indexOf(pd) >= 0;
+      var a = normTexto(l.nombreVig), c = normTexto(l.nombre); return !!a && !!c && (a === c || (l.nombreTruncado && (a.indexOf(c.replace(/ ?\.\.\.$/, '')) === 0 || c.indexOf(a) === 0)));
+    };
+    /* CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física): las materias que vienen de Ciencias no son homologación (autora, 05/12/2026) */
+    var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
+    var ccpCiencias = function (l) { return CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.tipoMan === 'homologada' ? l.desde : (l.progOrigen || l.desde))); };
+    var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });

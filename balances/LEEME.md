@@ -387,3 +387,13 @@ Firmas separadas: Jefe a la izquierda y Decano a la derecha, con el QR de valida
 
 ## Verificación del QR del balance (05/12/2026)
 El código BA-AAAA-XXXXXX sale de `BalanceMotor.codigoValidacion` (programa, cédula y huella del contenido), así el Decano ve el QR antes de firmar. El QR aparece cuando el Jefe firma. Al firmar el Decano, el servidor registra el código en `_validaciones.json`. La consulta pública es `GET /api/balances?verificar=BA-...` (nombre, cédula parcial, programa y firmas) y la página `/verificar?balance=BA-...` la muestra. Si el contenido cambia, cambia el código; el registro solo existe para balances firmados por ambos. Firmas: Jefe a la izquierda, QR al centro, Decano a la derecha.
+
+Estado en una sola línea (columna más ancha, sin partir «Aprobada - Homologada»). Las electivas se ordenan siempre I, II, III por el número romano del nombre (05/12/2026).
+
+Una materia del SMA que se vincula a mano a otra fila es homologada solo si se cursó en otro programa (el programa del encabezado del SMA contra el del balance); si es el mismo programa, aunque haya cambiado el código, se cuenta como cursada normal. Sin dato de programa se compara el nombre (05/12/2026).
+
+Equivalencia no es homologación: equivalencia = mismo programa con otro código; homologación = viene de otro programa. En CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física) las materias que vienen de Ciencias no cuentan como homologadas ni llevan asterisco (05/12/2026).
+
+QR del balance: si debajo de las firmas sobra hoja (balance corto, Carta) va abajo a la izquierda con la leyenda a su derecha («Este balance fue creado automáticamente en el Portal Estadístico…»), como en los certificados; si no sobra (Oficio lleno o dos hojas) va al centro entre las firmas (05/12/2026).
+
+«Homologada desde» ofrece: Básico (guarda «Curso Básico de Comando»), Especialización, Otra maestría, CCP y Programa externo a la ENAP, en una sola línea; lo ya guardado con otro origen se conserva. En observaciones salen como «el Curso Básico», «una especialización», «otra maestría» y «el CCP» (05/12/2026).
