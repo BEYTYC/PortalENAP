@@ -400,6 +400,7 @@
     if (/curso\s+b[aá]sico|curso\s+comando|^(diplomado|curso)\b/i.test(d)) return false;
     return PROG_ENAP.length > 0 && !esProgramaEnap(d);
   }
+  var NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // Cadete Naval Regular y Cadete de Infantería de Marina
   function agregarManual(e, d, quien) {
     var cod = String(d.cod || '').replace(/\s+/g, ' ').trim().toUpperCase(), nombre = limpiarNombre(d.nombre);
     var crd = parseFloat(String(d.crd).replace(',', '.')), nota = parseFloat(String(d.nota).replace(',', '.'));
@@ -413,6 +414,10 @@
     var mp = per.match(/^(\d{4})-?([1-4])$/); if (!per) return { ok: false, error: 'Escriba el periodo, por ejemplo 2023-1.' }; if (!mp) return { ok: false, error: 'El periodo se escribe así: 2023-1.' }; per = mp[1] + ' - ' + mp[2];
     var desde = String(d.desde || '').replace(/\s+/g, ' ').trim().slice(0, 100);
     if (d.tipo === 'homologada' && !desde) return { ok: false, error: 'Indique desde qué programa se homologa la asignatura.' };
+    if (d.tipo === 'homologada') {   // condiciones de la homologación (autora, 05/12/2026)
+      if (PROG_SIN_HOMOL.indexOf(e.programaId) >= 0) return { ok: false, error: 'Los estudiantes de pregrado incorporados como Cadete Naval Regular y Cadete de Infantería de Marina no pueden solicitar homologación de asignaturas.' };
+      if (nota < NOTA_MIN_HOMOL) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
+    }
     if (d.tipo === 'manual' && d.exigeDesde && !desde) return { ok: false, error: 'Indique el programa o curso de origen de la asignatura.' };   // autora, 05/12/2026
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
