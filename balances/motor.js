@@ -866,7 +866,7 @@
     var homoOk = homo.filter(function (l) { return !esCC(l); });
     var hd = homoOk.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
-    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico de Comando' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : 'el programa de ' + d; };
+    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : 'el programa de ' + d; };
     /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (propedéuticos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
     var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
     var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);

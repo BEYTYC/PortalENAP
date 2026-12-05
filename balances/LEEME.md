@@ -291,3 +291,5 @@ Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBS
 
 ## Homologación irregular a posgrado (05/12/2026, 07:07)
 Pregrado → pregrado se puede (sin observación). Especialización → maestría se puede (el Curso Comando equivale a una especialización y no va en observaciones). **De pregrado, Diplomado o Curso (Curso Básico de Comando) a una especialización o maestría no está prevista**, pero los Jefes de Programa la hacen: sale en OBSERVACIONES «…desde X a un programa de posgrado (…). Esta homologación no está prevista y fue aprobada por el Jefe de Programa.». El resumen del Decano la cuenta en su propia línea.
+
+- En OBSERVACIONES el Curso Básico de Comando se llama siempre solo «Curso Básico» (en la lista de origen del formulario conserva su nombre completo).
