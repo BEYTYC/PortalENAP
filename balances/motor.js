@@ -874,7 +874,8 @@
       totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
-      registros: registros, sma: sma, notasAuto: notasAuto
+      registros: registros, sma: sma, notasAuto: notasAuto,
+      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), desde: hd.map(function (l) { return l.nombreVig || l.nombre || l.cod; }) }   // para el resumen del Decano
     };
   }
 

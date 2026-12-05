@@ -173,7 +173,7 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .deczoom{display:flex;gap:4px;align-items:center;margin-right:6px}.deczoom span{min-width:46px;text-align:center;font-size:11px;color:var(--mute)}
 .dprev{flex:1;min-height:0;display:flex;padding:16px;overflow:auto}
 .decpag{box-shadow:0 4px 18px rgba(15,35,70,.18);background:#fff;flex:none;margin:auto}
-.decobs{margin:8px 20px 0;padding:10px 14px;background:#fff;border:1px solid #BCD3EE;border-left:4px solid #3B82C4;border-radius:10px;box-shadow:0 2px 8px rgba(11,45,92,.08);max-height:24vh;overflow-y:auto;flex:none}.decobs.porrev{background:#FFF8E6;border-color:#EBD08A;border-left-color:#E0A526}.decobs.porrev .lbl{color:#8A5A00}.decobs .lbl{margin-bottom:4px}.decobs-t p{margin:0 0 5px;font-size:12.5px;line-height:1.45;color:var(--ink);white-space:pre-line;text-align:justify}.decobs-t p:last-child{margin-bottom:0}
+.decobs{margin:8px 20px 0;padding:10px 14px;background:#fff;border:1px solid #BCD3EE;border-left:4px solid #3B82C4;border-radius:10px;box-shadow:0 2px 8px rgba(11,45,92,.08);max-height:24vh;overflow-y:auto;flex:none}.decobs.porrev{background:#FFF8E6;border-color:#EBD08A;border-left-color:#E0A526}.decobs.porrev .lbl{color:#8A5A00}.decobs .lbl{margin-bottom:4px}.decobs-t p{margin:0 0 5px;font-size:12.5px;line-height:1.45;color:var(--ink);white-space:pre-line;text-align:justify}.decfo:hover{background:#FFF1CC}.decobs-t p:last-child{margin-bottom:0}
 .decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
 .febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
@@ -1734,12 +1734,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (err) { m.enviando = false; m.err = err.message; render(); });
   }
   function abrirDecano(directo) {
+    S.obsDec = {};
     S.modal = { tipo: 'decano', directo: !!directo, zoom: 1, sel: {}, msg: null, trabajando: false, cur: null, canvas: null, cargando: false, err: null, tok: 0, doc: null };
     render();
     function mostrar(l) {
       S.pendDec = l || [];
       if (S.modal && S.modal.tipo === 'decano') S.modal.listo = true;
-      if (S.modal && S.modal.tipo === 'decano') { if (S.pendDec.length) decanoElegir(S.pendDec[0].key); else render(); }
+      if (S.modal && S.modal.tipo === 'decano') { if (S.pendDec.length) { decanoElegir(S.pendDec[0].key); resumenObsDec(); } else render(); }
     }
     Backend.pendientesDecano().then(function (l) {
       if ((l && l.length) || !esAdmin() || !GAS) { mostrar(l); return; }
@@ -1784,7 +1785,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div><div class="decder"><div class="decbarra"><b style="font-size:14px;color:var(--navy)">Firmar Balances Académicos</b><span style="flex:1"></span>' +
         (actual && m.doc ? '<span class="deczoom"><button class="btn sm" data-act="dec-zoom" data-z="-1" title="Alejar" aria-label="Alejar">−</button><span>' + Math.round((m.zoom || 1) * 100) + ' %</span><button class="btn sm" data-act="dec-zoom" data-z="1" title="Acercar" aria-label="Acercar">+</button><button class="btn sm" data-act="dec-zoom" data-z="0" title="Ajustar a la pantalla">Ajustar</button></span>' : '') + '</div>' +
         '<div id="dprev" class="dprev prot"></div></div></div>' +
-      (actual && m.obs && m.obs.length ? '<div class="decobs' + (m.rev ? ' porrev' : '') + '"><div class="lbl">' + (m.rev ? 'Para revisar antes de firmar · Observaciones del balance' : 'Observaciones del balance') + '</div><div class="decobs-t">' + m.obs.map(function (x) { return '<p>' + h(x) + '</p>'; }).join('') + '</div></div>' : '') +
+      vObsDec() +
       (m.msg ? '<div class="alert ' + m.msg.t + '" style="margin:8px 20px 0">' + h(m.msg.x) + '</div>' : '') +
       '<div class="decpie">' + cerrar + '<span style="flex:1"></span>' + '<button class="btn pri" data-act="dec-firmar"' + (n && !m.trabajando && S.firma ? '' : ' disabled') + '>' + (m.trabajando ? 'Firmando…' : 'Firmar como Decano (' + n + ')') + '</button></div></div>';
   }
@@ -1816,15 +1817,49 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       c.scrollLeft += (r.left + x) - (rc.left + c.clientWidth / 2); c.scrollTop += (r.top + y) - (rc.top + c.clientHeight * 0.6);
     }).catch(function () {});
   }
+  /* Resumen de observaciones de TODOS los balances pendientes del Decano, en un solo cuadro (autora, 05/12/2026) */
+  function resumenObsDec() {
+    var c = S.obsDec = S.obsDec || {}, l = S.pendDec || [], pend = l.filter(function (g) { return !c[g.key]; }), m = S.modal;
+    if (!pend.length) return Promise.resolve();
+    var i = 0;
+    function uno() {
+      if (i >= pend.length || !S.modal || S.modal !== m) return Promise.resolve();
+      var g = pend[i++];
+      return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
+        var h = (x.res && x.res.homol) || { menos: [], desde: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
+        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, extra: extra };
+      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
+    }
+    return Promise.all([uno(), uno(), uno()]);
+  }
+  function vObsDec() {
+    var c = S.obsDec || {}, l = S.pendDec || [], hechos = l.filter(function (g) { return c[g.key]; }), falta = l.length - hechos.length;
+    if (!l.length) return '';
+    var nm = 0, nd = 0, filas = [];
+    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; if (o.menos.length || o.desde.length || o.extra) filas.push({ k: g.key, o: o }); });
+    var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
+    var lin = [];
+    if (nm) lin.push('Los balances contienen ' + pl(nm, 'asignatura homologada', 'asignaturas homologadas') + ' con menos créditos que las del plan de estudio.');
+    if (nd) lin.push('Los balances contienen ' + pl(nd, 'asignatura homologada', 'asignaturas homologadas') + ' desde diplomados o cursos.');
+    if (!lin.length && !filas.length && !falta) return '';
+    var rev = nm || nd;
+    return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="lbl">' + (rev ? 'Para revisar antes de firmar · ' : '') + 'Observaciones de ' + (l.length === 1 ? 'el balance' : 'los ' + l.length + ' balances') + ' pendientes' + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</div>' +
+      '<div class="decobs-t">' + lin.map(function (x) { return '<p><b>' + h(x) + '</b></p>'; }).join('') +
+      filas.map(function (f) {
+        var o = f.o, p = [];
+        if (o.menos.length) p.push('con menos créditos: ' + o.menos.join(', '));
+        if (o.desde.length) p.push('desde diplomados o cursos: ' + o.desde.join(', '));
+        if (o.extra) p.push('observación del Jefe de Programa: ' + o.extra);
+        return '<p class="decfo" data-act="dec-elegir" data-k="' + h(f.k) + '" style="cursor:pointer"><b>' + h(o.nombre) + '</b> · ' + h(p.join(' · ')) + '.</p>';
+      }).join('') + '</div></div>';
+  }
   function decanoElegir(key) {
     var m = S.modal; if (!m || m.tipo !== 'decano') return;
-    m.cur = key; m.canvas = null; m.doc = null; m.obs = null; m.rev = false; m.err = null; m.cargando = true; m.msg = null;
+    m.cur = key; m.canvas = null; m.doc = null; m.err = null; m.cargando = true; m.msg = null;
     var mio = ++m.tok; render();
     cargarEstado(key).then(function (est) { return evaluar(est); }).then(function (x) {
       if (mio !== m.tok) return;
       var pend = S.pendDec.filter(function (g) { return g.key === key; })[0], nd = pend && pend.dec && pend.dec.nombre || (((S.firma && S.firma.grado) ? S.firma.grado + ' ' : '') + String(S.sesion.nombre || '').toUpperCase()).trim();
-      m.obs = ((x.res && x.res.notasAuto) || []).concat([String(x.est.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean);   // lo mismo que sale en OBSERVACIONES del PDF: el Decano lo ve aparte (autora, 05/12/2026)
-      m.rev = m.obs.some(function (x) { return /homologad|homologaciones/i.test(x); });   // homologaciones (Curso Básico, Diplomado, menos créditos): el Decano debe revisarlas antes de firmar
       var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd, decanoEncargado: !!(pend && pend.dec && pend.dec.encargado) }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
       return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
         if (mio !== m.tok) return;
@@ -1853,12 +1888,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }, Promise.resolve()).then(function () { S.avance = null; window.onbeforeunload = null; return { firmados: hechosD, avisoCorreo: avisosD.join(' · ') }; }, function (err) {
       S.avance = null; window.onbeforeunload = null; err.firmadosAntes = hechosD; throw err;
     }).then(function (r) {
-      m.trabajando = false; m.sel = {}; keys.forEach(function (k) { delete S.firmasBal[k]; });
+      m.trabajando = false; m.sel = {}; keys.forEach(function (k) { delete S.firmasBal[k]; delete (S.obsDec || {})[k]; });
       m.msg = { t: r.firmados && !r.avisoCorreo ? 'ok' : 'warn', x: (r.firmados ? r.firmados + (r.firmados === 1 ? ' balance firmado.' : ' balances firmados.') : 'No se firmó ningún balance.') + (r.avisoCorreo ? ' El correo al Jefe de Programa no pudo salir (' + r.avisoCorreo + ').' : ' Se avisó por correo al Jefe de Programa.') };
       return Backend.pendientesDecano().then(function (l) {
         S.pendDec = l || [];
         if (r.firmados && S.pendDec.length) m.msg.x += ' Quedan ' + S.pendDec.length + ' pendientes' + (S.pendDec.length > MAX_DEC ? ' (' + tandasDec(S.pendDec.length) + ' tandas más)' : '') + ': elija la siguiente tanda.';
         if (r.firmados && S.pendDec.length) m.resumen = { n: r.firmados, quedan: S.pendDec.length, aviso: !!r.avisoCorreo };   // cuadro con el resultado de esta tanda
+        resumenObsDec();
         var sigue = S.pendDec.some(function (g) { return g.key === m.cur; });
         if (sigue) { render(); return; }
         m.cur = null; m.canvas = null; m.doc = null;

@@ -267,3 +267,6 @@ En la pantalla de firma del Decano, bajo el balance y encima de «Cerrar / Firma
 - «El balance contiene asignaturas homologadas con menos créditos que los del plan de estudios (asignaturas).»
 - «El balance contiene asignaturas homologadas desde diplomados o cursos (asignaturas).» (Curso Básico y Diplomado juntos; en singular si es una sola).
 - Cierre: «Las homologaciones, incluida la diferencia de créditos, fueron aprobadas por el Jefe de Programa.» (sin la parte de créditos si no la hay; en singular si es una).
+
+## Resumen de observaciones para el Decano (05/12/2026)
+El recuadro bajo la vista previa del Decano ya no muestra solo el balance abierto: junta las observaciones de **todos** los balances pendientes. Arriba, los totales («Los balances contienen X asignaturas homologadas con menos créditos que las del plan de estudio», «…desde diplomados o cursos»); abajo, una línea por estudiante (al pulsarla se abre ese balance) con sus asignaturas y la observación escrita por el Jefe de Programa. Los balances se revisan en segundo plano (el título dice «revisando N de M…» mientras termina) y el recuadro sale en amarillo «Para revisar antes de firmar» si hay homologaciones. Datos: `res.homol` de `motor.js`.
