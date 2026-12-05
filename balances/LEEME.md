@@ -433,3 +433,22 @@ Origen de la homologación (05/12/2026): el chip de estado de una asignatura hom
 
 Observaciones vs. pie del PDF (05/12/2026): la frase «Se homologó/homologaron… con un número de créditos inferior» solo cuenta asignaturas con la marca de homologada (las del pie «* Asignatura homologada»). Las que tienen menos créditos pero entraron por equivalencia o código editado salen como «Se registró/registraron… por equivalencia…», para que ambos conteos cuadren.
 Ajuste de firmas con el mouse (05/12/2026): en la vista previa, la administradora ve cada firma ya puesta con un marco; se arrastra para moverla y se cambia el tamaño desde las esquinas (también flechas del teclado y los botones de la barra). El ajuste se guarda POR PROGRAMA (`_ajustes.json` → `firmasProg`, acciones `ajusteFirmas` y `guardarAjusteFirmas`, solo administradora) y vale para todos los balances de ese programa, firmados o no; el ajuste que un balance traía por su cuenta se descarta al ajustar. Con varias páginas la vista previa no ofrece el arrastre (quedan los botones).
+
+Asignatura dirigida (05/12/2026): nuevo tipo en «Agregar asignatura manualmente» (junto a «Cargue fuera del SMA», que no cambia). Pide el programa en el que el estudiante vio la asignatura (texto libre, obligatorio) y se guarda en `desde` con `tipo: 'dirigida'`. En el PDF se marca con `#` a la derecha de la nota y lleva su nota al pie con el programa: «# Asignatura dirigida (Programa). (n)»; en la lista el chip dice «Aprobada - Asignatura dirigida · Programa». No entra en observaciones ni se toma como homologada ni como del Curso Básico.
+
+Firmas (05/12/2026): se quitó la barra «Ajustar firmas» con botones de tamaño y mover; el ajuste es solo directo en la vista previa (arrastrar, esquinas, flechas del teclado; doble clic sobre la firma la devuelve a su lugar de plantilla).
+
+Tabla de revisión (05/12/2026): las columnas Pénsum vigente y Pénsum cursado son más anchas y Estado más angosta (19 %); las reglas de la columna Estado y de los nombres ahora van por clase (`.est`, `.nomv`, `.nomc`) y no por posición, porque en las filas de electivas la celda «Añadir» ocupa dos columnas y el estado salía corrido respecto a las demás filas.
+
+Firmas (05/12/2026): el ajuste con el mouse se puede cambiar cuantas veces se quiera y solo se guarda (por programa) al pulsar «Atrás» o «Reiniciar»; mientras tanto vale en la vista previa.
+
+Chip de origen (05/12/2026): ya no se muestra la etiqueta «equivalencia recordada» junto al estado (la equivalencia sigue aplicándose igual; solo se quita el rótulo).
+
+Maestría en Gestión Logística (05/12/2026): toda materia cursada en la Especialización en (Gestión) Logística y cruzada por código o por equivalencia automática sale como homologada (asterisco, chip «Homologada desde Especialización» y conteo en el pie). Solo aplica a esa pareja de programas. Las materias que no tienen fila en la plantilla del repo (plan anterior) no aparecen en el balance: depende de adoptar la plantilla nueva de la Maestría.
+
+Título del pénsum (05/12/2026): cuando el balance usa una reforma de pénsum (no la vigente), la columna «Pénsum vigente» del PDF y de la tabla de revisión lleva el nombre de la reforma («REFORMA PÉNSUM 2023»); si el nombre no trae la palabra «pénsum» se antepone («PÉNSUM 2021-1»). Con el pénsum vigente sigue diciendo «Pénsum vigente».
+
+Título del pénsum (05/12/2026, ajuste): la columna dice «PÉNSUM 2025-2» (el año de la reforma, sin «reforma» ni «vigente»); solo si el programa no tiene reforma escrita dice «PÉNSUM VIGENTE». Reformas escritas (`vigenteNombre` en `programas.js`): Ciencias Navales Navales 2024-1, Infantería de Marina 2024-2, Ing. Electrónica 2021-1, Ing. Naval 2025-1, Ciencias Náuticas Puente 2025-2, Ciencias Náuticas Máquinas 2025-1, Oceanografía Física 2022-1, Maestría en Ing. Naval 2025-2.
+Encabezado del PDF (05/12/2026): «Nombres y apellidos» y «Fecha elaboración» bajan 1,3 pt; «Programa académico» y «Periodo de terminación» suben 1,3 pt.
+
+Franja de totales del PDF (05/12/2026): «Total créditos aprobados» baja 1,3 pt y «Promedio ponderado acumulado» sube 1,3 pt (etiqueta y valor).

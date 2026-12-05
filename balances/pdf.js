@@ -33,6 +33,11 @@
     return [t, ''];
   }
 
+  /* Título de la columna del pénsum: «PÉNSUM 2025-2» (el año de la reforma, sin las palabras «reforma» ni «vigente»); solo si el programa no tiene reforma escrita dice «PÉNSUM VIGENTE» (autora, 05/12/2026) */
+  function tituloPensum(prog) {
+    var n = String((prog && prog.pensumNombre) || '').replace(/\b(reforma|p[eé]nsum)\b/gi, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    return !n || n === 'VIGENTE' ? 'PÉNSUM VIGENTE' : 'PÉNSUM ' + n;
+  }
   function generar(JsPDF, o) {
     var G = G0;   // espacio en blanco del encabezado: se reduce solo cuando hace falta más espacio (autora, 05/12/2026)
     var prog = o.prog, e = o.estado, res = o.res;
@@ -53,6 +58,7 @@
     if (cuenta('hom')) notasPie.push('* Asignatura homologada. (' + cuenta('hom') + ')');
     if (cuenta('suf')) notasPie.push('** Asignatura aprobada por examen de suficiencia. (' + cuenta('suf') + ')');
     if (cuenta('fuera')) notasPie.push('+ Asignatura cargada por fuera del SMA. (' + cuenta('fuera') + ')');
+    if (cuenta('dirigida')) { var pd = []; res.lineas.forEach(function (l) { if (l.dirigida && l.desde && pd.indexOf(l.desde) < 0) pd.push(l.desde); }); notasPie.push('# Asignatura dirigida' + (pd.length ? ' (' + pd.join('; ') + ')' : '') + '. (' + cuenta('dirigida') + ')'); }
     var notaLinea = notasPie.join('      ');   // todas las notas en una sola fila (autora, 05/12/2026)
     var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + (notaLinea ? 8.4 : 0);
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
@@ -163,7 +169,7 @@
 
     var nombreCompleto = (e.estudiante.nombres + ' ' + e.estudiante.apellidos).replace(/\s+/g, ' ').trim().toUpperCase();
     // las dos filas del bloque de datos van centradas verticalmente en su celda (72,9–83,9 y 84,6–95,6)
-    var Y1 = 72.9 + G + HR / 2 + 2.3, Y2 = 84.6 + G + E1 + HR / 2 + 2.3;
+    var Y1 = 72.9 + G + HR / 2 + 2.3 + 1.3, Y2 = 84.6 + G + E1 + HR / 2 + 2.3 - 1.3;   // nombres y fecha un poco más abajo, programa y periodo un poco más arriba (autora, 05/12/2026)
     texto('NOMBRES Y APELLIDOS:', 47.4, Y1, 6.5, true);
     texto(nombreCompleto, 135.9, Y1, 6.5, false, 'left', 310);
     texto('PROGRAMA ACADÉMICO:', 47.4, Y2, 6.5, true);
@@ -177,7 +183,7 @@
 
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
-    texto('COD.', 72.9, by, 6.1, true, 'center'); texto('PÉNSUM VIGENTE', 100.4, by, 6.1, true);
+    texto('COD.', 72.9, by, 6.1, true, 'center'); texto(tituloPensum(prog), 100.4, by, 6.1, true);   // con una reforma de pénsum (p. ej. «Reforma Pénsum 2023») el título lleva su nombre y no «vigente» (autora, 05/12/2026)
     texto('COD.', 269.7, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 297.7, by, 6.1, true);   // la columna de código del pénsum cursado es más ancha (autora, 04/12/2026): caben códigos como EPA01646
     texto('CRÉDITOS', 474.8, by, 6.1, true, 'center'); texto('NOTA', 514.9, by, 6.1, true, 'center'); texto('HAB.', 555.0, by, 6.1, true, 'center');
 
@@ -199,7 +205,7 @@
         textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.cod, 269.7, y, fs, false, 'center', 40);
-      var marca = l.suf ? '**' : l.hom ? '*' : l.fuera ? '+' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
+      var marca = l.suf ? '**' : l.hom ? '*' : l.fuera ? '+' : l.dirigida ? '#' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
       textoEl(l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
@@ -250,10 +256,10 @@
     negro(36.2, T, 37.0, T + HB); negro(453.9, T, 454.7, T + HB); negro(574.2, T, 574.9, T + HB);
     gris(37.0, T + HB / 2 - 0.35, 453.9, T + HB / 2 + 0.35); gris(454.7, T + HB / 2 - 0.35, 574.2, T + HB / 2 + 0.35);
     texto('Balance generado automáticamente en el Portal Estadístico', 42.0, T + HB / 2 + 2.3, 6.1, false, 'left');   // franja azul de totales (autora, 05/12/2026)
-    texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 4 + 2.6, 6.1, true, 'right');
-    texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8, 6.8, true, 'center');
-    texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6, 6.1, true, 'right');
-    texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8, 6.8, true, 'center');
+    texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 4 + 2.6 + 1.3, 6.1, true, 'right');   // créditos un poco más abajo y promedio un poco más arriba (autora, 05/12/2026)
+    texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8 + 1.3, 6.8, true, 'center');
+    texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6 - 1.3, 6.1, true, 'right');
+    texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.8, true, 'center');
     if (dosPaginas) {                              // observaciones, notas y firmas en la segunda página
       doc.addPage([612, H], 'portrait'); marcaAgua(); cabecera(2, hojasTot);
       TS = 90 - 19.7; negro(37.0, 90.0, 574.9, 90.7);
