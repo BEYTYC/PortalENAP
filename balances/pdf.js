@@ -184,7 +184,7 @@
       textoEl(l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
-      if (marca && l.nota != null) texto(marca, 524.6, y - 2.6, fs * 0.9, true, 'left', undefined, [0, 130, 60]);
+      if (marca && l.nota != null) texto(marca, 523.6, y, fs, true, 'left', undefined, [0, 130, 60]);
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
       texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
