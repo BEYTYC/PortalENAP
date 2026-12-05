@@ -228,3 +228,6 @@ En pantallas ≤760 px `main` es el único que se desplaza (la tarjeta de la lis
 
 ## Descarga en ZIP: el cuadro se cierra solo
 Si el ZIP termina sin omitidos, el cuadro «Descargando balances y certificados» se quita enseguida (queda el aviso verde de la barra). Si hubo omitidos, el cuadro queda abierto con «Cerrar» para verlos.
+
+## Observaciones del PDF: seguidas y justificadas
+Las observaciones salen en un solo párrafo (sin saltos entre la nota automática y el texto del jefe), justificadas (el último renglón a la izquierda) y con la sangría reducida a ~4,5 pt por lado.
