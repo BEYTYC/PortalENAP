@@ -428,13 +428,14 @@
       if (PROG_SIN_HOMOL.indexOf(e.programaId) >= 0 && !d.comision && !e.comision) return { ok: false, error: 'En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.' };
       if (nota < NOTA_MIN_HOMOL) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
     }
+    if (d.tipo === 'dirigida' && !desde) return { ok: false, error: 'Indique el programa en el que se vio la asignatura dirigida.' };   // autora, 05/12/2026
     if (d.tipo === 'manual' && d.exigeDesde && !desde) return { ok: false, error: 'Indique el programa o curso de origen de la asignatura.' };   // autora, 05/12/2026
     if (d.tipo === 'homologada' && d.comision && !e.comision) e.comision = true;   // estudiante que viene de comisión: sí puede homologar
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-    var tipo = dipl ? 'diplomado' : d.tipo === 'suficiencia' ? 'suficiencia' : d.tipo === 'homologada' ? 'homologada' : 'manual';
-    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: (tipo === 'homologada' || tipo === 'manual') ? desde : '' });
-    if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'suficiencia' ? 'agregó asignatura por examen de suficiencia' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : ''));;
+    var tipo = dipl ? 'diplomado' : d.tipo === 'suficiencia' ? 'suficiencia' : d.tipo === 'homologada' ? 'homologada' : d.tipo === 'dirigida' ? 'dirigida' : 'manual';
+    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: (tipo === 'homologada' || tipo === 'manual' || tipo === 'dirigida') ? desde : '' });
+    if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'suficiencia' ? 'agregó asignatura por examen de suficiencia' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : tipo === 'dirigida' ? 'agregó asignatura dirigida' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : tipo === 'dirigida' ? ' · vista en ' + desde : ''));;
     return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
   }
   function quitarManual(e, id, quien) {
@@ -935,7 +936,7 @@
     var notasAuto = [], gExt = [], gIrr = [], gCred = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     var discBase = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
     var esCB = function (l) { return /curso\s+b[aá]sico/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };
-    var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan !== undefined && esCB(l); });   // del Curso Básico: por «Homologada desde» o, si se agregó sin ese dato, por el nombre «Curso Básico de Comando»
+    var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan !== undefined && l.tipoMan !== 'dirigida' && esCB(l); });   // del Curso Básico: por «Homologada desde» o, si se agregó sin ese dato, por el nombre «Curso Básico de Comando»
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
     var nm = function (l) { return l.nombreVig || l.nombre || l.cod; };
@@ -980,6 +981,7 @@
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
+    lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === 'dirigida' && !l.hom && !l.suf) l.dirigida = true; });   // asignatura dirigida: se marca con # en el PDF y no entra en observaciones (autora, 05/12/2026)
     porOrigen(disc.filter(function (l) { return l.hom; })).forEach(function (g) { gCred.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nm).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
     /* Con menos créditos pero SIN marca de homologada (equivalencia o código editado): no se dice «homologó», para que las observaciones cuadren con el pie del PDF (*) (autora, 05/12/2026) */
     var discEq = disc.filter(function (l) { return !l.hom; });

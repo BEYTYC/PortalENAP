@@ -241,10 +241,11 @@ img,svg,video,canvas,iframe{max-width:100%}
 .scroll{overflow-x:hidden!important}
 table.revtab{table-layout:fixed;width:100%}
 table.revtab td,table.revtab th{padding-left:5px!important;padding-right:5px!important}
-table.revtab td:nth-child(2),table.revtab td:nth-child(4){min-width:0!important}
+table.revtab td.nomv,table.revtab td.nomc{min-width:0!important}
 table.revtab th{white-space:normal;line-height:1.15}
 table.revtab .cell{text-overflow:ellipsis;min-width:0}
-table.revtab td:nth-child(8){white-space:normal}table.revtab td:nth-child(8),table.revtab th:nth-child(8){text-align:left!important}table.revtab td:nth-child(8) .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
+/* por clase y no por posición: en las filas de electivas la celda «Añadir» ocupa dos columnas y la posición cambia (autora, 05/12/2026) */
+table.revtab td.est{white-space:normal}table.revtab td.est,table.revtab th.est{text-align:left!important}table.revtab td.est .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
 table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
 table.revtab td.acc{white-space:nowrap}table.revtab td.acc .btn{white-space:nowrap;padding-left:7px;padding-right:7px;margin-left:3px}   /* todo en una sola línea: los botones no bajan y el estado se recorta con puntos suspensivos */
 table.revtab tr.area td{text-align:center!important}
@@ -1108,18 +1109,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.est.firmasAjuste && S.est.firmasAjuste[rol]) { delete S.est.firmasAjuste[rol]; guardar(); }
     Backend.guardarAjusteFirmas(pid, rol, a).catch(function (err) { S.msg = { t: 'bad', x: 'No se pudo guardar el ajuste de la firma: ' + err.message }; render(); });
   }
-  function barraAjusteFirmas() {
-    if (!esAdmin() || !S.est || !S.fs || !(S.fs.jefe || S.fs.decano)) return '';
-    function fila(rol, nombre) {
-      if (!S.fs[rol]) return '';
-      var a = ajusteFirma(S.est, rol) || { dx: 0, dy: 0, k: 1 }, b = function (act, d, t, tit) { return '<button class="btn sm" data-act="' + act + '" data-rol="' + rol + '" data-d="' + d + '" title="' + tit + '" style="min-width:30px;padding:3px 8px">' + t + '</button>'; };
-      return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="min-width:96px;font-size:12px">Firma del ' + nombre + '</b>' +
-        '<span class="lbl" style="margin:0">Tamaño</span>' + b('fa-k', '-0.1', '−', 'Más pequeña') + '<span id="fa-pct-' + rol + '" style="min-width:42px;text-align:center;font-size:12px">' + Math.round(a.k * 100) + ' %</span>' + b('fa-k', '0.1', '+', 'Más grande') +
-        '<span class="lbl" style="margin:0 0 0 8px">Mover</span>' + b('fa-m', '-3,0', '←', 'A la izquierda') + b('fa-m', '0,-3', '↑', 'Arriba') + b('fa-m', '0,3', '↓', 'Abajo') + b('fa-m', '3,0', '→', 'A la derecha') +
-        '<button class="btn sm" data-act="fa-reset" data-rol="' + rol + '" style="margin-left:8px">Restablecer</button></div>';
-    }
-    return '<div class="card" style="padding:10px 14px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px"><span class="lbl">Ajustar firmas (administradora): arrastre la firma en la vista previa o use los botones · vale para todos los balances de este programa · no anula las firmas</span>' + fila('jefe', 'Jefe') + fila('decano', 'Decano') + '</div>';
-  }
   function selloFirma(iso) {                      // 08/10/2026 05:55 p. m. (hora de Colombia)
     var d = new Date(iso); if (isNaN(d)) return null;
     var p = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
@@ -1684,7 +1673,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function chipEstado(l) {
     if (l.absorbida) return '<span class="chip mute">Incluido en la materia anterior</span>';
-    if (l.estado === 'ok') return '<span class="chip ok"' + (l.hom || l.suf || l.fuera ? ' title="' + h((l.suf ? 'Examen de suficiencia' : l.hom ? 'Homologada' : 'Cargada por fuera del SMA') + (l.desde ? ' desde ' + l.desde : (l.progOrigen ? ' · programa cursado: ' + l.progOrigen : ''))) + '"' : '') + '>Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' + (origenCorto(l) ? ' desde ' + h(origenCorto(l)) : '') : l.fuera ? ' - Por fuera del SMA' : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
+    if (l.estado === 'ok') return '<span class="chip ok"' + (l.hom || l.suf || l.fuera || l.dirigida ? ' title="' + h((l.suf ? 'Examen de suficiencia' : l.hom ? 'Homologada' : l.dirigida ? 'Asignatura dirigida' : 'Cargada por fuera del SMA') + (l.desde ? (l.dirigida ? ' · vista en ' : ' desde ') + l.desde : (l.progOrigen ? ' · programa cursado: ' + l.progOrigen : ''))) + '"' : '') + '>Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' + (origenCorto(l) ? ' desde ' + h(origenCorto(l)) : '') : l.fuera ? ' - Por fuera del SMA' : l.dirigida ? ' - Asignatura dirigida' + (l.desde ? ' · ' + h(l.desde) : '') : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
     if (l.estado === 'perdida') return '<span class="chip bad">No aprobada</span>';
     return '<span class="chip warn">Sin nota</span>';
   }
@@ -1745,7 +1734,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if ((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
-        '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>';
+        '<td class="est">' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>';
     });
     // pie de cada bloque con optativas: botón para agregar más
     var piesOpt = '';   // las líneas vacías de cada electiva ya traen su botón: el pie con «x de y créditos» se quitó
@@ -1766,7 +1755,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6%"><col style="width:15.5%"><col style="width:6.5%"><col style="width:15.5%"><col style="width:5%"><col style="width:6.5%"><col style="width:5%"><col style="width:26%"><col style="width:13.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th>Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:7%"><col style="width:18.5%"><col style="width:7%"><col style="width:18.5%"><col style="width:5%"><col style="width:6%"><col style="width:4.5%"><col style="width:19%"><col style="width:14.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>Pénsum vigente</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
@@ -1788,7 +1777,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function pasoFirma(ok, txt) { return '<div class="s"><span class="dot' + (ok ? ' ok' : '') + '">' + (ok ? '✓' : '·') + '</span><span>' + txt + '</span></div>'; }
 
   function vFirma() {   // visualización: solo el documento (sin firma si aún no está firmado), nada más
-    return '<div class="firma" style="grid-template-columns:minmax(0,1fr);align-content:start">' + barraAjusteFirmas() + '<div id="prev" style="min-height:0"></div></div>';
+    return '<div class="firma" style="grid-template-columns:minmax(0,1fr);align-content:start"><div id="prev" style="min-height:0"></div></div>';
   }
 
   /* Al volver de un cuadro (equivalencias, optativas…), la lista o la tabla quedan donde estaban en vez de subir al inicio (autora, 04/12/2026). */
@@ -1867,7 +1856,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var ratio = g0.ratio, base = g0.top + g0.h;                               // base: borde inferior de la firma sin ajuste (relativo al cuadro de firmas)
     var w = g0.w * aj.k, cx = g0.cx + aj.dx, top = base - w * ratio + aj.dy;
     var el = document.createElement('div'); el.className = 'sigdrag'; el.tabIndex = 0;
-    el.title = 'Arrastre para mover · esquinas para cambiar el tamaño · flechas para ajustar';
+    el.title = 'Arrastre para mover · esquinas para cambiar el tamaño · flechas para ajustar · doble clic para restablecer';
     el.innerHTML = '<img alt="Firma" draggable="false" src="' + fi.uri + '">' + ['nw', 'ne', 'sw', 'se'].map(function (c) { return '<i class="hd ' + c + '" data-h="' + c + '"></i>'; }).join('');
     pw.appendChild(el);
     function alto() { return w * ratio; }
@@ -1903,6 +1892,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     });
     function soltar() { if (!drag) return; drag = null; limitar(); pintar(); guardarPos(); }
     el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
+    el.addEventListener('dblclick', function () { w = g0.w; cx = g0.cx; top = base - alto(); pintar(); fijarAjusteProg(rol, null); });   // doble clic: vuelve a su lugar de plantilla
     el.addEventListener('keydown', function (ev) {
       var d = ev.shiftKey ? 5 : 1, m = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[ev.key];
       if (!m) return; ev.preventDefault(); cx += m[0]; top += m[1]; pintar(); guardarPos();
@@ -2759,12 +2749,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
     function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 120px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:11px">Para una homologación, un examen de suficiencia o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:11px">Para una homologación, un examen de suficiencia, una asignatura cargada fuera del SMA o una asignatura dirigida. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
-      '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option><option value="suficiencia"' + (f.tipo === 'suficiencia' ? ' selected' : '') + '>Examen de suficiencia</option>' + (conDipl(S.est && S.est.programaId) ? '<option value="diplomado"' + (f.tipo === 'diplomado' ? ' selected' : '') + '>Diplomado de Actualización</option>' : '') + '</select></label>' +
-      (f.tipo !== 'diplomado' && f.tipo !== 'suficiencia' ? desdeProgramaHtml(f) : '') +
-      ((f.tipo !== 'manual' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado') ? '<div style="font-size:11px;color:var(--mute)">Se admite cada asignatura con calificación igual o superior a 7,500 y equivalencia mínima del 80 % en objetivos, contenido e intensidad horaria frente al programa de la ENAP, analizada caso a caso por el Comité de Facultad y el programa destino. En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.</div>' + (S.est && ['cn-navales', 'cn-infanteria'].indexOf(S.est.programaId) >= 0 ? '<label style="display:flex;gap:7px;align-items:center;font-size:12px;margin-top:6px;cursor:pointer"><input type="checkbox" id="mm-comision"' + (f.comision || S.est.comision ? ' checked' : '') + '> Estudiante que viene de comisión</label>' : '') : '') +
+      '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' && f.tipo !== 'dirigida' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option><option value="dirigida"' + (f.tipo === 'dirigida' ? ' selected' : '') + '>Asignatura dirigida</option><option value="suficiencia"' + (f.tipo === 'suficiencia' ? ' selected' : '') + '>Examen de suficiencia</option>' + (conDipl(S.est && S.est.programaId) ? '<option value="diplomado"' + (f.tipo === 'diplomado' ? ' selected' : '') + '>Diplomado de Actualización</option>' : '') + '</select></label>' +
+      (f.tipo === 'dirigida' ? '<label class="f" style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap"><span class="lbl" style="white-space:nowrap;margin:0">Programa en el que se vio</span><input id="mm-desde" type="text" autocomplete="off" placeholder="Ej.: Especialización en Gestión Logística" value="' + h(f.desde || f.desdeSel || '') + '" style="flex:1;min-width:0"></label>' : (f.tipo !== 'diplomado' && f.tipo !== 'suficiencia' ? desdeProgramaHtml(f) : '')) +
+      ((f.tipo !== 'manual' && f.tipo !== 'dirigida' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado') ? '<div style="font-size:11px;color:var(--mute)">Se admite cada asignatura con calificación igual o superior a 7,500 y equivalencia mínima del 80 % en objetivos, contenido e intensidad horaria frente al programa de la ENAP, analizada caso a caso por el Comité de Facultad y el programa destino. En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.</div>' + (S.est && ['cn-navales', 'cn-infanteria'].indexOf(S.est.programaId) >= 0 ? '<label style="display:flex;gap:7px;align-items:center;font-size:12px;margin-top:6px;cursor:pointer"><input type="checkbox" id="mm-comision"' + (f.comision || S.est.comision ? ' checked' : '') + '> Estudiante que viene de comisión</label>' : '') : '') +
       (f.tipo === 'suficiencia' ? '<div style="font-size:11px;color:var(--mute)">La asignatura se aprobó con examen de suficiencia: escriba la nota y el periodo del examen. La calificación debe ser igual o superior a 8,000 (Art. 42 y Art. 49) y se registra como Calificación de Suficiencia dentro del historial. Sale marcada con ** en el balance.</div>' : '') +
+      (f.tipo === 'dirigida' ? '<div style="font-size:11px;color:var(--mute)">Asignatura dirigida: escriba el programa en el que la vio el estudiante. Sale marcada con # en el balance, con su nota al pie.</div>' : '') +
       (f.tipo === 'diplomado' ? '<div style="font-size:11px;color:var(--mute)">La asignatura la cubre el Diplomado: escriba la nota y el periodo del Diplomado. Se pondera por créditos con esa nota.</div>' : '') +
       recordadasChips() +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
@@ -3167,6 +3158,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'fe-file') { cargarFirma(t.files && t.files[0]); return; }
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
     if (t.id === 'mm-nombre' || t.id === 'ef-nombre') { t.value = M.limpiarNombre(t.value); if (t.id === 'mm-nombre' && S.modal && S.modal.tipo === 'manual') S.modal.f = leerManual(); return; }   // sin mayúscula sostenida y con tildes (autora, 05/12/2026)
+    if (t.id === 'mm-desde' && t.tagName === 'INPUT') { if (S.modal && S.modal.tipo === 'manual') S.modal.f = leerManual(); return; }   // «Programa en el que se vio» (asignatura dirigida) es texto: no se redibuja al salir del campo, para que el clic en «Guardar» no se pierda
     if (t.id === 'mm-tipo' || t.id === 'mm-desde') { if (S.modal && S.modal.tipo === 'manual') { S.modal.f = leerManual(); render(); } return; }
     if (t.id === 'mm-cod') { rellenarManual(t.value, false); return; }
     if (t.getAttribute && t.getAttribute('data-mb') && S.mb) {
