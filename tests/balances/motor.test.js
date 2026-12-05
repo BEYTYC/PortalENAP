@@ -174,3 +174,20 @@ test('equivalencias recordadas por programa: se aplican solas y «quitar» no vu
   assert.equal(fila().estado, 'falta');
   M.fijarEquivalencias({});
 });
+
+test('MOF114: los créditos se pueden editar; al dejarlos en 3 (los del SMA) ya no hay observación y el total pasa a 57', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-oceanografia');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const it = prog.items.find(i => M.normCode(i.cod) === 'MOF114');
+  const e = M.nuevoEstado(meta.id, { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { tipo: 'homologada', exigeDesde: true, desde: 'Curso Comando', cod: 'MOF114', nombre: 'Tratamiento y Análisis de Datos Oceanográficos', crd: 3, nota: '8,000', periodo: '2025-1', silencio: true }, 't');
+  const calc = () => { const r = M.calcular(prog, e); return { r, l: r.lineas.find(x => x.id === it.id) }; };
+  let { r, l } = calc();
+  assert.equal(l.credEditable, true); assert.equal(r.creditosPrograma, 58);
+  assert.ok(r.notasAuto.some(x => /MOF114/.test(x)));
+  assert.equal(M.editarCursado(e, l, 'cred', '3', 't'), true);
+  ({ r, l } = calc());
+  assert.equal(l.cred, 3); assert.equal(r.creditosPrograma, 57);
+  assert.ok(!r.notasAuto.some(x => /MOF114/.test(x))); assert.deepEqual(r.homol.menos, []);
+});
