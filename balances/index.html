@@ -361,7 +361,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     return intento(false);
   }
-  var VER_RESUMEN = 19;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  try { M.setProgramasEnap(PR.lista.reduce(function (a, p) { return a.concat([p.nombre], p.alias || []); }, [])); } catch (e) {}   // para saber qué homologación viene de un programa externo a la ENAP
+  var VER_RESUMEN = 20;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, nombresPend: info.nombresPend || 0, motivo: info.motivo || '', actualizado: new Date().toISOString() };
@@ -1885,32 +1886,32 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var g = pend[i++];
       return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
         var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
-        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distinto || [], dipl: h.dipl || [], extra: extra };
-      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
+        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: [], fuera: h.fuera || [], irreg: h.irreg || [], distinto: [], dipl: h.dipl || [], hom: h.hom || [], externas: h.externas || [], suf: h.suf || [], extra: extra, nObs: ((x.res && x.res.notasAuto) || []).length + (extra ? 1 : 0) };
+      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [], hom: [], externas: [], suf: [], extra: '', nObs: 0, error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
     }
     return Promise.all([uno(), uno(), uno()]);
   }
   function vObsDec() {
     var c = S.obsDec || {}, l = S.pendDec || [], hechos = l.filter(function (g) { return c[g.key]; }), falta = l.length - hechos.length;
     if (!l.length) return '';
-    var nm = 0, nd = 0, nf = 0, ni = 0, ndis = 0, ndp = 0, filas = [];
-    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; nf += o.fuera.length; ni += o.irreg.length; ndis += o.distinto.length; ndp += o.dipl.length; if (o.dipl.length || o.distinto.length || o.irreg.length || o.menos.length || o.desde.length || o.fuera.length || o.extra) filas.push({ k: g.key, o: o }); });
+    var nm = 0, nf = 0, ni = 0, ndp = 0, nh = 0, nx = 0, ns = 0, filas = [];
+    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nf += o.fuera.length; ni += o.irreg.length; ndp += o.dipl.length; nh += o.hom.length; nx += o.externas.length; ns += o.suf.length; if (o.nObs > 0) filas.push({ k: g.key, o: o }); });
     var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
     var lin = [];
+    if (nh) lin.push('Los balances contienen ' + pl(nh, 'asignatura homologada', 'asignaturas homologadas') + (nx ? ', ' + (nx === 1 ? 'una de ellas desde un programa externo' : nx + ' de ellas desde programas externos') + ' a la ENAP' : '') + '.');
+    if (ns) lin.push('Los balances contienen ' + pl(ns, 'asignatura aprobada', 'asignaturas aprobadas') + ' por examen de suficiencia.');
     if (nm) lin.push('Los balances contienen ' + pl(nm, 'asignatura homologada', 'asignaturas homologadas') + ' con menos créditos que las del plan de estudio.');
-    if (nd) lin.push('Los balances contienen ' + pl(nd, 'asignatura homologada', 'asignaturas homologadas') + ' desde diplomados o cursos.');
     if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico, o desde pregrado, diplomados o cursos a un programa de posgrado.');
-    if (ndis) lin.push('Los balances contienen ' + pl(ndis, 'asignatura homologada', 'asignaturas homologadas') + ' cuya denominación no es similar a la de la asignatura del plan de estudios.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
     if (!lin.length && !filas.length && !falta) return '';
-    var rev = nm || nd || nf || ni || ndis || ndp;
+    var rev = nm || nf || ni || ndp;   // lo que pide revisión; contar homologadas o exámenes de suficiencia no
     var ico = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m9 13 2 2 4-4"/></svg>';
     return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="of-hd"><span class="of-ico">' + ico + '</span><div class="of-tt"><b>Observaciones</b><span>' + (l.length === 1 ? 'del balance pendiente' : 'de los ' + l.length + ' balances pendientes') + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</span></div>' + (rev ? '<span class="of-pill">Para revisar</span>' : '') + '</div>' +
       (lin.length ? '<div class="of-sec">Resumen</div><ul class="of-res">' + lin.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
       (filas.length ? '<div class="of-sec">Ver observaciones por balance</div>' : '') +
       filas.map(function (f) {
-        var o = f.o, n = (o.dipl.length ? 1 : 0) + (o.distinto.length ? 1 : 0) + (o.irreg.length ? 1 : 0) + (o.menos.length ? 1 : 0) + (o.desde.length ? 1 : 0) + (o.fuera.length ? 1 : 0) + (o.extra ? 1 : 0);   // observaciones = tipos de observación que trae el balance
+        var o = f.o, n = o.nObs;   // las observaciones que trae el balance y que el Jefe aprobó
         return '<div class="of-bal decfo" data-act="dec-elegir" data-k="' + h(f.k) + '" title="Abrir este balance"><span class="of-nom">' + h(o.nombre) + ' <span class="of-n">(' + n + (n === 1 ? ' observación' : ' observaciones') + ')</span></span><svg class="of-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>';
       }).join('') + '</div>';
   }
@@ -2440,7 +2441,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
   function desdeProgramaHtml(f) {
-    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico de Comando', 'Curso Comando', 'Otro']), sel = f.desdeSel || '';   // «Otro» permite escribir el programa a mano (autora, 05/12/2026)   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
+    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico de Comando', 'Curso Comando', 'Programas externos a la ENAP', 'Otro']), sel = f.desdeSel || '';   // «Otro» permite escribir el programa a mano (autora, 05/12/2026)   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
     return '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 260px"><span class="lbl">' + (f.tipo === 'manual' ? 'Programa o curso de origen' : 'Homologada desde el programa') + '</span><select id="mm-desde" style="margin-top:4px"><option value="">Seleccione…</option>' +
       ops.map(function (n) { return '<option value="' + h(n) + '"' + (sel === n ? ' selected' : '') + '>' + h(n === 'Otro' ? 'Otro (escribir el programa)' : n) + '</option>'; }).join('') + '</select></label>' +
       (sel === 'Otro' ? '<label class="f" style="flex:1 1 260px"><span class="lbl">¿Cuál programa o curso?</span><input id="mm-desde-otro" value="' + h(f.desdeOtro || '') + '" placeholder="Escriba el programa o curso" autocomplete="off" style="margin-top:4px"></label>' : '') + '</div>';
@@ -2487,10 +2488,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
     function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 120px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:11px">Para una homologación o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b><div style="color:var(--mute);font-size:11px">Para una homologación, un examen de suficiencia o una asignatura cargada fuera del SMA. Queda registrada en el historial del balance.' + h(donde) + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
-      '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option>' + (conDipl(S.est && S.est.programaId) ? '<option value="diplomado"' + (f.tipo === 'diplomado' ? ' selected' : '') + '>Diplomado de Actualización</option>' : '') + '</select></label>' +
-      (f.tipo !== 'diplomado' ? desdeProgramaHtml(f) : '') +
+      '<label class="f" style="max-width:340px"><span class="lbl">Tipo</span><select id="mm-tipo" style="margin-top:4px"><option value="homologada"' + (f.tipo !== 'manual' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option><option value="suficiencia"' + (f.tipo === 'suficiencia' ? ' selected' : '') + '>Examen de suficiencia</option>' + (conDipl(S.est && S.est.programaId) ? '<option value="diplomado"' + (f.tipo === 'diplomado' ? ' selected' : '') + '>Diplomado de Actualización</option>' : '') + '</select></label>' +
+      (f.tipo !== 'diplomado' && f.tipo !== 'suficiencia' ? desdeProgramaHtml(f) : '') +
+      (f.tipo === 'suficiencia' ? '<div style="font-size:11px;color:var(--mute)">La asignatura se aprobó con examen de suficiencia: escriba la nota y el periodo del examen. Sale marcada con ** en el balance.</div>' : '') +
       (f.tipo === 'diplomado' ? '<div style="font-size:11px;color:var(--mute)">La asignatura la cubre el Diplomado: escriba la nota y el periodo del Diplomado. Se pondera por créditos con esa nota.</div>' : '') +
       recordadasChips() +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
@@ -2859,6 +2861,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.hasAttribute && t.hasAttribute('data-cf')) { var fcg = S.modal.filas[+t.getAttribute('data-cf')]; fcg.facultad = t.value; fcg.programas = []; render(); return; }
     if (t.id === 'fe-file') { cargarFirma(t.files && t.files[0]); return; }
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
+    if (t.id === 'mm-nombre' || t.id === 'ef-nombre') { t.value = M.limpiarNombre(t.value); if (t.id === 'mm-nombre' && S.modal && S.modal.tipo === 'manual') S.modal.f = leerManual(); return; }   // sin mayúscula sostenida y con tildes (autora, 05/12/2026)
     if (t.id === 'mm-tipo' || t.id === 'mm-desde') { if (S.modal && S.modal.tipo === 'manual') { S.modal.f = leerManual(); render(); } return; }
     if (t.id === 'mm-cod') { rellenarManual(t.value, false); return; }
     if (t.getAttribute && t.getAttribute('data-mb') && S.mb) {

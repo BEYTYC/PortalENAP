@@ -46,7 +46,10 @@
       var ml1 = med.splitTextToSize(obsTodas.replace(/\s*\n\s*/g, ' '), 571.0 - mx0), mn = 1 + (ml1.length > 1 ? med.splitTextToSize(ml1.slice(1).join(' '), mAncho).length : 0);
       extraObsPre = Math.max(0, Math.min(mn, 7) - 3) * 7.4;
     }
-    var BAJOX = hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS;
+    var notasPie = [];   // notas debajo del cuadro de observaciones: qué significa cada marca
+    if (res.lineas.some(function (l) { return l.hom; })) notasPie.push('* Asignatura homologada.');
+    if (res.lineas.some(function (l) { return l.suf; })) notasPie.push('** Asignatura aprobada por examen de suficiencia.');
+    var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + notasPie.length * 8.4;
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
     var lineasPre = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; }).length;
@@ -173,11 +176,13 @@
     lineas.forEach(function (l, i) {
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
-        texto(l.codVig, 67.4, y, fs, false, 'center');
+        texto(l.codVig, 67.4, y, fs, false, 'center', 30.5);   // los códigos largos (POS500360…) se achican para caber en la columna (autora, 05/12/2026)
         textoEl(l.nombreVig, 89.4, y, fs, X.vig1 - 89.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
-      texto(l.cod, 263.7, y, fs, false, 'center', 34);
-      textoEl(l.nombre, 285.7, y, fs, X.cnom1 - 285.7 - 2);
+      texto(l.cod, 263.7, y, fs, false, 'center', 29.5);
+      var marca = l.suf ? '**' : l.hom ? '*' : '', dx = l.suf ? 4.2 : l.hom ? 1.2 : 0;   // asignatura homologada: * antes del pénsum cursado; examen de suficiencia: ** (autora, 05/12/2026)
+      if (marca) texto(marca, 282.2, y, fs, true);
+      textoEl(l.nombre, 285.7 + dx, y, fs, X.cnom1 - 285.7 - dx - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
@@ -255,6 +260,11 @@
     });
     TS += extraObs;
     } else TS -= SIN_OBS;                        // sin cuadro de observaciones: las firmas suben ese espacio
+    if (notasPie.length) {                        // nota de las marcas, justo debajo del último cuadro
+      var yCaja = hayObs ? TS + 48.6 : TS + 19.7 + SIN_OBS;
+      notasPie.forEach(function (n, i) { texto(n, 41.5, yCaja + 8.4 + i * 8.4 - 1.2, 6.1, false); });
+      TS += notasPie.length * 8.4;
+    }
 
     /* firmas */
     var f = o.firmas || {};
