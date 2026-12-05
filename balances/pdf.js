@@ -49,7 +49,7 @@
     var notasPie = [];   // notas debajo del cuadro de observaciones: qué significa cada marca
     if (res.lineas.some(function (l) { return l.hom; })) notasPie.push('* Asignatura homologada.');
     if (res.lineas.some(function (l) { return l.suf; })) notasPie.push('** Asignatura aprobada por examen de suficiencia.');
-    if (res.lineas.some(function (l) { return l.fuera; })) notasPie.push('\u2020 Asignatura cargada por fuera del SMA.');
+    if (res.lineas.some(function (l) { return l.fuera; })) notasPie.push('+ Asignatura cargada por fuera del SMA.');
     var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + notasPie.length * 8.4;
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
@@ -174,6 +174,7 @@
 
     /* filas */
     var gruposOpt = {};
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); var XM = 514.4 + doc.getTextWidth('8,500') / 2 + 1.1;   // una sola columna de marcas, alineada verticalmente a la derecha del número (la misma posición para todas las filas) (autora, 05/12/2026)
     lineas.forEach(function (l, i) {
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
@@ -181,11 +182,11 @@
         textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.cod, 269.7, y, fs, false, 'center', 40);
-      var marca = l.suf ? '**' : l.hom ? '*' : l.fuera ? '\u2020' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
+      var marca = l.suf ? '**' : l.hom ? '*' : l.fuera ? '+' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
       textoEl(l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
-      if (marca && l.nota != null) texto(marca, 523.6, y, fs, true);
+      if (marca && l.nota != null) texto(marca, XM, y, fs, true);
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
       texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
