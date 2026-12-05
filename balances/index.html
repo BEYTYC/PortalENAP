@@ -791,6 +791,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       else if (dup && !dup._pm) dup._pm = d.periodoMax || '';
       if (!dup) est._pm = d.periodoMax || '';
       var r = M.agregarNotas(dup || est, b, quien());
+      if (r.rechazo) { errores.push(etq + ': ' + r.rechazo); return; }
       if (!r.agregados && !dup) { errores.push(etq + ': no se encontraron asignaturas con nota.'); return; }
       if (!dup) nuevos.push(est);
     });
@@ -1826,30 +1827,32 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (i >= pend.length || !S.modal || S.modal !== m) return Promise.resolve();
       var g = pend[i++];
       return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
-        var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
-        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, fuera: h.fuera || [], irreg: h.irreg || [], extra: extra };
-      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
+        var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [], distinto: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
+        c[g.key] = { nombre: nomListaTxt(g), menos: h.menos, desde: h.desde, fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distinto || [], extra: extra };
+      }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], extra: '', error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
     }
     return Promise.all([uno(), uno(), uno()]);
   }
   function vObsDec() {
     var c = S.obsDec || {}, l = S.pendDec || [], hechos = l.filter(function (g) { return c[g.key]; }), falta = l.length - hechos.length;
     if (!l.length) return '';
-    var nm = 0, nd = 0, nf = 0, ni = 0, filas = [];
-    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; nf += o.fuera.length; ni += o.irreg.length; if (o.irreg.length || o.menos.length || o.desde.length || o.fuera.length || o.extra) filas.push({ k: g.key, o: o }); });
+    var nm = 0, nd = 0, nf = 0, ni = 0, ndis = 0, filas = [];
+    hechos.forEach(function (g) { var o = c[g.key]; nm += o.menos.length; nd += o.desde.length; nf += o.fuera.length; ni += o.irreg.length; ndis += o.distinto.length; if (o.distinto.length || o.irreg.length || o.menos.length || o.desde.length || o.fuera.length || o.extra) filas.push({ k: g.key, o: o }); });
     var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
     var lin = [];
     if (nm) lin.push('Los balances contienen ' + pl(nm, 'asignatura homologada', 'asignaturas homologadas') + ' con menos créditos que las del plan de estudio.');
     if (nd) lin.push('Los balances contienen ' + pl(nd, 'asignatura homologada', 'asignaturas homologadas') + ' desde diplomados o cursos.');
-    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde pregrado, diplomados o cursos a un programa de posgrado, aprobadas por el Jefe de Programa.');
+    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' con aprobación del Jefe de Programa (Curso Básico, o de pregrado, diplomado o curso a posgrado).');
+    if (ndis) lin.push('Los balances contienen ' + pl(ndis, 'asignatura homologada', 'asignaturas homologadas') + ' cuyo nombre no se parece al de la asignatura del plan de estudios.');
     if (nf) lin.push('Los balances contienen ' + pl(nf, 'asignatura', 'asignaturas') + ' por fuera del SMA.');
     if (!lin.length && !filas.length && !falta) return '';
-    var rev = nm || nd || nf || ni;
+    var rev = nm || nd || nf || ni || ndis;
     return '<div class="decobs' + (rev ? ' porrev' : '') + '"><div class="lbl">' + (rev ? 'Para revisar antes de firmar · ' : '') + 'Observaciones de ' + (l.length === 1 ? 'el balance' : 'los ' + l.length + ' balances') + ' pendientes' + (falta ? ' · revisando ' + hechos.length + ' de ' + l.length + '…' : '') + '</div>' +
       '<div class="decobs-t">' + lin.map(function (x) { return '<p><b>' + h(x) + '</b></p>'; }).join('') +
       filas.map(function (f) {
         var o = f.o, p = [];
-        if (o.irreg.length) p.push('de pregrado, diplomado o curso a posgrado: ' + o.irreg.join(', '));
+        if (o.distinto.length) p.push('nombre distinto al del plan: ' + o.distinto.join(', '));
+        if (o.irreg.length) p.push('homologadas con aprobación del Jefe de Programa: ' + o.irreg.join(', '));
         if (o.menos.length) p.push('con menos créditos: ' + o.menos.join(', '));
         if (o.desde.length) p.push('desde diplomados o cursos: ' + o.desde.join(', '));
         if (o.fuera.length) p.push('por fuera del SMA: ' + o.fuera.join(', '));
@@ -2384,9 +2387,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
   function desdeProgramaHtml(f) {
-    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico de Comando', 'Curso Comando']).concat(f.desdeSel === 'Otro' ? ['Otro'] : []), sel = f.desdeSel || '';   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
+    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico de Comando', 'Curso Comando', 'Otro']), sel = f.desdeSel || '';   // «Otro» permite escribir el programa a mano (autora, 05/12/2026)   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
     return '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 260px"><span class="lbl">' + (f.tipo === 'manual' ? 'Programa o curso de origen' : 'Homologada desde el programa') + '</span><select id="mm-desde" style="margin-top:4px"><option value="">Seleccione…</option>' +
-      ops.map(function (n) { return '<option value="' + h(n) + '"' + (sel === n ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('') + '</select></label>' +
+      ops.map(function (n) { return '<option value="' + h(n) + '"' + (sel === n ? ' selected' : '') + '>' + h(n === 'Otro' ? 'Otro (escribir el programa)' : n) + '</option>'; }).join('') + '</select></label>' +
       (sel === 'Otro' ? '<label class="f" style="flex:1 1 260px"><span class="lbl">¿Cuál programa o curso?</span><input id="mm-desde-otro" value="' + h(f.desdeOtro || '') + '" placeholder="Escriba el programa o curso" autocomplete="off" style="margin-top:4px"></label>' : '') + '</div>';
   }
   function recordadasChips() {
@@ -2424,6 +2427,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (d.documento && dig(d.documento) !== dig(S.est.estudiante.documento)) { m.err = 'Esa historia es de otra persona (documento ' + d.documento + '). Pegue la del estudiante de este balance.'; render(); return; }
     var r = null;
     aplicarCambio(function () { r = M.agregarNotas(S.est, t, quien()); });
+    if (r && r.rechazo) { m.err = r.rechazo; render(); return; }
     if (!r || !r.agregados) { m.err = 'No hay notas nuevas: todo lo pegado ya está en el balance.'; render(); return; }
     S.modal = null; S.msg = { t: 'ok', x: r.agregados + (r.agregados === 1 ? ' nota añadida.' : ' notas añadidas.') + (r.omitidos && r.omitidos.length ? ' No se cargó el Curso Básico de Comando (' + r.omitidos.join(', ') + '): agréguelo con «Agregar asignatura».' : '') }; render();
   }
@@ -2744,7 +2748,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var r = M.agregarNotas(S.est, ta.value, quien());
         var ver = M.verificarEstudiante(M.unirSMA(S.est.textos), S.est.estudiante);
         if (!ver.ok) { S.est.textos.pop(); S.est.bitacora.pop(); S.msg = null; aviso('No se agregaron las notas', ver.errores.join('\n')); return; }
-        if (!r.agregados) aviso('Sin cambios', 'Esas notas ya estaban en el balance o no se reconocieron.');
+        if (r.rechazo) aviso('No se agregaron las notas', r.rechazo);
+        else if (!r.agregados) aviso('Sin cambios', 'Esas notas ya estaban en el balance o no se reconocieron.');
         else if (r.omitidos && r.omitidos.length) aviso('Curso Básico de Comando', 'No se cargó: ' + r.omitidos.join(', ') + '.\n\nEl Curso Básico se agrega a mano con «Agregar asignatura».');
       });
     }

@@ -82,17 +82,25 @@ test('agregarManual: «fuera del SMA» exige el programa o curso de origen', () 
   assert.equal(M.agregarManual(e, Object.assign({ desde: 'Curso Comando' }, base), 't').ok, true);
 });
 
-test('«menos créditos» solo si el origen es de un grado inferior; el Curso Comando no va en observaciones', () => {
+test('menos créditos: siempre va en observaciones, sin importar el nivel; el Curso Comando no', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const lista = require('../../balances/programas.js').lista;
   const meta = lista.find(x => x.id === 'mae-logistica');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
   const mats = prog.items.filter(i => i.kind === 'mat');
   const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
-  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Curso Comando', cod: mats[0].cod, nombre: 'A', crd: mats[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
-  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: 'B', crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
+  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Curso Comando', cod: mats[0].cod, nombre: mats[0].nombre, crd: mats[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
+  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: mats[1].nombre, crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
+  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Escuela X', cod: mats[2].cod, nombre: 'Tema totalmente distinto', crd: mats[2].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
-  assert.doesNotMatch(n, /Curso Comando/);   // el Curso Comando es una especialización: se puede homologar a una maestría, no va en observaciones
-  assert.doesNotMatch(n, /grado académico inferior/);
-  assert.doesNotMatch(n, /con menos créditos/);   // la maestría de origen no es de grado inferior
+  assert.doesNotMatch(n, /Curso Comando/);
+  assert.match(n, /con menos créditos que los del plan de estudios, desde el programa de Maestría en Ingeniería Naval/);
+  assert.match(n, /cuyo nombre no se parece/);
+});
+
+test('promedioPonderado: redondeo exacto a 3 decimales y la nota con 3 decimales', () => {
+  assert.equal(M.promedioPonderado([{ cred: 1, nota: 8.724 }, { cred: 1, nota: 8.725 }]), 8.725);   // con decimales binarios daba 8,724
+  assert.equal(M.promedioPonderado([{ cred: 3, nota: 7.5 }, { cred: 2, nota: 9 }]), 8.1);
+  assert.equal(M.promedioPonderado([]), 0);
+  assert.equal(M.promedioPonderado([{ cred: 4, nota: 8.5 }, { cred: 4, nota: 9.0 }, { cred: 2, nota: 6.0 }]), 8.2);
 });

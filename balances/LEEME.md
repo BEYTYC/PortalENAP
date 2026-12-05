@@ -293,3 +293,13 @@ Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBS
 Pregrado → pregrado se puede (sin observación). Especialización → maestría se puede (el Curso Comando equivale a una especialización y no va en observaciones). **De pregrado, Diplomado o Curso (Curso Básico de Comando) a una especialización o maestría no está prevista**, pero los Jefes de Programa la hacen: sale en OBSERVACIONES «…desde X a un programa de posgrado (…). Esta homologación no está prevista y fue aprobada por el Jefe de Programa.». El resumen del Decano la cuenta en su propia línea.
 
 - En OBSERVACIONES el Curso Básico de Comando se llama siempre solo «Curso Básico» (en la lista de origen del formulario conserva su nombre completo).
+
+## Reglas de homologación (05/12/2026, 07:17)
+- «Otro» vuelve en la lista de origen para **escribir el programa a mano**.
+- En un posgrado (especialización o maestría) **no se cargan del SMA** notas de un programa de pregrado (p. ej. Ingeniería Naval): se avisa y se agregan manualmente. Solo se bloquea si el encabezado «Programa» del SMA es claramente de pregrado; ante la duda se acepta.
+- Las homologaciones irregulares (Curso Básico de Comando siempre; de pregrado, Diplomado o curso a posgrado) dicen solo que se hicieron y **fueron aprobadas por el Jefe de Programa** (sin «no están previstas»).
+- **Menos créditos**: siempre va en observaciones, sin importar el nivel; también las que no tienen origen («…homologadas con menos créditos que los del plan de estudios (…)»).
+- **Nombre distinto**: si el nombre con que se homologa no se parece al de la asignatura del plan, sale en observaciones («…cuyo nombre no se parece… (plan, homologada por «nombre»)»).
+
+## Promedio ponderado (revisión 05/12/2026)
+Promedio = Σ(créditos del plan × NOTA) / Σ créditos, igual que el Excel (`SUMPRODUCT(J,K)/SUM(J)`): la habilitación no entra, entran las asignaturas perdidas, no las ausentes. Ahora se redondea a 3 decimales con enteros (mitad hacia arriba) en `promedioPonderado`; con decimales binarios, 8,724 y 8,725 daban 8,724 en vez de 8,725. Auditado con notas sintéticas en los 13 programas (65 casos, 0 diferencias).
