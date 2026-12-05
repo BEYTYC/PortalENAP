@@ -406,3 +406,5 @@ Tabla de revisión: el chip de estado va en una línea con puntos suspensivos y,
 Tabla de revisión: el botón «Equivalencia» ahora dice «Equiv.» (con tooltip) y las columnas Créd/Nota/Hab son un poco más anchas (05/12/2026).
 
 Columna de acciones de la tabla de revisión: los botones bajan a otra línea si no caben, en vez de montarse sobre el estado (05/12/2026).
+
+Tabla de revisión: todo en una sola línea; los botones no bajan y el estado se recorta con puntos suspensivos (tooltip con el texto completo); columna de acciones 19 % (05/12/2026).
