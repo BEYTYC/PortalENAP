@@ -303,3 +303,8 @@ Pregrado → pregrado se puede (sin observación). Especialización → maestrí
 
 ## Promedio ponderado (revisión 05/12/2026)
 Promedio = Σ(créditos del plan × NOTA) / Σ créditos, igual que el Excel (`SUMPRODUCT(J,K)/SUM(J)`): la habilitación no entra, entran las asignaturas perdidas, no las ausentes. Se redondea a 3 decimales de forma normal (8,7243 → 8,724; 8,7246 → 8,725), con enteros en `promedioPonderado`; con decimales binarios, 8,724 y 8,725 daban 8,724 en vez de 8,725. Auditado con notas sintéticas en los 13 programas (65 casos, 0 diferencias).
+
+## Pegado del SMA y nombre distinto (05/12/2026, 07:24)
+- Al pegar notas del SMA se **exige el cuadro completo desde el inicio**, con el encabezado donde sale el programa: sin él no se carga y se pide copiar todo (regla pedida por la autora; vale también para los pegados adicionales).
+- «Nombre distinto» se revisa en las asignaturas agregadas a mano como homologación **y en las que se eligen del SMA con el botón de homologación** (origen manual). Las equivalencias automáticas no se marcan.
+- La habilitación nunca entra al promedio (se promedia con la NOTA); hay prueba.

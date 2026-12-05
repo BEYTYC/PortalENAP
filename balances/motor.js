@@ -320,6 +320,7 @@
 
   function agregarNotas(e, texto, quien) {
     var omitidos = [];
+    if (!parseSMA(texto).identidad.programa) return { agregados: 0, omitidos: omitidos, rechazo: 'Copie todo el cuadro de notas del SMA desde el inicio, con el encabezado donde sale el programa.' };   // autora, 05/12/2026
     if (/^(esp|mae)-/.test(e.programaId || '')) {   // en un posgrado no se cargan del SMA notas de un programa de pregrado: se agregan a mano (autora, 05/12/2026)
       var pSMA = parseSMA(texto).identidad.programa, pn = String(pSMA || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (pn && !/maestr|especializ/i.test(pn) && /ingenier|administraci|ciencias\s+(nauticas|navales)|oceanografia\s+fisica|pregrado/i.test(pn))
@@ -876,7 +877,8 @@
     var nm = function (l) { return l.nombreVig || l.nombre || l.cod; };
     var toks = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !/^(del|las|los|para|con|por|una|uno)$/.test(w); }); };
     var parecidos = function (a, b2) { var x = toks(a), y = toks(b2); if (!x.length || !y.length) return true; var com = x.filter(function (w) { return y.indexOf(w) >= 0; }).length; return com / (x.length + y.length - com) >= 0.5 || com / Math.min(x.length, y.length) >= 0.8; };   // «se parece en su texto»
-    var distinto = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan === 'homologada' && l.nombreVig && l.nombreMan && !parecidos(l.nombreMan, l.nombreVig); });
+    var cursadoDe = function (l) { return l.tipoMan === 'homologada' ? (l.nombreMan || '') : (l.origen === 'manual' ? (l.nombre || '') : ''); };
+    var distinto = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.nombreVig && cursadoDe(l) && !parecidos(cursadoDe(l), l.nombreVig); });   // agregadas a mano como homologación o elegidas del SMA con el botón de homologación (origen «manual»); las equivalencias automáticas no se marcan
     var homo = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan === 'homologada' || cb.indexOf(l) >= 0; });
     var fuera = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'manual' && !l.dipl && cb.indexOf(l) < 0; });   // agregadas a mano, fuera del SMA
     var esCC = function (l) { return /curso\s+comando/i.test(l.desde || ''); };   // el Curso Comando es una especialización: se puede homologar a una maestría y no va en observaciones (autora, 05/12/2026)
@@ -899,7 +901,7 @@
     var homoIrr = homoOk.filter(irregular), homoReg = homoOk.filter(function (l) { return !irregular(l); }), dpIrr = dp.filter(irregular), dpReg = dp.filter(function (l) { return !irregular(l); });
     porOrigen(homoReg).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '').replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
     porOrigen(homoIrr).forEach(function (g) { notasAuto.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
-    if (distinto.length) notasAuto.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuyo nombre no se parece al de la asignatura del plan de estudios' : 'asignaturas homologadas cuyos nombres no se parecen a los de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + l.nombreMan + '»'; }).join('; ') + ').');
+    if (distinto.length) notasAuto.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuyo nombre no se parece al de la asignatura del plan de estudios' : 'asignaturas homologadas cuyos nombres no se parecen a los de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
     if (dpReg.length) notasAuto.push('El balance contiene ' + (dpReg.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde el Diplomado de Actualización (' + dpReg.map(nm).join(', ') + ').');
     if (dpIrr.length) notasAuto.push(irrFrase(dpIrr, 'el Diplomado de Actualización'));
     porOrigen(fuera).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura que está', 'asignaturas que están', ' por fuera del SMA', g.o)); });

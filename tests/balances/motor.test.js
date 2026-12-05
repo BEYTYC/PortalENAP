@@ -69,7 +69,7 @@ test('titulo no confunde nombres con tilde con números romanos (Iván, Ivonne, 
 
 test('agregarNotas no carga el Curso Básico de Comando (solo lo nuevo) y lo informa', () => {
   const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
-  const r = M.agregarNotas(e, '2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0\n2\tMAT1\tCálculo\t3\t8\t8\t8\t8\t8,0\t0\t8,0', 't');
+  const r = M.agregarNotas(e, 'Programa\tMAESTRIA EN OCEANOGRAFIA Sem: 1\n2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0\n2\tMAT1\tCálculo\t3\t8\t8\t8\t8\t8,0\t0\t8,0', 't');
   assert.equal(r.agregados, 1);
   assert.deepEqual(r.omitidos, ['CURSO BÁSICO DE COMANDO I']);
   assert.deepEqual(M.parseSMA('2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0').registros.length, 1);   // lo ya guardado se lee igual que antes
@@ -108,4 +108,25 @@ test('promedioPonderado: redondeo exacto a 3 decimales y la nota con 3 decimales
 test('promedioPonderado redondea normal: 8,7243 → 8,724 y 8,7246 → 8,725', () => {
   assert.equal(M.promedioPonderado([{ cred: 7, nota: 8.724 }, { cred: 3, nota: 8.725 }]), 8.724);   // 8,7243
   assert.equal(M.promedioPonderado([{ cred: 4, nota: 8.724 }, { cred: 6, nota: 8.725 }]), 8.725);   // 8,7246
+});
+
+test('agregarNotas exige el encabezado del SMA (donde sale el programa)', () => {
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const r = M.agregarNotas(e, '2024 - 1\n2\tMAT1\tCálculo\t3\t8\t8\t8\t8\t8,0\t0\t8,0', 't');
+  assert.equal(r.agregados, 0);
+  assert.match(r.rechazo, /desde el inicio/);
+});
+
+test('la habilitación nunca entra al promedio: se promedia con la NOTA (definitiva)', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const mats = prog.items.filter(i => i.kind === 'mat' && i.cred > 0);
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const f = (n, i) => i + '\t' + mats[n].cod + '\t' + mats[n].nombre + '\t' + mats[n].cred + '\t5\t5\t5\t5\t';
+  const txt = 'Programa\tINGENIERIA NAVAL Sem: 1\n2024 - 1\n' + f(0, 1) + '4,500\t7,000\t7,000\n' + f(1, 2) + '8,000\t0\t8,000';
+  M.agregarNotas(e, txt, 't');
+  const r = M.calcular(prog, e);
+  const esperado = M.promedioPonderado([{ cred: mats[0].cred, nota: 4.5 }, { cred: mats[1].cred, nota: 8 }]);
+  assert.equal(r.promedio, esperado);   // con 7,000 de habilitación daría otro valor
 });
