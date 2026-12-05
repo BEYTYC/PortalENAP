@@ -458,3 +458,5 @@ Reformas de pénsum (05/12/2026): la lista se carga con un reintento y, si sigue
 Constancia del Jefe en el PDF (05/12/2026): la frase final de las observaciones dice quién valida: «…fue revisado y validado por el Jefe de Programa <programa> - <grado y nombre>.». Solo cambia el PDF; el texto que el Jefe aprueba antes de guardar sigue igual.
 
 Constancia (05/12/2026): la frase termina «…, en el Portal de Servicios Digitales de la Oficina de Estadística.»
+
+Constancia (05/12/2026): el nombre del Jefe sale capitalizado (grado en mayúscula, artículos en minúscula).
