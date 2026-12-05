@@ -111,7 +111,7 @@
     lineas.forEach(function (l, i) { if (iOpt < 0 && l.kind === 'opt') iOpt = i; });
     if (iOpt >= 0) finPensum = TOP + iOpt * pitch;
     fondo(AZUL, LEFT, TOP - 0.3, X.area1, finPensum + 0.3);
-    if (iOpt >= 0) fondo(AZUL2, LEFT, finPensum - 0.4, X.vig1, T - 0.3);   // electivas: un solo cuadro azul (franja + rótulo)
+    /* electivas: el fondo del rótulo queda blanco (autora, 05/12/2026) */
 
     /* encabezado */
     negro(37.0, 36.1, 574.9, 36.8); negro(37.0, 72.1, 574.9, 72.9);
