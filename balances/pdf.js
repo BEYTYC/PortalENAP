@@ -82,7 +82,7 @@
       try {
         doc.saveGraphicsState();
         doc.setGState(new doc.GState({ opacity: o.opacidadMarca || 1 }));
-        doc.addImage(o.marca, 'PNG', 297.45 - 342 / 2, 202.4 + (H - 972) / 2, 342, 503.2);   // más angosta: antes se veía estirada a lo ancho
+        doc.addImage(o.marca, 'PNG', 297.45 - 342 * 1.3 / 2, 454.0 - 503.2 * 1.3 / 2 + (H - 972) / 2, 342 * 1.3, 503.2 * 1.3);   // más angosta: antes se veía estirada a lo ancho
         doc.restoreGraphicsState();
       } catch (err) { /* sin marca de agua */ }
     }
@@ -104,7 +104,7 @@
     gris(85.1, 54.1, 453.9, 54.9); gris(454.7, 54.1, 574.2, 54.9); gris(534.1, 54.9, 534.8, 72.1);
     gris(37.0, 83.9 + G + E1, 453.9, 84.6 + G + E1); gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);
 
-    if (o.logo) { try { doc.addImage(o.logo, 'PNG', 46.9, 37.3, 22.2, 34.4); } catch (err) {} }
+    if (o.logo) { try { doc.addImage(o.logo, 'PNG', 50.4, 37.9, 20.7, 32.0); } catch (err) {} }
 
     var h = prog.encabezado;
     texto(h.titulo || 'BALANCE ACADÉMICO', 267.2, 49.0, 10.7, true, 'center');
