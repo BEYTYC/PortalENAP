@@ -236,6 +236,7 @@
     negro(37.0, T + HB - 0.7, 574.9, T + HB);
     negro(36.2, T, 37.0, T + HB); negro(453.9, T, 454.7, T + HB); negro(574.2, T, 574.9, T + HB);
     gris(37.0, T + HB / 2 - 0.35, 453.9, T + HB / 2 + 0.35); gris(454.7, T + HB / 2 - 0.35, 574.2, T + HB / 2 + 0.35);
+    texto('Balance generado automáticamente en el Portal Estadístico', 42.0, T + HB / 2 + 2.3, 6.1, false, 'left');   // franja azul de totales (autora, 05/12/2026)
     texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 4 + 2.6, 6.1, true, 'right');
     texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8, 6.8, true, 'center');
     texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6, 6.1, true, 'right');
