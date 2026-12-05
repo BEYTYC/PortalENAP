@@ -949,16 +949,11 @@
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
-    if (hom.length) {
-      notasAuto.push('El balance contiene ' + (hom.length === 1 ? 'una asignatura homologada' : hom.length + ' asignaturas homologadas') + (homExt.length ? (homExt.length === 1 ? ', una de ellas desde un programa externo a la ENAP' : ', ' + homExt.length + ' de ellas desde programas externos a la ENAP') : '') + '.');
-      notasAuto.push('La facultad cuenta con los formatos de homologación para todos los casos.');
-    }
-    if (suf.length) notasAuto.push('El balance contiene ' + (suf.length === 1 ? 'una asignatura aprobada por examen de suficiencia' : suf.length + ' asignaturas aprobadas por examen de suficiencia') + '.');
+    /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
     porOrigen(homoIrr).forEach(function (g) { notasAuto.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
     if (distinto.length) notasAuto.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
     /* El Diplomado de Actualización no es una homologación: valida las asignaturas que el estudiante no vio (autora, 05/12/2026) */
     if (dp.length) notasAuto.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura validada con el Diplomado de Actualización, por no haber sido cursada por el estudiante' : 'asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante') + ' (' + dp.map(nm).join(', ') + ').');
-    porOrigen(fuera).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura que está', 'asignaturas que están', ' por fuera del SMA', g.o)); });
     if (dp.length) notasAuto.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;

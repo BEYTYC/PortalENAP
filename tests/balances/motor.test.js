@@ -96,8 +96,8 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; el Cu
   assert.doesNotMatch(n, /Curso Comando/);
   assert.match(n, /Se homologó una asignatura, proveniente del programa de Maestría en Ingeniería Naval, con un número de créditos inferior al establecido en el plan de estudios vigente/);
   assert.doesNotMatch(n, /denominación no es similar/);   // ya no es observación (autora, 05/12/2026)
-  assert.match(n, /contiene 3 asignaturas homologadas\./);
-  assert.match(n, /formatos de homologación/);
+  assert.doesNotMatch(n, /asignaturas homologadas\./);   // el conteo de homologadas ya no va en observaciones
+  assert.doesNotMatch(n, /formatos de homologación/);
 });
 
 test('promedioPonderado: redondeo exacto a 3 decimales y la nota con 3 decimales', () => {
