@@ -333,3 +333,6 @@ Las observaciones ya **no dicen** «fueron aprobadas por el Jefe de Programa» (
 - Los balances anteriores no llevan la marca y se firman como siempre. Las copias de balances reales en pruebas sí la llevan.
 - El servidor rechaza guardar una firma si el balance trae `obsReq` y `info.obsPend`.
 - Formulario «Enviar al Decano»: el campo Grado se ensanchó y su etiqueta quedó en una línea.
+
+## PDF: observaciones largas dentro de la hoja (05/12/2026)
+Los renglones de OBSERVACIONES pasados de 3 agrandan el cuadro y bajan las firmas. Antes ese espacio no se reservaba y, con muchas observaciones, el pie quedaba pegado al borde (hasta 4,7 pt) y no salía en la impresión. Ahora `pdf.js` mide los renglones antes de escoger la hoja y reserva el espacio (`extraObsPre`); la tabla se aprieta lo necesario y el pie queda con unos 34 pt de margen.

@@ -36,7 +36,17 @@
     var prog = o.prog, e = o.estado, res = o.res;
     var obsTodas = ((res && res.notasAuto) || []).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
-    var BAJOX = hayObs ? BAJO : BAJO - SIN_OBS;
+    /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
+    var extraObsPre = 0;
+    if (hayObs) {
+      var med = new JsPDF({ unit: 'pt', format: [612, CARTA], orientation: 'portrait' });
+      med.setFont('helvetica', 'bold'); med.setFontSize(6.1);
+      var mx0 = 41.5 + med.getTextWidth('OBSERVACIONES:') + 4, mAncho = 571.0 - 41.5;
+      med.setFont('helvetica', 'normal'); med.setFontSize(6.1);
+      var ml1 = med.splitTextToSize(obsTodas.replace(/\s*\n\s*/g, ' '), 571.0 - mx0), mn = 1 + (ml1.length > 1 ? med.splitTextToSize(ml1.slice(1).join(' '), mAncho).length : 0);
+      extraObsPre = Math.max(0, Math.min(mn, 7) - 3) * 7.4;
+    }
+    var BAJOX = hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS;
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
     var lineasPre = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; }).length;
