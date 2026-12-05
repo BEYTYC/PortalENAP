@@ -408,6 +408,7 @@ A.guardarDecano = async (s, nombre) => {
 A.guardarBalance = async (s, key, json, resumen) => {
   validarClave(key);
   const obj = JSON.parse(json); delete obj.firmasImg; delete obj.firmasDim;
+  if (obj.obsReq && obj.firmas && obj.firmas.jefe && obj.info && obj.info.obsPend) throw error('Este balance tiene observaciones sin aprobar; apruébelas antes de firmar.', 409);
   const contenido = JSON.stringify(obj);
   if (contenido.length > 3.5 * 1024 * 1024) throw error('El balance es demasiado grande para guardarlo.', 413);
   const res = JSON.parse(resumen || '{}'); res.key = key; res.actualizado = ahora();
@@ -463,7 +464,7 @@ A.copiarRealesAPruebas = async (s, lote) => {
   let copiados = 0, omitidos = 0;
   for (const it of reales.lotes) {
     if (!it.obj) { omitidos++; continue; }
-    const obj = JSON.parse(JSON.stringify(it.obj)); delete obj.firmasImg; delete obj.firmasDim; obj.firmas = { jefe: null };
+    const obj = JSON.parse(JSON.stringify(it.obj)); delete obj.firmasImg; delete obj.firmasDim; obj.firmas = { jefe: null }; obj.obsReq = true; delete obj.obsAprob;   /* las copias de prueba siguen la regla nueva: hay que aprobar las observaciones */
     const r = it.res, res = { v: r.v, key: it.key, programaId: r.programaId, pensumId: r.pensumId || '', estudiante: r.estudiante, fase: 'borrador', firmadoJefe: '', completo: r.completo, pendientes: r.pendientes, nombresPend: r.nombresPend || 0, motivo: r.motivo || '' };
     try { await A.guardarBalance(s, it.key, JSON.stringify(obj), JSON.stringify(res)); copiados++; } catch (e) { console.error('copiarReales', it.key, e.message); omitidos++; }
   }

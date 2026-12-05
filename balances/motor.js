@@ -252,6 +252,7 @@
       optativas: [],       // [{bloque, reg, cod?, nombre?}]
       manuales: [],        // asignaturas homologadas o notas que no están en el SMA, que el jefe agrega a mano: [{id, cod, nombre, crd, nota, periodo?, tipo}]
       requisitos: { pago: false, cumple: false },   // el jefe confirma: pagó el balance previo / cumplió los requisitos del pénsum para graduarse
+      obsReq: true,        // balance nuevo: no se firma sin que el Jefe apruebe las observaciones (autora, 05/12/2026); los anteriores no llevan esta marca
       observaciones: '',   // texto libre del jefe que sale en el recuadro OBSERVACIONES del PDF
       creado: new Date().toISOString(),
       firmas: { jefe: null },
@@ -895,6 +896,11 @@
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
     var frase = function (ls, sing, plu, extra, o) { return 'El balance contiene ' + (ls.length === 1 ? sing : plu) + extra + (o ? ', desde ' + o : '') + ' (' + ls.map(nm).join(', ') + ').'; };
     porOrigen(disc).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', ' con menos créditos que los del plan de estudios', g.o)); });
+    /* Materias cuyos créditos en el SMA no coinciden con el plan (hoy MOF114): ya no se editan, el dato sale en OBSERVACIONES (autora, 05/12/2026) */
+    (prog && prog.meta && prog.meta.creditosAvisar || []).forEach(function (c) {
+      var l = lineas.filter(function (x) { return !x.absorbida && normCode(x.codVig || x.cod) === normCode(c) && x.estado !== 'falta' && x.credVisto > 0 && x.cred > 0 && x.credVisto !== x.cred; })[0];
+      if (l) notasAuto.push('La asignatura ' + nm(l) + ' (' + (l.codVig || l.cod) + ') tiene ' + cr(l.credVisto) + ' en el SMA y se cuenta con ' + cr(l.cred) + ', los del plan de estudios.');
+    });
     /* Homologación irregular: de pregrado, diplomado o curso a una especialización o maestría no está prevista, pero los Jefes de Programa la hacen: queda dicho que la aprobó el Jefe de Programa (autora, 05/12/2026) */
     var irregular = function (l) { return !esCC(l) && (esCB(l) || (rangoDest >= 2 && (l.dipl || rangoOrigen(l) === 1))); };   // Curso Básico de Comando: nunca es normal; de pregrado, diplomado o curso a posgrado tampoco
     var irrFrase = function (ls, o) { return 'El balance contiene ' + (ls.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + o + (rangoDest >= 2 ? ' a un programa de posgrado' : '') + ' (' + ls.map(nm).join(', ') + ').'; };   // la aprobación del Jefe de Programa se da con el botón «Sí, aprobar observaciones» al guardar (autora, 05/12/2026)
