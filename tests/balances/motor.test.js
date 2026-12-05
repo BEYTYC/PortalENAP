@@ -191,3 +191,11 @@ test('MOF114: los créditos se pueden editar; al dejarlos en 3 (los del SMA) ya 
   assert.equal(l.cred, 3); assert.equal(r.creditosPrograma, 57);
   assert.ok(!r.notasAuto.some(x => /MOF114/.test(x))); assert.deepEqual(r.homol.menos, []);
 });
+
+test('código de validación del balance: formato BA-AAAA-XXXXXX, estable y cambia con el contenido', () => {
+  const lista = require('../../balances/programas.js').lista, meta = lista[0];
+  const e = M.nuevoEstado(meta.id, { apellidos: 'PRUEBA', nombres: 'JUAN', documento: '123', tipoDoc: 'CC' }, 't');
+  const c1 = M.codigoValidacion(e), c2 = M.codigoValidacion(e);
+  assert.match(c1, /^BA-\d{4}-[0-9A-F]{6}$/); assert.equal(c1, c2);
+  e.estudiante.documento = '124'; assert.notEqual(M.codigoValidacion(e), c1);
+});

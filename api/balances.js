@@ -599,9 +599,9 @@ A.firmarDecano = async (s, keys, opts) => {
   if (keys.length > 40) throw error('El Decano firma como máximo 40 balances por tanda. Elija 40 o menos y firme los demás en la siguiente tanda.', 400);
   keys.forEach(validarClave);
   if (!datosFirma((await leerJson(archivoFirma(s.email))).valor)) throw error('Cargue la imagen de su firma (botón «Mi firma») antes de firmar los balances.', 400);
-  const firmados = [], porJefe = {}, nombresDec = new Set();
+  const firmados = [], porJefe = {}, nombresDec = new Set(), nuevosCodigos = [];
   await mutar('_indice.json', () => ({}), async (idx) => {
-    nombresDec.clear(); firmados.length = 0; Object.keys(porJefe).forEach((j) => delete porJefe[j]);
+    nombresDec.clear(); firmados.length = 0; nuevosCodigos.length = 0; Object.keys(porJefe).forEach((j) => delete porJefe[j]);
     for (const k of keys) {
       const e = idx[k];
       if (!e || !e.dec || e.dec.estado !== 'pendiente' || e.dec.correo !== s.email) continue;
@@ -616,6 +616,7 @@ A.firmarDecano = async (s, keys, opts) => {
       e.dec = { estado: 'firmado', correo: s.email, nombre: nomDec, enviado: e.dec.enviado, firmado: f };
       if (parcial) e.dec.avisoPend = true;
       e.actualizado = f;
+      try { const cod = require('../balances/motor.js').codigoValidacion(obj); nuevosCodigos.push({ codigo: cod, key: k, nombre: nombreEst(e), cedula: String((obj.estudiante || {}).documento || ''), programaId: obj.programaId || e.programaId || '', jefe: { nombre: obj.firmas.jefe.nombre || '', cargo: obj.firmas.jefe.cargo || '', fecha: obj.firmas.jefe.fecha || '' }, decano: { nombre: nomDec, cargo: obj.firmas.decano.cargo, fecha: f }, huella: obj.firmas.jefe.huella || '' }); } catch (_) { /* sin código: el balance queda firmado igual */ }
       firmados.push(nombreEst(e));
       if (!parcial) { destinatariosJefe(e).forEach((j) => { (porJefe[j] = porJefe[j] || []).push(nombreEst(e)); }); nombresDec.add(nomDec); }
     }
@@ -628,6 +629,7 @@ A.firmarDecano = async (s, keys, opts) => {
       }
     }
   });
+  if (nuevosCodigos.length) await mutar('_validaciones.json', () => ({}), (reg) => { nuevosCodigos.forEach((n) => { const c = n.codigo; delete n.codigo; if (reg[c] && reg[c].key !== n.key) return; reg[c] = n; }); }).catch(() => {});   /* registro público para verificar el QR */
   const avisos = [];
   for (const jefe of Object.keys(porJefe)) {
     const n = porJefe[jefe].length;
@@ -839,7 +841,18 @@ const LIBRES = new Set(['infoSesion', 'pendientesDecano', 'firmarDecano', 'carga
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') { res.status(405).json({ error: 'Método no permitido: use POST.' }); return; }
+  if (req.method === 'GET') {   /* verificación pública del QR del balance: solo datos mínimos, cédula parcial */
+    try {
+      const codigo = String((req.query || {}).verificar || '').trim().toUpperCase().slice(0, 30);
+      if (!/^BA-\d{4}-[0-9A-F]{6}$/.test(codigo)) { res.status(400).json({ valido: false, error: 'Código con formato inválido.' }); return; }
+      const r = await CTX.run({ prueba: false, correo: '' }, async () => { await prepararCarpeta(); return ((await leerJson('_validaciones.json')).valor || {})[codigo]; });
+      if (!r) { res.status(404).json({ valido: false }); return; }
+      const c = String(r.cedula || ''), parcial = '*'.repeat(Math.max(0, c.length - 4)) + c.slice(-4);
+      res.status(200).json({ valido: true, codigo, nombre: r.nombre, cedula: parcial, programa: ((require('../balances/programas.js').porId(r.programaId)) || {}).nombre || '', jefe: r.jefe, decano: r.decano });
+    } catch (e) { res.status(500).json({ valido: false, error: 'No se pudo consultar en este momento.' }); }
+    return;
+  }
+  if (req.method !== 'POST') { res.status(405).json({ error: 'Método no permitido: use GET o POST.' }); return; }
   const b = typeof req.body === 'object' && req.body ? req.body : {};
   try {
     const f = A[b.accion];
