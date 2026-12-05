@@ -12,8 +12,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var X = { area0: 36.6, area1: 50.2, cod0: 50.4, cod1: 84.4, vig0: 85.1, vig1: 246.0, ccod0: 246.7, ccod1: 280.7,
-            cnom0: 281.4, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
+  var X = { area0: 36.6, area1: 50.2, cod0: 50.4, cod1: 95.4, vig0: 96.1, vig1: 246.0, ccod0: 246.7, ccod1: 292.7,
+            cnom0: 293.4, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
   var LEFT = 36.6, RIGHT = 574.9, G = 6, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
   var CARTA = 792, OFICIO = 936, BAJO = 150, SIN_OBS = 24;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
   var AZUL = [226, 238, 250], AZUL2 = [218, 233, 248], GRIS = [242, 242, 242];
@@ -49,7 +49,9 @@
     var notasPie = [];   // notas debajo del cuadro de observaciones: qué significa cada marca
     if (res.lineas.some(function (l) { return l.hom; })) notasPie.push('* Asignatura homologada.');
     if (res.lineas.some(function (l) { return l.suf; })) notasPie.push('** Asignatura aprobada por examen de suficiencia.');
-    var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + notasPie.length * 8.4;
+    if (res.lineas.some(function (l) { return l.fuera; })) notasPie.push('+ Asignatura cargada por fuera del SMA.');
+    var notaLinea = notasPie.join('      ');   // todas las notas en una sola fila (autora, 05/12/2026)
+    var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + (notaLinea ? 8.4 : 0);
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
     var lineasPre = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; }).length;
@@ -112,15 +114,15 @@
     negro(37.0, 36.1, 574.9, 36.8); negro(37.0, 72.1, 574.9, 72.9);
     negro(37.0, 72.1 + G, 574.9, 72.9 + G); negro(37.0, 95.6 + GB, 574.9, 96.3 + GB);                  // cierra el bloque de datos
     negro(37.0, 99.6 + GC, 574.9, 100.3 + GC); negro(37.0, 112.7 + GT, 574.9, 113.4 + GT);   // encabezado de la tabla
-    negro(36.2, 36.1, 37.0, 72.9); negro(84.4, 36.8, 85.1, 72.9); negro(453.9, 36.8, 454.7, 72.9); negro(574.2, 36.8, 574.9, 72.9);
+    negro(36.2, 36.1, 37.0, 72.9); negro(95.4, 36.8, 96.1, 72.9); negro(453.9, 36.8, 454.7, 72.9); negro(574.2, 36.8, 574.9, 72.9);
     negro(36.2, 72.1 + G, 37.0, 96.3 + GB); negro(453.9, 72.1 + G, 454.7, 96.3 + GB); negro(574.2, 72.1 + G, 574.9, 96.3 + GB);
-    gris(85.1, 54.1, 453.9, 54.9); gris(454.7, 54.1, 574.2, 54.9); gris(534.1, 54.9, 534.8, 72.1);
+    gris(96.1, 54.1, 453.9, 54.9); gris(454.7, 54.1, 574.2, 54.9); gris(534.1, 54.9, 534.8, 72.1);
     gris(37.0, 83.9 + G + E1, 453.9, 84.6 + G + E1); gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);
 
-    if (o.logo) { try { doc.addImage(o.logo, 'PNG', 50.4, 37.9, 20.7, 32.0); } catch (err) {} }
+    if (o.logo) { try { doc.addImage(o.logo, 'PNG', 55.7, 37.9, 20.7, 32.0); } catch (err) {} }
 
     var h = prog.encabezado;
-    texto(h.titulo || 'BALANCE ACADÉMICO', 267.2, 49.0, 10.7, true, 'center');
+    texto(h.titulo || 'BALANCE ACADÉMICO', 275.0, 49.0, 10.7, true, 'center');
     // “Proceso: Educación” y “Código: …” con la etiqueta en negrilla
     function etiquetaValor(linea, cx, y, size) {
       var i = linea.indexOf(':');
@@ -130,8 +132,8 @@
       var x0 = cx - (wa + wb) / 2;
       texto(a, x0, y, size, true); texto(b, x0 + wa, y, size, false);
     }
-    etiquetaValor(h.proceso || 'Proceso: Educación', 267.2, 60.8, 6.1);
-    etiquetaValor(h.codigo || 'Código: EDUCA-FT-009-JINEN', 267.2, 69.8, 6.1);
+    etiquetaValor(h.proceso || 'Proceso: Educación', 275.0, 60.8, 6.1);
+    etiquetaValor(h.codigo || 'Código: EDUCA-FT-009-JINEN', 275.0, 69.8, 6.1);
     etiquetaValor(h.autoridad || 'Autoridad: JINEN', 514.5, 47.5, 6.8);
     texto('Rige a partir de:', 495.3, 61.4, 6.1, true, 'center');
     texto(h.rige || '', 495.3, 69.3, 6.1, false, 'center');
@@ -159,8 +161,8 @@
 
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
-    texto('COD.', 67.4, by, 6.1, true, 'center'); texto('PÉNSUM VIGENTE', 89.4, by, 6.1, true);
-    texto('COD.', 263.7, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 285.7, by, 6.1, true);   // la columna de código del pénsum cursado es más ancha (autora, 04/12/2026): caben códigos como EPA01646
+    texto('COD.', 72.9, by, 6.1, true, 'center'); texto('PÉNSUM VIGENTE', 100.4, by, 6.1, true);
+    texto('COD.', 269.7, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 297.7, by, 6.1, true);   // la columna de código del pénsum cursado es más ancha (autora, 04/12/2026): caben códigos como EPA01646
     texto('CRÉDITOS', 474.8, by, 6.1, true, 'center'); texto('NOTA', 514.9, by, 6.1, true, 'center'); texto('HAB.', 555.0, by, 6.1, true, 'center');
 
     /* separadores finos entre filas */
@@ -173,18 +175,19 @@
 
     /* filas */
     var gruposOpt = {};
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); var XM = 514.4 + doc.getTextWidth('8,500') / 2 + 1.1;   // una sola columna de marcas, alineada verticalmente a la derecha del número (la misma posición para todas las filas) (autora, 05/12/2026)
     lineas.forEach(function (l, i) {
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
-        texto(l.codVig, 67.4, y, fs, false, 'center', 30.5);   // los códigos largos (POS500360…) se achican para caber en la columna (autora, 05/12/2026)
-        textoEl(l.nombreVig, 89.4, y, fs, X.vig1 - 89.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
+        texto(l.codVig, 72.9, y, fs, false, 'center', 42);   // columnas de código más anchas: los códigos largos (POS500360…) caben con su tamaño normal (autora, 05/12/2026)
+        textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
-      texto(l.cod, 263.7, y, fs, false, 'center', 29.5);
-      var marca = l.suf ? '**' : l.hom ? '*' : '', dx = l.suf ? 4.2 : l.hom ? 1.2 : 0;   // asignatura homologada: * antes del pénsum cursado; examen de suficiencia: ** (autora, 05/12/2026)
-      if (marca) texto(marca, 282.2, y, fs, true);
-      textoEl(l.nombre, 285.7 + dx, y, fs, X.cnom1 - 285.7 - dx - 2);
+      texto(l.cod, 269.7, y, fs, false, 'center', 40);
+      var marca = l.suf ? '**' : l.hom ? '*' : l.fuera ? '+' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
+      textoEl(l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
+      if (marca && l.nota != null) texto(marca, XM, y, fs, true);
       texto(l.nota != null ? fmt(l.nota) : '', 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);
       texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
@@ -220,8 +223,8 @@
     negro(36.2, 99.6 + GC, 37.0, T + 0.0);
     negro(574.2, 100.3 + GC, 574.9, T);
     negro(49.7, TOP, 50.4, iOpt >= 0 ? finPensum + 0.4 : T);
-    negro(84.4, 100.3 + GC, 85.1, finPensum + 0.4);
-    [246.0, 280.7, 453.9, 494.0, 534.1].forEach(function (x) { negro(x, 100.3 + GC, x + 0.7, T); });
+    negro(95.4, 100.3 + GC, 96.1, finPensum + 0.4);
+    [246.0, 292.7, 453.9, 494.0, 534.1].forEach(function (x) { negro(x, 100.3 + GC, x + 0.7, T); });
     negro(37.0, T - 0.8, 574.9, T);
 
     /* totales y observaciones: cajas contiguas, una sola línea entre cada una. Los dos renglones de totales miden lo mismo que los de materias. */
@@ -262,8 +265,8 @@
     } else TS -= SIN_OBS;                        // sin cuadro de observaciones: las firmas suben ese espacio
     if (notasPie.length) {                        // nota de las marcas, justo debajo del último cuadro
       var yCaja = hayObs ? TS + 48.6 : TS + 19.7 + SIN_OBS;
-      notasPie.forEach(function (n, i) { texto(n, 41.5, yCaja + 8.4 + i * 8.4 - 1.2, 6.1, false); });
-      TS += notasPie.length * 8.4;
+      texto(notaLinea, 41.5, yCaja + 8.4 - 1.2, 6.1, false);
+      TS += 8.4;
     }
 
     /* firmas */
