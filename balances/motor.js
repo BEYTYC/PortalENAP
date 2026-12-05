@@ -860,7 +860,10 @@
     var nm = function (l) { return l.nombreVig || l.nombre || l.cod; };
     if (disc.length) notasAuto.push('El balance contiene ' + (disc.length === 1 ? 'una asignatura homologada con menos créditos que los del plan de estudios' : 'asignaturas homologadas con menos créditos que los del plan de estudios') + ' (' + disc.map(nm).join(', ') + ').');   // texto de la autora, 05/12/2026
     var hd = lineas.filter(function (l) { return cb.indexOf(l) >= 0 || dp.indexOf(l) >= 0; });
-    if (hd.length) notasAuto.push('El balance contiene ' + (hd.length === 1 ? 'una asignatura homologada desde diplomados o cursos' : 'asignaturas homologadas desde diplomados o cursos') + ' (' + hd.map(nm).join(', ') + ').');
+    [[cb, 'el Curso Básico'], [dp, 'el Diplomado de Actualización']].forEach(function (g) {   // en cada balance se dice exactamente de cuál curso o diplomado viene (autora, 05/12/2026); el resumen genérico es solo para el Decano
+      if (g[0].length) notasAuto.push('El balance contiene ' + (g[0].length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + g[1] + ' (' + g[0].map(nm).join(', ') + ').');
+    });
+    if (dp.length) notasAuto.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }

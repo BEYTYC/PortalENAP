@@ -272,3 +272,6 @@ En la pantalla de firma del Decano, bajo el balance y encima de «Cerrar / Firma
 El recuadro bajo la vista previa del Decano ya no muestra solo el balance abierto: junta las observaciones de **todos** los balances pendientes. Arriba, los totales («Los balances contienen X asignaturas homologadas con menos créditos que las del plan de estudio», «…desde diplomados o cursos»); abajo, una línea por estudiante (al pulsarla se abre ese balance) con sus asignaturas y la observación escrita por el Jefe de Programa. Los balances se revisan en segundo plano (el título dice «revisando N de M…» mientras termina) y el recuadro sale en amarillo «Para revisar antes de firmar» si hay homologaciones. Datos: `res.homol` de `motor.js`.
 
 - Las observaciones se calculan al abrir o descargar, así que se actualizan también en los balances ya firmados; las firmas siguen válidas.
+
+## Observaciones por balance: curso o diplomado exacto (05/12/2026)
+En cada balance (PDF) la observación dice de dónde viene cada grupo: «El balance contiene asignaturas homologadas desde el Curso Básico (asignaturas).» y «…desde el Diplomado de Actualización (asignaturas).», más la nota y el acta del Diplomado. La frase genérica «desde diplomados o cursos» queda solo en el resumen del Decano.
