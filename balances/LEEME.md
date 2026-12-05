@@ -455,3 +455,5 @@ Encabezado del PDF (05/12/2026): «Nombres y apellidos» y «Fecha elaboración�
 Franja de totales del PDF (05/12/2026): «Total créditos aprobados» baja 1,3 pt y «Promedio ponderado acumulado» sube 1,3 pt (etiqueta y valor).
 
 Lista de balances (05/12/2026): todo balance firmado (por el Jefe o el Decano) al que le falte información sale como «Por completar» (antes solo si lo había firmado el Decano) y tiene su propio filtro.
+
+Observaciones (05/12/2026): en la frase de «número de créditos inferior» cada asignatura lleva al final de su nombre los créditos originales, p. ej. «(Gerencia de Mercadeo: 2 créditos)».
