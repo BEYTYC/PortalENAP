@@ -1247,7 +1247,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var vp = page.getViewport({ scale: 300 / 72 }), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
         var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
         return page.render({ canvasContext: cx, viewport: vp }).promise.then(function () {
-          var out = new JsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true });
+          var out = new JsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait', compress: true, encryption: { userPermissions: ['print'], ownerPassword: Math.random().toString(36).slice(2) + Date.now().toString(36) } });   // solo se puede imprimir: no se edita, no se copia, no se anota (autora, 05/12/2026)
           out.setProperties({ title: 'Certificado - ' + String(est.estudiante.apellidos + ' ' + est.estudiante.nombres).replace(/\s+/g, ' ').trim(), creator: 'Portal de servicios digitales Estadística' });
           out.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 612, 792, undefined, 'FAST');
           cv.width = cv.height = 0; return out;
