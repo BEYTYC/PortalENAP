@@ -948,7 +948,7 @@
     });
     /* Homologación irregular: de pregrado, diplomado o curso a una especialización o maestría no está prevista, pero los Jefes de Programa la hacen: queda dicho que la aprobó el Jefe de Programa (autora, 05/12/2026) */
     var irregular = function (l) { return !esCC(l) && (esCB(l) || (rangoDest >= 2 && (l.dipl || rangoOrigen(l) === 1))); };   // Curso Básico de Comando: nunca es normal; de pregrado, diplomado o curso a posgrado tampoco
-    var irrFrase = function (ls, o) { var des = rangoDest >= 2 ? 'posgrado' : 'pregrado'; return (ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + ls.length + ' asignaturas') + ' desde ' + o + ' a un programa de ' + des + ', caso en el que no procede la homologación (' + ls.map(nm).join(', ') + ').'; };   // Curso Básico: no se homologa a pregrado ni a posgrado; pregrado, diplomados y cursos: no a posgrado (autora, 05/12/2026)
+    var irrFrase = function (ls, o) { var des = rangoDest >= 2 ? 'posgrado' : 'pregrado'; return (ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + ls.length + ' asignaturas') + ' desde ' + o + ' a un programa de ' + des + ' (' + ls.map(nm).join(', ') + ').'; };   // sin decir «no procede»: solo el hecho (autora, 05/12/2026)   // Curso Básico: no se homologa a pregrado ni a posgrado; pregrado, diplomados y cursos: no a posgrado (autora, 05/12/2026)
     var homoIrr = homoOk.filter(irregular), homoReg = homoOk.filter(function (l) { return !irregular(l); });
     /* Homologadas: solo se dice cuántas son (y cuántas vienen de programas externos a la ENAP); en el PDF cada una lleva un asterisco antes del pénsum cursado. Ya no se nombran por origen ni se avisa si el nombre es distinto (autora, 05/12/2026) */
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual')); });
@@ -970,7 +970,7 @@
     if (vencidoObs && reqs.pago && reqs.cumple) {   // vencido pero con todo confirmado: queda dicho en observaciones (autora, 04/12/2026)
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
-    if (gExt.length || gIrr.length || gCred.length) notasAuto.push('Los ajustes fueron aprobados por el Jefe de Programa.');
+    if (gExt.length || gIrr.length || gCred.length) notasAuto.push('Los ajustes fueron validados por el Jefe de Programa.');
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {

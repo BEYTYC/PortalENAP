@@ -1864,17 +1864,22 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     cont.innerHTML = '<div class="card vacío" style="height:100%;display:flex;align-items:center;justify-content:center">Armando vista previa…</div>';
     function armar() { try {
       var docPrev = construirPDF(true), buf = docPrev.output('arraybuffer');
-      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: buf, useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
-        if (mio !== tokenPrevia || !$('#prev')) return;
-        var ancho = Math.max(300, Math.min(900, $('#prev').clientWidth - 24)), vp0 = page.getViewport({ scale: 1 });
-        var esc = ancho / vp0.width * (window.devicePixelRatio || 1), vp = page.getViewport({ scale: esc });
-        var cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = ancho + 'px'; cv.style.height = (ancho * vp0.height / vp0.width) + 'px';
-        cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Vista previa del Balance Académico');
-        return page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
-          var c = $('#prev'); if (!c || mio !== tokenPrevia) return;
-          c.innerHTML = '<div class="prevbox"><div class="pgwrap"></div></div>'; var pw = c.firstChild.firstChild; pw.style.width = ancho + 'px'; pw.appendChild(cv);
+      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: buf, useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) {
+        var cs = [], p = Promise.resolve(), ancho = 0, vp0 = null;
+        for (var n = 1; n <= pdf.numPages; n++) (function (k) { p = p.then(function () { return pdf.getPage(k); }).then(function (page) {
+          if (mio !== tokenPrevia || !$('#prev')) return;
+          ancho = Math.max(300, Math.min(900, $('#prev').clientWidth - 24)); var v0 = page.getViewport({ scale: 1 }); if (!vp0) vp0 = v0;
+          var esc = ancho / v0.width * (window.devicePixelRatio || 1), vp = page.getViewport({ scale: esc });
+          var cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = ancho + 'px'; cv.style.height = (ancho * v0.height / v0.width) + 'px'; cv.style.display = 'block';
+          cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Vista previa del Balance Académico, página ' + k);
+          return page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () { cs.push(cv); });
+        }); })(n);
+        return p.then(function () {
+          var c = $('#prev'); if (!c || mio !== tokenPrevia || !cs.length) return;
+          c.innerHTML = '<div class="prevbox"><div class="pgwrap"></div></div>'; var pw = c.firstChild.firstChild; pw.style.width = ancho + 'px';
+          cs.forEach(function (cv, i) { if (i) cv.style.marginTop = '10px'; pw.appendChild(cv); });
           c.classList.toggle('prot', vistaProtegida());   // sin las dos firmas: no se imprime, no se copia, no se baja
-          if (firmaEditable()) montarFirmaMovible(pw, ancho / vp0.width, docPrev.balanceT, vp0.width, vp0.height);
+          if (firmaEditable() && cs.length === 1) montarFirmaMovible(pw, ancho / vp0.width, docPrev.balanceT, vp0.width, vp0.height);
         });
       }).catch(function (err) { var c = $('#prev'); if (c) c.innerHTML = '<div class="alert warn">No se pudo mostrar la vista previa (' + h(err.message) + '). Puede descargar el PDF igualmente.</div>'; });
     } catch (err) { cont.innerHTML = '<div class="alert bad">No se pudo armar el PDF: ' + h(err.message) + '</div>'; return Promise.resolve(); } }
@@ -2004,24 +2009,30 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (m.canvas) { c.innerHTML = ''; c.appendChild(m.canvas); return; }
     c.innerHTML = '<div class="vacío" style="margin:auto;text-align:center;padding:20px">' + (m.err ? h(m.err) : (m.cargando ? '<span class="spin"></span> Armando el balance…' : (S.pendDec.length ? 'Elija un balance de la lista.' : ''))) + '</div>';
   }
-  function decanoLienzo(m) {      // dibuja la página al tamaño que cabe en pantalla multiplicado por el zoom
-    var cont = document.getElementById('dprev'), page = m.page, vp0 = page.getViewport({ scale: 1 });
+  function decanoLienzo(m) {      // dibuja TODAS las páginas en una sola hoja larga, al tamaño que cabe en pantalla multiplicado por el zoom (autora, 05/12/2026)
+    var cont = document.getElementById('dprev'), pgs = m.pages, vp0 = pgs[0].getViewport({ scale: 1 });
     var maxW = cont ? cont.clientWidth - 32 : 700, maxH = cont ? cont.clientHeight - 32 : 800;
     var ajuste = Math.max(280, Math.min(maxW, maxH * vp0.width / vp0.height)), ancho = ajuste * (m.zoom || 1);
-    var dpr = Math.min(window.devicePixelRatio || 1, Math.max(1, 3600 / ancho)), vp = page.getViewport({ scale: ancho / vp0.width * dpr });
-    var cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); cv.style.width = ancho + 'px'; cv.style.height = (ancho * vp0.height / vp0.width) + 'px'; cv.className = 'decpag';
-    return page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () { return cv; });
+    var altoPt = pgs.reduce(function (a, pg) { return a + pg.getViewport({ scale: 1 }).height; }, 0);
+    var dpr = Math.min(window.devicePixelRatio || 1, Math.max(1, 3600 / ancho)), esc = ancho / vp0.width * dpr;
+    var cv = document.createElement('canvas'); cv.width = Math.round(vp0.width * esc); cv.height = Math.round(altoPt * esc); cv.style.width = ancho + 'px'; cv.style.height = (ancho * altoPt / vp0.width) + 'px'; cv.className = 'decpag';
+    var g = cv.getContext('2d'), y = 0, p = Promise.resolve();
+    pgs.forEach(function (pg) { p = p.then(function () {
+      var vp = pg.getViewport({ scale: esc }), t = document.createElement('canvas'); t.width = Math.round(vp.width); t.height = Math.round(vp.height);
+      return pg.render({ canvasContext: t.getContext('2d'), viewport: vp }).promise.then(function () { g.drawImage(t, 0, y); y += t.height; });
+    }); });
+    return p.then(function () { return cv; });
   }
   function decanoZoom(d) {
-    var m = S.modal; if (!m || !m.page) return;
+    var m = S.modal; if (!m || !m.pages) return;
     m.zoom = d === 0 ? 1 : Math.max(0.5, Math.min(4, Math.round(((m.zoom || 1) + d * 0.25) * 100) / 100));
     var mio = m.tok; decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; render(); var c = document.getElementById('dprev'); if (c && d !== 0) { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; } });
   }
-  function centrarFirmaDecano(m, page) {   // lleva la vista inicial al cargo/firma del Decano (el texto «Decano …» bajo la línea de firma)
+  function centrarFirmaDecano(m, page, antes) {   // antes: alto (pt) de las páginas anteriores   // lleva la vista inicial al cargo/firma del Decano (el texto «Decano …» bajo la línea de firma)
     page.getTextContent().then(function (tc) {
       if (!S.modal || S.modal !== m) return;
       var it = tc.items.filter(function (i) { return /^\s*Decano\b/i.test(i.str); })[0], c = document.getElementById('dprev'), cv = c && c.querySelector('canvas'); if (!it || !cv) return;
-      var vp0 = page.getViewport({ scale: 1 }), f = parseFloat(cv.style.width) / vp0.width, x = (it.transform[4] + (it.width || 0) / 2) * f, y = (vp0.height - it.transform[5]) * f;
+      var vp0 = page.getViewport({ scale: 1 }), f = parseFloat(cv.style.width) / vp0.width, x = (it.transform[4] + (it.width || 0) / 2) * f, y = ((antes || 0) + vp0.height - it.transform[5]) * f;
       var r = cv.getBoundingClientRect(), rc = c.getBoundingClientRect();
       c.scrollLeft += (r.left + x) - (rc.left + c.clientWidth / 2); c.scrollTop += (r.top + y) - (rc.top + c.clientHeight * 0.6);
     }).catch(function () {});
@@ -2049,14 +2060,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var pl = function (n, a, b) { return n === 1 ? 'una ' + a : n + ' ' + b; };
     var lin = [];
     if (nm) lin.push((nm === 1 ? 'Un balance tiene una asignatura homologada' : pl(nm, 'balance tiene', 'balances tienen') + ' asignaturas homologadas') + ' con un número de créditos inferior al establecido en el plan de estudios.');
-    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico a un programa de pregrado o de posgrado, o desde pregrado, diplomados o cursos a un programa de posgrado, casos en los que no procede la homologación.');
+    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico a un programa de pregrado o de posgrado, o desde pregrado, diplomados o cursos a un programa de posgrado.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
     var det = '', cur = S.modal && S.modal.tipo === 'decano' ? S.modal.cur : '', oc = cur && c[cur];
     if (oc && oc.nRev > 0) {
       var dl = [];
       if (oc.inc) dl.push('Este balance está incompleto (' + oc.inc + ') y no debe firmarse: devuélvalo al Jefe de Programa para que lo cuadre.');
       if (oc.menos.length) dl.push('Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
-      if (oc.irreg.length) dl.push('Homologadas que no proceden (del Curso Básico a pregrado o posgrado, o de pregrado, diplomados o cursos a posgrado): ' + oc.irreg.join(', ') + '.');
+      if (oc.irreg.length) dl.push('Homologadas desde el Curso Básico a pregrado o posgrado, o desde pregrado, diplomados o cursos a posgrado: ' + oc.irreg.join(', ') + '.');
       if (oc.dipl.length) dl.push('Validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante: ' + oc.dipl.join(', ') + '.');
       if (oc.extra) dl.push('Observación del Jefe de Programa: ' + oc.extra);
       det = '<div class="of-sec">Este balance · ' + h(oc.nombre) + '</div><ul class="of-res">' + dl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
@@ -2081,10 +2092,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (mio !== m.tok) return;
       var pend = S.pendDec.filter(function (g) { return g.key === key; })[0], nd = pend && pend.dec && pend.dec.nombre || (((S.firma && S.firma.grado) ? S.firma.grado + ' ' : '') + String(S.sesion.nombre || '').toUpperCase()).trim();
       var doc = pdfDe(x.est, x.prog, x.res, x.fs, false, { decanoVista: true, decanoNombre: nd, decanoEncargado: !!(pend && pend.dec && pend.dec.encargado) }); m.doc = doc; m.nombre = nombreArchivo(x.est, null, 'BALANCE ');
-      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
+      return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) { var ps = []; for (var n = 1; n <= pdf.numPages; n++) ps.push(pdf.getPage(n)); return Promise.all(ps); }).then(function (pgs) {   // todas las páginas, una debajo de otra
         if (mio !== m.tok) return;
-        m.page = page; m.zoom = 1;   // abre al 100 %: la página entera ajustada al espacio, con la firma del Decano a la vista (autora, 04/12/2026)
-        return decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; m.cargando = false; render(); var c = document.getElementById('dprev'); if (c) { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; c.scrollTop = 0; centrarFirmaDecano(m, page); } });
+        var page = pgs[pgs.length - 1], antes = pgs.slice(0, -1).reduce(function (a, pg) { return a + pg.getViewport({ scale: 1 }).height; }, 0);
+        m.pages = pgs; m.zoom = 1;   // abre al 100 %: la página entera ajustada al espacio, con la firma del Decano a la vista (autora, 04/12/2026)
+        return decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; m.cargando = false; render(); var c = document.getElementById('dprev'); if (c) { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; c.scrollTop = 0; centrarFirmaDecano(m, page, antes); } });
       });
     }).catch(function (err) { if (mio !== m.tok) return; m.cargando = false; m.err = 'No se pudo abrir el balance: ' + err.message; render(); });
   }
@@ -3170,7 +3182,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   iniciar();
   var ruedaDecano = 0;
   document.addEventListener('wheel', function (ev) {   // en la vista previa del Decano la rueda del mouse acerca y aleja (con Shift desplaza normal); el panel táctil solo desplaza
-    var m = S.modal; if (!m || m.tipo !== 'decano' || !m.page || ev.shiftKey || !ev.target.closest || !ev.target.closest('#dprev')) return;
+    var m = S.modal; if (!m || m.tipo !== 'decano' || !m.pages || ev.shiftKey || !ev.target.closest || !ev.target.closest('#dprev')) return;
     /* Rueda del mouse (pasos fijos) o pellizco (Ctrl) = zoom; el desplazamiento del panel táctil solo mueve el scroll (autora, 05/12/2026) */
     var rueda = ev.deltaMode === 1 || (ev.wheelDeltaY && ev.wheelDeltaY % 120 === 0 && !ev.deltaX);
     if (!rueda && !ev.ctrlKey) return;
