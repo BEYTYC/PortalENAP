@@ -445,3 +445,5 @@ Firmas (05/12/2026): el ajuste con el mouse se puede cambiar cuantas veces se qu
 Chip de origen (05/12/2026): ya no se muestra la etiqueta «equivalencia recordada» junto al estado (la equivalencia sigue aplicándose igual; solo se quita el rótulo).
 
 Maestría en Gestión Logística (05/12/2026): toda materia cursada en la Especialización en (Gestión) Logística y cruzada por código o por equivalencia automática sale como homologada (asterisco, chip «Homologada desde Especialización» y conteo en el pie). Solo aplica a esa pareja de programas. Las materias que no tienen fila en la plantilla del repo (plan anterior) no aparecen en el balance: depende de adoptar la plantilla nueva de la Maestría.
+
+Título del pénsum (05/12/2026): cuando el balance usa una reforma de pénsum (no la vigente), la columna «Pénsum vigente» del PDF y de la tabla de revisión lleva el nombre de la reforma («REFORMA PÉNSUM 2023»); si el nombre no trae la palabra «pénsum» se antepone («PÉNSUM 2021-1»). Con el pénsum vigente sigue diciendo «Pénsum vigente».

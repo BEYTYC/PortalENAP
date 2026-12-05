@@ -33,6 +33,10 @@
     return [t, ''];
   }
 
+  function tituloPensum(prog) {
+    var n = prog && prog.pensumId && prog.pensumNombre ? String(prog.pensumNombre).replace(/\s+/g, ' ').trim().toUpperCase() : '';
+    return n ? (/P[EÉ]NSUM/.test(n) ? n : 'PÉNSUM ' + n) : 'PÉNSUM VIGENTE';
+  }
   function generar(JsPDF, o) {
     var G = G0;   // espacio en blanco del encabezado: se reduce solo cuando hace falta más espacio (autora, 05/12/2026)
     var prog = o.prog, e = o.estado, res = o.res;
@@ -178,7 +182,7 @@
 
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
-    texto('COD.', 72.9, by, 6.1, true, 'center'); texto('PÉNSUM VIGENTE', 100.4, by, 6.1, true);
+    texto('COD.', 72.9, by, 6.1, true, 'center'); texto(tituloPensum(prog), 100.4, by, 6.1, true);   // con una reforma de pénsum (p. ej. «Reforma Pénsum 2023») el título lleva su nombre y no «vigente» (autora, 05/12/2026)
     texto('COD.', 269.7, by, 6.1, true, 'center'); texto('PÉNSUM CURSADO', 297.7, by, 6.1, true);   // la columna de código del pénsum cursado es más ancha (autora, 04/12/2026): caben códigos como EPA01646
     texto('CRÉDITOS', 474.8, by, 6.1, true, 'center'); texto('NOTA', 514.9, by, 6.1, true, 'center'); texto('HAB.', 555.0, by, 6.1, true, 'center');
 
