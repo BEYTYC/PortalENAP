@@ -328,7 +328,7 @@
         var nq = qr.getModuleCount(), T = 34, cel = T / nq, qcx = QR_CX, qx, qy;
         /* Si debajo de las firmas sobra hoja (balance corto), el QR va abajo a la izquierda y a su derecha la leyenda; si no cabe así, va al centro entre las dos firmas (autora, 05/12/2026) */
         var pieQR = H - (TS + 112) >= T + 14 + 30;
-        if (pieQR) { qcx = LEFT + T / 2; qx = LEFT; qy = H - 22 - 13 - T; } else { qx = QR_CX - T / 2; qy = TS + 96.2 - T; }   // en el centro, el borde de abajo del QR queda a la altura de la línea de firma
+        if (pieQR) { qcx = LEFT + T / 2; qx = LEFT; qy = H - 22 - 13 - T; } else { qx = QR_CX - T / 2; qy = TS + 111.7 - T; }   // en el centro, el final del texto del QR (el código) queda a la altura de «Firmado electrónicamente» (autora, 05/12/2026)
         doc.setFillColor(0, 0, 0);
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
         texto('Validar balance', qcx, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
