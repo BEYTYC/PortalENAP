@@ -626,10 +626,24 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return new Promise(function (res) { S.dialogo = { titulo: titulo, texto: texto, ok: ok || 'Aceptar', cancelar: cancelar === undefined ? 'Cancelar' : cancelar, fijo: !!fijo, res: res }; render(); });
   }
   function aviso(titulo, texto) { return pregunta(titulo, texto, 'Entendido', null); }
+  /* Cuadro para que el Jefe escriba el número de la cédula cuando la lectura automática falló en algunas cifras (autora, 05/12/2026). */
+  function pedirNumeroCedula(texto, leido, error) {
+    return new Promise(function (res) {
+      S.dialogo = { titulo: 'Escriba el número de la cédula', texto: texto, ok: 'Aceptar', cancelar: 'Cancelar', fijo: true, campo: { valor: '', ph: 'Número de cédula, solo cifras', error: error || '' }, res: res }; render();
+      setTimeout(function () { var i = document.getElementById('dialogo-campo'); if (i) i.focus(); }, 50);
+    }).then(function (v) {
+      if (v == null) return null;
+      var n = String(v).replace(/\D/g, '').replace(/^0+/, '');
+      if (!/^\d{6,11}$/.test(n)) return pedirNumeroCedula(texto, leido, 'El número debe tener entre 6 y 11 cifras.');
+      return n;
+    });
+  }
   function vDialogo() {
     var d = S.dialogo;
     return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd"><b>' + h(d.titulo) + '</b></div>' +
-      '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div><div style="padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end">' +
+      '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div>' +
+      (d.campo ? '<div style="padding:0 18px 12px"><input id="dialogo-campo" inputmode="numeric" autocomplete="off" value="' + h(d.campo.valor || '') + '" placeholder="' + h(d.campo.ph || '') + '" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;letter-spacing:.5px">' + (d.campo.error ? '<div style="color:var(--bad,#b3261e);font-size:11.5px;margin-top:4px">' + h(d.campo.error) + '</div>' : '') + '</div>' : '') +
+      '<div style="padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end">' +
       (d.cancelar ? '<button class="btn" data-act="dialogo-no">' + h(d.cancelar) + '</button>' : '') + '<button class="btn pri" data-act="dialogo-si" id="dialogo-ok">' + h(d.ok) + '</button></div></div></div>';
   }
 
@@ -747,6 +761,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function obsPend(est, res) { if (!est || !est.obsReq) return false; var t = obsTexto(est, res); return !!t && est.obsAprob !== t; }
   function razonIncompleto(est, x) {   // por qué no está listo: se dice en el aviso, para no tener que adivinar
     var bl = bloqueos(est, x.res);
+    if (!x.res.faltantes.length && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)
+      var cortados = x.res.lineas.filter(function (l) { return l.nombreTruncado; }).slice(0, 3).map(function (l) { return l.nombreVig || l.nombre; }).join(', ');
+      return 'deben completarse ' + x.res.avisosNombre + (x.res.avisosNombre === 1 ? ' nombre cortado' : ' nombres cortados') + ' por el SMA' + (cortados ? ' (' + cortados + (x.res.avisosNombre > 3 ? '…' : '') + ')' : '') + ': use «Editar» en esas materias';
+    }
     if (!x.res.completo) {
       var nom = x.res.faltantes.slice(0, 3).map(function (f) { return f.nombreVig; }).join(', ');
       return 'faltan ' + x.res.faltantes.length + ' (' + nom + (x.res.faltantes.length > 3 ? '…' : '') + ')';
@@ -1055,20 +1073,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* La firma se puede mover y cambiar de tamaño mientras el balance no esté firmado. */
   function firmaEditable() { return false; }     // la firma va siempre en su sitio, sobre la línea del Jefe de Programa
   function posJefe(est) { return null; }
-  /* Tamaño y posición de las firmas ya puestas: solo la administradora los cambia, aun con el balance firmado; no tocan la huella ni anulan firmas (autora, 05/12/2026) */
-  function ajusteFirma(est, rol) { var a = est && est.firmasAjuste && est.firmasAjuste[rol]; return a ? { dx: a.dx || 0, dy: a.dy || 0, k: a.k > 0 ? a.k : 1 } : null; }
-  function barraAjusteFirmas() {
-    if (!esAdmin() || !S.est || !S.fs || !(S.fs.jefe || S.fs.decano)) return '';
-    function fila(rol, nombre) {
-      if (!S.fs[rol]) return '';
-      var a = ajusteFirma(S.est, rol) || { dx: 0, dy: 0, k: 1 }, b = function (act, d, t, tit) { return '<button class="btn sm" data-act="' + act + '" data-rol="' + rol + '" data-d="' + d + '" title="' + tit + '" style="min-width:30px;padding:3px 8px">' + t + '</button>'; };
-      return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="min-width:96px;font-size:12px">Firma del ' + nombre + '</b>' +
-        '<span class="lbl" style="margin:0">Tamaño</span>' + b('fa-k', '-0.1', '−', 'Más pequeña') + '<span style="min-width:42px;text-align:center;font-size:12px">' + Math.round(a.k * 100) + ' %</span>' + b('fa-k', '0.1', '+', 'Más grande') +
-        '<span class="lbl" style="margin:0 0 0 8px">Mover</span>' + b('fa-m', '-3,0', '←', 'A la izquierda') + b('fa-m', '0,-3', '↑', 'Arriba') + b('fa-m', '0,3', '↓', 'Abajo') + b('fa-m', '3,0', '→', 'A la derecha') +
-        '<button class="btn sm" data-act="fa-reset" data-rol="' + rol + '" style="margin-left:8px">Restablecer</button></div>';
-    }
-    return '<div class="card" style="padding:10px 14px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px"><span class="lbl">Ajustar firmas (administradora): no anula las firmas</span>' + fila('jefe', 'Jefe') + fila('decano', 'Decano') + '</div>';
-  }
   function selloFirma(iso) {                      // 08/10/2026 05:55 p. m. (hora de Colombia)
     var d = new Date(iso); if (isNaN(d)) return null;
     var p = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
@@ -1079,9 +1083,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
-      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ajusteFirma(est, 'jefe') || (ij && ij.pos), fecha: firmado ? f.fecha : '',
+      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ij && ij.pos, fecha: firmado ? f.fecha : '',
               nombre: unirGrado(usar.grado, usar.nombre), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre },
-      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: ajusteFirma(est, 'decano') || (idc && idc.pos), fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
+      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: idc && idc.pos, fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
                 nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && fd.encargado) || (!decFirmado && extra && extra.decanoEncargado)) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
@@ -1660,7 +1664,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '">Equivalencia</button>';
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
-      if ((!lock && (l.nombreTruncado || l.nombreEditado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
+      if ((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td>' + chipEstado(l) + chipOrigen(l) + '</td><td style="text-align:right;white-space:nowrap">' + acc + '</td></tr>';
@@ -1706,7 +1710,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function pasoFirma(ok, txt) { return '<div class="s"><span class="dot' + (ok ? ' ok' : '') + '">' + (ok ? '✓' : '·') + '</span><span>' + txt + '</span></div>'; }
 
   function vFirma() {   // visualización: solo el documento (sin firma si aún no está firmado), nada más
-    return '<div class="firma" style="grid-template-columns:minmax(0,1fr);align-content:start">' + barraAjusteFirmas() + '<div id="prev" style="min-height:0"></div></div>';
+    return '<div class="firma" style="grid-template-columns:minmax(0,1fr)"><div id="prev" style="min-height:0"></div></div>';
   }
 
   /* Al volver de un cuadro (equivalencias, optativas…), la lista o la tabla quedan donde estaban en vez de subir al inicio (autora, 04/12/2026). */
@@ -2257,6 +2261,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var v = verificarCedula(est, pc, c, NP);   // comprueba que el documento sea una cédula y de ESTA persona
         if (v.rechazo) { var e = new Error(v.rechazo); e.rechazo = true; throw e; }
         var reg = { texto: c.texto, escaneado: c.escaneado, imagenes: c.imagenes };
+        if (v.numeroPorEscribir) {
+          estadoFila('Esperando el número de la cédula…');
+          return pedirNumeroCedula('No se pudo leer con seguridad el número de la cédula de ' + (M.tildarNombre(est.estudiante.apellidos) + ' ' + M.tildarNombre(est.estudiante.nombres)).trim().toUpperCase() + ' (se leyó ' + NP.cedulaPuntos(v.leido) + '). El nombre y las demás cifras coinciden con el balance, así que probablemente es una falla de lectura.\n\nEscriba el número tal como aparece en la cédula.').then(function (n) {
+            if (!n) { throw new Error('No se cargó la cédula: falta escribir el número.'); }
+            reg.numero = n; if (n !== v.doc) v.aviso = 'El número escrito (' + NP.cedulaPuntos(n) + ') es distinto del que trae el balance (' + NP.cedulaPuntos(v.doc) + '): verifíquelo.';
+            estadoFila('Guardando cédula…'); return Backend.guardarCedula(key, reg).then(function () { return { pc: pc, v: v }; });
+          });
+        }
         if (v.apellidos) { v.apellidos = M.tildarNombre(v.apellidos).toUpperCase(); v.nombres = M.tildarNombre(v.nombres).toUpperCase(); reg.apellidos = v.apellidos; reg.nombres = v.nombres; }
         estadoFila('Guardando cédula…');
         return Backend.guardarCedula(key, reg).then(function () { return { pc: pc, v: v }; });
@@ -2290,6 +2302,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var avisoNum = '';
     if (leido && doc && leido !== doc && num !== doc && lin !== doc) {
       /* El SMA puede traer la tarjeta de identidad vieja: si el nombre coincide bien, vale el número de la cédula (autora, 04/12/2026); si no, es otra persona. */
+      /* La lectura automática puede fallar en algunas cifras: si el número leído se parece al del balance (mismo largo y pocas cifras distintas) no es un error; se le pide al Jefe que escriba el número (autora, 05/12/2026). */
+      var difC = leido.length === doc.length ? leido.split('').filter(function (ch, i) { return ch !== doc[i]; }).length : 99;
+      if (difC <= 3 && !(sA != null && sA < 0.3)) return { apellidos: '', nombres: '', aviso: '', numeroPorEscribir: true, leido: leido, doc: doc };
       if (!(sA != null && sN != null && sA >= 0.8 && sN >= 0.6)) return { rechazo: 'El número de la cédula cargada (' + NP.cedulaPuntos(leido) + ') no es el de ' + (ap + ' ' + no).trim() + ' (' + NP.cedulaPuntos(doc) + '). Verifique que sea la cédula de esa persona.' };
       avisoNum = 'El número de la cédula (' + NP.cedulaPuntos(leido) + ') es distinto del que trae el balance (' + NP.cedulaPuntos(doc) + '), que puede ser una tarjeta de identidad anterior. El certificado usará el de la cédula: verifíquelo.';
     }
@@ -2345,6 +2360,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var ap = NP.mayus(ced.apellidos || est.estudiante.apellidos || '').trim(), no = NP.mayus(ced.nombres || est.estudiante.nombres || '').trim();   // si la cédula trae el nombre (casi igual al del balance), vale el de la cédula
     var doc = String(est.estudiante.documento || '').replace(/\D/g, '').replace(/^0+/, '');
     var num = /^\d{6,11}$/.test(pc.numero || '') ? pc.numero.replace(/^0+/, '') : '', lin = /^\d{6,11}$/.test(pc.numeroLinea || '') ? pc.numeroLinea.replace(/^0+/, '') : '';
+    if (/^\d{6,11}$/.test(ced.numero || '')) { num = lin = String(ced.numero).replace(/^0+/, ''); }   // número escrito por el Jefe: vale sobre la lectura automática
     if (!(pc.cara.frente && pc.cara.reverso)) dudas.push('No se confirmó que la cédula tenga las dos caras.');
     if (doc && (num === doc || lin === doc)) { /* el número de la cédula coincide con el del SMA */ }
     else if (!num && !lin) dudas.push('No se leyó el número de la cédula; se usará el del balance (' + NP.cedulaPuntos(doc) + ').');
@@ -2870,7 +2886,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     else if (act === 'dialogo-si' || act === 'dialogo-no') {
       if (act === 'dialogo-no' && ev.target !== t) return;
-      var d = S.dialogo; S.dialogo = null; render(); if (d) d.res(act === 'dialogo-si');
+      var d = S.dialogo, vc = d && d.campo && $('#dialogo-campo') ? $('#dialogo-campo').value : null; S.dialogo = null; render(); if (d) d.res(d.campo ? (act === 'dialogo-si' ? vc : null) : act === 'dialogo-si');
     }
     else if (act === 'equiv') { var fila = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; S.modal = { tipo: 'equiv', fila: fila, q: '' }; render(); }
     else if (act === 'optativa') { var bl = S.res.bloques.filter(function (b) { return b.id === t.getAttribute('data-b'); })[0]; S.modal = { tipo: 'optativa', bloque: bl, q: '' }; render(); }
@@ -2972,16 +2988,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       Backend.guardarDecano(S.decano).catch(function (err) { S.msg = { t: 'bad', x: 'No se pudo guardar el nombre del Decano: ' + err.message }; render(); });
     }
     else if (act === 'firma-reset') { if (S.est.firmasPos) delete S.est.firmasPos.jefe; S.posPref = null; guardar(); render(); }
-    else if (act === 'fa-k' || act === 'fa-m' || act === 'fa-reset') {
-      if (!esAdmin() || !S.est) return;
-      var rolA = t.getAttribute('data-rol'), dA = t.getAttribute('data-d') || '';
-      S.est.firmasAjuste = S.est.firmasAjuste || {};
-      var aA = ajusteFirma(S.est, rolA) || { dx: 0, dy: 0, k: 1 };
-      if (act === 'fa-reset') delete S.est.firmasAjuste[rolA];
-      else if (act === 'fa-k') { aA.k = Math.max(0.4, Math.min(2.5, Math.round((aA.k + parseFloat(dA)) * 10) / 10)); S.est.firmasAjuste[rolA] = aA; }
-      else { var pm = dA.split(','); aA.dx = Math.max(-200, Math.min(200, aA.dx + parseFloat(pm[0]))); aA.dy = Math.max(-60, Math.min(60, aA.dy + parseFloat(pm[1]))); S.est.firmasAjuste[rolA] = aA; }
-      guardar(); render();
-    }
     else if (act === 'reabrir') reabrir();
   });
 
@@ -3148,7 +3154,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var ahora = Date.now(); if (ahora - ruedaDecano < 90) return; ruedaDecano = ahora;
     decanoZoom(ev.deltaY < 0 ? 1 : -1);
   }, { passive: false });
-  window.BalanceApp = { obsPend: obsPend, obsTexto: obsTexto, estado: S, pdfDe: pdfDe, balancePlano: balancePlano, descargarExcel: descargarExcel, abrir: abrir, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar }; // útil para pruebas
+  window.BalanceApp = { obsPend: obsPend, obsTexto: obsTexto, estado: S, pdfDe: pdfDe, balancePlano: balancePlano, descargarExcel: descargarExcel, abrir: abrir, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar, pedirNumeroCedula: pedirNumeroCedula }; // útil para pruebas
 })();
 </script>
 </body>
