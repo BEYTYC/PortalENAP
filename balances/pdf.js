@@ -326,21 +326,20 @@
       try {
         var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
         var nq = qr.getModuleCount(), T = 34, cel = T / nq, qcx = QR_CX, qx, qy;
-        /* Si debajo de las firmas sobra hoja (balance corto), el QR va abajo a la derecha y a la izquierda una leyenda, como en los certificados; si no cabe así, va al centro entre las dos firmas (autora, 05/12/2026) */
+        /* Si debajo de las firmas sobra hoja (balance corto), el QR va abajo a la izquierda y a su derecha la leyenda; si no cabe así, va al centro entre las dos firmas (autora, 05/12/2026) */
         var pieQR = H - (TS + 112) >= T + 14 + 30;
-        if (pieQR) { qcx = QR_DER - T / 2; qx = QR_DER - T; qy = H - 22 - 13 - T; } else { qx = QR_CX - T / 2; qy = TS + 96.2 - T; }   // en el centro, el borde de abajo del QR queda a la altura de la línea de firma
+        if (pieQR) { qcx = LEFT + T / 2; qx = LEFT; qy = H - 22 - 13 - T; } else { qx = QR_CX - T / 2; qy = TS + 96.2 - T; }   // en el centro, el borde de abajo del QR queda a la altura de la línea de firma
         doc.setFillColor(0, 0, 0);
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
         texto('Validar balance', qcx, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
         texto(v.codigo, qcx, qy + T + 12.6, 4.8, false, 'center', T);
         if (pieQR) {   // pie como el de los certificados: leyenda del balance y datos de la institución, alineados al fondo con el QR
-          var pie = ['Este balance fue creado automáticamente en el Portal Estadístico.',
-            'Verifique su autenticidad con el código QR o en ' + String(v.enlace || '').replace(/^https?:\/\//, '') + '.',
-            'Código de validación ' + v.codigo,
+          var pie = ['Este balance fue creado automáticamente en el Portal de Servicios Digitales Estadística de la Escuela Naval de Cadetes “Almirante Padilla”.',
+            'Verifique su autenticidad escaneando el código QR o ingresando el código de validación ' + v.codigo + ' en ' + String(v.enlace || '').replace(/^https?:\/\//, '') + '.',
             '“Protegemos el azul de la Bandera”',
-            'Línea anticorrupción Armada Nacional 01 8000 11 69 69 – 24 Horas',
-            'Barrio Manzanillo, Avenida El Bosque – Conmutador 5-6724610 Ext 143 - Cartagena, Colombia'];
-          pie.forEach(function (t, k) { texto(t, LEFT, qy + T + 12.6 - (pie.length - 1 - k) * 7.4, 6.1, k === 0, 'left'); });
+            'Línea anticorrupción Armada Nacional 01 8000 11 69 69 – 24 Horas · Oficina de Estadística – Registro Académico',
+            'Barrio Manzanillo, Avenida El Bosque – Conmutador 5-6724610 Ext 143 - Cartagena, Colombia'], anchoPie = RIGHT - (LEFT + T + 10);   // QR abajo a la izquierda; el texto va a su derecha, pegado a él
+          pie.forEach(function (t, k) { texto(t, LEFT + T + 10, qy + T + 12.6 - (pie.length - 1 - k) * 8.6, 6.9, k === 0, 'left', anchoPie); });
         }
       } catch (err) {}
     }
