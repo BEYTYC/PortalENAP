@@ -234,3 +234,6 @@ Las observaciones salen en un solo párrafo (sin saltos entre la nota automátic
 
 ## Observaciones centradas verticalmente
 El texto de OBSERVACIONES queda centrado en el alto del cuadro (`yObs` en `balances/pdf.js`), con el mismo margen arriba y abajo.
+
+## Logo del balance más grande
+El escudo del encabezado del PDF mide 22,2 × 34,4 pt (antes 20,1 × 31,1), casi todo el alto de la caja del encabezado, con ~1 pt de margen arriba y abajo.

@@ -104,7 +104,7 @@
     gris(85.1, 54.1, 453.9, 54.9); gris(454.7, 54.1, 574.2, 54.9); gris(534.1, 54.9, 534.8, 72.1);
     gris(37.0, 83.9 + G + E1, 453.9, 84.6 + G + E1); gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);
 
-    if (o.logo) { try { doc.addImage(o.logo, 'PNG', 48.0, 38.1, 20.1, 31.1); } catch (err) {} }
+    if (o.logo) { try { doc.addImage(o.logo, 'PNG', 46.9, 37.3, 22.2, 34.4); } catch (err) {} }
 
     var h = prog.encabezado;
     texto(h.titulo || 'BALANCE ACADÉMICO', 267.2, 49.0, 10.7, true, 'center');
