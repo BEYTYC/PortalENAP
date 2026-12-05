@@ -374,3 +374,6 @@ La celda del logo mide 46 pt (antes 58) y el título se centra en el resto. Las 
 
 ## Ajustar firmas después de firmar (05/12/2026)
 Solo la administradora: en la vista del balance firmado aparece «Ajustar firmas» con tamaño (−/+, 40 % a 250 %), mover (←↑↓→) y Restablecer, para la firma del Jefe y la del Decano. Se guarda en `firmasAjuste` del balance, fuera de la huella: no anula firmas y el PDF (vista, descarga y ZIP) usa esa posición.
+
+## Orden de las observaciones (05/12/2026)
+1) Homologadas desde programas externos a la ENAP (solo si las hay, siempre primero); 2) homologadas desde programas inferiores, Curso Básico o diplomados (y la validación del Diplomado de Actualización); 3) asignaturas con menos créditos que el plan; al final, si hubo alguna de las anteriores: «Los ajustes fueron aprobados por el Jefe de Programa.» Después de ese bloque van, como antes, las notas de vigencia o de requisitos cumplidos.
