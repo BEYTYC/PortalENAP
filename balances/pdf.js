@@ -311,8 +311,8 @@
         var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 74;
         doc.setFillColor(0, 0, 0);
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
-        texto('Validar balance', QR_DER, qy + T + 6.8, 5.2, true, 'right');
-        texto(v.codigo, QR_DER, qy + T + 12.6, 4.8, false, 'right');
+        texto('Validar balance', QR_CX, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
+        texto(v.codigo, QR_CX, qy + T + 12.6, 4.8, false, 'center', T);
       } catch (err) {}
     }
     doc.balanceT = TS;                           // la pantalla lo necesita para ubicar la firma sobre la vista previa
@@ -321,7 +321,7 @@
 
   /* Lugar de la firma: centro horizontal (cx), borde superior (top, desde el inicio del cuadro de firmas) y ancho (w), en puntos.
      Sin posición guardada va donde la plantilla la pone: abajo y centrada sobre la línea de firma. */
-  var QR_DER = 574.9, QR_CX = QR_DER - 17, FIRMA_BASE = { jefe: { cx: 125.0, bw: 137.1 }, decano: { cx: 305.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
+  var QR_DER = 574.9, QR_CX = QR_DER - 17, FIRMA_BASE = { jefe: { cx: 178.0, bw: 137.1 }, decano: { cx: 399.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
   function geometriaFirma(rol, w0, h0, pos) {
     var b = FIRMA_BASE[rol], ratio = w0 && h0 ? h0 / w0 : null, w, h;
     if (ratio) { var k = Math.min(b.bw / w0, FIRMA_ALTO / h0); w = w0 * k; h = h0 * k; } else { w = b.bw; h = FIRMA_ALTO; ratio = h / w; }
