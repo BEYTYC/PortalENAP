@@ -50,7 +50,8 @@
     if (res.lineas.some(function (l) { return l.hom; })) notasPie.push('* Asignatura homologada.');
     if (res.lineas.some(function (l) { return l.suf; })) notasPie.push('** Asignatura aprobada por examen de suficiencia.');
     if (res.lineas.some(function (l) { return l.fuera; })) notasPie.push('+ Asignatura cargada por fuera del SMA.');
-    var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + notasPie.length * 8.4;
+    var notaLinea = notasPie.join('      ');   // todas las notas en una sola fila (autora, 05/12/2026)
+    var BAJOX = (hayObs ? BAJO + extraObsPre : BAJO - SIN_OBS) + (notaLinea ? 8.4 : 0);
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
     var lineasPre = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; }).length;
@@ -264,8 +265,8 @@
     } else TS -= SIN_OBS;                        // sin cuadro de observaciones: las firmas suben ese espacio
     if (notasPie.length) {                        // nota de las marcas, justo debajo del último cuadro
       var yCaja = hayObs ? TS + 48.6 : TS + 19.7 + SIN_OBS;
-      notasPie.forEach(function (n, i) { texto(n, 41.5, yCaja + 8.4 + i * 8.4 - 1.2, 6.1, false); });
-      TS += notasPie.length * 8.4;
+      texto(notaLinea, 41.5, yCaja + 8.4 - 1.2, 6.1, false);
+      TS += 8.4;
     }
 
     /* firmas */
