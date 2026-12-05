@@ -275,3 +275,6 @@ El recuadro bajo la vista previa del Decano ya no muestra solo el balance abiert
 
 ## Observaciones por balance: curso o diplomado exacto (05/12/2026)
 En cada balance (PDF) la observación dice de dónde viene cada grupo: «El balance contiene asignaturas homologadas desde el Curso Básico (asignaturas).» y «…desde el Diplomado de Actualización (asignaturas).», más la nota y el acta del Diplomado. La frase genérica «desde diplomados o cursos» queda solo en el resumen del Decano.
+
+## Asignaturas por fuera del SMA (05/12/2026)
+Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBSERVACIONES: «El balance contiene asignaturas que están por fuera del SMA (asignaturas).». El resumen del Decano también las cuenta («Los balances contienen X asignaturas por fuera del SMA.») y marca el recuadro «Para revisar».

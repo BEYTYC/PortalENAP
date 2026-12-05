@@ -858,8 +858,10 @@
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
     var nm = function (l) { return l.nombreVig || l.nombre || l.cod; };
+    var fuera = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'manual' && !l.dipl && cb.indexOf(l) < 0; });   // agregadas a mano, fuera del SMA
     if (disc.length) notasAuto.push('El balance contiene ' + (disc.length === 1 ? 'una asignatura homologada con menos créditos que los del plan de estudios' : 'asignaturas homologadas con menos créditos que los del plan de estudios') + ' (' + disc.map(nm).join(', ') + ').');   // texto de la autora, 05/12/2026
     var hd = lineas.filter(function (l) { return cb.indexOf(l) >= 0 || dp.indexOf(l) >= 0; });
+    if (fuera.length) notasAuto.push('El balance contiene ' + (fuera.length === 1 ? 'una asignatura que está' : 'asignaturas que están') + ' por fuera del SMA (' + fuera.map(nm).join(', ') + ').');   // autora, 05/12/2026
     [[cb, 'el Curso Básico'], [dp, 'el Diplomado de Actualización']].forEach(function (g) {   // en cada balance se dice exactamente de cuál curso o diplomado viene (autora, 05/12/2026); el resumen genérico es solo para el Decano
       if (g[0].length) notasAuto.push('El balance contiene ' + (g[0].length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + g[1] + ' (' + g[0].map(nm).join(', ') + ').');
     });
@@ -882,7 +884,7 @@
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
-      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), desde: hd.map(function (l) { return l.nombreVig || l.nombre || l.cod; }) }   // para el resumen del Decano
+      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), desde: hd.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), fuera: fuera.map(nm) }   // para el resumen del Decano
     };
   }
 
