@@ -191,7 +191,7 @@
 
     /* filas */
     var gruposOpt = {};
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); var XM = 514.4 + doc.getTextWidth('8,500') / 2 + 1.1;   // una sola columna de marcas, alineada verticalmente a la derecha del número (la misma posición para todas las filas) (autora, 05/12/2026)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); var XM = 514.4 + doc.getTextWidth('10,000') / 2 + 1.4;   // una sola columna de marcas, alineada verticalmente a la derecha del número (la misma posición para todas las filas) (autora, 05/12/2026)
     lineas.forEach(function (l, i) {
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
