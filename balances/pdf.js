@@ -46,7 +46,7 @@
       var mx0 = 41.5 + med.getTextWidth('OBSERVACIONES:') + 4, mAncho = 571.0 - 41.5;
       med.setFont('helvetica', 'normal'); med.setFontSize(6.1);
       var ml1 = med.splitTextToSize(obsTodas.replace(/\s*\n\s*/g, ' '), 571.0 - mx0), mn = 1 + (ml1.length > 1 ? med.splitTextToSize(ml1.slice(1).join(' '), mAncho).length : 0);
-      extraObsPre = Math.max(0, Math.min(mn, 7) - 3) * 7.4;
+      extraObsPre = Math.max(0, mn - 3) * 7.4;   // sin tope de renglones: si no caben en una hoja pasan a la segunda página (autora, 05/12/2026)
     }
     var notasPie = [];   // notas debajo del cuadro de observaciones: qué significa cada marca
     if (res.lineas.some(function (l) { return l.hom; })) notasPie.push('* Asignatura homologada.');
@@ -57,9 +57,14 @@
     // los renglones del encabezado (nombre, programa y títulos de columnas) miden lo mismo que los de materias
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
     var lineasPre = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; }).length;
+    /* Si las observaciones son tan largas que ni en Oficio, con los espacios del encabezado al mínimo y los renglones un poco más apretados, caben junto con las firmas, el cuadro de observaciones, las notas y las firmas pasan a una segunda página (autora, 05/12/2026) */
+    var PITCH_MIN = 9.6, gAntes = G; G = 2.2;
+    var cabeSolo = topDe(PITCH_MIN) + lineasPre * PITCH_MIN + BAJOX <= OFICIO; G = gAntes;
+    var dosPaginas = hayObs && !cabeSolo, hojasTot = dosPaginas ? 2 : 1;
+    if (dosPaginas) BAJOX = 60;   // en la primera página solo quedan la tabla y la franja de totales
     // Carta si cabe; si no, Oficio. Solo si ni así cabe, se aprietan los renglones.
     if (topDe(PITCH) + lineasPre * PITCH + BAJOX > OFICIO) G = 2.2;   // ni en Oficio cabe: primero se achican los dos espacios en blanco del encabezado, antes de apretar los renglones
-    var H = topDe(PITCH) + lineasPre * PITCH + BAJOX <= CARTA ? CARTA : OFICIO;
+    var H = dosPaginas || topDe(PITCH) + lineasPre * PITCH + BAJOX <= CARTA ? CARTA : OFICIO;   // una sola hoja: Carta si cabe, si no Oficio; si no cabe en una Oficio, dos hojas Carta (autora, 05/12/2026)
     var doc = new JsPDF({ unit: 'pt', format: [612, H], orientation: 'portrait', compress: true });
     (function (d) {   // los nombres escritos con tilde «descompuesta» (I + ´) salían mal en el PDF: se normalizan siempre a una sola letra (Í)
       var t0 = d.text, w0 = d.getTextWidth, nf = function (s) { return typeof s === 'string' ? s.normalize('NFC') : Array.isArray(s) ? s.map(nf) : s; };
@@ -96,6 +101,7 @@
 
 
     /* marca de agua */
+    function marcaAgua() {
     if (o.marca) {
       try {
         doc.saveGraphicsState();
@@ -104,6 +110,8 @@
         doc.restoreGraphicsState();
       } catch (err) { /* sin marca de agua */ }
     }
+    }
+    marcaAgua();
 
     /* franjas azules (encabezado de tabla, columna de áreas, totales) */
     fondo(AZUL, LEFT, 100.0 + GC, 574.7, 113.2 + GT);       // entre el bloque de datos y la tabla queda un espacio en blanco de 4 pt
@@ -113,15 +121,11 @@
     fondo(AZUL, LEFT, TOP - 0.3, X.area1, finPensum + 0.3);
     /* electivas: el fondo del rótulo queda blanco (autora, 05/12/2026) */
 
-    /* encabezado */
+    /* encabezado (caja del título): se repite en la segunda página cuando las observaciones y las firmas pasan a ella */
+    function cabecera(pag, tot) {
     negro(37.0, 36.1, 574.9, 36.8); negro(37.0, 72.1, 574.9, 72.9);
-    negro(37.0, 72.1 + G, 574.9, 72.9 + G); negro(37.0, 95.6 + GB, 574.9, 96.3 + GB);                  // cierra el bloque de datos
-    negro(37.0, 99.6 + GC, 574.9, 100.3 + GC); negro(37.0, 112.7 + GT, 574.9, 113.4 + GT);   // encabezado de la tabla
     negro(36.2, 36.1, 37.0, 72.9); negro(LOGO_X, 36.8, LOGO_X + 0.7, 72.9); negro(453.9, 36.8, 454.7, 72.9); negro(574.2, 36.8, 574.9, 72.9);
-    negro(36.2, 72.1 + G, 37.0, 96.3 + GB); negro(453.9, 72.1 + G, 454.7, 96.3 + GB); negro(574.2, 72.1 + G, 574.9, 96.3 + GB);
     gris(LOGO_X + 0.7, 54.1, 453.9, 54.9); gris(454.7, 54.1, 574.2, 54.9); gris(534.1, 54.9, 534.8, 72.1);
-    gris(37.0, 83.9 + G + E1, 453.9, 84.6 + G + E1); gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);
-
     if (o.logo) { try { doc.addImage(o.logo, 'PNG', (37.0 + LOGO_X) / 2 - 10.35, 37.9, 20.7, 32.0); } catch (err) {} }
 
     var h = prog.encabezado;
@@ -142,11 +146,19 @@
     texto(h.rige || '', 495.3, 69.3, 6.1, false, 'center');
     texto('Página', 555.5, 61.3, 6.1, false, 'center');
     (function () {
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1); var a = doc.getTextWidth('1');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1); var a = doc.getTextWidth(String(pag)), a2 = doc.getTextWidth(String(tot));
       doc.setFont('helvetica', 'normal'); var b = doc.getTextWidth(' de ');
-      var tot = a + b + a, x0 = 555.5 - tot / 2;
-      texto('1', x0, 69.2, 6.1, true); texto(' de ', x0 + a, 69.2, 6.1, false); texto('1', x0 + a + b, 69.2, 6.1, true);
+      var tw = a + b + a2, x0 = 555.5 - tw / 2;
+      texto(String(pag), x0, 69.2, 6.1, true); texto(' de ', x0 + a, 69.2, 6.1, false); texto(String(tot), x0 + a + b, 69.2, 6.1, true);
     })();
+    }
+    /* encabezado */
+    negro(37.0, 72.1 + G, 574.9, 72.9 + G); negro(37.0, 95.6 + GB, 574.9, 96.3 + GB);                  // cierra el bloque de datos
+    negro(37.0, 99.6 + GC, 574.9, 100.3 + GC); negro(37.0, 112.7 + GT, 574.9, 113.4 + GT);   // encabezado de la tabla
+    negro(36.2, 72.1 + G, 37.0, 96.3 + GB); negro(453.9, 72.1 + G, 454.7, 96.3 + GB); negro(574.2, 72.1 + G, 574.9, 96.3 + GB);
+    gris(37.0, 83.9 + G + E1, 453.9, 84.6 + G + E1); gris(454.7, 83.9 + G + E1, 574.2, 84.6 + G + E1);
+
+    cabecera(1, hojasTot);
 
     var nombreCompleto = (e.estudiante.nombres + ' ' + e.estudiante.apellidos).replace(/\s+/g, ' ').trim().toUpperCase();
     // las dos filas del bloque de datos van centradas verticalmente en su celda (72,9–83,9 y 84,6–95,6)
@@ -241,6 +253,10 @@
     texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8, 6.8, true, 'center');
     texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6, 6.1, true, 'right');
     texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8, 6.8, true, 'center');
+    if (dosPaginas) {                              // observaciones, notas y firmas en la segunda página
+      doc.addPage([612, H], 'portrait'); marcaAgua(); cabecera(2, hojasTot);
+      TS = 90 - 19.7; negro(37.0, 90.0, 574.9, 90.7);
+    }
     if (hayObs) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1);
     var xIni = 41.5, xFin = 571.0, x0 = xIni + doc.getTextWidth('OBSERVACIONES:') + 4, anchoObs = xFin - x0, lsObs = [];   // sangría reducida a ambos lados (autora, 04/12/2026)
@@ -251,7 +267,6 @@
     var resto = l1.slice(1).join(' ');
     if (resto) lsObs = lsObs.concat(doc.splitTextToSize(resto, anchoTodo));
     segs.slice(1).forEach(function (seg) { lsObs = lsObs.concat(doc.splitTextToSize(seg, anchoTodo)); });
-    if (lsObs.length > 7) { lsObs = lsObs.slice(0, 7); var u = lsObs[6]; while (u.length > 1 && doc.getTextWidth(u + '…') > anchoTodo) u = u.slice(0, -1); lsObs[6] = u.replace(/\s+$/, '') + '…'; }
     var extraObs = Math.max(0, lsObs.length - 3) * 7.4;     // cada renglón de más agranda el cuadro y baja las firmas
     negro(37.0, TS + 47.9 + extraObs, 574.9, TS + 48.6 + extraObs);
     negro(36.2, TS + 19.7, 37.0, TS + 48.6 + extraObs); negro(574.2, TS + 19.7, 574.9, TS + 48.6 + extraObs);
