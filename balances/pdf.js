@@ -111,7 +111,7 @@
     lineas.forEach(function (l, i) { if (iOpt < 0 && l.kind === 'opt') iOpt = i; });
     if (iOpt >= 0) finPensum = TOP + iOpt * pitch;
     fondo(AZUL, LEFT, TOP - 0.3, X.area1, finPensum + 0.3);
-    if (iOpt >= 0) fondo(AZUL2, LEFT, finPensum - 0.4, X.vig1, T - 0.3);   // electivas: un solo cuadro azul (franja + rótulo)
+    /* electivas: el fondo del rótulo queda blanco (autora, 05/12/2026) */
 
     /* encabezado */
     negro(37.0, 36.1, 574.9, 36.8); negro(37.0, 72.1, 574.9, 72.9);
@@ -236,6 +236,7 @@
     negro(37.0, T + HB - 0.7, 574.9, T + HB);
     negro(36.2, T, 37.0, T + HB); negro(453.9, T, 454.7, T + HB); negro(574.2, T, 574.9, T + HB);
     gris(37.0, T + HB / 2 - 0.35, 453.9, T + HB / 2 + 0.35); gris(454.7, T + HB / 2 - 0.35, 574.2, T + HB / 2 + 0.35);
+    texto('Balance generado automáticamente en el Portal Estadístico', 42.0, T + HB / 2 + 2.3, 6.1, false, 'left');   // franja azul de totales (autora, 05/12/2026)
     texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 4 + 2.6, 6.1, true, 'right');
     texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8, 6.8, true, 'center');
     texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6, 6.1, true, 'right');
@@ -308,7 +309,7 @@
     if (v && v.QR && v.codigo) {
       try {
         var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
-        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 96.9 - T;   // el borde de abajo del QR queda a la altura de la línea de firma
+        var nq = qr.getModuleCount(), T = 34, cel = T / nq, qx = QR_CX - T / 2, qy = TS + 93.4 - T;   // el borde de arriba de «Validar balance» queda a la altura de la línea de firma (autora, 05/12/2026)
         doc.setFillColor(0, 0, 0);
         for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qr.isDark(r, c)) doc.rect(qx + c * cel, qy + r * cel, cel + 0.15, cel + 0.15, 'F');
         texto('Validar balance', QR_CX, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
