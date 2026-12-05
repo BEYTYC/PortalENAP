@@ -794,7 +794,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.nombreMan = reg.nombre || '';
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.nombreMan = reg.nombre || '';
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -968,8 +968,12 @@
     var irrFrase = function (ls, o) { var des = rangoDest >= 2 ? 'posgrado' : 'pregrado'; return (ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + ls.length + ' asignaturas') + ' desde ' + o + ' a un programa de ' + des + ' (' + ls.map(nm).join(', ') + ').'; };   // sin decir «no procede»: solo el hecho (autora, 05/12/2026)   // Curso Básico: no se homologa a pregrado ni a posgrado; pregrado, diplomados y cursos: no a posgrado (autora, 05/12/2026)
     var homoIrr = homoOk.filter(irregular), homoReg = homoOk.filter(function (l) { return !irregular(l); });
     /* Homologadas: solo se dice cuántas son (y cuántas vienen de programas externos a la ENAP); en el PDF cada una lleva un asterisco antes del pénsum cursado. Ya no se nombran por origen ni se avisa si el nombre es distinto (autora, 05/12/2026) */
-    /* Una materia del SMA vinculada a mano a otra fila con el MISMO nombre (cambió de código entre programas) no es homologada: el estudiante la cursó normal (autora, 05/12/2026) */
-    var mismoNombre = function (l) { var a = normTexto(l.nombreVig), c = normTexto(l.nombre); return !!a && !!c && (a === c || (l.nombreTruncado && (a.indexOf(c.replace(/ ?\.\.\.$/, '')) === 0 || c.indexOf(a) === 0))); };
+    /* Una materia del SMA vinculada a mano a otra fila es homologada solo si se cursó en OTRO programa; si el SMA dice que es el mismo programa (cambió de código, no de programa) es cursada normal, aunque el nombre sea igual o distinto. Sin dato de programa se usa el nombre (autora, 05/12/2026) */
+    var mismoNombre = function (l) {
+      var pd = normTexto(prog && prog.nombre), po = normTexto(l.progOrigen);
+      if (pd && po) return pd === po || pd.indexOf(po) >= 0 || po.indexOf(pd) >= 0;
+      var a = normTexto(l.nombreVig), c = normTexto(l.nombre); return !!a && !!c && (a === c || (l.nombreTruncado && (a.indexOf(c.replace(/ ?\.\.\.$/, '')) === 0 || c.indexOf(a) === 0)));
+    };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
