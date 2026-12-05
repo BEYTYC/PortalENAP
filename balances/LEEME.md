@@ -456,3 +456,5 @@ Franja de totales del PDF (05/12/2026): «Total créditos aprobados» baja 1,3 p
 Reformas de pénsum (05/12/2026): la lista se carga con un reintento y, si sigue fallando, el aviso dice «No se pudieron cargar las reformas de pénsum. Recargue la página»; antes quedaba vacía en silencio y los balances con reforma decían que «ya no existe». Cuando de verdad no existe, el mensaje nombra la reforma y el estudiante.
 
 Constancia del Jefe en el PDF (05/12/2026): la frase final de las observaciones dice quién valida: «…fue revisado y validado por el Jefe de Programa <programa> - <grado y nombre>.». Solo cambia el PDF; el texto que el Jefe aprueba antes de guardar sigue igual.
+
+Constancia (05/12/2026): la frase termina «…, en el Portal de Servicios Digitales de la Oficina de Estadística.»
