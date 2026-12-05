@@ -173,6 +173,7 @@
 
     /* filas */
     var gruposOpt = {};
+    var CANAL = lineas.some(function (l) { return l.suf; }) ? 8.2 : lineas.some(function (l) { return l.hom; }) ? 4.4 : 0;
     lineas.forEach(function (l, i) {
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
@@ -180,8 +181,8 @@
         textoEl(l.nombreVig, 89.4, y, fs, X.vig1 - 89.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.cod, 263.7, y, fs, false, 'center', 29.5);
-      var marca = l.suf ? '**' : l.hom ? '*' : '', dx = l.suf ? 4.2 : l.hom ? 1.2 : 0;   // asignatura homologada: * antes del pénsum cursado; examen de suficiencia: ** (autora, 05/12/2026)
-      if (marca) texto(marca, 282.2, y, fs, true);
+      var marca = l.suf ? '**' : l.hom ? '*' : '', dx = CANAL;   // asterisco en un canal propio: todos los nombres del pénsum cursado arrancan en la misma posición (autora, 05/12/2026)
+      if (marca) texto(marca, 285.7, y, fs, true);
       textoEl(l.nombre, 285.7 + dx, y, fs, X.cnom1 - 285.7 - dx - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada

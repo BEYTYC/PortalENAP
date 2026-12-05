@@ -687,7 +687,12 @@
       });
       return mejor;
     }
-    function nivelIdioma(r) { var m = /niv(?:el)?\.?\s*(\d+)/i.exec(String(r.nombre || '')); return m ? +m[1] : 0; }
+    function nivelIdioma(r) {   // «Nivel 4», «Niv. IV», «Inglés V» o «Inglés 3»: siempre el nivel más alto (autora, 05/12/2026); la persona puede cambiar la equivalencia con el selector de la fila
+      var n = String(r.nombre || ''), m = /niv(?:el)?\.?\s*(\d+|[ivx]+)\b/i.exec(n) || /(?:ingl[eé]s|idiomas)\s+(\d+|[ivx]+)\b/i.exec(n) || /\b(\d+|[ivx]+)\s*$/i.exec(n);
+      if (!m) return 0; if (/^\d+$/.test(m[1])) return +m[1];
+      var R = { i: 1, v: 5, x: 10 }, t = 0, q = m[1].toLowerCase().split('').map(function (c) { return R[c]; });
+      q.forEach(function (v, i) { t += (q[i + 1] > v) ? -v : v; }); return t;
+    }
     /* Electivas e Inglés: si el SMA trae el mismo código dos veces y NINGUNA se perdió, no es un error: se muestran todas.
        Si alguna se perdió, sigue la regla de siempre (vale la última; en el mismo periodo, la nota es la de la perdida y la habilitación la de la ganada). */
     var asignadas = {}, filasPorCod = {};
@@ -929,7 +934,7 @@
     var disc = discBase;   // con menos créditos que el plan: siempre va en observaciones, sin importar el nivel (autora, 05/12/2026)
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
     var frase = function (ls, sing, plu, extra, o) { return 'El balance contiene ' + (ls.length === 1 ? sing : plu) + extra + (o ? ', desde ' + o : '') + ' (' + ls.map(nm).join(', ') + ').'; };
-    porOrigen(disc).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', ' con menos créditos que los del plan de estudios', g.o)); });
+    porOrigen(disc).forEach(function (g) { notasAuto.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nm).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
     /* Materias cuyos créditos en el SMA no coinciden con el plan (hoy MOF114): ya no se editan, el dato sale en OBSERVACIONES (autora, 05/12/2026) */
     (prog && prog.meta && prog.meta.creditosAvisar || []).forEach(function (c) {
       var l = lineas.filter(function (x) { return !x.absorbida && normCode(x.codVig || x.cod) === normCode(c) && x.estado !== 'falta' && x.credVisto > 0 && x.cred > 0 && x.credVisto !== x.cred; })[0];

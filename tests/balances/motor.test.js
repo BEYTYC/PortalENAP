@@ -94,7 +94,7 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; el Cu
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Escuela X', cod: mats[2].cod, nombre: 'Tema totalmente distinto', crd: mats[2].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
   assert.doesNotMatch(n, /Curso Comando/);
-  assert.match(n, /con menos créditos que los del plan de estudios, desde el programa de Maestría en Ingeniería Naval/);
+  assert.match(n, /Se homologó una asignatura, proveniente del programa de Maestría en Ingeniería Naval, con un número de créditos inferior al establecido en el plan de estudios vigente/);
   assert.doesNotMatch(n, /denominación no es similar/);   // ya no es observación (autora, 05/12/2026)
   assert.match(n, /contiene 3 asignaturas homologadas\./);
   assert.match(n, /formatos de homologación/);
