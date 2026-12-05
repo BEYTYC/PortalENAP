@@ -72,7 +72,9 @@ Las notas que se carguen se toman siempre: la cédula y el nombre del SMA ya no 
 ## Edición de materias (04/12/2026)
 A ninguna materia se le editan códigos ni créditos. «Editar» solo aparece donde el SMA cortó el nombre con «…» (o ya se había completado) y solo permite completar el nombre. Las ediciones antiguas de código o créditos se ignoran (`edValida`); las de nombre se respetan.
 
-MOF114 (Maestría en Oceanografía): desde el 05/12/2026 ya no tiene «Editar». En el SMA figura con 3 créditos; el balance la cuenta con los 4 del plan y lo dice en OBSERVACIONES («tiene 3 créditos en el SMA y se cuenta con 4…»). Se configura con `creditosAvisar` en `programas.js` (reemplaza a `creditosEditables`).
+MOF114 (Maestría en Oceanografía): desde el 05/12/2026 ya no tiene «Editar». En el SMA figura con 3 créditos; el balance la cuenta con los 4 del plan y lo dice en OBSERVACIONES («tiene 3 créditos en el SMA y se cuenta con 4…»). Se configura con `creditosAvisar` en `programas.js`.
+
+**Actualización (05/12/2026, tarde):** MOF114 vuelve a tener «Editar», solo para los créditos (`creditosEditables` en `programas.js`). Si el Jefe los deja en 3 (los del SMA), la observación desaparece y el total del programa se ajusta a 57. Es la única materia con esta excepción.
 
 ## Estado «Completo» y modo de pruebas (04/12/2026)
 - **Completo**: balance firmado por el Jefe y el Decano y con la cédula cargada (o el promedio ya generado). Sale como etiqueta y como opción del filtro de estado. «Firmado Decano» queda para el que aún no tiene cédula.
@@ -356,3 +358,10 @@ Los renglones de OBSERVACIONES pasados de 3 agrandan el cuadro y bajan las firma
 - Observación de homologaciones que no proceden: desde el Curso Básico (a pregrado o a posgrado) y desde pregrado, diplomados o cursos a posgrado. Sale como «Se homologó… desde X a un programa de pregrado/posgrado, caso en el que no procede la homologación (asignaturas)» y cuenta como observación a revisar del Decano.
 - Excel de promedios: con balances seleccionados y todos firmados por el Decano, el botón «Excel (n)» descarga apellidos, nombres, cédula, programa, facultad, periodo de terminación, créditos, promedio (3 decimales), homologadas, observaciones a revisar, fechas de firma, cédula cargada y código del certificado. Mismo formato de las demás descargas Excel (escudo, encabezados azul marino, fila de fuente). ExcelJS se carga desde cdnjs, como en Antigüedades.
 - PDF: las notas de las marcas (`*`, `**`, `+`) van en una sola fila bajo el cuadro de observaciones.
+- Observaciones: ya no llevan homologadas (conteo ni «formatos de homologación»), exámenes de suficiencia ni asignaturas por fuera del SMA; eso se marca en el PDF con `*`, `**` y `+`. Solo se observa lo que no se puede dejar pasar: menos créditos, homologaciones que no proceden, Diplomado, créditos distintos del plan (MOF114) y la observación del Jefe.
+- Balances incompletos (falta una materia, nombres cortados, etc.): al Decano no se le deja firmarlos (casilla bloqueada y aviso con el motivo) y no se pueden descargar (individual, ZIP ni desde el editor) hasta que el Jefe los cuadre. Si el balance se firmó y luego cambió, al intentar descargar se vuelve a evaluar, se bloquea y la fila queda como «Por completar» con el motivo.
+- PDF: si ni en Oficio cabe el balance, primero se achican los dos espacios en blanco del encabezado (de 6 a 2,2 pt) antes de apretar los renglones de la tabla. No se toca la altura del título.
+- Equivalencias recordadas: lo que el Jefe cruza a mano (fila del pénsum ↔ materia del SMA) se guarda por programa (`_equivalencias.json` en el servidor) y se aplica solo en los demás balances de ese programa, con la etiqueta «equivalencia recordada». «Quitar equiv.» la deshace solo para ese estudiante. Las homologaciones y materias agregadas a mano no se recuerdan.
+
+## Descarga sin cédula (05/12/2026)
+Sin la cédula cargada no se descarga el ZIP (ni individual ni en grupo): el botón queda deshabilitado y, si se intenta, el estudiante se omite («falta cargar la cédula»). Solo la administradora puede descargar sin cédula (sale solo el balance).

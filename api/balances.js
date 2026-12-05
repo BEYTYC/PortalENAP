@@ -751,6 +751,25 @@ A.recordarElectivas = async (s, json) => {
   return true;
 };
 
+/* ───── Equivalencias recordadas por programa (_equivalencias.json: { programaId: { CÓDIGO_VIGENTE: {cod, nombre} } }) ───── */
+A.listarEquivalencias = async () => { const { valor } = await leerJson('_equivalencias.json'); return valor || {}; };
+A.recordarEquivalencias = async (s, json) => {
+  let lista; try { lista = JSON.parse(json); } catch (e) { return false; }
+  if (!Array.isArray(lista) || !lista.length) return true;
+  const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  await asegurarCarpeta();
+  await mutar('_equivalencias.json', () => ({}), (o) => {
+    lista.slice(0, 60).forEach((x) => {
+      const prog = txt(x && x.programaId, 80), vig = txt(x && x.codVig, 20).toUpperCase().replace(/\s+/g, ''), cod = txt(x && x.cod, 20).toUpperCase().replace(/\s+/g, ''), nombre = txt(x && x.nombre, 140);
+      if (!prog || !vig || !cod || vig === cod) return;
+      o[prog] = o[prog] || {};
+      if (!o[prog][vig] && Object.keys(o[prog]).length >= 400) return;
+      o[prog][vig] = { cod, nombre };
+    });
+  });
+  return true;
+};
+
 /* ───── Nombres completados a mano (_nombres.json: { CÓDIGO: nombre }) ───── */
 A.listarNombres = async () => { const { valor } = await leerJson('_nombres.json'); return valor || {}; };
 A.recordarNombres = async (s, json) => {

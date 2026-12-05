@@ -96,8 +96,8 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; el Cu
   assert.doesNotMatch(n, /Curso Comando/);
   assert.match(n, /Se homologó una asignatura, proveniente del programa de Maestría en Ingeniería Naval, con un número de créditos inferior al establecido en el plan de estudios vigente/);
   assert.doesNotMatch(n, /denominación no es similar/);   // ya no es observación (autora, 05/12/2026)
-  assert.match(n, /contiene 3 asignaturas homologadas\./);
-  assert.match(n, /formatos de homologación/);
+  assert.doesNotMatch(n, /asignaturas homologadas\./);   // el conteo de homologadas ya no va en observaciones
+  assert.doesNotMatch(n, /formatos de homologación/);
 });
 
 test('promedioPonderado: redondeo exacto a 3 decimales y la nota con 3 decimales', () => {
@@ -155,4 +155,39 @@ test('agregarManual: el examen de suficiencia exige nota de 8,000 o más', () =>
   const base = { tipo: 'suficiencia', cod: 'X1', nombre: 'Y', crd: 2, nota: '7,999', periodo: '2024-1' };
   const r = M.agregarManual(e, base, 't'); assert.equal(r.ok, false); assert.match(r.error, /8,000/);
   assert.equal(M.agregarManual(e, Object.assign({}, base, { nota: '8,000' }), 't').ok, true);
+});
+
+test('equivalencias recordadas por programa: se aplican solas y «quitar» no vuelve a aplicarlas', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const lista = require('../../balances/programas.js').lista;
+  const meta = lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[3];
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { tipo: 'manual', exigeDesde: true, desde: 'Curso Comando', cod: 'CS119', nombre: 'Materia equivalente', crd: m.cred, nota: '8,000', periodo: '2025-1', silencio: true }, 't');
+  const fila = () => M.calcular(prog, e).lineas.find(x => x.id === m.id);
+  M.fijarEquivalencias({});
+  assert.equal(fila().estado, 'falta');
+  M.fijarEquivalencias({ administracion: { [M.normCode(m.cod)]: { cod: 'CS119', nombre: 'x' } } });
+  assert.equal(fila().origen, 'equiv-rec'); assert.equal(fila().estado, 'ok');
+  M.quitarEquivalencia(e, fila(), 't');
+  assert.equal(fila().estado, 'falta');
+  M.fijarEquivalencias({});
+});
+
+test('MOF114: los créditos se pueden editar; al dejarlos en 3 (los del SMA) ya no hay observación y el total pasa a 57', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-oceanografia');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const it = prog.items.find(i => M.normCode(i.cod) === 'MOF114');
+  const e = M.nuevoEstado(meta.id, { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { tipo: 'homologada', exigeDesde: true, desde: 'Curso Comando', cod: 'MOF114', nombre: 'Tratamiento y Análisis de Datos Oceanográficos', crd: 3, nota: '8,000', periodo: '2025-1', silencio: true }, 't');
+  const calc = () => { const r = M.calcular(prog, e); return { r, l: r.lineas.find(x => x.id === it.id) }; };
+  let { r, l } = calc();
+  assert.equal(l.credEditable, true); assert.equal(r.creditosPrograma, 58);
+  assert.ok(r.notasAuto.some(x => /MOF114/.test(x)));
+  assert.equal(M.editarCursado(e, l, 'cred', '3', 't'), true);
+  ({ r, l } = calc());
+  assert.equal(l.cred, 3); assert.equal(r.creditosPrograma, 57);
+  assert.ok(!r.notasAuto.some(x => /MOF114/.test(x))); assert.deepEqual(r.homol.menos, []);
 });

@@ -14,7 +14,7 @@
 
   var X = { area0: 36.6, area1: 50.2, cod0: 50.4, cod1: 95.4, vig0: 96.1, vig1: 246.0, ccod0: 246.7, ccod1: 292.7,
             cnom0: 293.4, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
-  var LEFT = 36.6, RIGHT = 574.9, G = 6, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
+  var LEFT = 36.6, RIGHT = 574.9, G0 = 6, G = G0, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
   var CARTA = 792, OFICIO = 936, BAJO = 150, SIN_OBS = 24;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
   var AZUL = [226, 238, 250], AZUL2 = [218, 233, 248], GRIS = [242, 242, 242];
 
@@ -33,6 +33,7 @@
   }
 
   function generar(JsPDF, o) {
+    var G = G0;   // espacio en blanco del encabezado: se reduce solo cuando hace falta más espacio (autora, 05/12/2026)
     var prog = o.prog, e = o.estado, res = o.res;
     var obsTodas = ((res && res.notasAuto) || []).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
@@ -56,6 +57,7 @@
     function topDe(hr) { return 113.4 + G + 2 * (hr - 11) + (hr - 12.4) + (G - 4.1); }   // el hueco sobre la tabla es igual al hueco sobre el bloque de datos
     var lineasPre = res.lineas.filter(function (l) { return l.kind !== 'optvacia'; }).length;
     // Carta si cabe; si no, Oficio. Solo si ni así cabe, se aprietan los renglones.
+    if (topDe(PITCH) + lineasPre * PITCH + BAJOX > OFICIO) G = 2.2;   // ni en Oficio cabe: primero se achican los dos espacios en blanco del encabezado, antes de apretar los renglones
     var H = topDe(PITCH) + lineasPre * PITCH + BAJOX <= CARTA ? CARTA : OFICIO;
     var doc = new JsPDF({ unit: 'pt', format: [612, H], orientation: 'portrait', compress: true });
     (function (d) {   // los nombres escritos con tilde «descompuesta» (I + ´) salían mal en el PDF: se normalizan siempre a una sola letra (Í)
