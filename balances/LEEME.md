@@ -422,4 +422,4 @@ Tabla de revisión: todo en una sola línea; los botones no bajan y el estado se
 
 QR entre las firmas: el final de su texto (el código) queda a la altura de «Firmado electrónicamente» (05/12/2026).
 
-Observaciones: la frase de cierre ahora dice «El balance académico, junto con sus ajustes, fue revisado y validado por el Jefe de Programa.» y sigue saliendo solo cuando el balance tiene ajustes (05/12/2026).
+Observaciones: la frase de cierre ahora dice «El balance académico, junto con sus ajustes, fue revisado y validado por el Jefe de Programa.» ; en los balances nuevos sale siempre (sin ajustes dice «El balance académico fue revisado y validado por el Jefe de Programa.»), para dejar constancia de que el Jefe responde por todo (05/12/2026).
