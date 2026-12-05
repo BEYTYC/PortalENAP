@@ -2382,7 +2382,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
   function desdeProgramaHtml(f) {
-    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico', 'Curso Comando']).concat(f.desdeSel === 'Otro' ? ['Otro'] : []), sel = f.desdeSel || '';   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
+    var ops = PR.lista.map(function (p) { return p.nombre; }).concat(['Curso Básico de Comando', 'Curso Comando']).concat(f.desdeSel === 'Otro' ? ['Otro'] : []), sel = f.desdeSel || '';   // «Otro» ya no se ofrece: el origen sale siempre de la lista (autora, 05/12/2026); solo se conserva en lo ya guardado
     return '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 260px"><span class="lbl">' + (f.tipo === 'manual' ? 'Programa o curso de origen' : 'Homologada desde el programa') + '</span><select id="mm-desde" style="margin-top:4px"><option value="">Seleccione…</option>' +
       ops.map(function (n) { return '<option value="' + h(n) + '"' + (sel === n ? ' selected' : '') + '>' + h(n) + '</option>'; }).join('') + '</select></label>' +
       (sel === 'Otro' ? '<label class="f" style="flex:1 1 260px"><span class="lbl">¿Cuál programa o curso?</span><input id="mm-desde-otro" value="' + h(f.desdeOtro || '') + '" placeholder="Escriba el programa o curso" autocomplete="off" style="margin-top:4px"></label>' : '') + '</div>';

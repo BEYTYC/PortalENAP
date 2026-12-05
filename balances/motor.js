@@ -862,20 +862,20 @@
     var nm = function (l) { return l.nombreVig || l.nombre || l.cod; };
     var homo = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan === 'homologada' || cb.indexOf(l) >= 0; });
     var fuera = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'manual' && !l.dipl && cb.indexOf(l) < 0; });   // agregadas a mano, fuera del SMA
-    var hd = homo.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
+    var esCC = function (l) { return /curso\s+comando/i.test(l.desde || ''); };   // el Curso Comando es una especialización: se puede homologar a una maestría y no va en observaciones (autora, 05/12/2026)
+    var homoOk = homo.filter(function (l) { return !esCC(l); });
+    var hd = homoOk.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
-    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : 'el programa de ' + d; };
+    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico de Comando' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : 'el programa de ' + d; };
     /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (propedéuticos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
     var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
     var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);
     var rangoOrigen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico/i.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
     var inferior = function (l) { var r = rangoOrigen(l); return r > 0 && r < rangoDest; };
     var disc = discBase.filter(inferior);
-    var homoInf = homo.filter(inferior), homoOk = homo.filter(function (l) { return !inferior(l); });
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
     var frase = function (ls, sing, plu, extra, o) { return 'El balance contiene ' + (ls.length === 1 ? sing : plu) + extra + (o ? ', desde ' + o : '') + ' (' + ls.map(nm).join(', ') + ').'; };
     porOrigen(disc).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', ' con menos créditos que los del plan de estudios', g.o)); });
-    porOrigen(homoInf).forEach(function (g) { notasAuto.push('El balance contiene ' + (g.ls.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde ' + g.o + ', de un grado académico inferior al de este programa (' + g.ls.map(nm).join(', ') + ').'); });
     porOrigen(homoOk).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura homologada', 'asignaturas homologadas', '', '') .replace(/ \(/, ' desde ' + (g.o || 'otro programa o curso') + ' (')); });
     if (dp.length) notasAuto.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura homologada' : 'asignaturas homologadas') + ' desde el Diplomado de Actualización (' + dp.map(nm).join(', ') + ').');
     porOrigen(fuera).forEach(function (g) { notasAuto.push(frase(g.ls, 'una asignatura que está', 'asignaturas que están', ' por fuera del SMA', g.o)); });

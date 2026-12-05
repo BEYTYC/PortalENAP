@@ -82,7 +82,7 @@ test('agregarManual: «fuera del SMA» exige el programa o curso de origen', () 
   assert.equal(M.agregarManual(e, Object.assign({ desde: 'Curso Comando' }, base), 't').ok, true);
 });
 
-test('«menos créditos» y «grado inferior» solo si el origen es de un grado inferior (Curso Comando = especialización)', () => {
+test('«menos créditos» solo si el origen es de un grado inferior; el Curso Comando no va en observaciones', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const lista = require('../../balances/programas.js').lista;
   const meta = lista.find(x => x.id === 'mae-logistica');
@@ -92,6 +92,7 @@ test('«menos créditos» y «grado inferior» solo si el origen es de un grado 
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Curso Comando', cod: mats[0].cod, nombre: 'A', crd: mats[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: 'B', crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
-  assert.match(n, /desde el Curso Comando, de un grado académico inferior/);
+  assert.doesNotMatch(n, /Curso Comando/);   // el Curso Comando es una especialización: se puede homologar a una maestría, no va en observaciones
+  assert.doesNotMatch(n, /grado académico inferior/);
   assert.doesNotMatch(n, /con menos créditos/);   // la maestría de origen no es de grado inferior
 });

@@ -286,5 +286,5 @@ Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBS
 ## Grado académico del origen (05/12/2026)
 - Grados: pregrado < especialización < maestría. El **Curso Comando equivale a una especialización**. El **Diplomado** es siempre «Diplomado de Actualización».
 - La observación «con menos créditos que los del plan de estudios» sale **solo** si el origen es de un grado inferior al del programa (los propedéuticos: Especialización → Maestría en Gestión Logística). Un origen del mismo grado o superior, con menos créditos, no genera observación.
-- Toda homologación desde un grado inferior (p. ej. Curso Comando → Maestría en Gestión Logística) sale en OBSERVACIONES: «…desde el Curso Comando, de un grado académico inferior al de este programa (…)».
+- **Corrección (05/12/2026, 07:06):** una especialización sí se puede homologar a una maestría. El **Curso Comando no va en observaciones** (no hay frase de «grado inferior»). El **Curso Básico de Comando** (que es un curso/diplomado) sí: «…desde el Curso Básico de Comando (…)». En la lista de origen la opción se llama «Curso Básico de Comando».
 - Curso Básico y las agregadas sin origen no afirman grado.
