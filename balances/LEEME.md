@@ -371,3 +371,6 @@ La celda del logo mide 46 pt (antes 58) y el título se centra en el resto. Las 
 - Cédula (05/12/2026): si el número leído se parece al del balance (mismo largo y 3 cifras distintas o menos) no es error: se le pide al Jefe que escriba el número y queda guardado en la cédula (`numero`), que el certificado usa sobre la lectura automática. Si el número es de otra persona (muy distinto o con otro nombre) sigue siendo «La cédula no corresponde».
 - Descarga/firma de un balance al que solo le faltan nombres cortados por el SMA: el aviso dice «deben completarse N nombres cortados» con los nombres, en vez de «faltan 0».
 - Desde el 05/12/2026, al corregir un nombre cortado por el SMA desaparece el botón «Editar» de esa fila (solo reaparece si el nombre vuelve a quedar truncado). Las materias con créditos editables (MOF114) lo conservan.
+
+## Ajustar firmas después de firmar (05/12/2026)
+Solo la administradora: en la vista del balance firmado aparece «Ajustar firmas» con tamaño (−/+, 40 % a 250 %), mover (←↑↓→) y Restablecer, para la firma del Jefe y la del Decano. Se guarda en `firmasAjuste` del balance, fuera de la huella: no anula firmas y el PDF (vista, descarga y ZIP) usa esa posición.
