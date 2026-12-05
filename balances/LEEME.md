@@ -344,3 +344,4 @@ Los renglones de OBSERVACIONES pasados de 3 agrandan el cuadro y bajan las firma
 - PDF: asterisco antes del pénsum cursado en las homologadas (`*`) y doble asterisco en las de suficiencia (`**`), con su nota debajo del cuadro de observaciones. Los códigos largos (p. ej. POS500360) se achican para caber en su columna.
 - Los nombres de asignatura escritos a mano nunca quedan en mayúscula sostenida y se les ponen las tildes (`limpiarNombre`).
 - El resumen del Decano cuenta las observaciones reales de cada balance.
+- Cédula: además del botón «Cargar cédula», se puede arrastrar y soltar el PDF o las imágenes (PNG/JPG) sobre la fila del balance; la fila se resalta con borde punteado azul. Solo funciona donde aparece el botón.

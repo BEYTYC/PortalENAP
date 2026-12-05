@@ -225,6 +225,7 @@ input[type=checkbox]{padding:0;box-shadow:none}
 .modal .hd{border-bottom:1px solid #e3eaf1}
 .vacío{color:#566370;text-align:center;padding:26px}
 /* (se quitó la regla que ponía azul marino el fondo de los botones de la barra dentro del Portal: el texto también era azul marino y el botón «Modo de pruebas» se veía como un bloque vacío) */
+.gd.arrastre{outline:2px dashed #5b9bd5;outline-offset:-3px;background:#eaf3fc;transition:background .12s}
 </style>
 <style id="sin-desplazamiento-lateral">
 /* Móvil: la página nunca se desplaza hacia los lados */
@@ -2851,6 +2852,28 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       a.timer = setTimeout(function () { quitarPrevioCed(a); }, 15000);   // por si se canceló y el navegador no avisó
     }, 400);
   });
+  /* Arrastrar y soltar la cédula sobre la fila del balance (autora, 05/12/2026): solo donde aparece «Cargar cédula». */
+  (function () {
+    function filaCed(ev) { var t = ev.target, f = t && t.closest ? t.closest('.gd') : null; return f && f.querySelector('input[data-ced]') ? f : null; }
+    function trae(ev) { var d = ev.dataTransfer; return !!d && Array.prototype.indexOf.call(d.types || [], 'Files') >= 0; }
+    var ultima = null;
+    function quitar() { if (ultima) { ultima.classList.remove('arrastre'); ultima = null; } }
+    document.addEventListener('dragover', function (ev) {
+      if (!trae(ev)) return;
+      var f = filaCed(ev); if (!f) { quitar(); return; }
+      ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy';
+      if (ultima !== f) { quitar(); f.classList.add('arrastre'); ultima = f; }
+    });
+    document.addEventListener('dragleave', function (ev) { if (ultima && !ultima.contains(ev.relatedTarget)) quitar(); });
+    document.addEventListener('drop', function (ev) {
+      var f = filaCed(ev); quitar(); if (!f || !trae(ev)) return;
+      ev.preventDefault();
+      var inp = f.querySelector('input[data-ced]'), key = inp.getAttribute('data-ced');
+      var arch = Array.prototype.filter.call(ev.dataTransfer.files || [], function (x) { return /^(application\/pdf|image\/(png|jpeg))$/.test(x.type) || /\.(pdf|png|jpe?g)$/i.test(x.name); });
+      if (!arch.length) { S.grupo.msg = { t: 'bad', x: 'Suelte la cédula en PDF, PNG o JPG.' }; render(); return; }
+      cargarCedula(key, arch);
+    });
+  })();
   document.addEventListener('change', function (ev) {
     var t = ev.target;
     if (t.getAttribute && t.getAttribute('data-ced')) {
