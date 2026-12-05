@@ -116,7 +116,6 @@
       }
       // fila de materia: Item, Código, Materia, Crd, 1P..4P, Def, Hab, Final
       if (/^\d+$/.test(c0) && celdas.length >= 10 && periodoActual) {
-        if (RE_CURSO_BASICO.test(celdas[2] || '')) { avisos.push('Se omitió «' + celdas[2] + '» (' + periodoActual + '): el Curso Básico de Comando no se carga del SMA, se agrega a mano con «Agregar asignatura».'); return; }   // autora, 05/12/2026
         var cod = celdas[1];
         var k = periodoActual + '|' + normCode(cod);
         cont[k] = (cont[k] || 0) + 1;
@@ -311,15 +310,20 @@
   }
 
   function agregarNotas(e, texto, quien) {
-    var t = String(texto || '').trim();
-    if (!t) return { agregados: 0 };
+    var omitidos = [];
+    var t = String(texto || '').split('\n').filter(function (ln) {   // el Curso Básico de Comando no se carga del SMA, se agrega a mano; solo aplica a lo que se pega ahora, no a balances ya creados (autora, 05/12/2026)
+      var c = ln.split('\t').map(function (x) { return x.trim(); });
+      if (/^\d+$/.test(c[0]) && c.length >= 10 && RE_CURSO_BASICO.test(c[2] || '')) { omitidos.push(c[2]); return false; }
+      return true;
+    }).join('\n').trim();
+    if (!t) return { agregados: 0, omitidos: omitidos };
     var antes = unirSMA(e.textos).registros.length;
     e.textos.push(t);
     var despues = unirSMA(e.textos).registros.length;
     var n = despues - antes;
-    if (n <= 0) { e.textos.pop(); return { agregados: 0 }; }
+    if (n <= 0) { e.textos.pop(); return { agregados: 0, omitidos: omitidos }; }
     registrar(e, quien, 'pegó notas del SMA', n + ' asignaturas nuevas');
-    return { agregados: n };
+    return { agregados: n, omitidos: omitidos };
   }
 
   var ETQ_CAMPO = { cod: 'código cursado', nombre: 'nombre cursado', codVig: 'código del pénsum vigente', nombreVig: 'nombre del pénsum vigente', cred: 'créditos' };

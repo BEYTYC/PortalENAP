@@ -67,8 +67,10 @@ test('titulo no confunde nombres con tilde con números romanos (Iván, Ivonne, 
   assert.equal(M.titulo('MARÍA DEL CARMEN'), 'María del Carmen');
 });
 
-test('parseSMA no carga el Curso Básico de Comando: lo omite y avisa', () => {
-  const s = M.parseSMA('2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0\n2\tMAT1\tCálculo\t3\t8\t8\t8\t8\t8,0\t0\t8,0');
-  assert.deepEqual(s.registros.map(r => r.nombre), ['Cálculo']);
-  assert.equal(s.avisos.length, 1);
+test('agregarNotas no carga el Curso Básico de Comando (solo lo nuevo) y lo informa', () => {
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const r = M.agregarNotas(e, '2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0\n2\tMAT1\tCálculo\t3\t8\t8\t8\t8\t8,0\t0\t8,0', 't');
+  assert.equal(r.agregados, 1);
+  assert.deepEqual(r.omitidos, ['CURSO BÁSICO DE COMANDO I']);
+  assert.deepEqual(M.parseSMA('2024 - 1\n1\tCB1\tCURSO BÁSICO DE COMANDO I\t3\t8\t8\t8\t8\t8,0\t0\t8,0').registros.length, 1);   // lo ya guardado se lee igual que antes
 });

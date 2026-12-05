@@ -2421,7 +2421,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var r = null;
     aplicarCambio(function () { r = M.agregarNotas(S.est, t, quien()); });
     if (!r || !r.agregados) { m.err = 'No hay notas nuevas: todo lo pegado ya está en el balance.'; render(); return; }
-    S.modal = null; S.msg = { t: 'ok', x: r.agregados + (r.agregados === 1 ? ' nota añadida.' : ' notas añadidas.') }; render();
+    S.modal = null; S.msg = { t: 'ok', x: r.agregados + (r.agregados === 1 ? ' nota añadida.' : ' notas añadidas.') + (r.omitidos && r.omitidos.length ? ' No se cargó el Curso Básico de Comando (' + r.omitidos.join(', ') + '): agréguelo con «Agregar asignatura».' : '') }; render();
   }
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
@@ -2741,6 +2741,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var ver = M.verificarEstudiante(M.unirSMA(S.est.textos), S.est.estudiante);
         if (!ver.ok) { S.est.textos.pop(); S.est.bitacora.pop(); S.msg = null; aviso('No se agregaron las notas', ver.errores.join('\n')); return; }
         if (!r.agregados) aviso('Sin cambios', 'Esas notas ya estaban en el balance o no se reconocieron.');
+        else if (r.omitidos && r.omitidos.length) aviso('Curso Básico de Comando', 'No se cargó: ' + r.omitidos.join(', ') + '.\n\nEl Curso Básico se agrega a mano con «Agregar asignatura».');
       });
     }
     else if (act === 'firmar') firmar();

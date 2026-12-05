@@ -259,7 +259,7 @@ Las notas automáticas de OBSERVACIONES ahora dicen, según corresponda: «Homol
 En la pantalla de firma del Decano, bajo el balance y encima de «Cerrar / Firmar como Decano», aparece el recuadro «Observaciones del balance» con el mismo texto que sale en OBSERVACIONES del PDF (notas automáticas + texto del Jefe de Programa). Solo se muestra si el balance tiene observaciones; si son largas, el recuadro tiene su propio scroll.
 
 ## Curso Básico de Comando y «Para revisar» (05/12/2026)
-- El texto pegado del SMA **no carga** las materias cuyo nombre sea «Curso Básico de Comando»: se omiten y se avisa; se agregan a mano con «Agregar asignatura».
+- Al pegar notas del SMA **no se cargan** las materias cuyo nombre sea «Curso Básico de Comando»: se omiten y se avisa; se agregan a mano con «Agregar asignatura». Solo aplica a lo que se pega desde ahora: los balances ya creados quedan como estaban.
 - Las asignaturas agregadas a mano se reconocen como del Curso Básico por «Homologada desde el programa: Curso Básico» o, si se agregaron sin ese dato, porque el nombre dice «Curso Básico de Comando». Salen en OBSERVACIONES.
 - Si el balance tiene homologaciones, el recuadro de observaciones del Decano sale en amarillo suave con el título «Para revisar antes de firmar».
 
@@ -270,3 +270,5 @@ En la pantalla de firma del Decano, bajo el balance y encima de «Cerrar / Firma
 
 ## Resumen de observaciones para el Decano (05/12/2026)
 El recuadro bajo la vista previa del Decano ya no muestra solo el balance abierto: junta las observaciones de **todos** los balances pendientes. Arriba, los totales («Los balances contienen X asignaturas homologadas con menos créditos que las del plan de estudio», «…desde diplomados o cursos»); abajo, una línea por estudiante (al pulsarla se abre ese balance) con sus asignaturas y la observación escrita por el Jefe de Programa. Los balances se revisan en segundo plano (el título dice «revisando N de M…» mientras termina) y el recuadro sale en amarillo «Para revisar antes de firmar» si hay homologaciones. Datos: `res.homol` de `motor.js`.
+
+- Las observaciones se calculan al abrir o descargar, así que se actualizan también en los balances ya firmados; las firmas siguen válidas.
