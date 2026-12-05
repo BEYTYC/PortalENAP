@@ -242,3 +242,6 @@ La marca de agua del fondo del PDF es 30 % más grande (centrada igual). El escu
 El bloque de electivas/optativas del PDF es un único cuadro azul (la franja de la izquierda y el rótulo «Electivas» van juntos, sin la línea vertical entre ellos), con el rótulo centrado en todo el cuadro.
 ## Decano: aviso de firma y «Reemplazar firma»
 En la ventana del Decano el aviso amarillo «Aún no ha cargado la imagen de su firma» va al final de la lista, justo encima de «Cerrar». Cuando la firma ya está cargada ese lugar muestra «Reemplazar firma». Se quitó el botón «Cargar firma» de la barra de abajo a la derecha.
+
+## Firma obligatoria del Jefe y cuadros de avance
+Sin la imagen de la firma cargada, «Firmar como Jefe de Programa» queda deshabilitado (con aviso si se intenta). Los cuadros de avance (firmar en grupo, ZIP, promedios) se quitan solos al terminar sin problemas; si hubo omitidos o avisos quedan abiertos con «Cerrar».
