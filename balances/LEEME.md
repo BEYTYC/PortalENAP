@@ -457,3 +457,4 @@ Franja de totales del PDF (05/12/2026): «Total créditos aprobados» baja 1,3 p
 Lista de balances (05/12/2026): todo balance firmado (por el Jefe o el Decano) al que le falte información sale como «Por completar» (antes solo si lo había firmado el Decano) y tiene su propio filtro.
 
 Encabezado del PDF (05/12/2026): se quitó la línea entre «Nombres y apellidos» y «Programa académico», y el nombre y el programa van pegados a los dos puntos de su etiqueta.
+Decano encargado (05/12/2026): los balances firmados por CF Yecson Omar Rico Granados siempre salen como «Decano Facultad de Administración (E)», también los ya firmados al regenerar el PDF.
