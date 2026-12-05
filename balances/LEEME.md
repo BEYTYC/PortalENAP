@@ -419,3 +419,5 @@ Tabla de revisión: el botón «Equivalencia» ahora dice «Equiv.» (con toolti
 Columna de acciones de la tabla de revisión: los botones bajan a otra línea si no caben, en vez de montarse sobre el estado (05/12/2026).
 
 Tabla de revisión: todo en una sola línea; los botones no bajan y el estado se recorta con puntos suspensivos (tooltip con el texto completo); columna de acciones 19 % (05/12/2026).
+
+QR entre las firmas: el final de su texto (el código) queda a la altura de «Firmado electrónicamente» (05/12/2026).
