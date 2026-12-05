@@ -1675,7 +1675,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!d) return '';
     if (/curso\s+b[aá]sico/i.test(d)) return 'Básico';
     if (/programas?\s+externos?/i.test(d)) return 'Programa externo';
-    return d;
+    if (/^especializaci[oó]n\b/i.test(d)) return 'Especialización';
+    return d.charAt(0).toUpperCase() + d.slice(1);
   }
   function chipEstado(l) {
     if (l.absorbida) return '<span class="chip mute">Incluido en la materia anterior</span>';

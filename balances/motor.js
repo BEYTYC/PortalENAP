@@ -978,7 +978,9 @@
     /* CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física): las materias que vienen de Ciencias no son homologación (autora, 05/12/2026) */
     var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
     var ccpCiencias = function (l) { return CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.tipoMan === 'homologada' ? l.desde : (l.progOrigen || l.desde))); };
-    var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
+    /* Maestría en Gestión Logística: toda materia que el estudiante vio en la Especialización en (Gestión) Logística es homologada, también la que cruza directo por código (autora, 05/12/2026) */
+    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && (l.origen === 'codigo' || l.origen === 'equiv1' || l.origen === 'equiv2') && l.tipoMan === undefined && /ESPECIALIZACION EN .*LOGISTICA/.test(normTexto(l.progOrigen)); };
+    var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === 'dirigida' && !l.hom && !l.suf) l.dirigida = true; });   // asignatura dirigida: se marca con # en el PDF y no entra en observaciones (autora, 05/12/2026)
