@@ -958,7 +958,6 @@
     var disc = discBase;   // con menos créditos que el plan: siempre va en observaciones, sin importar el nivel (autora, 05/12/2026)
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
     var frase = function (ls, sing, plu, extra, o) { return 'El balance contiene ' + (ls.length === 1 ? sing : plu) + extra + (o ? ', desde ' + o : '') + ' (' + ls.map(nm).join(', ') + ').'; };
-    porOrigen(disc).forEach(function (g) { gCred.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nm).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
     /* Materias cuyos créditos en el SMA no coinciden con el plan (hoy MOF114): ya no se editan, el dato sale en OBSERVACIONES (autora, 05/12/2026) */
     (prog && prog.meta && prog.meta.creditosAvisar || []).forEach(function (c) {
       var l = lineas.filter(function (x) { return !x.absorbida && normCode(x.codVig || x.cod) === normCode(c) && x.estado !== 'falta' && x.credVisto > 0 && x.cred > 0 && x.credVisto !== x.cred; })[0];
@@ -981,6 +980,10 @@
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
+    porOrigen(disc.filter(function (l) { return l.hom; })).forEach(function (g) { gCred.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nm).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
+    /* Con menos créditos pero SIN marca de homologada (equivalencia o código editado): no se dice «homologó», para que las observaciones cuadren con el pie del PDF (*) (autora, 05/12/2026) */
+    var discEq = disc.filter(function (l) { return !l.hom; });
+    if (discEq.length) gCred.push((discEq.length === 1 ? 'Se registró una asignatura por equivalencia' : 'Se registraron ' + discEq.length + ' asignaturas por equivalencia') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + discEq.map(nm).join(', ') + ').');
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
     /* Orden de las observaciones (autora, 05/12/2026): primero las homologadas de programas externos (si las hay), después las de programas inferiores o diplomados, después los créditos inferiores; al final, que el Jefe aprobó los ajustes */
     if (homExt.length) gExt.push((homExt.length === 1 ? 'Se homologó una asignatura, proveniente' : 'Se homologaron ' + homExt.length + ' asignaturas, provenientes') + ' de programas externos a la ENAP (' + homExt.map(nm).join(', ') + ').');
