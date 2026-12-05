@@ -914,7 +914,7 @@
     }
     var promedio = promedioPonderado(paresProm);   // redondeo exacto a 3 decimales, como el Excel (SUMPRODUCT de créditos × NOTA / suma de créditos; la habilitación no entra)
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
-    var notasAuto = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
+    var notasAuto = [], gExt = [], gIrr = [], gCred = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     var discBase = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
     var esCB = function (l) { return /curso\s+b[aá]sico/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };
     var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan !== undefined && esCB(l); });   // del Curso Básico: por «Homologada desde» o, si se agregó sin ese dato, por el nombre «Curso Básico de Comando»
@@ -940,11 +940,11 @@
     var disc = discBase;   // con menos créditos que el plan: siempre va en observaciones, sin importar el nivel (autora, 05/12/2026)
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
     var frase = function (ls, sing, plu, extra, o) { return 'El balance contiene ' + (ls.length === 1 ? sing : plu) + extra + (o ? ', desde ' + o : '') + ' (' + ls.map(nm).join(', ') + ').'; };
-    porOrigen(disc).forEach(function (g) { notasAuto.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nm).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
+    porOrigen(disc).forEach(function (g) { gCred.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nm).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
     /* Materias cuyos créditos en el SMA no coinciden con el plan (hoy MOF114): ya no se editan, el dato sale en OBSERVACIONES (autora, 05/12/2026) */
     (prog && prog.meta && prog.meta.creditosAvisar || []).forEach(function (c) {
       var l = lineas.filter(function (x) { return !x.absorbida && normCode(x.codVig || x.cod) === normCode(c) && x.estado !== 'falta' && x.credVisto > 0 && x.cred > 0 && x.credVisto !== x.cred; })[0];
-      if (l) notasAuto.push('La asignatura ' + nm(l) + ' (' + (l.codVig || l.cod) + ') tiene ' + cr(l.credVisto) + ' en el SMA y se cuenta con ' + cr(l.cred) + ', los del plan de estudios.');
+      if (l) gCred.push('La asignatura ' + nm(l) + ' (' + (l.codVig || l.cod) + ') tiene ' + cr(l.credVisto) + ' en el SMA y se cuenta con ' + cr(l.cred) + ', los del plan de estudios.');
     });
     /* Homologación irregular: de pregrado, diplomado o curso a una especialización o maestría no está prevista, pero los Jefes de Programa la hacen: queda dicho que la aprobó el Jefe de Programa (autora, 05/12/2026) */
     var irregular = function (l) { return !esCC(l) && (esCB(l) || (rangoDest >= 2 && (l.dipl || rangoOrigen(l) === 1))); };   // Curso Básico de Comando: nunca es normal; de pregrado, diplomado o curso a posgrado tampoco
@@ -955,18 +955,22 @@
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
+    /* Orden de las observaciones (autora, 05/12/2026): primero las homologadas de programas externos (si las hay), después las de programas inferiores o diplomados, después los créditos inferiores; al final, que el Jefe aprobó los ajustes */
+    if (homExt.length) gExt.push((homExt.length === 1 ? 'Se homologó una asignatura, proveniente' : 'Se homologaron ' + homExt.length + ' asignaturas, provenientes') + ' de programas externos a la ENAP (' + homExt.map(nm).join(', ') + ').');
     /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
-    porOrigen(homoIrr).forEach(function (g) { notasAuto.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
-    if (distinto.length) notasAuto.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
+    porOrigen(homoIrr).forEach(function (g) { gIrr.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
+    if (distinto.length) gIrr.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
     /* El Diplomado de Actualización no es una homologación: valida las asignaturas que el estudiante no vio (autora, 05/12/2026) */
-    if (dp.length) notasAuto.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura validada con el Diplomado de Actualización, por no haber sido cursada por el estudiante' : 'asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante') + ' (' + dp.map(nm).join(', ') + ').');
-    if (dp.length) notasAuto.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
+    if (dp.length) gIrr.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura validada con el Diplomado de Actualización, por no haber sido cursada por el estudiante' : 'asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante') + ' (' + dp.map(nm).join(', ') + ').');
+    if (dp.length) gIrr.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
+    Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }
     if (vencidoObs && reqs.pago && reqs.cumple) {   // vencido pero con todo confirmado: queda dicho en observaciones (autora, 04/12/2026)
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
+    if (gExt.length || gIrr.length || gCred.length) notasAuto.push('Los ajustes fueron aprobados por el Jefe de Programa.');
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
