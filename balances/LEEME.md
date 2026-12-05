@@ -248,3 +248,6 @@ Sin la imagen de la firma cargada, «Firmar como Jefe de Programa» queda deshab
 
 ## Decano: zoom con la rueda del mouse
 En la vista previa del Decano la rueda acerca (hacia arriba) y aleja (hacia abajo) de a 25 %, entre 50 % y 400 %. Con Shift pulsado la rueda desplaza normalmente.
+
+## La administradora edita sin volver a firmar
+Con un balance ya firmado, el botón «Editar» de la administradora lo abre en revisión sin pedir confirmación y sin anular las firmas: cada cambio que guarda conserva la firma del Jefe y la del Decano (solo se actualiza la huella del contenido) y queda anotado en el historial («editó el balance ya firmado»). El Jefe y los demás roles siguen sin poder editar un balance firmado.
