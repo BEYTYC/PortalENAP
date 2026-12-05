@@ -213,3 +213,12 @@ MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y 
 
 ## Botón del correo en Outlook de escritorio (04/12/2026)
 - El texto del botón VML salía corrido hacia abajo y cortado. Ahora el texto se ancla arriba con un margen de 5 px dentro de un botón de 42 px de alto, de modo que se ve completo aunque Outlook agregue espacio. No se puede probar Outlook desde el servidor: se verifica con un correo real.
+
+## Certificado de promedio legible (04/12/2026)
+- El PROM (certificado con QR) se aplana a una imagen para que no sea editable, pero `pdf.js` lo dibujaba sin las fuentes estándar y las letras salían ilegibles. `promedios/js/lector.js` ahora carga `promedios/vendor/standard_fonts/` al convertir el PDF en imagen. Los certificados ya emitidos con ese defecto quedan como están; hay que volver a generarlos.
+- El texto del certificado de Promedios ahora dice «ESTE CERTIFICADO FUE GENERADO Y FIRMADO AUTOMÁTICAMENTE.»
+## Firma en negro puro
+Al cargar la firma (`procesarFirmaEd`), con «quitar fondo» activo la tinta pasa a negro 100 % (RGB 0,0,0) y el borde conserva su suavidad por transparencia, a hasta 1600×800 px. La forma del trazo no cambia. Las firmas ya guardadas se corrigen al volver a cargarlas.
+
+## Móvil: lista y barra inferior alcanzables
+En pantallas ≤760 px `main` es el único que se desplaza (la tarjeta de la lista ya no tiene scroll propio) y deja 96 px libres abajo, para que las últimas filas y la barra de acciones no queden tapadas por el pie del Portal.
