@@ -334,7 +334,7 @@
         texto('Validar balance', qcx, qy + T + 6.8, 5.2, true, 'center', T);   // el texto va centrado bajo el QR y nunca más ancho que él
         texto(v.codigo, qcx, qy + T + 12.6, 4.8, false, 'center', T);
         if (pieQR) {   // pie como el de los certificados: leyenda del balance y datos de la institución, alineados al fondo con el QR
-          var pie = ['Este balance fue creado automáticamente en el Portal de Servicios Digitales Estadística de la Escuela Naval de Cadetes “Almirante Padilla”.',
+          var pie = ['Este balance fue creado automáticamente en el Portal de Servicios Digitales Estadística.',
             'Verifique su autenticidad escaneando el código QR o ingresando el código de validación ' + v.codigo + ' en ' + String(v.enlace || '').replace(/^https?:\/\//, '') + '.',
             '“Protegemos el azul de la Bandera”',
             'Línea anticorrupción Armada Nacional 01 8000 11 69 69 – 24 Horas · Oficina de Estadística – Registro Académico',
