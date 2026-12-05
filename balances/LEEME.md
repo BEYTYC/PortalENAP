@@ -402,3 +402,5 @@ El certificado de promedio sale como imagen (sin texto editable) y además cifra
 La lista de balances (Jefe) y la de pendientes del Decano van siempre en orden alfabético: apellidos y luego nombres, sin distinguir tildes ni mayúsculas (05/12/2026).
 
 Tabla de revisión: el chip de estado va en una línea con puntos suspensivos y, al pasar el mouse, dice de dónde viene (p. ej. «Homologada desde Curso Básico»); créditos, nota y habilitación más angostas; los botones de las filas son solo «Cambiar» y «Quitar» (05/12/2026).
+
+Tabla de revisión: el botón «Equivalencia» ahora dice «Equiv.» (con tooltip) y las columnas Créd/Nota/Hab son un poco más anchas (05/12/2026).
