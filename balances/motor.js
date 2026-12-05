@@ -996,9 +996,9 @@
     if (vencidoObs && reqs.pago && reqs.cumple) {   // vencido pero con todo confirmado: queda dicho en observaciones (autora, 04/12/2026)
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización.');
-    /* El Jefe de Programa responde por todo el balance: la constancia sale en los balances nuevos aunque no tengan ajustes (autora, 05/12/2026) */
+    /* El Jefe de Programa responde por todo el balance: la constancia sale en todos los balances, nuevos y ya creados, aunque no tengan ajustes (autora, 05/12/2026) */
     if (gExt.length || gIrr.length || gCred.length) notasAuto.push('El balance académico, junto con sus ajustes, fue revisado y validado por el Jefe de Programa.');
-    else if (e.obsReq) notasAuto.push('El balance académico fue revisado y validado por el Jefe de Programa.');
+    else notasAuto.push('El balance académico fue revisado y validado por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
