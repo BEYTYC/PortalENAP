@@ -234,3 +234,11 @@ Las observaciones salen en un solo párrafo (sin saltos entre la nota automátic
 
 ## Observaciones centradas verticalmente
 El texto de OBSERVACIONES queda centrado en el alto del cuadro (`yObs` en `balances/pdf.js`), con el mismo margen arriba y abajo.
+
+## Logo del balance y marca de agua
+La marca de agua del fondo del PDF es 30 % más grande (centrada igual). El escudo del encabezado mide 20,7 × 32,0 pt y va más a la derecha, centrado en su caja.
+
+## Electivas en un solo cuadro azul
+El bloque de electivas/optativas del PDF es un único cuadro azul (la franja de la izquierda y el rótulo «Electivas» van juntos, sin la línea vertical entre ellos), con el rótulo centrado en todo el cuadro.
+## Decano: aviso de firma y «Reemplazar firma»
+En la ventana del Decano el aviso amarillo «Aún no ha cargado la imagen de su firma» va al final de la lista, justo encima de «Cerrar». Cuando la firma ya está cargada ese lugar muestra «Reemplazar firma». Se quitó el botón «Cargar firma» de la barra de abajo a la derecha.
