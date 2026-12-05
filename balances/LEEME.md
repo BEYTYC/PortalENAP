@@ -72,7 +72,7 @@ Las notas que se carguen se toman siempre: la cédula y el nombre del SMA ya no 
 ## Edición de materias (04/12/2026)
 A ninguna materia se le editan códigos ni créditos. «Editar» solo aparece donde el SMA cortó el nombre con «…» (o ya se había completado) y solo permite completar el nombre. Las ediciones antiguas de código o créditos se ignoran (`edValida`); las de nombre se respetan.
 
-MOF114 (Maestría en Oceanografía) es la única excepción: tiene «Editar» y solo deja cambiar sus créditos (`creditosEditables` en `programas.js`). Hoy cuenta 4; el jefe puede dejarla en 3.
+MOF114 (Maestría en Oceanografía): desde el 05/12/2026 ya no tiene «Editar». En el SMA figura con 3 créditos; el balance la cuenta con los 4 del plan y lo dice en OBSERVACIONES («tiene 3 créditos en el SMA y se cuenta con 4…»). Se configura con `creditosAvisar` en `programas.js` (reemplaza a `creditosEditables`).
 
 ## Estado «Completo» y modo de pruebas (04/12/2026)
 - **Completo**: balance firmado por el Jefe y el Decano y con la cédula cargada (o el promedio ya generado). Sale como etiqueta y como opción del filtro de estado. «Firmado Decano» queda para el que aún no tiene cédula.
