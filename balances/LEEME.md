@@ -368,3 +368,6 @@ Sin la cédula cargada no se descarga el ZIP (ni individual ni en grupo): el bot
 
 ## Logo angosto y QR de validación en el PDF (05/12/2026)
 La celda del logo mide 46 pt (antes 58) y el título se centra en el resto. Las dos firmas van juntas a la izquierda y, a la derecha, un QR pequeño con «Validar balance» y un código. `pdf.js` lo dibuja si recibe `validacion: { QR, enlace, codigo }`; **todavía no se pasa desde `index.html`** porque falta la página y el servicio que validen ese código.
+
+## Ajustar firmas después de firmar (05/12/2026)
+Solo la administradora: en la vista del balance firmado aparece «Ajustar firmas» con tamaño (−/+, 40 % a 250 %), mover (←↑↓→) y Restablecer, para la firma del Jefe y la del Decano. Se guarda en `firmasAjuste` del balance, fuera de la huella: no anula firmas y el PDF (vista, descarga y ZIP) usa esa posición.

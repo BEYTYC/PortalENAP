@@ -1055,6 +1055,20 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* La firma se puede mover y cambiar de tamaño mientras el balance no esté firmado. */
   function firmaEditable() { return false; }     // la firma va siempre en su sitio, sobre la línea del Jefe de Programa
   function posJefe(est) { return null; }
+  /* Tamaño y posición de las firmas ya puestas: solo la administradora los cambia, aun con el balance firmado; no tocan la huella ni anulan firmas (autora, 05/12/2026) */
+  function ajusteFirma(est, rol) { var a = est && est.firmasAjuste && est.firmasAjuste[rol]; return a ? { dx: a.dx || 0, dy: a.dy || 0, k: a.k > 0 ? a.k : 1 } : null; }
+  function barraAjusteFirmas() {
+    if (!esAdmin() || !S.est || !S.fs || !(S.fs.jefe || S.fs.decano)) return '';
+    function fila(rol, nombre) {
+      if (!S.fs[rol]) return '';
+      var a = ajusteFirma(S.est, rol) || { dx: 0, dy: 0, k: 1 }, b = function (act, d, t, tit) { return '<button class="btn sm" data-act="' + act + '" data-rol="' + rol + '" data-d="' + d + '" title="' + tit + '" style="min-width:30px;padding:3px 8px">' + t + '</button>'; };
+      return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="min-width:96px;font-size:12px">Firma del ' + nombre + '</b>' +
+        '<span class="lbl" style="margin:0">Tamaño</span>' + b('fa-k', '-0.1', '−', 'Más pequeña') + '<span style="min-width:42px;text-align:center;font-size:12px">' + Math.round(a.k * 100) + ' %</span>' + b('fa-k', '0.1', '+', 'Más grande') +
+        '<span class="lbl" style="margin:0 0 0 8px">Mover</span>' + b('fa-m', '-3,0', '←', 'A la izquierda') + b('fa-m', '0,-3', '↑', 'Arriba') + b('fa-m', '0,3', '↓', 'Abajo') + b('fa-m', '3,0', '→', 'A la derecha') +
+        '<button class="btn sm" data-act="fa-reset" data-rol="' + rol + '" style="margin-left:8px">Restablecer</button></div>';
+    }
+    return '<div class="card" style="padding:10px 14px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px"><span class="lbl">Ajustar firmas (administradora): no anula las firmas</span>' + fila('jefe', 'Jefe') + fila('decano', 'Decano') + '</div>';
+  }
   function selloFirma(iso) {                      // 08/10/2026 05:55 p. m. (hora de Colombia)
     var d = new Date(iso); if (isNaN(d)) return null;
     var p = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
@@ -1065,9 +1079,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
-      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ij && ij.pos, fecha: firmado ? f.fecha : '',
+      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ajusteFirma(est, 'jefe') || (ij && ij.pos), fecha: firmado ? f.fecha : '',
               nombre: unirGrado(usar.grado, usar.nombre), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre },
-      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: idc && idc.pos, fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
+      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: ajusteFirma(est, 'decano') || (idc && idc.pos), fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
                 nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && fd.encargado) || (!decFirmado && extra && extra.decanoEncargado)) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
@@ -1692,7 +1706,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function pasoFirma(ok, txt) { return '<div class="s"><span class="dot' + (ok ? ' ok' : '') + '">' + (ok ? '✓' : '·') + '</span><span>' + txt + '</span></div>'; }
 
   function vFirma() {   // visualización: solo el documento (sin firma si aún no está firmado), nada más
-    return '<div class="firma" style="grid-template-columns:minmax(0,1fr)"><div id="prev" style="min-height:0"></div></div>';
+    return '<div class="firma" style="grid-template-columns:minmax(0,1fr);align-content:start">' + barraAjusteFirmas() + '<div id="prev" style="min-height:0"></div></div>';
   }
 
   /* Al volver de un cuadro (equivalencias, optativas…), la lista o la tabla quedan donde estaban en vez de subir al inicio (autora, 04/12/2026). */
@@ -2958,6 +2972,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       Backend.guardarDecano(S.decano).catch(function (err) { S.msg = { t: 'bad', x: 'No se pudo guardar el nombre del Decano: ' + err.message }; render(); });
     }
     else if (act === 'firma-reset') { if (S.est.firmasPos) delete S.est.firmasPos.jefe; S.posPref = null; guardar(); render(); }
+    else if (act === 'fa-k' || act === 'fa-m' || act === 'fa-reset') {
+      if (!esAdmin() || !S.est) return;
+      var rolA = t.getAttribute('data-rol'), dA = t.getAttribute('data-d') || '';
+      S.est.firmasAjuste = S.est.firmasAjuste || {};
+      var aA = ajusteFirma(S.est, rolA) || { dx: 0, dy: 0, k: 1 };
+      if (act === 'fa-reset') delete S.est.firmasAjuste[rolA];
+      else if (act === 'fa-k') { aA.k = Math.max(0.4, Math.min(2.5, Math.round((aA.k + parseFloat(dA)) * 10) / 10)); S.est.firmasAjuste[rolA] = aA; }
+      else { var pm = dA.split(','); aA.dx = Math.max(-200, Math.min(200, aA.dx + parseFloat(pm[0]))); aA.dy = Math.max(-60, Math.min(60, aA.dy + parseFloat(pm[1]))); S.est.firmasAjuste[rolA] = aA; }
+      guardar(); render();
+    }
     else if (act === 'reabrir') reabrir();
   });
 
