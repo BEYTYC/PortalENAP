@@ -266,7 +266,7 @@
   }
 
   /* Lo que firman: si esto cambia, la firma deja de valer. */
-  /* Promedio ponderado: Σ(créditos × nota) / Σ créditos, redondeado a 3 decimales (mitad hacia arriba) con enteros, sin errores de coma flotante
+  /* Promedio ponderado: Σ(créditos × nota) / Σ créditos, redondeado a 3 decimales de forma normal (8,7243 → 8,724; 8,7246 → 8,725; solo el empate exacto sube) con enteros, sin errores de coma flotante
      (p. ej. el promedio de 8,724 y 8,725 es 8,7245 → 8,725; con decimales binarios saldría 8,724). */
   function promedioPonderado(pares) {
     var sp = 0, sc = 0;

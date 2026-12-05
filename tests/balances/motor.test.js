@@ -104,3 +104,8 @@ test('promedioPonderado: redondeo exacto a 3 decimales y la nota con 3 decimales
   assert.equal(M.promedioPonderado([]), 0);
   assert.equal(M.promedioPonderado([{ cred: 4, nota: 8.5 }, { cred: 4, nota: 9.0 }, { cred: 2, nota: 6.0 }]), 8.2);
 });
+
+test('promedioPonderado redondea normal: 8,7243 → 8,724 y 8,7246 → 8,725', () => {
+  assert.equal(M.promedioPonderado([{ cred: 7, nota: 8.724 }, { cred: 3, nota: 8.725 }]), 8.724);   // 8,7243
+  assert.equal(M.promedioPonderado([{ cred: 4, nota: 8.724 }, { cred: 6, nota: 8.725 }]), 8.725);   // 8,7246
+});

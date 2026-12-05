@@ -302,4 +302,4 @@ Pregrado → pregrado se puede (sin observación). Especialización → maestrí
 - **Nombre distinto**: si el nombre con que se homologa no se parece al de la asignatura del plan, sale en observaciones («…cuyo nombre no se parece… (plan, homologada por «nombre»)»).
 
 ## Promedio ponderado (revisión 05/12/2026)
-Promedio = Σ(créditos del plan × NOTA) / Σ créditos, igual que el Excel (`SUMPRODUCT(J,K)/SUM(J)`): la habilitación no entra, entran las asignaturas perdidas, no las ausentes. Ahora se redondea a 3 decimales con enteros (mitad hacia arriba) en `promedioPonderado`; con decimales binarios, 8,724 y 8,725 daban 8,724 en vez de 8,725. Auditado con notas sintéticas en los 13 programas (65 casos, 0 diferencias).
+Promedio = Σ(créditos del plan × NOTA) / Σ créditos, igual que el Excel (`SUMPRODUCT(J,K)/SUM(J)`): la habilitación no entra, entran las asignaturas perdidas, no las ausentes. Se redondea a 3 decimales de forma normal (8,7243 → 8,724; 8,7246 → 8,725), con enteros en `promedioPonderado`; con decimales binarios, 8,724 y 8,725 daban 8,724 en vez de 8,725. Auditado con notas sintéticas en los 13 programas (65 casos, 0 diferencias).
