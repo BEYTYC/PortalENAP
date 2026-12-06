@@ -588,3 +588,6 @@ La observación dice «…validado por el Jefe de Programa de Administración Ma
 
 ### Vista previa en el celular: hoja completa (06/12/2026)
 En el celular la vista previa muestra la hoja completa ajustada al ancho de la pantalla (antes salía cortada y con desplazamiento lateral). Se dibuja con más resolución para poder acercar con los dedos.
+
+### La validación del Jefe va siempre al final de las observaciones (06/12/2026)
+En el PDF, en la pantalla y en el cuadro de aprobación, la frase «…revisado y validado por el Jefe de Programa de X - NOMBRE.» sale siempre última, después de lo que escriba el Jefe. Cambiar el orden no pide aprobar de nuevo las observaciones ya aprobadas.

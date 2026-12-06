@@ -50,7 +50,9 @@
     }).join(' ');
     var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' de ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
     var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el ' + jfTxt + '.'); });
-    var obsTodas = notasPdf.concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
+    /* la frase «…revisado y validado por el Jefe de Programa de X - NOMBRE.» va SIEMPRE al final, después de lo que escribe el Jefe (autora, 06/12/2026) */
+    var esVal = function (t) { return /fue revisado y validado por el /.test(t); };
+    var obsTodas = notasPdf.filter(function (t) { return !esVal(t); }).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()], notasPdf.filter(esVal)).filter(Boolean).join('\n');   // notas automáticas + texto del jefe + validación
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
     /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
     var extraObsPre = 0;
