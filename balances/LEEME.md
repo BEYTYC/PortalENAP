@@ -610,3 +610,6 @@ Nada sale a nombre de la administradora: en un balance creado por ella el Jefe d
 
 ### Origen solo con los programas cargados (06/12/2026)
 En «Cargue fuera del SMA» (Origen) y «Asignatura dirigida» (Programa en el que se vio) la lista solo trae los programas cuyas notas están cargadas en el balance (los del SMA pegado, por programa o por periodo) más el propio programa. Homologación sigue con todos los programas.
+
+### Diálogo de asignatura manual: orígenes, motivo y asteriscos (06/12/2026)
+Cargue fuera del SMA: «Programa de origen» (solo programas cargados) y un cuadro obligatorio «¿Por qué no está en el SMA?» (queda en la asignatura y en el historial). Homologación: se quitó «El mismo programa» (el propio programa sale con su nombre en la lista; si se elige, se pide el porqué) y Curso Básico va de último. Los campos obligatorios llevan asterisco y al pie sale «* Campo obligatorio» (se quitó «Todos los campos son obligatorios»).
