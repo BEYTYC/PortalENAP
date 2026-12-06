@@ -567,3 +567,4 @@ El filtro de estado de la lista es un desplegable con casillas: se pueden elegir
 - Fila: nombre y programa a la izquierda, iconos a la derecha; debajo, el estado (junto a «Cambiar cédula» si lo hay) y la fecha bajo los iconos, alineada con el estado.
 - «Quitar mis firmas» se ve siempre para la administradora; en modo de pruebas avisa que hay que apagarlo.
 - Cabecera del Portal en el celular: sin botón actualizar y con el nombre de quien ingresó, en dorado, bajo el título.
+- En el celular solo salen los iconos de fila disponibles; los desactivados se ocultan.
