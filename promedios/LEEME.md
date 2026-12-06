@@ -21,3 +21,5 @@ Para Solicitud de Grado: acción `consulta` (`cedula`, opcional `programaId`) de
 Carpeta Promedios Académicos (05/12/2026): dentro de cada periodo, una carpeta por programa y dentro la de cada estudiante (certificado, cédula y balance). Lo copiado antes de este cambio queda donde estaba.
 
 Carpeta Promedios Académicos (05/12/2026): los tres archivos de cada estudiante se llaman BALANCE - …, PROMEDIO - … y CÉDULA - … (antes el certificado llevaba la sigla del programa, p. ej. CCPAM). La descarga por correo conserva el nombre de siempre.
+
+Carpeta Promedios Académicos (05/12/2026): las carpetas de 2026-2 ya copiadas se movieron a su carpeta de programa y el certificado pasó a llamarse PROMEDIO - …; «Regenerar firmados» corrige la ruta guardada de esas copias.

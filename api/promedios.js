@@ -443,6 +443,8 @@ module.exports = async function handler(req, res) {
       await escribirBin(`Originales/${codigo}/balance.pdf`, b, 'application/pdf');
       let copia = false;
       if (reg.copia) {
+        const partes = reg.copia.split('/'), prog = String(reg.programa || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'Sin programa';
+        if (partes.length > 2 && partes[partes.length - 2] !== prog) { partes.splice(partes.length - 1, 0, prog); reg.copia = partes.join('/'); await mutar('registros.json', () => [], (rs) => { const x = rs.find((y) => y.codigo === codigo); if (x) x.copia = reg.copia; }).catch(() => {}); }   /* copias hechas antes de organizar por programa */
         const nombre = String(`${reg.apellidos || ''} ${reg.nombres || ''}`).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'SIN NOMBRE';
         const r = await g(`/users/${encodeURIComponent(DUENO_COPIA)}/drive/root:/${encRuta(reg.copia + '/BALANCE - ' + nombre + '.pdf')}:/content?@microsoft.graph.conflictBehavior=replace`, { method: 'PUT', body: b, headers: { 'Content-Type': 'application/pdf' } });
         copia = r.ok;
