@@ -658,3 +658,4 @@ La constancia de cierre de las observaciones dice siempre: «El balance académi
 - Observaciones: si una materia agregada a mano ya estaba en el balance (mismo código) y sale repetida, queda dicho «La asignatura X se encuentra dos veces en el balance.».
 - Tabla de revisión: el título de sección «Electivas» tiene el mismo tamaño que los demás títulos de área.
 - Tabla de revisión: pénsum vigente y pénsum cursado aún más anchos (24 % cada uno) y Estado más angosto (12 %).
+- Homologada desde el mismo programa o desde Ciencias Navales: el formulario pide el motivo («¿Por qué se incluye manualmente esta asignatura?») y las observaciones dicen «La asignatura X se incluyó manualmente en el balance, homologada desde …, porque …», antes de la constancia del Jefe de Programa.
