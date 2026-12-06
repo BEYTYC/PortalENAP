@@ -470,3 +470,6 @@ Descarga desde lo guardado (05/12/2026): cuando el balance ya tiene el promedio 
 
 ### Regenerar balances firmados (05/12/2026)
 Botón de administradora «Regenerar firmados» en la lista: vuelve a generar con las reglas vigentes el PDF de cada balance firmado con promedio emitido y lo reemplaza en `_Sistema/Originales/<código>/balance.pdf` y en la carpeta del estudiante (`promedios.js`, acción `reemplazar-balance`, solo Estadística). La firma y el código QR no cambian: la huella depende de los datos del estudiante, no de las reglas de cálculo. Los no firmados no necesitan regenerarse: se calculan al abrirlos. El certificado de promedio no se regenera.
+
+### Configuración de cuentas en tabla (05/12/2026)
+La configuración de cuentas pasó de tarjetas a una tabla de una línea por persona (correo, facultad, programas con «+N»). Buscador y «+ Agregar» arriba; lápiz abre un cuadro con correo, facultad y programas en lista desplegable con casillas; la X quita la cuenta (se guarda con «Guardar cambios»). Botones bajos y azules.
