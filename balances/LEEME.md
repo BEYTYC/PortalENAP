@@ -601,3 +601,6 @@ En la Maestría en Gestión Logística, toda asignatura que viene de la Especial
 
 ### «Homologada desde» con todos los programas (06/12/2026)
 En «Agregar asignatura» → Homologación, Tipo y «Homologada desde» van en la misma línea, del mismo ancho. «Homologada desde» lista: Curso Básico, El mismo programa (el del balance), todos los programas de la ENAP, CCP y Programa externo a la ENAP. Con «Programa externo» se piden el nombre del programa y la universidad (se guardan como «Programa externo a la ENAP: programa - universidad»). Con «El mismo programa» se pide explicar el porqué (obligatorio; queda en la asignatura y en el historial del balance). La nota de homologaciones añade que cada una debe tener su formato de homologación.
+
+### Diálogo «Agregar asignatura manualmente» más limpio (06/12/2026)
+Se quitó el texto bajo el título (incluido «Se aplicará a…»). Arriba va «Todos los campos son obligatorios» y la nota de homologaciones («Se admite cada asignatura…»), antes de los campos.
