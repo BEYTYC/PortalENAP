@@ -492,3 +492,6 @@ La línea «Fecha elaboración» vuelve al encabezado del PDF (fecha del día en
 
 ### Nombre de quien valida en el PDF (05/12/2026)
 Solo el grado (CF, TN, DV, etc.) va en mayúscula; si quien valida no tiene grado, su nombre se capitaliza (Beyty Camargo Martinez), no «BEYTY».
+
+### Firmas más cerca del QR (05/12/2026)
+En el PDF, la firma del Jefe de Programa y la del Decano se acercaron unos 35 puntos al QR de validación (centros en x = 190 y 422, antes 155 y 457). Se mueven juntos firma, línea, nombre y cargo.
