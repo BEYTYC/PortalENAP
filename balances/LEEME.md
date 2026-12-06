@@ -579,3 +579,6 @@ El filtro de estado de la lista es un desplegable con casillas: se pueden elegir
 
 ### Desplegable de estados completo y con la misma letra (06/12/2026)
 El desplegable de estados sale como hoja al final de la página en el celular (ninguna tarjeta lo recorta), muestra los siete estados con «Quitar filtro» y «Listo», y el botón usa la letra de los filtros vecinos.
+
+### «Atrás» vuelve al mismo sitio de la lista (06/12/2026)
+Al salir de la lista (vista previa, revisión, firmas) se recuerda hasta dónde estaba desplazada; al volver con «Atrás» queda exactamente ahí en lugar de subir al principio.
