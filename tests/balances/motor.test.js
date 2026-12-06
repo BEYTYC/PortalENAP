@@ -204,3 +204,8 @@ test('electivas: se ordenan I, II, III aunque se hayan cargado en otro orden', (
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../balances/motor.js'), 'utf8');
   assert.match(src, /Electivas I, II, III/);
 });
+
+test('titulo: «LOGÍSTICA APLICADA» sale en Title Case, con tildes y artículos en minúscula', () => {
+  assert.equal(M.titulo('LOGÍSTICA APLICADA'), 'Logística Aplicada');
+  assert.equal(M.titulo('CÁLCULO II DE LA FÍSICA'), 'Cálculo II de la Física');
+});
