@@ -16,7 +16,7 @@
             cnom0: 293.4, cnom1: 453.9, cre0: 454.7, cre1: 494.0, not0: 494.7, not1: 534.1, hab0: 534.8, hab1: 574.2 };
   var LEFT = 36.6, RIGHT = 574.9, G0 = 6, G = G0, TOP = 113.4 + G, PITCH = 10.44, PITCH_MAX = 15.6, LINEA = [115, 115, 115];   // LINEA: gris de líneas y bordes   // G: espacio en blanco entre el título y el bloque de datos
   var LOGO_X = 83.0, TC = (LOGO_X + 0.7 + 453.9) / 2;   // celda del logo angosta (autora, 05/12/2026); TC: centro del título
-  var CARTA = 792, OFICIO = 936, BAJO = 150, SIN_OBS = 24;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
+  var CARTA = 792, OFICIO = 936, BAJO = 141, SIN_OBS = 24, SUBE_FIRMAS = 9;   // BAJO: del fin de la tabla al borde de la hoja (totales, observaciones, firmas y margen)
   var AZUL = [226, 238, 250], AZUL2 = [218, 233, 248], GRIS = [242, 242, 242];
 
   function fmt(n) { return (Math.round(Number(n) * 1000) / 1000).toFixed(3).replace('.', ','); }
@@ -307,6 +307,7 @@
       TS += 8.4;
     }
 
+    TS -= SUBE_FIRMAS;                            // las firmas y el QR suben un poco: sobraba espacio entre las notas y las firmas (autora, 06/12/2026)
     /* firmas */
     var f = o.firmas || {};
     function bloqueFirma(rol, f1, cx, x0, x1) {
@@ -377,5 +378,5 @@
     return g;
   }
 
-  return { generar: generar, geometriaFirma: geometriaFirma };
+  return { generar: generar, geometriaFirma: geometriaFirma, TOPE_FIRMA: 48.6 + SUBE_FIRMAS };   // TOPE_FIRMA: borde inferior del cuadro de arriba, relativo al cuadro de firmas
 });

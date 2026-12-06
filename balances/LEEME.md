@@ -628,3 +628,6 @@ Se quita «CCP» de la lista. El orden termina en maestrías, Curso Básico, Cur
 
 ### Nombre de la Especialización en Logística (06/12/2026)
 El programa se muestra como «Especialización en Logística» (antes «Especialización en Gestión Logística»). El nombre anterior queda como alias, así que el SMA y los balances ya guardados se siguen reconociendo.
+
+### Firmas y QR más arriba; borde del cuadro en «Cargar firma» (06/12/2026)
+Las firmas y el QR suben 9 pt en el PDF (sobraba espacio bajo las notas) y la reserva de la hoja baja lo mismo. Si las observaciones no caben en una hoja, el balance sigue pasando a dos páginas, con observaciones, notas y firmas en la segunda. En la ventana «Cargar firma» se dibuja el borde inferior del cuadro de arriba (`PDF.TOPE_FIRMA`) para que se vea el espacio disponible para firmar.

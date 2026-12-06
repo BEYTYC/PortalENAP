@@ -190,6 +190,8 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .decpie{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.9)}
 .febox{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:center;flex:none}
 .feline{position:absolute;height:1.5px;background:#111}
+.fetope{position:absolute;left:0;right:0;height:1.5px;background:#111}
+.fetope+.fetxt{position:absolute;left:0;right:0;text-align:center;color:#8a94a3;line-height:1.2;pointer-events:none}
 .fenom{position:absolute;left:0;right:0;text-align:center;line-height:1.25;color:#222}
 .feimg{position:absolute;cursor:move;touch-action:none;outline:1.5px dashed var(--gold);user-select:none}
 @media(max-width:760px){.dechd{flex-wrap:wrap;padding:10px 12px}.decgrid,.decgrid.con-obs{grid-template-columns:1fr;grid-template-rows:minmax(0,28%) minmax(0,1fr)}.decgrid.con-obs{grid-template-rows:minmax(0,24%) minmax(0,1fr) minmax(0,30%)}.decobs-lado{border-left:0;border-top:1px solid var(--line);padding:8px}.declista{border-right:0;border-bottom:1px solid var(--line)}}
@@ -2468,6 +2470,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:11px">Cargue su firma en <b>PNG sin fondo</b>, arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto">' +
       '<div id="fe-box" class="febox" style="width:' + W + 'px;height:' + Hh + 'px;max-width:100%">' +
+        '<div class="fetope" style="top:' + ((PDF.TOPE_FIRMA - ED.Y0) * sc) + 'px"></div><div class="fetxt" style="top:' + ((PDF.TOPE_FIRMA - ED.Y0) * sc + 3) + 'px;font-size:' + (5.6 * sc) + 'px">Borde del cuadro de arriba · este es el espacio para firmar</div>' +
         '<div class="feline" style="left:' + ((ED.W / 2 - 100.7) * sc) + 'px;width:' + (201.4 * sc) + 'px;top:' + ((96.2 - ED.Y0) * sc) + 'px"></div>' +
         '<div class="fenom" style="top:' + ((101.5 - ED.Y0) * sc) + 'px;font-size:' + (7.6 * sc) + 'px"><b>' + h(unirGrado(e.grado, datosFirmante().nombre).toUpperCase()) + '</b><br>' + h(datosFirmante().cargo || '') + '</div>' +
         (e.uri ? '<img id="fe-img" class="feimg" alt="Su firma" draggable="false" src="' + e.uri + '">' : '<div class="vacío" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px">Aún no hay imagen. Pulse «Cargar imagen».</div>') +
