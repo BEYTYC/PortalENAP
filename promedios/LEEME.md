@@ -19,3 +19,9 @@ Los correos del Portal comparten el diseño de `api/_correo-portal.js`. Los bala
 Para Solicitud de Grado: acción `consulta` (`cedula`, opcional `programaId`) devuelve el promedio emitido.
 
 Carpeta Promedios Académicos (05/12/2026): dentro de cada periodo, una carpeta por programa y dentro la de cada estudiante (certificado, cédula y balance). Lo copiado antes de este cambio queda donde estaba.
+
+Carpeta Promedios Académicos (05/12/2026): los tres archivos de cada estudiante se llaman BALANCE - …, PROMEDIO - … y CÉDULA - … (antes el certificado llevaba la sigla del programa, p. ej. CCPAM). La descarga por correo conserva el nombre de siempre.
+
+Carpeta Promedios Académicos (05/12/2026): las carpetas de 2026-2 ya copiadas se movieron a su carpeta de programa y el certificado pasó a llamarse PROMEDIO - …; «Regenerar firmados» corrige la ruta guardada de esas copias.
+
+Espejo en B.D Grados (05/12/2026): además de Promedios Académicos, cada archivo copiado (certificado, cédula, balance y balances regenerados) se escribe desde el servidor en `<OneDrive de Estadística>/Estadística/Bases de Datos/B.D Grados - Balances Académicos/<año>/<año-periodo> Portal/<programa>/<estudiante>/`, con el computador apagado. Usuario y ruta se pueden cambiar con `BALANCES_ESPEJO_USUARIO` y `BALANCES_ESPEJO_RUTA` en Vercel; si falla se guarda `espejoError` en el registro y no se detiene nada.

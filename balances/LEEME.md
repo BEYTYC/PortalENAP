@@ -467,3 +467,9 @@ Programa de origen por periodo (05/12/2026): si un SMA trae varios programas del
 Programa por periodo (05/12/2026, ajuste): también se reconoce «ESP. LOG-2021 I COHORTE» y «ESPECIALIZACION LOGISTICA-2021 II COHORTE» como Especialización en Logística.
 
 Descarga desde lo guardado (05/12/2026): cuando el balance ya tiene el promedio generado, el Jefe de Programa recibe el balance y el certificado guardados en OneDrive (Promedios Académicos/_Sistema/Originales y la carpeta del estudiante) y no se generan de nuevo, así que no cambian si cambia el formato. La administradora sigue generando el PDF al día. Si el guardado no se encuentra o falla, se genera como antes. El promedio se genera solo cuando se carga la cédula con el Decano ya firmado; si la cédula se cargó antes de la firma del Decano, se genera con el botón «Generar promedios».
+
+### Regenerar balances firmados (05/12/2026)
+Botón de administradora «Regenerar firmados» en la lista: vuelve a generar con las reglas vigentes el PDF de cada balance firmado con promedio emitido y lo reemplaza en `_Sistema/Originales/<código>/balance.pdf` y en la carpeta del estudiante (`promedios.js`, acción `reemplazar-balance`, solo Estadística). La firma y el código QR no cambian: la huella depende de los datos del estudiante, no de las reglas de cálculo. Los no firmados no necesitan regenerarse: se calculan al abrirlos. El certificado de promedio no se regenera.
+
+### Configuración de cuentas en tabla (05/12/2026)
+La configuración de cuentas pasó de tarjetas a una tabla de una línea por persona (correo, facultad, programas con «+N»). Buscador y «+ Agregar» arriba; lápiz abre un cuadro con correo, facultad y programas en lista desplegable con casillas; la X quita la cuenta (se guarda con «Guardar cambios»). Botones bajos y azules.

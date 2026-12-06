@@ -283,6 +283,18 @@ async function carpetaPadreCopia() {
   }
   return (PADRE_COPIA = '');
 }
+/* Espejo en B.D Grados (OneDrive de Estadística): cada archivo copiado también va a «<Estadística>/Bases de Datos/B.D Grados - Balances Académicos/<año>/<año-periodo> Portal/<programa>/<estudiante>/», desde el servidor, con el computador apagado (autora, 05/12/2026).
+   El usuario dueño de ese OneDrive se puede cambiar con BALANCES_ESPEJO_USUARIO; si falla, no detiene nada. */
+const ESPEJO_USUARIO = process.env.BALANCES_ESPEJO_USUARIO || 'jestadisticaplen@enap.edu.co';
+const ESPEJO_BASE = process.env.BALANCES_ESPEJO_RUTA || 'Estadística/Bases de Datos/B.D Grados - Balances Académicos';
+async function espejoPortal(carpetaCopia, archivo, datos, tipo) {
+  const p = String(carpetaCopia || '').split('/').filter(Boolean); if (p.length < 4) return false;
+  const [anio, periodo, programa, estudiante] = p.slice(-4);
+  const ruta = [ESPEJO_BASE, anio, `${periodo} Portal`, programa, estudiante, archivo].join('/');
+  const r = await g(`/users/${encodeURIComponent(ESPEJO_USUARIO)}/drive/root:/${encRuta(ruta)}:/content?@microsoft.graph.conflictBehavior=replace`, { method: 'PUT', body: datos, headers: { 'Content-Type': tipo } });
+  if (!r.ok) throw new Error(`Espejo B.D Grados ${r.status}: ${(await r.text()).slice(0, 120)}`);
+  return true;
+}
 async function copiarAOneDrive(codigo, reg, buf) {
   try {
     const f = new Date(Date.now() - 5 * 3600 * 1000), anio = f.getUTCFullYear(), per = f.getUTCMonth() < 7 ? 1 : 2;   /* hora de Colombia; ene–jul = periodo 1 */
@@ -293,9 +305,11 @@ async function copiarAOneDrive(codigo, reg, buf) {
     const subir = async (archivo, datos, tipo) => {
       const r = await g(`/users/${encodeURIComponent(DUENO_COPIA)}/drive/root:/${encRuta(carpeta + '/' + archivo)}:/content?@microsoft.graph.conflictBehavior=replace`, { method: 'PUT', body: datos, headers: { 'Content-Type': tipo } });
       if (!r.ok) throw new Error(`OneDrive ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      await espejoPortal(carpeta, archivo, datos, tipo).catch((e) => { console.error('Espejo:', e.message); espejoErr = e.message; });
     };
+    let espejoErr = '';
     /* 1) el promedio (certificado) con el nombre de siempre; 2) la cédula y 3) el balance cargados */
-    await subir(limpioNombre(reg.archivo) || `${nombre}.pdf`, buf, 'application/pdf');
+    await subir(`PROMEDIO - ${nombre}.pdf`, buf, 'application/pdf');   /* en OneDrive: BALANCE, PROMEDIO y CÉDULA (autora, 05/12/2026) */
     const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
     for (const [tipo, etiqueta] of [['cedula', 'CÉDULA'], ['balance', 'BALANCE']]) {
       for (const ext of ['pdf', 'jpg', 'jpeg', 'png']) {
@@ -303,7 +317,7 @@ async function copiarAOneDrive(codigo, reg, buf) {
         if (orig) { await subir(`${etiqueta} - ${nombre}.${ext}`, orig, MIME[ext]); break; }
       }
     }
-    await mutar('registros.json', () => [], (rs) => { const x = rs.find((y) => y.codigo === codigo); if (x) { x.copia = carpeta; delete x.copiaError; } }).catch(() => {});
+    await mutar('registros.json', () => [], (rs) => { const x = rs.find((y) => y.codigo === codigo); if (x) { x.copia = carpeta; delete x.copiaError; if (espejoErr) x.espejoError = espejoErr; else delete x.espejoError; } }).catch(() => {});
   } catch (e) {
     console.error('Copia a OneDrive:', e.message);
     await mutar('registros.json', () => [], (rs) => { const x = rs.find((y) => y.codigo === codigo); if (x) x.copiaError = String(e.message).slice(0, 200); }).catch(() => {});
@@ -433,6 +447,24 @@ module.exports = async function handler(req, res) {
       const reg = ((await leerJson('registros.json')).valor || []).find((x) => x.codigo === codigo); if (!reg || !['reservado', 'revision'].includes(reg.estado)) throw error('El código no está reservado.', 409);
       await escribirBin(`Originales/${codigo}/${tipo}.${ext}`, b, { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }[ext]);
       res.status(200).json({ ok: true }); return;
+    }
+
+    if (a === 'reemplazar-balance') {            /* regeneración del balance firmado con las reglas vigentes: reemplaza el PDF guardado y la copia de la carpeta del estudiante (autora, 05/12/2026) */
+      soloEst();
+      const { codigo, archivo } = body; if (!/^PA-\d{4}-\d{6}$/.test(codigo || '') || typeof archivo !== 'string') throw error('Datos incompletos.', 400);
+      const b = Buffer.from(archivo, 'base64'); if (b.length < 1000 || b.length > 3.3 * 1024 * 1024 || b.slice(0, 4).toString() !== '%PDF') throw error('PDF inválido.', 400);
+      const reg = ((await leerJson('registros.json')).valor || []).find((x) => x.codigo === codigo); if (!reg || reg.estado !== 'emitido') throw error('El promedio de ese código no está emitido.', 409);
+      await escribirBin(`Originales/${codigo}/balance.pdf`, b, 'application/pdf');
+      let copia = false;
+      if (reg.copia) {
+        const partes = reg.copia.split('/'), prog = String(reg.programa || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'Sin programa';
+        if (partes.length > 2 && partes[partes.length - 2] !== prog) { partes.splice(partes.length - 1, 0, prog); reg.copia = partes.join('/'); await mutar('registros.json', () => [], (rs) => { const x = rs.find((y) => y.codigo === codigo); if (x) x.copia = reg.copia; }).catch(() => {}); }   /* copias hechas antes de organizar por programa */
+        const nombre = String(`${reg.apellidos || ''} ${reg.nombres || ''}`).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'SIN NOMBRE';
+        const r = await g(`/users/${encodeURIComponent(DUENO_COPIA)}/drive/root:/${encRuta(reg.copia + '/BALANCE - ' + nombre + '.pdf')}:/content?@microsoft.graph.conflictBehavior=replace`, { method: 'PUT', body: b, headers: { 'Content-Type': 'application/pdf' } });
+        copia = r.ok;
+        await espejoPortal(reg.copia, 'BALANCE - ' + nombre + '.pdf', b, 'application/pdf').catch((e) => { console.error('Espejo:', e.message); });
+      }
+      res.status(200).json({ ok: true, copia }); return;
     }
 
     if (a === 'emitir') {                        /* sube el PDF y deja el certificado emitido */
