@@ -1693,7 +1693,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado Jefe</span>';
     if (g.completo === true) return '<span class="chip listo">Listo para firmar</span>';
-    if (g.completo === false) return '<span class="chip bad"' + (g.motivo ? ' title="' + h(g.motivo) + '"' : '') + '>Incompleto' + (g.pendientes ? ' (' + g.pendientes + ')' : '') + '</span>';
+    if (g.completo === false) return '<span class="chip warn"' + (g.motivo ? ' title="' + h(g.motivo) + '"' : '') + '>Por completar' + (g.pendientes ? ' (' + g.pendientes + ')' : '') + '</span>';   // el estado de lo que falta se llama «Por completar» (autora, 06/12/2026)
     return '<span class="chip mute">En elaboración</span>';
   }
   function panelFirmaGrupo(n) {
@@ -1822,14 +1822,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     while (a > 2026 || (a === 2026 && p >= 2)) { o.push(a + '-' + p); if (p === 1) { p = 2; a--; } else p = 1; }
     return o;
   }
-  var ESTADOS_LISTA = [['porcompletar', 'Por completar'], ['incompleto', 'Incompleto'], ['listo', 'Listo para firmar'], ['jefe', 'Firmado Jefe'], ['pendiente', 'Pendiente del Decano'], ['decano', 'Firmado Decano'], ['completo', 'Completo']];
+  var ESTADOS_LISTA = [['porcompletar', 'Por completar'], ['listo', 'Listo para firmar'], ['jefe', 'Firmado Jefe'], ['pendiente', 'Pendiente del Decano'], ['decano', 'Firmado Decano'], ['completo', 'Completo']];
   function estadoLista(g) {   // el mismo orden de decisión que la etiqueta de la lista (chipLista)
     if (esPorCompletar(g)) return 'porcompletar';
     if (g.dec && g.dec.estado === 'firmado') return (g.ced || g.prom) ? 'completo' : 'decano';
     if (g.dec && g.dec.estado === 'pendiente') return 'pendiente';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return 'jefe';
     if (g.completo === true) return 'listo';
-    if (g.completo === false) return 'incompleto';
+    if (g.completo === false) return 'porcompletar';
     return 'otro';
   }
   /* La lista va en secciones por facultad (título con el total); dentro de cada una se ordena por el título que se pulse arriba: estudiante, programa, estado o fecha (autora, 05/12/2026) */
