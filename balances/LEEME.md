@@ -619,3 +619,6 @@ Si el balance tiene al menos una asignatura homologada, las observaciones dicen 
 
 ### Orden de «Homologada desde», Curso Comando y confirmación (06/12/2026)
 «Homologada desde» sale en este orden: Ciencias Navales, Infantería, Mercantes, Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval, Oceanografía Física, especializaciones, Curso Comando, maestrías, CCP, Curso Básico y Programa externo a la ENAP. Al elegir Curso Básico, o un programa de nivel inferior (pregrado) para un posgrado, el diálogo avisa que quedará como anotación en las observaciones y, al pulsar «Agregar», pide confirmar.
+
+### Cuadro de homologación fuera de lo previsto (06/12/2026)
+Al guardar una homologación desde el Curso Básico o de un programa de pregrado a un posgrado sale el cuadro «Homologación fuera de lo previsto en el Reglamento Académico»: cita el Artículo 61 (Resolución 0182 de 2024: las homologaciones son para asignaturas de programas académicos formales de educación superior, según el nivel del programa), pregunta si después del análisis desea incluir la materia y trae los botones Cancelar y «Sí, acepto incluirla». Queda como anotación en las observaciones.

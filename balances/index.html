@@ -3129,7 +3129,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     var an = d.tipo === 'homologada' ? anotacionDe(d.desde) : '';
     if (!an) { aplicar(); return; }
-    pregunta('Homologación no prevista en el Reglamento Académico', 'Según el Reglamento Académico, ' + (an === 'basico' ? 'no es válido homologar cursos de extensión, y el Curso Básico es uno de ellos.' : 'no es válido homologar asignaturas de un programa de pregrado a un posgrado (' + d.desde + ').') + '\n\nDespués de hacer el análisis, ¿desea incluir esta materia? Quedará como anotación en las observaciones del balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); });
+    var art = 'Según el Artículo 61 del Reglamento Académico (Resolución 0182 de 2024), las homologaciones solo son para asignaturas de programas académicos formales de educación superior';
+    pregunta('Homologación fuera de lo previsto en el Reglamento Académico', art + (an === 'basico' ? '. El Curso Básico es un curso de extensión, no un programa de educación superior.' : ', según el nivel del programa (pregrado o posgrado). Esta asignatura viene de un programa de pregrado (' + d.desde + ') y se homologa a un posgrado.') + '\n\nDespués de hacer el análisis, ¿desea incluir esta materia? Quedará como anotación en las observaciones del balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); });
   }
   /* Las electivas no pueden pasar de los créditos que exige el bloque (autora, 03/12/2026): devuelve true si caben. */
   function credReg(reg) { var cat = S.prog.catalogo && S.prog.catalogo[M.normCode(reg.cod)]; return cat && cat.cred > 0 ? cat.cred : (reg.crd || 0); }
