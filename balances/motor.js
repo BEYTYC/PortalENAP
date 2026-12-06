@@ -1053,15 +1053,16 @@
     if (discEq.length) gCred.push((discEq.length === 1 ? 'Se registró una asignatura por equivalencia' : 'Se registraron ' + discEq.length + ' asignaturas por equivalencia') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + discEq.map(nmCr).join(', ') + ').');
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
     /* Orden de las observaciones (autora, 05/12/2026): primero las homologadas de programas externos (si las hay), después las de programas inferiores o diplomados, después los créditos inferiores; al final, que el Jefe aprobó los ajustes */
-    /* Resumen de las homologadas: «De las N asignaturas homologadas, k son de X (…) y j es de Y (…)». N es siempre el número de asteriscos del PDF (autora, 06/12/2026) */
-    if (hom.length) {
-      var lab = function (o) { return o ? o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') : 'de otro programa o curso'; }, gh = porOrigen(hom), lst = function (g) { return ' (' + g.ls.map(nm).join(', ') + ')'; };
-      if (gh.length === 1) gExt.push((hom.length === 1 ? 'Se homologó una asignatura, proveniente ' : 'Se homologaron ' + hom.length + ' asignaturas, provenientes ') + lab(gh[0].o) + lst(gh[0]) + '.');
-      else {
-        var partes = gh.map(function (g) { return (g.ls.length === 1 ? '1 es ' : g.ls.length + ' son ') + lab(g.o) + lst(g); });
-        gExt.push('De las ' + hom.length + ' asignaturas homologadas, ' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) + '.');
-      }
-    }
+    /* Homologadas: si no hay novedades no se dice nada (el asterisco del PDF basta). Si las hay (menos créditos, nivel inferior, Curso Básico o el mismo programa / Ciencias Navales), la primera frase dice cuántas de las homologadas tienen cada una (autora, 06/12/2026) */
+    var esMismoProg = function (l) { var dn = normTexto(l.desde || ''); return l.tipoMan === 'homologada' && (dn === normTexto(prog && prog.nombre) || /^CIENCIAS NAVALES/.test(dn)); };
+    var nCred = hom.filter(function (l) { return disc.indexOf(l) >= 0; }).length, nCB = hom.filter(function (l) { return cb.indexOf(l) >= 0; }).length, nInf = homoIrr.filter(function (l) { return cb.indexOf(l) < 0; }).length, nMis = hom.filter(esMismoProg).length;
+    var uno = hom.length === 1, nov = [];
+    var parte = function (n, sing, plu) { return uno ? sing : n + ' ' + (n === 1 ? sing : plu); };
+    if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios'));
+    if (nInf) nov.push(parte(nInf, 'viene de un nivel inferior', 'vienen de un nivel inferior'));
+    if (nCB) nov.push(parte(nCB, 'viene del Curso Básico', 'vienen del Curso Básico'));
+    if (nMis) nov.push(parte(nMis, 'es del mismo programa o de Ciencias Navales', 'son del mismo programa o de Ciencias Navales'));
+    if (nov.length) gExt.push((uno ? 'La asignatura homologada ' : 'De las ' + hom.length + ' asignaturas homologadas, ') + (nov.length > 1 ? nov.slice(0, -1).join(', ') + ' y ' + nov[nov.length - 1] : nov[0]) + '.');
     /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
     porOrigen(homoIrr).forEach(function (g) { gIrr.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
     if (distinto.length) gIrr.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
@@ -1078,13 +1079,19 @@
       var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toUpperCase() + mot.slice(1);   // el motivo va tal como lo escribe el Jefe, sin «porque» (autora, 06/12/2026)
       notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + '. ' + mot + '.');
     });
-    /* Una materia agregada a mano que ya estaba en el balance sale dos veces: queda dicho en las observaciones. Solo cuenta lo que aparece en el balance (filas con ese código cursado), no lo que sobra del SMA (autora, 06/12/2026) */
+    /* Una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el mismo de otra fila (autora, 06/12/2026). Solo cuentan las filas que aparecen en el balance, no lo que sobra del SMA. */
+    var vis = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.cod || l.nombre); }), dicha = {};
+    var decirRep = function (cod, nombre, n) { var k = normCode(cod) + '|' + normTexto(nombre); if (dicha[k]) return; dicha[k] = true; notasAuto.push('La asignatura ' + (cod ? cod + ' ' : '') + nombre + ' se encuentra ' + (n === 2 ? 'dos veces' : n + ' veces') + ' en el balance.'); };
     var porCod = {};
-    lineas.forEach(function (l) { if (l.absorbida || l.dipl) return; var k = normCode(l.cod || ''); if (!k) return; (porCod[k] = porCod[k] || []).push(l); });
+    vis.forEach(function (l) { var k = normCode(l.cod || ''); if (k) (porCod[k] = porCod[k] || []).push(l); });
     Object.keys(porCod).forEach(function (k) {
       var g = porCod[k]; if (g.length < 2 || !g.some(function (l) { return l.tipoMan !== undefined; })) return;
-      var nmb = nm(g.filter(function (l) { return l.tipoMan !== undefined; })[0] || g[0]);
-      notasAuto.push('La asignatura ' + k + ' ' + nmb + ' se encuentra ' + (g.length === 2 ? 'dos veces' : g.length + ' veces') + ' en el balance.');
+      var l0 = g.filter(function (l) { return l.tipoMan !== undefined; })[0] || g[0]; decirRep(k, nm(l0), g.length);
+    });
+    vis.filter(esMismoProg).forEach(function (l) {
+      var n0 = normTexto(l.nombre || nm(l)); if (!n0) return;
+      var otros = vis.filter(function (x) { return x !== l && normTexto(x.nombre || nm(x)) === n0; });
+      if (otros.length) decirRep(l.cod, l.nombre || nm(l), otros.length + 1);
     });
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');

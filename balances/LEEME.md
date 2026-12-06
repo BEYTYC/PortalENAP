@@ -667,5 +667,6 @@ Las observaciones ya no dicen «La Facultad cuenta con el formato de homologaci�
 Lo agregado como «Homologación» (del mismo programa o de Ciencias Navales) sale siempre con asterisco en la nota. Antes, en los programas de complementación (Administración, Ingeniería Naval…), lo que venía de Ciencias Navales quedaba sin marca.
 - Aviso de materia repetida corregido: cuenta solo las filas que aparecen en el balance con el mismo código cursado, no lo que sobra del SMA (antes podía decir «se encuentra 4 veces» de una materia que salía una sola vez).
 
-### Resumen de homologadas que cuadra con los asteriscos (06/12/2026)
-Las observaciones dicen cuántas asignaturas se homologaron en total (el mismo número de asteriscos del PDF) y de dónde viene cada grupo: «De las 9 asignaturas homologadas, 8 son de programas externos a la ENAP (…) y 1 es del programa de … (…)». Si todas vienen del mismo origen: «Se homologaron N asignaturas, provenientes de … (…)». Incluye también las del Curso Comando y del Curso Básico.
+### Observaciones de homologadas: solo las novedades (06/12/2026)
+Si las homologadas no tienen novedad, las observaciones no dicen nada de ellas (el asterisco del PDF basta). Si la hay (menos créditos, nivel inferior, Curso Básico, o mismo programa / Ciencias Navales), la primera frase dice cuántas de las homologadas tienen cada una: «De las 9 asignaturas homologadas, 2 tienen menos créditos que el plan de estudios y 1 viene del Curso Básico.» Se quitó la lista de las homologadas de programas externos.
+Una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el mismo de otra fila; solo cuentan las filas que aparecen en el balance.

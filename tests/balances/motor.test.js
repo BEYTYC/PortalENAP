@@ -82,7 +82,7 @@ test('agregarManual: «fuera del SMA» exige el programa o curso de origen', () 
   assert.equal(M.agregarManual(e, Object.assign({ desde: 'Curso Comando' }, base), 't').ok, true);
 });
 
-test('menos créditos: siempre va en observaciones, sin importar el nivel; y el resumen de homologadas cuadra con los asteriscos', () => {
+test('menos créditos: siempre va en observaciones, sin importar el nivel; y el resumen de homologadas solo dice las novedades', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const lista = require('../../balances/programas.js').lista;
   const meta = lista.find(x => x.id === 'mae-logistica');
@@ -93,8 +93,8 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; y el 
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: mats[1].nombre, crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Escuela X', cod: mats[2].cod, nombre: 'Tema totalmente distinto', crd: mats[2].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
-  assert.match(n, /De las 3 asignaturas homologadas, 1 es del Curso Comando \(.*\), 1 es del programa de Maestría en Ingeniería Naval \(.*\) y 1 es del programa de Escuela X \(.*\)\./);   // el total es el número de asteriscos (autora, 06/12/2026)
-  assert.equal(M.calcular(prog, e).lineas.filter(l => l.hom).length, 3);
+  assert.match(n, /De las 3 asignaturas homologadas, 1 tiene menos créditos que el plan de estudios y 1 viene de un nivel inferior\./);   // solo las novedades (autora, 06/12/2026)
+  assert.doesNotMatch(n, /Curso Comando/);
   assert.match(n, /Se homologó una asignatura, proveniente del programa de Maestría en Ingeniería Naval, con un número de créditos inferior al establecido en el plan de estudios vigente/);
   assert.doesNotMatch(n, /denominación no es similar/);   // ya no es observación (autora, 05/12/2026)
   assert.doesNotMatch(n, /formatos de homologación/);
@@ -312,4 +312,18 @@ test('una asignatura agregada como Homologación lleva asterisco, también si vi
     assert.ok(M.agregarManual(e, { silencio: true, tipo: 'homologada', desde, motivo: 'x', cod: it.cod, nombre: it.nombre, crd: it.cred, nota: '9,250', periodo: '2013 - 2' }, 't').ok);
     assert.ok(M.calcular(prog, e).lineas.some(l => l.cod === it.cod && l.hom === true), desde);
   });
+});
+
+test('repetida: mismo código, o homologada desde el mismo programa con el mismo nombre', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const bl = prog.items.find(i => i.kind === 'bloque');
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const k1 = M.agregarManual(e, { silencio: true, tipo: 'manual', desde: 'Ciencias', motivo: 'x', cod: 'ZZ100', nombre: 'Electiva de Prueba', crd: 2, nota: '9,000', periodo: '2024 - 1' }, 't').key;
+  const k2 = M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: meta.nombre, motivo: 'Mismo programa', cod: 'ZZ200', nombre: 'Electiva de Prueba', crd: 2, nota: '9,000', periodo: '2024 - 2' }, 't').key;
+  e.optativas.push({ bloque: bl.id, reg: k1 }, { bloque: bl.id, reg: k2 });
+  const n = M.calcular(prog, e).notasAuto;
+  assert.ok(n.some(x => /Electiva de Prueba se encuentra dos veces en el balance\./.test(x)), n.join(' | '));
+  assert.ok(n.some(x => /^La asignatura homologada es del mismo programa o de Ciencias Navales\.$/.test(x)));
 });
