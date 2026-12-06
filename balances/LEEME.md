@@ -529,3 +529,6 @@ Los campos «Grado» (cuadro de firmas y edición de firmante) ofrecen una lista
 
 ### Vista previa en el celular (06/12/2026)
 En el celular la hoja de la vista previa se dibuja con un ancho legible (860 px) dentro de un recuadro del alto de la pantalla que se recorre con el dedo en ambos sentidos, para no tener que ampliar toda la página (al ampliarla se veía solo un pedazo y quedaba en blanco el resto).
+
+### Arreglo de la vista previa (06/12/2026)
+El cambio de la vista previa para el celular (#1485) dejó un comentario en la misma línea que definía v0 y la vista previa mostraba «Can't find variable: v0». Se movió el comentario y la vista previa vuelve a dibujarse.
