@@ -95,7 +95,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus,.cell:focus{outl
 .inicio textarea{flex:1;min-height:120px;resize:none;font-family:ui-monospace,Consolas,monospace;font-size:11px}
 .guardados{overflow:auto;display:flex;flex-direction:column}
 .gd{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line2)}
-.ord-cab{display:flex;gap:4px;align-items:center;padding:4px 14px 6px;font-size:11px;color:var(--mute);flex-wrap:wrap}.ord-cab button{border:0;background:transparent;font:inherit;font-weight:600;color:#1f4f82;padding:3px 8px;border-radius:7px;cursor:pointer}.ord-cab button:hover{background:#eaf2fa}.ord-cab button.on{background:#dfeaf6}.sec-fac{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#eef4fb;border-bottom:1px solid #d9e5f1;font-size:11.5px;font-weight:700;color:#1f4f82;letter-spacing:.2px}.sec-fac span{font-weight:500;color:var(--mute)}
+.ef{display:contents}.ord-cab{display:flex;gap:4px;align-items:center;padding:4px 14px 6px;font-size:11px;color:var(--mute);flex-wrap:wrap}.ord-cab button{border:0;background:transparent;font:inherit;font-weight:600;color:#1f4f82;padding:3px 8px;border-radius:7px;cursor:pointer}.ord-cab button:hover{background:#eaf2fa}.ord-cab button.on{background:#dfeaf6}.sec-fac{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#eef4fb;border-bottom:1px solid #d9e5f1;font-size:11.5px;font-weight:700;color:#1f4f82;letter-spacing:.2px}.sec-fac span{font-weight:500;color:var(--mute)}
 .gd:last-child{border-bottom:0}
 .gd .t{flex:1;min-width:0}.gd .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gd .t span{color:var(--mute);font-size:11px}
@@ -294,11 +294,32 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 <style id="movil-scroll">@media (max-width:760px){html,body{height:100%}#app{height:100dvh;min-height:0}main{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain!important;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}.card.guardados{overflow:visible!important;flex:none}}</style>
 <style id="movil-1206">
 @media (max-width:760px){
- /* lista: los iconos de acción siempre en una sola línea (autora, 06/12/2026) */
- .card.guardados .gd{flex-wrap:wrap;row-gap:6px;column-gap:6px}
- .card.guardados .gd>.est{flex:0 0 auto}.card.guardados .gd>.btn.sm{padding:4px 8px!important}.card.guardados .gd>.btn.sm:first-of-type{margin-left:auto}
- .card.guardados .gd>.t{flex:1 1 calc(100% - 40px);min-width:0}
- .card.guardados .gd>.btn,.card.guardados .gd>label.btn{flex:0 0 auto}
+ /* encabezado de la lista en dos líneas: arriba título y botones; abajo los tres filtros (autora, 06/12/2026) */
+ .card.guardados>div:first-child{row-gap:8px!important;column-gap:8px!important;flex-wrap:wrap!important}
+ .card.guardados .gd>.ef>.est,.card.guardados .gd>.ef>.fe{flex:0 0 auto!important;min-width:0}
+ .card.guardados>div:first-child>span:nth-child(3){display:none}
+ .card.guardados>div:first-child>span:last-child{display:contents!important}
+ .card.guardados>div:first-child>span:last-child>[data-act="regenerar-firmados"]{order:2;margin-left:auto;white-space:nowrap}
+ .card.guardados>div:first-child>span:last-child>button:not([data-act="regenerar-firmados"]){order:3}
+ .card.guardados>div:first-child>span:last-child>select{order:4;min-width:0!important;max-width:none!important;flex:1 1 0!important;width:0}
+ .card.guardados>div:first-child>span:last-child>#f-periodo{flex:0 0 84px!important;width:84px}
+ /* final de la lista: margen amplio debajo de la barra de acciones para que el último botón se vea completo aunque el navegador rebote (autora, 06/12/2026) */
+ main{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}
+ .card.guardados>.grupo{bottom:12px!important;padding-bottom:12px}
+ .card.guardados .gd{flex-wrap:wrap;row-gap:6px;column-gap:8px;align-items:flex-start}
+ /* fila: nombre con el estado y la fecha al lado; debajo, todos los botones en una línea (autora, 06/12/2026) */
+ .card.guardados .gd>.chk{order:0;margin-top:3px}
+ .card.guardados .gd>.t{order:1;flex:1 1 0;min-width:0}
+ .card.guardados .gd>.ef{order:2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto;margin-top:2px;white-space:nowrap}
+ .card.guardados .gd::before{content:"";order:4;flex:0 0 100%;height:0}
+ .card.guardados .gd>.btn,.card.guardados .gd>label.btn{order:5;flex:0 0 auto;padding:4px 9px!important}
+ .card.guardados .gd>.btn:first-of-type,.card.guardados .gd>label.btn:first-of-type{margin-left:0}
+ /* más ancho útil en el celular */
+ main{padding-left:6px!important;padding-right:6px!important}
+ .card{border-radius:12px}
+ .card.guardados .gd{padding-left:8px;padding-right:8px}
+ .card.guardados>div:first-child,.card.guardados>div:nth-child(2){padding-left:10px!important;padding-right:10px!important}
+ .inicio>.card,.inicio>.col>.card{padding-left:12px!important;padding-right:12px!important}
  .card.guardados .gd .chip,.card.guardados .gd time,.card.guardados .gd .fe{white-space:nowrap}
  /* revisión: programa en la misma fila que Todas / Pendientes */
  .tbar{flex-wrap:wrap;row-gap:6px}
@@ -1754,7 +1775,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
         var ocu = S.filaBusy[g.key];
-        return '<div class="gd' + (bor ? ' borrando' : '') + (ocu ? ' ocupada' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(nomListaTxt(g)) + '</b>' + (fil ? '<span>' + h(m ? m.nombre : g.programaId) + '</span>' : '') + '</div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : ocu ? '<span class="ocup-t"><span class="spin"></span>' + h(ocu) + '</span>' : '<span class="est">' + chipLista(g) + '</span>' + fechaEstado(g)) +
+        return '<div class="gd' + (bor ? ' borrando' : '') + (ocu ? ' ocupada' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(nomListaTxt(g)) + '</b>' + (fil ? '<span>' + h(m ? m.nombre : g.programaId) + '</span>' : '') + '</div>' + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : ocu ? '<span class="ocup-t"><span class="spin"></span>' + h(ocu) + '</span>' : '<span class="ef"><span class="est">' + chipLista(g) + '</span>' + fechaEstado(g) + '</span>') +
           (!g.prom && g.dec && g.dec.estado === 'firmado' && estadoLista(g) !== 'completo' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer">' + (g.ced ? 'Cambiar cédula' : 'Cargar cédula') + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + '<button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (listoDescarga(g) ? 'Descargar ZIP con el balance y el certificado' : (g.dec && g.dec.estado === 'firmado' && g.completo === false ? 'Complete los nombres cortados por el SMA para poder descargarlo' : 'Se habilita cuando el Decano firma el balance y se carga la cédula')) + '" aria-label="Descargar ZIP"' + (listoDescarga(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + ('<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="' + (jFirmo(g) ? (g.completo === false ? 'Editar: el balance está incompleto; se anulan las firmas' : g.nombresPend > 0 ? 'Completar los nombres incompletos (las firmas se conservan)' : esAdmin() ? 'Editar: las firmas se conservan' : 'No se puede editar: el balance ya lo firmó el Jefe de Programa') : 'Editar') + '" aria-label="Editar"' + (jFirmo(g) && !esAdmin() && !(g.nombresPend > 0) && g.completo !== false ? ' disabled' : '') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar">✕</button></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') + '</div>' +
       panelFirmaGrupo(nSel) +
