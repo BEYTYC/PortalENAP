@@ -1079,12 +1079,14 @@
     var uno = hom.length === 1, nov = [];
     var parte = function (n, sing, plu) { return uno ? sing : n + ' ' + (n === 1 ? sing : plu); };
     var pr = function (ls, f) { return ' (' + ls.map(f).join('; ') + ')'; };
+    var prY = function (ls) { var n = ls.map(nm); return ' (' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] : n[0]) + ')'; };
     var lCred = hom.filter(function (l) { return disc.indexOf(l) >= 0; }), lInf = homoIrr.filter(function (l) { return cb.indexOf(l) < 0; }), lCB = hom.filter(function (l) { return cb.indexOf(l) >= 0; });
     if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios') + pr(lCred, nmCr));
-    if (nInf) nov.push(parte(nInf, 'viene de un nivel inferior', 'vienen de un nivel inferior') + pr(lInf, function (l) { return nm(l) + (origen(l) ? ', desde ' + origen(l) : ''); }));
-    if (nCB) nov.push(parte(nCB, 'viene del Curso Básico', 'vienen del Curso Básico') + pr(lCB, nm));
-    if (homExt.length) nov.push(parte(homExt.length, 'viene de una institución externa a la ENAP', 'vienen de instituciones externas a la ENAP') + pr(homExt, nm));   // las de institución externa también se observan (autora, 06/12/2026)
-    if (nMis) nov.push(parte(nMis, 'es del mismo programa o de Ciencias Navales', 'son del mismo programa o de Ciencias Navales'));   // cada una tiene su frase con la razón del Jefe
+    var dest = rangoDest >= 2 ? 'posgrado' : 'pregrado';
+    if (nInf) nov.push(parte(nInf, 'proviene de un nivel inferior', 'provienen de un nivel inferior') + pr(lInf, function (l) { return nm(l) + (origen(l) ? ', desde ' + origen(l) : ''); }));
+    if (nCB) nov.push(parte(nCB, 'proviene del Curso Básico', 'provienen del Curso Básico') + ' a un programa de ' + dest + prY(lCB));
+    if (homExt.length) nov.push(parte(homExt.length, 'proviene de otra universidad', 'provienen de otra universidad') + prY(homExt));   // las de otra universidad también se observan (autora, 06/12/2026)
+    /* Las del mismo programa o de Ciencias Navales ya no se cuentan en el resumen: cada una tiene su frase con la razón del Jefe (autora, 06/12/2026) */
     if (nov.length) gExt.push((uno ? 'La asignatura homologada ' : 'De las ' + hom.length + ' asignaturas homologadas, ') + (nov.length > 1 ? nov.slice(0, -1).join(', ') + ' y ' + nov[nov.length - 1] : nov[0]) + '.');
     /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
     if (distinto.length) gIrr.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
@@ -1116,7 +1118,8 @@
       var otros = vis.filter(function (x) { return x !== l && normTexto(x.nombre || nm(x)) === n0; });
       if (otros.length) decirRep(l.cod, l.nombre || nm(l), otros.length + 1);
     });
-    Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
+    Array.prototype.unshift.apply(notasAuto, gExt);   // el resumen de homologadas va primero (autora, 06/12/2026)
+    Array.prototype.push.apply(notasAuto, gIrr.concat(gCred));
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }
