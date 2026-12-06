@@ -310,7 +310,11 @@
       p: e.programaId, s: e.estudiante, t: e.textos.map(function (x) { return hash(x); }),
       d: e.ediciones, v: e.vinculos, o: e.optativas, m: (e.manuales && e.manuales.length) ? e.manuales : undefined, f: (e.fisica && Object.keys(e.fisica).length) ? e.fisica : undefined,
       q: (e.requisitos && (e.requisitos.pago || e.requisitos.cumple || e.requisitos.diplomado)) ? e.requisitos : undefined,
+<<<<<<< HEAD
       da: e.diplomadoAct || undefined,
+=======
+      ac: (e.dipAct && Object.keys(e.dipAct).length) ? e.dipAct : undefined,
+>>>>>>> diplomado-act-filas
       b: e.observaciones || undefined      // vacío no cambia la huella: los balances anteriores siguen válidos
     }));
   }
@@ -506,7 +510,7 @@
   }
   function aplicarEquivalencia(e, fila, reg, quien) {
     if (codigoTomado(e, reg, fila.id)) return false;
-    e.vinculos[fila.id] = reg.key;
+    e.vinculos[fila.id] = reg.key; if (e.dipAct) delete e.dipAct[fila.id];   // con una equivalencia ya no es «Diplomado Act.»
     registrar(e, quien, 'aplicó equivalencia a ' + fila.nombreVig,
       reg.cod + ' ' + reg.nombre + ' (' + reg.periodo + ') → ' + (fila.codVig || 'espacio de electiva'));
     return true;
@@ -516,6 +520,17 @@
     e.fisica = e.fisica || {};
     e.fisica[materiaCod] = decision;
     registrar(e, quien, 'cambió la lectura de ' + materiaCod + ' repetida', texto || (decision.mismo ? 'es la misma materia repetida (vale la de mayor nota)' : 'una de las dos es el laboratorio'));
+  }
+  /* «Diplomado Act.»: la asignatura del pénsum queda actualizada por el Diplomado de Actualización (autora, 06/12/2026) */
+  function marcarDiplomadoAct(e, filas, quien) {
+    e.dipAct = e.dipAct || {}; var n = 0;
+    [].concat(filas).forEach(function (f) { if (f && f.id && !e.dipAct[f.id]) { e.dipAct[f.id] = true; n++; } });
+    if (n) registrar(e, quien, 'marcó ' + n + (n === 1 ? ' asignatura' : ' asignaturas') + ' como actualizadas por el Diplomado de Actualización', [].concat(filas).map(function (f) { return f.nombreVig; }).join('; '));
+    return n;
+  }
+  function quitarDiplomadoAct(e, fila, quien) {
+    if (e.dipAct) delete e.dipAct[fila.id];
+    registrar(e, quien, 'quitó «Diplomado Act.» de ' + fila.nombreVig);
   }
   function quitarEquivalencia(e, fila, quien) {
     delete e.vinculos[fila.id];
@@ -853,6 +868,7 @@
           linea.nombreTruncado = truncado(linea.nombre);
           if (linea.nombreTruncado && ed.nombre) { linea.nombre = ed.nombre; linea.nombreTruncado = false; linea.nombreEditado = true; linea.editado = true; }   // los nombres vienen del pénsum y del SMA; solo se completa uno cortado por el SMA
         }
+        if (!reg && linea.estado === 'falta' && e.dipAct && e.dipAct[it.id]) { linea.estado = 'ok'; linea.actDipl = true; linea.origen = 'dipl-act'; linea.nombre = 'Diplomado de Actualización'; }   // actualizada por el Diplomado: suma sus créditos y no tiene nota, así que no entra en el promedio (autora, 06/12/2026)
         if (linea.estado === 'falta') faltantes.push(linea);   // la cursada y no aprobada ('perdida') se incluye en el balance con su nota y no lo deja incompleto
         lineas.push(linea);
         if (reg && esRepetible(it) && !/ingl[eé]s|idiomas/i.test(normTexto(it.nombre))) {   // en la fila de Inglés/Idiomas va solo el último nivel (autora, 03/12/2026)
@@ -1045,6 +1061,8 @@
     porOrigen(homoIrr).forEach(function (g) { gIrr.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
     if (distinto.length) gIrr.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
     /* El Diplomado de Actualización no es una homologación: valida las asignaturas que el estudiante no vio (autora, 05/12/2026) */
+    var actD = lineas.filter(function (l) { return !l.absorbida && l.actDipl; });
+    if (actD.length) { var crAct = actD.reduce(function (a, l) { return a + (l.cred || 0); }, 0); gIrr.push(actD.length === 1 ? 'Una asignatura fue actualizada por el Diplomado de Actualización (' + nm(actD[0]) + '; ' + crAct + (crAct === 1 ? ' crédito' : ' créditos') + '). Sus créditos suman al total y no entra en el promedio ponderado.' : actD.length + ' asignaturas fueron actualizadas por el Diplomado de Actualización (' + actD.map(nm).join(', ') + '; ' + crAct + ' créditos). Sus créditos suman al total y no entran en el promedio ponderado.'); }
     if (dp.length) gIrr.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura validada con el Diplomado de Actualización, por no haber sido cursada por el estudiante' : 'asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante') + ' (' + dp.map(nm).join(', ') + ').');
     if (dp.length) gIrr.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
@@ -1080,7 +1098,11 @@
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
+<<<<<<< HEAD
     agregarManual: agregarManual, registrarDiplomadoAct: registrarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+=======
+    agregarManual: agregarManual, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+>>>>>>> diplomado-act-filas
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });
