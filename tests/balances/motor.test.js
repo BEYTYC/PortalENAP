@@ -93,9 +93,10 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; y el 
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: mats[1].nombre, crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Escuela X', cod: mats[2].cod, nombre: 'Tema totalmente distinto', crd: mats[2].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
-  assert.match(n, /De las 3 asignaturas homologadas, 1 tiene menos créditos que el plan de estudios y 1 viene de un nivel inferior\./);   // solo las novedades (autora, 06/12/2026)
+  assert.match(n, /De las 3 asignaturas homologadas, 1 tiene menos créditos que el plan de estudios \([^)]*\) y 1 viene de un nivel inferior \([^)]*\)\./);   // solo las novedades (autora, 06/12/2026)
   assert.doesNotMatch(n, /Curso Comando/);
-  assert.match(n, /Se homologó una asignatura, proveniente del programa de Maestría en Ingeniería Naval, con un número de créditos inferior al establecido en el plan de estudios vigente/);
+  assert.doesNotMatch(n, /Se homologó una asignatura, proveniente/);   // ya no se repite: queda en el resumen con la asignatura entre paréntesis (autora, 06/12/2026)
+  assert.match(n, /1 tiene menos créditos que el plan de estudios \([^)]*crédito[^)]*\)/);
   assert.doesNotMatch(n, /denominación no es similar/);   // ya no es observación (autora, 05/12/2026)
   assert.doesNotMatch(n, /formatos de homologación/);
 });
@@ -298,7 +299,7 @@ test('homologada desde el mismo programa o desde Ciencias Navales: el motivo va 
   const r = M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: meta.nombre, motivo: 'Cursada en una cohorte anterior.', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   assert.ok(r.ok);
   const n = M.calcular(prog, e).notasAuto, i = n.findIndex(x => /se incluyó manualmente/.test(x));
-  assert.ok(i >= 0 && /el mismo programa\. Cursada en una cohorte anterior\./.test(n[i]));
+  assert.ok(i >= 0 && /el mismo programa; motivo: cursada en una cohorte anterior\./.test(n[i]));
   assert.ok(i < n.length - 1 && /revisadas y validadas/.test(n[n.length - 1]));
 });
 
@@ -355,4 +356,14 @@ test('balance no válido: la advertencia en rojo también dice las asignaturas r
   assert.ok(M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Curso Básico', motivo: 'x', cod: it.cod, nombre: it.nombre, crd: it.cred, nota: '9,250', periodo: '2013 - 2' }, 't').ok);
   M.marcarNoIdentificada(e, e.manuales[0].id, true, 't');
   assert.match(M.calcular(prog, e).obsRoja, /^No se pudo identificar/);
+});
+
+test('homologada desde institución externa: sale en observaciones', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Administracion.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.find(i => i.kind === 'mat');
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Programa externo a la ENAP: Gerencia - Univ X', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '9,000', periodo: '2024 - 1' }, 't');
+  assert.match(M.calcular(prog, e).notasAuto.join('\n'), /viene de una institución externa a la ENAP/);
 });

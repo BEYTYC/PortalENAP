@@ -685,3 +685,12 @@ En Administración, Administración Marítima y Maestría en Gestión Logística
 
 ### Asignatura de otro programa homologada dos veces (06/12/2026)
 Una asignatura de un programa externo a la ENAP sí puede homologarse por segunda vez. Al agregarla, sale un cuadro al Jefe de Programa: debe confirmar con «Sí, lo revisé» que revisó la intensidad horaria, los contenidos y todo lo que se revisa, teniendo en cuenta que queda repetida. Queda anotada en las observaciones como asignatura repetida. En un balance no válido, la advertencia en rojo también dice las asignaturas repetidas.
+
+### Homologadas de institución externa en observaciones (06/12/2026)
+La primera frase de las observaciones sobre homologadas ahora también cuenta las que vienen de una institución externa a la ENAP («viene de una institución externa a la ENAP»), junto con las de menos créditos, nivel inferior, Curso Básico y mismo programa.
+
+### Observaciones de homologadas sin repetir (06/12/2026)
+La primera frase de las observaciones dice cuántas homologadas tienen cada novedad y entre paréntesis cuál es (menos créditos con el detalle, nivel inferior, Curso Básico, institución externa). Ya no hay una segunda frase que repita lo mismo («Se homologó una asignatura desde…»). Las del mismo programa o Ciencias Navales conservan su frase propia, con la razón del Jefe.
+
+### Motivo del Jefe en observaciones (06/12/2026)
+En la frase de una homologada del mismo programa o de Ciencias Navales, la razón va después de «; motivo: » y con la primera letra en minúscula. Ej.: «…homologada desde el mismo programa; motivo: cursada en una cohorte anterior.»
