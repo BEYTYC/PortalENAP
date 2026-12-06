@@ -994,7 +994,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!S.form.programaId || !PR.porId(S.form.programaId)) { S.formErr = ['Elija el programa del que se gradúa el estudiante.']; S.formAv = null; render(); return; }
     if (!texto.trim()) { S.formErr = ['Pegue el historial del SMA.']; S.formAv = null; render(); return; }
     var meta = PR.porId(S.form.programaId);                   // el programa lo elige el jefe: hay estudiantes homologados y el SMA no sirve para saberlo
-    var bloques = M.separarHistorias(texto), nuevos = [], errores = [], unidos = [];
+    var bloques = M.separarHistorias(texto), nuevos = [], errores = [], unidos = [], cbOmitidos = [];
     bloques.forEach(function (b, i) {
       var d = M.estudianteDeSMA(b);
       var etq = 'Historial ' + (i + 1) + (d.apellidos || d.nombres ? ' (' + M.titulo((d.nombres + ' ' + d.apellidos).trim()) + ')' : '');
@@ -1013,12 +1013,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       else if (dup && !dup._pm) dup._pm = d.periodoMax || '';
       if (!dup) est._pm = d.periodoMax || '';
       var r = M.agregarNotas(dup || est, b, quien());
+      if (r.omitidos && r.omitidos.length) cbOmitidos = cbOmitidos.concat(r.omitidos);
       if (r.rechazo) { errores.push(etq + ': ' + r.rechazo); return; }
-      if (!r.agregados && !dup) { errores.push(etq + ': no se encontraron asignaturas con nota.'); return; }
+      if (!r.agregados && !dup) { errores.push(etq + ': ' + (r.omitidos && r.omitidos.length ? M.MSG_CURSO_BASICO : 'no se encontraron asignaturas con nota.')); return; }
       if (!dup) nuevos.push(est);
     });
     nuevos.forEach(function (x) { delete x._pm; });
-    if (!nuevos.length) { S.formErr = errores.length ? errores : ['No se encontró ningún historial en lo pegado.']; S.formAv = null; render(); return; }
+    var msgCB = cbOmitidos.length ? 'Curso Básico no permitido (' + cbOmitidos.length + (cbOmitidos.length === 1 ? ' fila no cargada' : ' filas no cargadas') + '). ' + M.MSG_CURSO_BASICO : '';
+    if (!nuevos.length) { S.formErr = errores.length ? errores.concat(msgCB ? [msgCB] : []) : [msgCB || 'No se encontró ningún historial en lo pegado.']; S.formAv = null; render(); return; }
     var existentes = nuevos.filter(function (e) { return S.guardados.some(function (g) { return g.key === claveEstado(e); }); });
     var seguir = existentes.length
       ? pregunta('Ya existen balances', 'Ya hay balances guardados de: ' + existentes.map(function (e) { return M.titulo(e.estudiante.nombres + ' ' + e.estudiante.apellidos); }).join(', ') + '.\n¿Reemplazarlos con los nuevos? Se pierde el registro de cambios de los anteriores.', 'Reemplazar')
@@ -1062,7 +1064,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         }
         S.avance = null;
         S.sel = {}; nuevos.forEach(function (e) { S.sel[claveEstado(e)] = true; });
-        S.form.notas = ''; S.formAv = errores.length ? ['No se crearon:'].concat(errores) : null;
+        S.form.notas = ''; S.formAv = (errores.length ? ['No se crearon:'].concat(errores) : []).concat(msgCB ? [msgCB] : []); if (!S.formAv.length) S.formAv = null;
         S.grupo.msg = unidos.length ? { t: 'warn', x: 'Se tomó como la misma persona (mismo nombre): ' + unidos.join('; ') + '. Verifique el documento.' } : null;
         render();
       });
@@ -3033,7 +3035,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     aplicarCambio(function () { r = M.agregarNotas(S.est, t, quien()); });
     if (r && r.rechazo) { m.err = r.rechazo; render(); return; }
     if (!r || !r.agregados) { m.err = 'No hay notas nuevas: todo lo pegado ya está en el balance.'; render(); return; }
-    S.modal = null; S.msg = { t: 'ok', x: r.agregados + (r.agregados === 1 ? ' nota añadida.' : ' notas añadidas.') + (r.omitidos && r.omitidos.length ? ' No se cargó el Curso Básico de Comando (' + r.omitidos.join(', ') + '): agréguelo con «Agregar asignatura».' : '') }; render();
+    S.modal = null; S.msg = { t: 'ok', x: r.agregados + (r.agregados === 1 ? ' nota añadida.' : ' notas añadidas.') + (r.omitidos && r.omitidos.length ? ' Curso Básico no permitido (' + r.omitidos.join(', ') + '): ' + M.MSG_CURSO_BASICO : '') }; render();
   }
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
@@ -3376,7 +3378,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         if (!ver.ok) { S.est.textos.pop(); S.est.bitacora.pop(); S.msg = null; aviso('No se agregaron las notas', ver.errores.join('\n')); return; }
         if (r.rechazo) aviso('No se agregaron las notas', r.rechazo);
         else if (!r.agregados) aviso('Sin cambios', 'Esas notas ya estaban en el balance o no se reconocieron.');
-        else if (r.omitidos && r.omitidos.length) aviso('Curso Básico de Comando', 'No se cargó: ' + r.omitidos.join(', ') + '.\n\nEl Curso Básico se agrega a mano con «Agregar asignatura».');
+        else if (r.omitidos && r.omitidos.length) aviso('Curso Básico no permitido', 'No se cargó: ' + r.omitidos.join(', ') + '.\n\n' + M.MSG_CURSO_BASICO);
       });
     }
     else if (act === 'firmar') confirmarFirma('Va a firmar este balance como Jefe de Programa. Después no se podrá editar ni reabrir. ¿Continuar?', firmar);
@@ -3517,6 +3519,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'modal-q') { S.modal.q = t.value; var pos = t.selectionStart; render(); var q = $('#modal-q'); q.focus(); q.setSelectionRange(pos, pos); }
     if (t.id === 'f-notas') {
       S.form.notas = t.value;
+      try { var ncb = M.filasCursoBasico(t.value).nombres.length; if (ncb && !S.form.cbAvisado) { S.form.cbAvisado = true; aviso('Curso Básico no permitido', M.MSG_CURSO_BASICO + '\n\nEsas filas no se cargarán.'); } else if (!ncb) S.form.cbAvisado = false; } catch (e) {}
       var mp = t.value.match(/(?:^|\n)\s*Programa\s*\t+\s*([^\n\t]+)/i) || t.value.match(/(?:^|\n)\s*Programa[ \t]{2,}([^\n\t]+)/i);   // al pegar la historia académica se reconoce el programa (autora, 01/12/2026)
       if (mp) {
         var pd = PR.porTextoSMA(mp[1].replace(/\s*Sem:.*$/i, '').trim()), clave = pd && pd.id;

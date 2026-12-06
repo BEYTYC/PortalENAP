@@ -594,3 +594,7 @@ En el PDF, en la pantalla y en el cuadro de aprobación, la frase «…revisado 
 
 ### El Jefe del balance sin firmar es quien lo generó (06/12/2026)
 En un balance sin firmar, el nombre del Jefe de Programa que sale al pie (PDF, vista previa y tarjeta de firmantes) es el de quien lo generó (primer registro de la bitácora) y no el de quien lo abre. El grado se toma del que el creador tenía al guardar. Si no se puede saber quién lo generó, sale el de quien lo abre. Al firmar vale el nombre de quien firma.
+
+### Curso Básico no se carga pegando; Maestría en Logística (06/12/2026)
+Al pegar el SMA, las filas del Curso Básico se reconocen por el nombre de la materia o porque el periodo (o la línea «Programa») dice Curso Básico. Al pegar sale un aviso: no es permitido, se incluyen como homologaciones («Agregar asignatura» → Homologada desde Básico) y aparecen en las observaciones. Esas filas no se cargan; el resto del historial sí. Aplica al crear el balance y al agregar notas.
+En la Maestría en Gestión Logística, toda asignatura que viene de la Especialización en Logística (por código, equivalencia, nombre u optativa) se carga y se marca como homologación.
