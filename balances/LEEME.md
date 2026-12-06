@@ -568,3 +568,7 @@ El filtro de estado de la lista es un desplegable con casillas: se pueden elegir
 - «Quitar mis firmas» se ve siempre para la administradora; en modo de pruebas avisa que hay que apagarlo.
 - Cabecera del Portal en el celular: sin botón actualizar y con el nombre de quien ingresó, en dorado, bajo el título.
 - En el celular solo salen los iconos de fila disponibles; los desactivados se ocultan.
+
+### Confirmación al firmar y alineación de la fila (06/12/2026)
+- Toda firma (Jefe individual, en grupo, «Firmar todos» y Decano) abre antes un cuadro de confirmación.
+- En la fila del celular el estado, la fecha y «Cambiar cédula» quedan alineados al centro de su línea.
