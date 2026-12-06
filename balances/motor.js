@@ -1072,8 +1072,7 @@
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización' + detDipl + ' y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización' + detDipl + '.');
     /* El Jefe de Programa responde por todo el balance: la constancia sale en todos los balances, nuevos y ya creados, aunque no tengan ajustes (autora, 05/12/2026) */
-    if (gExt.length || gIrr.length || gCred.length) notasAuto.push('El balance académico, junto con el plan de estudios y sus ajustes, fue revisado y validado por el Jefe de Programa.');
-    else notasAuto.push('El balance académico, junto con el plan de estudios, fue revisado y validado por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
+    notasAuto.push('El balance académico, junto con el plan de estudio y todas las observaciones aquí plasmadas, fueron revisadas y validadas por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
     /* Ninguna asignatura sale en mayúscula sostenida, venga del pénsum, del catálogo o del SMA: se pasa a Title Case (autora, 06/12/2026, p. ej. «Logística Aplicada») */
     var enTitulo = function (x) { if (x && typeof x.nombre === 'string' && esMayusculas(x.nombre) && x.nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3 && !x.nombreTruncado) x.nombre = titulo(x.nombre); if (x && typeof x.nombreVig === 'string' && esMayusculas(x.nombreVig) && x.nombreVig.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3) x.nombreVig = titulo(x.nombreVig); };

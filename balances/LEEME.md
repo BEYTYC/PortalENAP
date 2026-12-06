@@ -647,3 +647,6 @@ Se quitó la barra «Ordenar por» (Estudiante, Programa, Estado, Fecha). Dentro
 
 ### Tarjeta al pegar las notas del SMA (06/12/2026)
 Al pegar el SMA en «Notas del SMA» ya no se muestra el texto crudo: sale una tarjeta con un renglón por historial (estudiante, programa y número de asignaturas) y el total arriba. Los botones «Ver y editar el texto» y «Quitar y pegar otro» permiten volver al cuadro de texto o empezar de nuevo. El texto sigue siendo el mismo que lee «Crear balance».
+
+### Frase de validación en todos los balances (06/12/2026)
+La constancia de cierre de las observaciones dice siempre: «El balance académico, junto con el plan de estudio y todas las observaciones aquí plasmadas, fueron revisadas y validadas por el Jefe de Programa.» (en el PDF sigue con el programa y el nombre de quien valida). Reemplaza las dos frases anteriores, con y sin ajustes.

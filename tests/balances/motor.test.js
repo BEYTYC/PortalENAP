@@ -253,7 +253,7 @@ test('con homologaciones, las observaciones dicen que la Facultad cuenta con el 
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto;
   assert.ok(n.some(x => /La Facultad cuenta con el formato de homologación de cada caso\./.test(x)));
-  assert.match(n[n.length - 1], /revisado y validado por el Jefe de Programa/);   // la constancia del Jefe sigue de última
+  assert.match(n[n.length - 1], /revisadas y validadas por el Jefe de Programa/);   // la constancia del Jefe sigue de última
 });
 
 test('Diplomado de Actualización: vigente si se hizo hace menos de 3 años', () => {

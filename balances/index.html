@@ -899,7 +899,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
 
   /* Balances nuevos (obsReq): no se pueden firmar sin que el Jefe apruebe las observaciones (autora, 05/12/2026). La aprobación guarda el texto aprobado; si las observaciones cambian, hay que aprobar de nuevo. */
-  function obsTexto(est, res) { var na = (res && res.notasAuto) || [], esVal = function (t) { return /fue revisado y validado por el /.test(t); }; return na.filter(function (t) { return !esVal(t); }).concat([String((est && est.observaciones) || '').replace(/\s+/g, ' ').trim()], na.filter(esVal)).filter(Boolean).join('\n'); }   // la validación del Jefe siempre al final
+  function obsTexto(est, res) { var na = (res && res.notasAuto) || [], esVal = function (t) { return / validad[oa]s? por el Jefe de Programa\.?$/.test(t); }; return na.filter(function (t) { return !esVal(t); }).concat([String((est && est.observaciones) || '').replace(/\s+/g, ' ').trim()], na.filter(esVal)).filter(Boolean).join('\n'); }   // la validación del Jefe siempre al final
   /* el orden de las observaciones no cuenta: los balances ya aprobados con el orden anterior no vuelven a pedir aprobación (autora, 06/12/2026) */
   function obsOrd(t) { return String(t || '').split('\n').sort().join('\n'); }
   function obsPend(est, res) { if (!est || !est.obsReq) return false; var t = obsTexto(est, res); return !!t && obsOrd(est.obsAprob) !== obsOrd(t); }
@@ -1140,7 +1140,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
     if (falta.length) { aviso('Faltan confirmaciones', falta.join('\n') + '\nMárquelas en «Requisitos del balance vencido» para guardar.'); return; }
     var obs = obsTexto(S.est, S.res).split('\n').filter(Boolean);   // las mismas que salen en el PDF, con la validación del Jefe al final
-    var distintas = obs.filter(function (x) { return !/fue revisado y validado por el Jefe de Programa\.?$/i.test(x); });   // la frase habitual no necesita confirmación: el cuadro solo sale si hay observaciones distintas (autora, 05/12/2026)
+    var distintas = obs.filter(function (x) { return !/ validad[oa]s? por el Jefe de Programa\.?$/i.test(x); });   // la frase habitual no necesita confirmación: el cuadro solo sale si hay observaciones distintas (autora, 05/12/2026)
     if (obs.length && !distintas.length && S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); }
     if (distintas.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
       pregunta('Observaciones del balance', obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Aprueba estas observaciones?', 'Sí, aprobar observaciones', 'Cancelar', true).then(function (si) { if (si) { if (S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); } guardarConfirmado(); } });
