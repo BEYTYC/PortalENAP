@@ -1130,7 +1130,7 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: homBaja.length ? null : promedio, homBaja: homBaja, obsRoja: obsRoja, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: homBaja.length ? null : promedio, homBaja: homBaja, obsRoja: obsRoja ? obsRoja + notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }).map(function (t) { return ' ' + t; }).join('') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: !homBaja.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
