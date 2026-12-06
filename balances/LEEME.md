@@ -576,3 +576,6 @@ El filtro de estado de la lista es un desplegable con casillas: se pueden elegir
 ### Pasaportes y «Quitar mis firmas» por tandas (06/12/2026)
 - «Cargar cédula» acepta cédula o pasaporte, y solo esos. El pasaporte se lee por la zona de lectura mecánica (P<PAÍS…); se verifica por el número y por el nombre contra el balance. El certificado dice «pasaporte No. …» y el número va alfanumérico (api/promedios.js acepta letras).
 - «Quitar mis firmas» revisaba los balances uno por uno y fallaba con «Load failed» por tiempo: ahora lee en paralelo y quita de 10 en 10 hasta terminar.
+
+### Desplegable de estados completo y con la misma letra (06/12/2026)
+El desplegable de estados sale como hoja al final de la página en el celular (ninguna tarjeta lo recorta), muestra los siete estados con «Quitar filtro» y «Listo», y el botón usa la letra de los filtros vecinos.
