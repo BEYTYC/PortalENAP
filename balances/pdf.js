@@ -44,11 +44,11 @@
     /* La constancia dice quién valida: «…validado por el Jefe de Programa Maestría Gestión Logística - DV NOMBRE.» Solo en el PDF, para no cambiar el texto que el Jefe ya aprobó (autora, 05/12/2026) */
     var jf = (o.firmas && o.firmas.jefe) || {}, jfNom = String(jf.nombre || '').replace(/\s+/g, ' ').trim().split(' ').map(function (w, i) {   // grado (primera palabra) en mayúscula; el resto capitalizado, salvo artículos y preposiciones
       var m = w.toLowerCase();
-      if (i === 0 && jf.nombre && /\s/.test(String(jf.nombre).trim())) return w.toUpperCase();
+      if (i === 0 && /^(ALM|VALM|CALM|CN|CF|CC|TN|TF|TC|MY|CT|ST|SS|DV|ALF|CR|BG|MG|TE|SP|SM|PLT|CD|GM|ASP|CPT|TTE|CTE|SMC|SMP|SV|SJ|CP|CS)$/i.test(w)) return w.toUpperCase();   // solo el grado va en mayúscula; un nombre sin grado (ej. Beyty) se capitaliza
       return i > 0 && /^(de|del|la|las|los|el|y|e)$/.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1);
     }).join(' ');
     var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
-    var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el ' + jfTxt + ', en el Portal de Servicios Digitales de la Oficina de Estadística.'); });
+    var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el ' + jfTxt + '.'); });
     var obsTodas = notasPdf.concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
     /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
@@ -184,9 +184,11 @@
     texto('PROGRAMA ACADÉMICO:', 47.4, Y2, 6.5, true);
     texto(String(prog.nombre || '').toUpperCase(), xIzq('PROGRAMA ACADÉMICO:'), Y2, 6.5, false, 'left', 400);
     function xValor(etq) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1); return 458.5 + doc.getTextWidth(etq) + 3.2; }   // el valor va pegado a los dos puntos de su etiqueta, con un espacio
-    /* sin la línea «Fecha elaboración» (autora, 05/12/2026): queda solo el periodo de terminación, a la altura del nombre */
-    texto('Periodo de terminación:', 458.5, Y1, 6.1, true);
-    texto(res.periodoTerm, xValor('Periodo de terminación:'), Y1, 6.1, false);
+    texto('Fecha elaboración:', 458.5, Y1, 6.1, true);
+    var hoy = new Date();                      // la fecha de elaboración es siempre la del día en que se genera el PDF
+    texto(hoy.getDate() + '/' + (hoy.getMonth() + 1) + '/' + hoy.getFullYear(), xValor('Fecha elaboración:'), Y1, 6.1, false);
+    texto('Periodo de terminación:', 458.5, Y2, 6.1, true);
+    texto(res.periodoTerm, xValor('Periodo de terminación:'), Y2, 6.1, false);
 
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
@@ -361,7 +363,7 @@
 
   /* Lugar de la firma: centro horizontal (cx), borde superior (top, desde el inicio del cuadro de firmas) y ancho (w), en puntos.
      Sin posición guardada va donde la plantilla la pone: abajo y centrada sobre la línea de firma. */
-  var QR_DER = 574.9, QR_CX = (LEFT + RIGHT) / 2, FIRMA_BASE = { jefe: { cx: 155.0, bw: 137.1 }, decano: { cx: 457.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
+  var QR_DER = 574.9, QR_CX = (LEFT + RIGHT) / 2, FIRMA_BASE = { jefe: { cx: 190.0, bw: 137.1 }, decano: { cx: 422.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
   function geometriaFirma(rol, w0, h0, pos) {
     var b = FIRMA_BASE[rol], ratio = w0 && h0 ? h0 / w0 : null, w, h;
     if (ratio) { var k = Math.min(b.bw / w0, FIRMA_ALTO / h0); w = w0 * k; h = h0 * k; } else { w = b.bw; h = FIRMA_ALTO; ratio = h / w; }

@@ -481,6 +481,20 @@ Excel del reporte (05/12/2026): solo incluye los balances completos (firmados po
 ### Sin «Fecha elaboración» (05/12/2026)
 El encabezado del PDF ya no lleva la línea «Fecha elaboración»; el periodo de terminación pasa a la altura del nombre.
 
+### Zoom de la vista previa del Decano sigue al cursor (05/12/2026)
+Al acercar o alejar con la rueda, el punto que está bajo el cursor se mantiene bajo el cursor (antes la vista volvía arriba o al centro). Con los botones − / + el zoom se hace sobre el centro de la vista.
+
+### Observación del PDF sin «en el Portal» (05/12/2026)
+La frase del PDF queda «…fue revisado y validado por el Jefe de Programa <programa> - <nombre de quien valida>.»: se quitó solo el texto «en el Portal de Servicios Digitales de la Oficina de Estadística»; el nombre de quien valida se mantiene.
+
+### Se restituye «Fecha elaboración» en el PDF (05/12/2026)
+La línea «Fecha elaboración» vuelve al encabezado del PDF (fecha del día en que se genera), con el periodo de terminación debajo, como antes del cambio del #1476.
+
+### Nombre de quien valida en el PDF (05/12/2026)
+Solo el grado (CF, TN, DV, etc.) va en mayúscula; si quien valida no tiene grado, su nombre se capitaliza (Beyty Camargo Martinez), no «BEYTY».
+
+### Firmas más cerca del QR (05/12/2026)
+En el PDF, la firma del Jefe de Programa y la del Decano se acercaron unos 35 puntos al QR de validación (centros en x = 190 y 422, antes 155 y 457). Se mueven juntos firma, línea, nombre y cargo.
 ### Observaciones: el cuadro solo sale si hay distintas (05/12/2026)
 Al guardar, el cuadro «Observaciones del balance» ya no sale cuando la única observación es la frase habitual de validación del Jefe de Programa; solo aparece si hay observaciones distintas (homologaciones, créditos menores, ajustes, texto del Jefe). Si no sale, la aprobación de observaciones se da por hecha.
 

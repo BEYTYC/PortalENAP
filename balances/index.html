@@ -2158,10 +2158,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }); });
     return p.then(function () { return cv; });
   }
-  function decanoZoom(d) {
+  function decanoZoom(d, cx, cy) {   // el zoom se hace donde está el cursor (con los botones, en el centro de la vista) (autora, 05/12/2026)
     var m = S.modal; if (!m || !m.pages) return;
+    var c0 = document.getElementById('dprev'), cv0 = c0 && c0.querySelector('canvas'), fx = 0.5, fy = 0, ox = 0, oy = 0, ancla = false;
+    if (c0 && cv0 && d !== 0) {
+      var rc0 = c0.getBoundingClientRect(), r0 = cv0.getBoundingClientRect();
+      ox = (cx == null ? rc0.left + rc0.width / 2 : cx) - rc0.left; oy = (cy == null ? rc0.top + rc0.height / 2 : cy) - rc0.top;
+      fx = (rc0.left + ox - r0.left) / Math.max(1, r0.width); fy = (rc0.top + oy - r0.top) / Math.max(1, r0.height); ancla = true;
+    }
     m.zoom = d === 0 ? 1 : Math.max(0.5, Math.min(4, Math.round(((m.zoom || 1) + d * 0.25) * 100) / 100));
-    var mio = m.tok; decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; render(); var c = document.getElementById('dprev'); if (c && d !== 0) { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; } });
+    var mio = m.tok; decanoLienzo(m).then(function (cv) { if (mio !== m.tok) return; m.canvas = cv; render(); var c = document.getElementById('dprev'), n = c && c.querySelector('canvas');
+      if (c && n && ancla) { var rc = c.getBoundingClientRect(), r = n.getBoundingClientRect(); c.scrollLeft += (r.left + fx * r.width) - (rc.left + ox); c.scrollTop += (r.top + fy * r.height) - (rc.top + oy); }
+      else if (c && d !== 0) { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; } });
   }
   function centrarFirmaDecano(m, page, antes) {   // antes: alto (pt) de las páginas anteriores   // lleva la vista inicial al cargo/firma del Decano (el texto «Decano …» bajo la línea de firma)
     page.getTextContent().then(function (tc) {
@@ -3373,7 +3381,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!rueda && !ev.ctrlKey) return;
     ev.preventDefault();
     var ahora = Date.now(); if (ahora - ruedaDecano < 90) return; ruedaDecano = ahora;
-    decanoZoom(ev.deltaY < 0 ? 1 : -1);
+    decanoZoom(ev.deltaY < 0 ? 1 : -1, ev.clientX, ev.clientY);
   }, { passive: false });
   window.BalanceApp = { obsPend: obsPend, obsTexto: obsTexto, estado: S, pdfDe: pdfDe, balancePlano: balancePlano, descargarExcel: descargarExcel, abrir: abrir, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar, pedirNumeroCedula: pedirNumeroCedula }; // útil para pruebas
 })();
