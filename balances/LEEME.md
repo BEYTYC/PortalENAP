@@ -694,3 +694,6 @@ La primera frase de las observaciones dice cuántas homologadas tienen cada nove
 
 ### Motivo del Jefe en observaciones (06/12/2026)
 En la frase de una homologada del mismo programa o de Ciencias Navales, la razón va después de «; motivo: » y con la primera letra en minúscula. Ej.: «…homologada desde el mismo programa; motivo: cursada en una cohorte anterior.»
+
+### Homologaciones inconclusas: estado «Por completar» (06/12/2026)
+Todo balance con una homologada menor a 7,5 o «No identificada» queda en estado «Por completar» (no se descarga hasta corregirlo), con el motivo «hay homologaciones que no cumplen o no se pudieron identificar (asignaturas)» y contándolas en los pendientes. Se subió la versión de los resúmenes guardados (21): al abrir la lista, los balances ya guardados con reglas anteriores se vuelven a evaluar solos, así los que estaban como «Listo» o «Completo» pasan a «Por completar» sin tener que abrirlos uno por uno.
