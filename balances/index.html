@@ -1372,7 +1372,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* Reporte en Excel de los balances firmados por el Decano: apellidos, nombres, cédula, programa, promedio y datos de control (autora, 05/12/2026). Mismo formato de las descargas Excel del Portal. */
   function cargaExcelJS() { return new Promise(function (ok, no) { if (window.ExcelJS) return ok(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; sc.onload = ok; sc.onerror = function () { no(new Error('No se pudo cargar el generador de Excel. Revise su conexión e intente de nuevo.')); }; document.head.appendChild(sc); }); }
   function descargarExcel() {
-    var claves = clavesSel(); if (!claves.length) return;
+    /* Al Excel solo van los balances completos (firmados por el Decano y con la cédula cargada); los demás se omiten (autora, 05/12/2026) */
+    var esCompleto = function (g) { return !!(g.dec && g.dec.estado === 'firmado' && (g.ced || g.prom)); };
+    var todasSel = clavesSel(), claves = todasSel.filter(function (k) { var g = S.guardados.filter(function (z) { return z.key === k; })[0]; return g && esCompleto(g); }), omitidos = todasSel.length - claves.length;
+    if (!todasSel.length) return;
+    if (!claves.length) { aviso('Sin balances completos', 'Ninguno de los balances seleccionados está completo (firmado por el Decano y con la cédula cargada), así que no hay nada que poner en el Excel.'); return; }
     var a = S.avance = { titulo: 'Generando el Excel de promedios', hecho: 0, total: claves.length, actual: '', lineas: [], fin: false }, filas = [];
     S.grupo.msg = null; S.grupo.trabajando = 'Armando el Excel…';
     var limpio = function (t) { return String(t || '').replace(/\s+/g, ' ').trim().toUpperCase(); };
@@ -1414,6 +1418,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       datos.forEach(function (f) { ws.addRow(f); });
       [2, 3, 4].forEach(function (r) { ws.mergeCells(r, 1, r, nc); });
       var anchos = [6, 22, 22, 24, 15, 44, 34, 17, 16, 16, 19]; anchos.forEach(function (w, c) { ws.getColumn(c + 1).width = w; });
+      /* Apellidos y nombres comparten el mismo ancho, y programa académico y facultad también: el del texto más largo de cada pareja (autora, 05/12/2026) */
+      [[3, 4], [6, 7]].forEach(function (par) { var mx = 0; par.forEach(function (c) { mx = Math.max(mx, String(cab[c - 1]).length); datos.forEach(function (f) { mx = Math.max(mx, String(f[c - 1] == null ? '' : f[c - 1]).length); }); }); var w = Math.min(70, Math.max(12, Math.ceil(mx * 1.12) + 3)); par.forEach(function (c) { ws.getColumn(c).width = w; }); });
       var borde = { style: 'thin', color: { argb: 'FFDDE3EE' } }, bd = { top: borde, bottom: borde, left: borde, right: borde };
       var izq = { 3: 1, 4: 1, 6: 1, 7: 1 };
       ws.eachRow({ includeEmpty: true }, function (row, n) {
@@ -1433,6 +1439,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           }
         });
       });
+      /* Las filas 1 a 5 (escudo, título y datos de descarga) no se pueden seleccionar ni editar: hoja protegida sin contraseña, con las celdas de la fila 6 en adelante desbloqueadas; el filtro, el orden y el ancho de columnas siguen funcionando (autora, 05/12/2026) */
+      ws.sheetProtection = { sheet: true, selectLockedCells: false, autoFilter: true, sort: true, formatColumns: true, formatRows: true };
+      ws.eachRow({ includeEmpty: true }, function (row, n) { row.eachCell({ includeEmpty: true }, function (cell) { cell.protection = { locked: n <= 5 }; }); });
+      for (var rr = 1; rr <= 5; rr++) for (var cc = 1; cc <= nc; cc++) ws.getCell(rr, cc).protection = { locked: true };
       ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: nc } };
       ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
       return fetch('../assets/escudo-logo-excel.png').then(function (rs) { return rs.ok ? rs.arrayBuffer() : null; }).catch(function () { return null; }).then(function (ab) {
@@ -1442,7 +1452,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).then(function (buf) {
       bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Reporte Balances y Promedios.xlsx');
       S.grupo.trabajando = false; S.avance = null;
-      S.grupo.msg = { t: 'ok', x: 'Excel descargado con ' + filas.length + (filas.length === 1 ? ' estudiante.' : ' estudiantes.') }; render();
+      S.grupo.msg = { t: 'ok', x: 'Excel descargado con ' + filas.length + (filas.length === 1 ? ' estudiante.' : ' estudiantes.') + (omitidos ? ' ' + omitidos + (omitidos === 1 ? ' balance no está completo y no se incluyó.' : ' balances no están completos y no se incluyeron.') : '') }; render();
     }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.grupo.msg = { t: 'bad', x: 'No se pudo generar el Excel: ' + err.message }; render(); });
   }
   /* Antes de descargar se avisa quién responde por los documentos: la aplicación no guarda registro (autora, 03/12/2026). */
