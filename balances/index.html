@@ -1073,7 +1073,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function propios() { var yo = String(S.sesion.email || '').trim().toLowerCase(); if (S.sesion.admin) return S.guardados.filter(function (g) { return !S.verComo || g.por === S.verComo; });   /* Estadística (administrador) firma todos los balances (autora, 01/12/2026) */
     return S.guardados.filter(function (g) { return !g.por || String(g.por).trim().toLowerCase() === yo; }); }   // el administrador solo firma con su nombre lo que él generó
   function sinFirmaCargada() { if (S.imgs.jefe) return false; aviso('Falta su firma', 'Cargue la imagen de su firma antes de firmar los balances.'); return true; }   // sin firma cargada no se puede firmar (autora, 04/12/2026)
-  function firmarTodos() { if (sinFirmaCargada()) return; if (clavesSel().length) { firmarGrupo(); return; }   // con balances marcados, solo se firman esos
+  /* La administradora no firma documentos reales: solo en modo de pruebas (autora, 06/12/2026). El servidor también lo exige. */
+  function adminSinFirma() {
+    if (!(esAdmin() && !enPruebas())) return false;
+    aviso('La administradora no firma documentos', 'Las firmas reales las ponen el Jefe de Programa y el Decano desde sus cuentas. Para ensayar firmas, active el modo de pruebas.');
+    return true;
+  }
+  function firmarTodos() { if (adminSinFirma()) return; if (sinFirmaCargada()) return; if (clavesSel().length) { firmarGrupo(); return; }   // con balances marcados, solo se firman esos
     var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
   /* Homologación con créditos distintos: siempre quedan los créditos del plan de estudios, sin aviso ni diálogo; la diferencia
      (plan mayor que lo visto) solo sale en OBSERVACIONES del PDF (autora, 02/12/2026) */
@@ -1138,6 +1144,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     est.firmas.jefe = { grado: d.grado.trim(), nombre: d.nombre.trim(), cargo: d.cargo.trim(), correo: S.sesion.email || '', fecha: new Date().toISOString(), huella: fs.huella };
   }
   function firmar() {
+    if (adminSinFirma()) return;
     if (S.est.firmas && S.est.firmas.decano) { S.msg = { t: 'bad', x: 'Este balance ya lo firmó el Decano; no se puede volver a firmar.' }; render(); return; }
     if (!puedeEmitir()) return;
     if (requiereImagen() && !S.imgs.jefe) { S.msg = { t: 'bad', x: 'Cargue la imagen de su firma antes de firmar.' }; abrirFirmaEd(); return; }
@@ -1272,6 +1279,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function cargarEstado(key) { return S.est && claveEstado(S.est) === key ? Promise.resolve(S.est) : Backend.cargar(key).catch(function () { return Backend.cargar(key); }).then(conTildes); }   // un reintento si falla la red
   function grupoOcupado(msg) { S.grupo.trabajando = msg || false; render(); }
   function firmarGrupo() {
+    if (adminSinFirma()) return;
     if (sinFirmaCargada()) return;
     var claves = clavesSel(); if (!claves.length) return;
     var a = S.avance = { titulo: 'Firmando balances', hecho: 0, total: claves.length, actual: '', lineas: [], fin: false };
@@ -2316,6 +2324,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (err) { if (mio !== m.tok) return; m.cargando = false; m.err = 'No se pudo abrir el balance: ' + err.message; render(); });
   }
   function firmarComoDecano(solo) {
+    if (adminSinFirma()) return;
     var m = S.modal, keys = solo ? [solo] : Object.keys(m.sel).filter(function (k) { return m.sel[k]; }); if (!keys.length) return;
     var incs = keys.filter(function (k) { return ((S.obsDec || {})[k] || {}).inc; });
     if (incs.length) { keys = keys.filter(function (k) { return incs.indexOf(k) < 0; }); incs.forEach(function (k) { delete m.sel[k]; }); m.msg = { t: 'warn', x: (incs.length === 1 ? 'Un balance está incompleto' : incs.length + ' balances están incompletos') + ' y no se firmó: el Jefe de Programa debe cuadrarlo primero.' }; if (!keys.length) { render(); return; } }

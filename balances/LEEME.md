@@ -541,3 +541,8 @@ El cambio de la vista previa para el celular (#1485) dejó un comentario en la m
 
 ### La barra de acciones ya no tapa la lista en el celular (06/12/2026)
 En el celular, la barra Excel / Descargar en ZIP / Enviar al Decano / Firmar queda al final de la lista, sin flotar encima de las filas (antes tapaba los botones de las últimas filas visibles).
+
+### La administradora no firma documentos reales (06/12/2026)
+Pedido expreso de la autora: la administradora no puede firmar como Jefe de Programa ni como Decano documentos reales; solo en modo de pruebas.
+- Navegador: «Firmar como Jefe», firmar en grupo y firmar como Decano muestran un aviso si la administradora está fuera del modo de pruebas.
+- Servidor (api/balances.js): `guardarBalance` rechaza (403) una firma nueva del Jefe puesta por una administradora fuera de pruebas (se permite guardar un balance cuya firma ya estaba puesta, p. ej. «Regenerar firmados»); `firmarDecano` rechaza (403) a una administradora fuera de pruebas.
