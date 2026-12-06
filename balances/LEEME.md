@@ -555,3 +555,7 @@ Los filtros de la lista dicen «Estado», «Periodo» y «Programa» y se leen c
 
 En el celular los iconos de la fila suben un poco (menos espacio entre la fecha y los botones).
 Botones de fila más pequeños (34 × 28 px), X centrada (ahora es un icono) y fecha más cerca del estado.
+
+### Asignaturas en Title Case y filtro de estado (06/12/2026)
+- El motor pasa a Title Case todo nombre de asignatura que llegue en mayúscula sostenida (pénsum, catálogo o SMA), p. ej. «Logística Aplicada».
+- El filtro de estado de la lista ya no se encoge en el celular hasta quedar solo con las flechas (ancho mínimo 92 px).

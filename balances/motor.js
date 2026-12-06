@@ -1023,6 +1023,9 @@
     if (gExt.length || gIrr.length || gCred.length) notasAuto.push('El balance académico, junto con el plan de estudios y sus ajustes, fue revisado y validado por el Jefe de Programa.');
     else notasAuto.push('El balance académico, junto con el plan de estudios, fue revisado y validado por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
+    /* Ninguna asignatura sale en mayúscula sostenida, venga del pénsum, del catálogo o del SMA: se pasa a Title Case (autora, 06/12/2026, p. ej. «Logística Aplicada») */
+    var enTitulo = function (x) { if (x && typeof x.nombre === 'string' && esMayusculas(x.nombre) && x.nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3 && !x.nombreTruncado) x.nombre = titulo(x.nombre); if (x && typeof x.nombreVig === 'string' && esMayusculas(x.nombreVig) && x.nombreVig.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3) x.nombreVig = titulo(x.nombreVig); };
+    lineas.forEach(enTitulo); faltantes.forEach(enTitulo); sinUsar.forEach(enTitulo);
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
