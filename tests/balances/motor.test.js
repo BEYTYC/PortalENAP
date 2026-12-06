@@ -82,7 +82,7 @@ test('agregarManual: «fuera del SMA» exige el programa o curso de origen', () 
   assert.equal(M.agregarManual(e, Object.assign({ desde: 'Curso Comando' }, base), 't').ok, true);
 });
 
-test('menos créditos: siempre va en observaciones, sin importar el nivel; el Curso Comando no', () => {
+test('menos créditos: siempre va en observaciones, sin importar el nivel; y el resumen de homologadas cuadra con los asteriscos', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const lista = require('../../balances/programas.js').lista;
   const meta = lista.find(x => x.id === 'mae-logistica');
@@ -93,10 +93,10 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; el Cu
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: mats[1].nombre, crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Escuela X', cod: mats[2].cod, nombre: 'Tema totalmente distinto', crd: mats[2].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
-  assert.doesNotMatch(n, /Curso Comando/);
+  assert.match(n, /De las 3 asignaturas homologadas, 1 es del Curso Comando \(.*\), 1 es del programa de Maestría en Ingeniería Naval \(.*\) y 1 es del programa de Escuela X \(.*\)\./);   // el total es el número de asteriscos (autora, 06/12/2026)
+  assert.equal(M.calcular(prog, e).lineas.filter(l => l.hom).length, 3);
   assert.match(n, /Se homologó una asignatura, proveniente del programa de Maestría en Ingeniería Naval, con un número de créditos inferior al establecido en el plan de estudios vigente/);
   assert.doesNotMatch(n, /denominación no es similar/);   // ya no es observación (autora, 05/12/2026)
-  assert.doesNotMatch(n, /asignaturas homologadas\./);   // el conteo de homologadas ya no va en observaciones
   assert.doesNotMatch(n, /formatos de homologación/);
 });
 

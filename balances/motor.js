@@ -1053,7 +1053,15 @@
     if (discEq.length) gCred.push((discEq.length === 1 ? 'Se registró una asignatura por equivalencia' : 'Se registraron ' + discEq.length + ' asignaturas por equivalencia') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + discEq.map(nmCr).join(', ') + ').');
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
     /* Orden de las observaciones (autora, 05/12/2026): primero las homologadas de programas externos (si las hay), después las de programas inferiores o diplomados, después los créditos inferiores; al final, que el Jefe aprobó los ajustes */
-    if (homExt.length) gExt.push((homExt.length === 1 ? 'Se homologó una asignatura, proveniente' : 'Se homologaron ' + homExt.length + ' asignaturas, provenientes') + ' de programas externos a la ENAP (' + homExt.map(nm).join(', ') + ').');
+    /* Resumen de las homologadas: «De las N asignaturas homologadas, k son de X (…) y j es de Y (…)». N es siempre el número de asteriscos del PDF (autora, 06/12/2026) */
+    if (hom.length) {
+      var lab = function (o) { return o ? o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') : 'de otro programa o curso'; }, gh = porOrigen(hom), lst = function (g) { return ' (' + g.ls.map(nm).join(', ') + ')'; };
+      if (gh.length === 1) gExt.push((hom.length === 1 ? 'Se homologó una asignatura, proveniente ' : 'Se homologaron ' + hom.length + ' asignaturas, provenientes ') + lab(gh[0].o) + lst(gh[0]) + '.');
+      else {
+        var partes = gh.map(function (g) { return (g.ls.length === 1 ? '1 es ' : g.ls.length + ' son ') + lab(g.o) + lst(g); });
+        gExt.push('De las ' + hom.length + ' asignaturas homologadas, ' + (partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]) + '.');
+      }
+    }
     /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
     porOrigen(homoIrr).forEach(function (g) { gIrr.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
     if (distinto.length) gIrr.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
