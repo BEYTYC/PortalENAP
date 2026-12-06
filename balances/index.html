@@ -292,6 +292,28 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 </style>
 <style id="sin-animaciones">*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.spin{animation:giro .7s linear infinite!important}</style>   <!-- la ruedita de «Cargando…» sí gira (autora, 03/12/2026) -->
 <style id="movil-scroll">@media (max-width:760px){html,body{height:100%}#app{height:100dvh;min-height:0}main{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain!important;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}.card.guardados{overflow:visible!important;flex:none}}</style>
+<style id="movil-1206">
+@media (max-width:760px){
+ /* lista: los iconos de acción siempre en una sola línea (autora, 06/12/2026) */
+ .card.guardados .gd{flex-wrap:wrap;row-gap:6px;column-gap:6px}
+ .card.guardados .gd>.est{flex:0 0 auto}.card.guardados .gd>.btn.sm{padding:4px 8px!important}.card.guardados .gd>.btn.sm:first-of-type{margin-left:auto}
+ .card.guardados .gd>.t{flex:1 1 calc(100% - 40px);min-width:0}
+ .card.guardados .gd>.btn,.card.guardados .gd>label.btn{flex:0 0 auto}
+ .card.guardados .gd .chip,.card.guardados .gd time,.card.guardados .gd .fe{white-space:nowrap}
+ /* revisión: programa en la misma fila que Todas / Pendientes */
+ .tbar{flex-wrap:wrap;row-gap:6px}
+ .tbar .est{display:contents!important}
+ .tbar .est>span:first-child{order:1;flex:1 1 calc(100% - 96px);min-width:0}
+ .tbar .est>.chip{order:2;margin:0!important;max-width:calc(100% - 190px);white-space:normal;flex:0 1 auto}
+ .tbar .seg{order:3;margin-left:auto}
+ /* tabla de materias: ancho completo con desplazamiento a la derecha, sin apiñarse */
+ .scroll{overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch}
+ table.revtab{table-layout:fixed;width:980px!important;min-width:980px}
+ .tablewrap{min-height:auto}
+ /* el final de la página se puede ver completo */
+ .rev{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+}
+</style>
 </head>
 <body>
 <div id="app"></div>

@@ -509,3 +509,8 @@ La lista de balances guardados se ordena primero por facultad (las que no tienen
 
 ### Lista por secciones de facultad con orden por título (05/12/2026)
 La lista de balances guardados se agrupa en secciones por facultad (título con el total de balances; «Sin facultad definida» al final). Arriba de la lista están los títulos Estudiante, Programa, Estado y Fecha: al pulsar uno se ordena cada sección por ese criterio, y otro clic invierte el orden (▲/▼). Por defecto, por estado y luego alfabético. Reemplaza el orden fijo anterior.
+
+### Ajustes para el celular y siglas de grado (06/12/2026)
+- Siglas de grado DO, DR y DRA van en mayúscula en el nombre de quien valida (observación del PDF).
+- Lista de balances en el celular: los iconos de acción van en una sola línea.
+- Revisión de un balance en el celular: el chip del programa va en la misma fila que «Todas / Pendientes»; la tabla de materias tiene ancho completo (980 px) y se desplaza hacia la derecha en vez de apiñarse; se agregó margen inferior para ver el final de la página.
