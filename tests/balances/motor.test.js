@@ -287,7 +287,12 @@ test('una materia agregada a mano que sale dos veces en el balance queda dicha e
   e.optativas.push({ bloque: bl.id, reg: k1 });
   assert.doesNotMatch(M.calcular(prog, e).notasAuto.join('\n'), /se encuentra dos veces/);
   e.optativas.push({ bloque: bl.id, reg: k2 });
-  assert.ok(M.calcular(prog, e).notasAuto.some(x => /ZZ999 .* se encuentra dos veces en el balance\./.test(x)));
+  const r2 = M.calcular(prog, e);
+  assert.ok(r2.notasAuto.some(x => /ZZ999 .* se encuentra dos veces en el balance\./.test(x)));
+  assert.equal(r2.invalido, true);          // asignatura repetida: balance no válido, sin promedio y sin descarga (autora, 06/12/2026)
+  assert.equal(r2.completo, false);
+  assert.equal(r2.promedio, null);
+  assert.match(r2.obsRoja, /se encuentra dos veces en el balance\. Por eso este balance no es válido/);
 });
 
 test('homologada desde el mismo programa o desde Ciencias Navales: el motivo va en observaciones, antes de la constancia', () => {
