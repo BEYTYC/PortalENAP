@@ -503,3 +503,6 @@ El contador «Asignaturas con nota» ya no cuenta más electivas que las que tra
 
 ### Descarga más rápida (05/12/2026)
 En la descarga en ZIP, el balance y el certificado de cada estudiante se generan al mismo tiempo (antes uno tras otro). Para la administradora siempre se generan de nuevo con las reglas vigentes, por eso tarda más que para los demás usuarios, que reciben el PDF guardado.
+
+### Lista de balances por facultad, estado y alfabético (05/12/2026)
+La lista de balances guardados se ordena primero por facultad (las que no tienen facultad definida, al final), luego por estado (Por completar, Incompleto, Listo para firmar, Firmado Jefe, Pendiente del Decano, Firmado Decano, Completo) y dentro de cada estado alfabéticamente por apellidos y nombres.

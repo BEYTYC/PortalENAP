@@ -581,10 +581,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (window.requestIdleCallback) window.requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 1500);
   }
   var revisando = false;
-  /* La lista de balances siempre va en orden alfabético: apellidos y luego nombres, sin importar tildes ni mayúsculas (autora, 05/12/2026) */
+  /* La lista de balances va por facultad, luego por estado (el orden del filtro de estados) y luego en orden alfabético: apellidos y nombres, sin importar tildes ni mayúsculas (autora, 05/12/2026) */
   function ordenAlfabetico(l) {
     var clave = function (g) { var x = g.estudiante || {}; return String((x.apellidos || '') + ' ' + (x.nombres || '')).replace(/\s+/g, ' ').trim(); };
-    return l.sort(function (a, b) { return clave(a).localeCompare(clave(b), 'es', { sensitivity: 'base' }) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
+    var fac = function (g) { var f = ''; try { f = (g.programaId && PR.facultadDe(g.programaId)) || ''; } catch (e) {} return f || '\uffff'; };   // sin facultad definida, al final
+    var est = function (g) { var k = -1; try { k = ESTADOS_LISTA.map(function (e) { return e[0]; }).indexOf(estadoLista(g)); } catch (e) {} return k < 0 ? 99 : k; };
+    return l.sort(function (a, b) { return fac(a).localeCompare(fac(b), 'es', { sensitivity: 'base' }) || (est(a) - est(b)) || clave(a).localeCompare(clave(b), 'es', { sensitivity: 'base' }) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
   }
   function refrescarGuardados() {
     return Backend.listar(S.filtroPeriodo || '').then(function (l) {
