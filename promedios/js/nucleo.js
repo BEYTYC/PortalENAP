@@ -40,7 +40,7 @@
     { id: 'ing-electronica', nombre: 'Ingeniería Electrónica', sigla: 'CCPEL', nivel: 'pregrado', facultad: '', alias: [] },
     { id: 'ing-naval', nombre: 'Ingeniería Naval', sigla: 'CCPIN', nivel: 'pregrado', facultad: '', alias: [] },
     { id: 'oceanografia-fisica', nombre: 'Oceanografía Física', sigla: 'CCPOF', nivel: 'pregrado', facultad: '', alias: [] },
-    { id: 'esp-logistica', nombre: 'Especialización en Gestión Logística', sigla: 'ESP LOGÍSTICA', nivel: 'posgrado', facultad: '', alias: ['Especialización en Logística', 'Especialización en Gestión Logistica'] },
+    { id: 'esp-logistica', nombre: 'Especialización en Logística', sigla: 'ESP LOGÍSTICA', nivel: 'posgrado', facultad: '', alias: ['Especialización en Gestión Logística', 'Especialización en Gestión Logistica'] },
     { id: 'esp-politica', nombre: 'Especialización en Política y Estrategia Marítima', sigla: 'ESP POLÍTICA', nivel: 'posgrado', facultad: '', alias: ['Especialización en Política y Estrategia Maritima'] },
     { id: 'mae-logistica', nombre: 'Maestría en Gestión Logística', sigla: 'MSC LOGÍSTICA', nivel: 'posgrado', facultad: '', alias: ['Maestría en Logística'] },
     { id: 'mae-ing-naval', nombre: 'Maestría en Ingeniería Naval', sigla: 'MSC INGENIERÍA NAVAL', nivel: 'posgrado', facultad: '', alias: [] },
