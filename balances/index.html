@@ -459,7 +459,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return intento(false);
   }
   try { M.setProgramasEnap(PR.lista.reduce(function (a, p) { return a.concat([p.nombre], p.alias || []); }, [])); } catch (e) {}   // para saber qué homologación viene de un programa externo a la ENAP
-  var VER_RESUMEN = 20;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 21;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, nombresPend: info.nombresPend || 0, motivo: info.motivo || '', actualizado: new Date().toISOString() };
@@ -841,7 +841,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     var op = obsPend(S.est, S.res);
-    S.est.info = { motivo: S.res.homBaja && S.res.homBaja.length ? 'hay homologaciones que no cumplen o no se pudieron identificar' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
+    S.est.info = { motivo: S.res.homBaja && S.res.homBaja.length ? 'hay homologaciones que no cumplen o no se pudieron identificar' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
@@ -893,7 +893,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       var op = obsPend(est, res);
-      est.info = { motivo: res.homBaja && res.homBaja.length ? 'hay homologaciones que no cumplen o no se pudieron identificar' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
+      est.info = { motivo: res.homBaja && res.homBaja.length ? 'hay homologaciones que no cumplen o no se pudieron identificar' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length && !op) }; });
     });
@@ -906,6 +906,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function obsPend(est, res) { if (!est || !est.obsReq) return false; var t = obsTexto(est, res); return !!t && obsOrd(est.obsAprob) !== obsOrd(t); }
   function razonIncompleto(est, x) {   // por qué no está listo: se dice en el aviso, para no tener que adivinar
     var bl = bloqueos(est, x.res);
+    if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance no válido: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
     if (!x.res.faltantes.length && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)
       var cortados = x.res.lineas.filter(function (l) { return l.nombreTruncado; }).slice(0, 3).map(function (l) { return l.nombreVig || l.nombre; }).join(', ');
       return 'deben completarse ' + x.res.avisosNombre + (x.res.avisosNombre === 1 ? ' nombre cortado' : ' nombres cortados') + ' por el SMA' + (cortados ? ' (' + cortados + (x.res.avisosNombre > 3 ? '…' : '') + ')' : '') + ': use «Editar» en esas materias';
