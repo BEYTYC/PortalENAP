@@ -517,3 +517,6 @@ La lista de balances guardados se agrupa en secciones por facultad (título con 
 
 ### Observación de créditos menores: materia cursada (06/12/2026)
 En la observación «Se registró una asignatura por equivalencia con un número de créditos inferior al establecido…» ahora aparece la materia cursada con los créditos cursados y los del plan (ej. «Ética y Responsabilidad Social Empresarial: 1 crédito frente a los 2 del plan»), no el nombre de la materia del plan. Aplica a todos los casos.
+
+### Grados civiles en el nombre de quien valida (06/12/2026)
+En la observación del PDF, la primera palabra va en mayúscula solo si es un grado de la lista. Grados civiles: DO, OD, DV, PD (también DR y DRA), a veces con número (DO1, PD 2: el número se respeta). Si la primera palabra es un nombre (la persona no tiene grado), se capitaliza como el resto.
