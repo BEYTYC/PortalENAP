@@ -656,3 +656,4 @@ La constancia de cierre de las observaciones dice siempre: «El balance académi
 - Las tarjetas de las notas pegadas del SMA llevan una «×» para quitar ese historial. Se eliminaron los botones «Ver y editar el texto» y «Quitar y pegar otro»: debajo de las tarjetas queda un cuadro pequeño para pegar el siguiente historial enseguida, sin pulsar nada.
 - Tabla de revisión: columnas redistribuidas (nombres del pénsum más anchos, Estado más angosto); se ensanchan solo si aparecen estados más largos.
 - Observaciones: si una materia agregada a mano ya estaba en el balance (mismo código) y sale repetida, queda dicho «La asignatura X se encuentra dos veces en el balance.».
+- Tabla de revisión: el título de sección «Electivas» tiene el mismo tamaño que los demás títulos de área.
