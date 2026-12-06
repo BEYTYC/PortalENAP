@@ -435,7 +435,7 @@
     return (e.manuales || []).map(function (m, i) {
       var per = m.periodo || ('0000 - ' + (i + 1)), dipl = m.tipo === 'diplomado', nota = +m.nota;
       return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: limpiarNombre(m.nombre), crd: +m.crd,
-               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.desde || '', mid: m.id, dipl: dipl, motivo: m.motivo || '', noIdent: !!m.noIdent };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
+               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.tipo === 'homologada' ? normDesde(m.desde) : (m.desde || ''), mid: m.id, dipl: dipl, motivo: m.motivo || '', noIdent: !!m.noIdent };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
     });
   }
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
@@ -459,6 +459,11 @@
     if (RE_EXTERNOS.test(d)) return true;
     if (/curso\s+b[aá]sico|curso\s+comando|^(diplomado|curso)\b|^(especializaci[oó]n|otra\s+maestr[ií]a|ccp)$/i.test(d)) return false;
     return PROG_ENAP.length > 0 && !esProgramaEnap(d);
+  }
+  /* Antes los programas de otras universidades se escribían tal cual en «Homologada desde»: todo lo que no sea de la ENAP pasa a «Programa externo a la ENAP: <programa>» y queda por completar hasta que se diga la universidad (autora, 06/12/2026) */
+  function normDesde(d) {
+    d = String(d || '').replace(/\s+/g, ' ').trim(); if (!d || RE_EXTERNOS.test(d)) return d;
+    return origenExterno(d) ? 'Programa externo a la ENAP: ' + d : d;
   }
   var NOTA_MIN_SUF = 8, NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // programas de Ciencias Navales: sin homologación, salvo estudiantes de comisión
   function agregarManual(e, d, quien) {
@@ -1085,11 +1090,14 @@
     hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
-    pendTipoL.forEach(function (l) { l.pendTipo = true; });
+    var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
+    var pendUniL = hom.filter(function (l) { return !l.homBaja && RE_EXTERNOS.test(l.desde || '') && uniVacia(l); });   // de otra universidad sin decir cuál: por completar
+    pendUniL.forEach(function (l) { l.pendTipo = true; });
+    pendTipoL = pendTipoL.concat(pendUniL);
     var obsRoja = (homBajaL.length || pendTipoL.length) ? [
       bajas.length ? (plural(bajas.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajas.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajas.length, ' no cumple', ' no cumplen') + ' con la calificación mínima de 7,500 exigida para homologar según el reglamento académico.') : '',
       sinId.length ? ('No se pudo identificar la homologación de ' + plural(sinId.length, 'la asignatura ', 'las asignaturas ') + sinId.map(nm).join(', ') + ': ' + plural(sinId.length, 'no aparece', 'no aparecen') + ' en las notas del programa de origen y ' + plural(sinId.length, 'no es', 'no son') + ' de un programa externo.') : '',
-      pendTipoL.length ? ('No está definido el tipo de homologación ' + plural(pendTipoL.length, 'de la asignatura ', 'de las asignaturas ') + pendTipoL.map(nm).join(', ') + ' (de dónde viene), que debe actualizarse.') : ''
+      pendTipoL.length ? ('No está definido el origen de la homologación ' + plural(pendTipoL.length, 'de la asignatura ', 'de las asignaturas ') + pendTipoL.map(nm).join(', ') + ' (de dónde viene y, si es de otra universidad, cuál), que debe actualizarse.') : ''
       ].filter(Boolean).join(' ') : '';  suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === 'dirigida' && !l.hom && !l.suf) l.dirigida = true; });   // asignatura dirigida: se marca con # en el PDF y no entra en observaciones (autora, 05/12/2026)
     /* Las homologadas con menos créditos, del Curso Básico, de nivel inferior o de institución externa se dicen una sola vez, en el resumen, con la asignatura entre paréntesis (autora, 06/12/2026) */
@@ -1142,7 +1150,7 @@
       var g = porCod[k]; if (g.length < 2 || !g.some(function (l) { return l.tipoMan !== undefined; })) return;
       var l0 = g.filter(function (l) { return l.tipoMan !== undefined; })[0] || g[0];
       var soloExt = g.every(function (l) { return l.tipoMan === 'homologada' && origenExterno(l.desde); });   // de otra universidad sí puede homologarse varias veces (autora, 06/12/2026): se dice, pero no invalida
-      decirRep(k, nm(l0), g.length, soloExt);
+      decirRep(k, l0.nombre || nm(l0), g.length, soloExt);   // se dice la asignatura cursada, no la del plan (p. ej. «AM801 Aseguramiento de la Calidad», no «Contratación Estatal»)
     });
     vis.filter(esMismoProg).forEach(function (l) {
       var n0 = normTexto(l.nombre || nm(l)); if (!n0) return;
@@ -1181,7 +1189,7 @@
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nombresParecidos: nombresParecidos, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    agregarManual: agregarManual, reemplazarManual: reemplazarManual, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    agregarManual: agregarManual, reemplazarManual: reemplazarManual, normDesde: normDesde, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });

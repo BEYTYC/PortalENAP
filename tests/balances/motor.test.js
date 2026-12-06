@@ -397,7 +397,7 @@ test('homologada del SMA sin tipo (Administración): balance no válido hasta qu
   assert.equal(r.invalido, true);
   assert.equal(r.promedio, null);
   assert.deepEqual(r.sinTipo, ['Gerencia Estratégica']);
-  assert.match(r.obsRoja, /No está definido el tipo de homologación/);
+  assert.match(r.obsRoja, /No está definido el origen de la homologación/);
   assert.ok(M.definirOrigenHom(e, '2020 - 1|ECA51094|1', 'Programa externo a la ENAP: Maestría - Univ X', '', 't').ok);
   r = M.calcular(prog, e);
   assert.equal(r.invalido, false);
