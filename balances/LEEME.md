@@ -478,3 +478,5 @@ La configuración de cuentas pasó de tarjetas a una tabla de una línea por per
 El Excel «Reporte Balances y Promedios» protege la hoja sin contraseña: las filas 1 a 5 (escudo, título y datos de descarga) no se pueden seleccionar ni editar; desde la fila 6 todo sigue libre, y el filtro, el orden y el ancho de columnas funcionan. Quien quiera editar esas filas puede quitar la protección (Revisar > Desproteger hoja), sin contraseña.
 Ancho automático (05/12/2026): en ese Excel, las columnas de texto se ajustan al texto más largo (mínimo 12, máximo 70); ver la nota siguiente para los pares de igual ancho.
 Excel del reporte (05/12/2026): solo incluye los balances completos (firmados por el Decano y con la cédula cargada o promedio generado); los demás se omiten y el aviso final dice cuántos. Apellidos y nombres tienen el mismo ancho, y programa académico y facultad también (el del texto más largo de cada pareja).
+### Sin «Fecha elaboración» (05/12/2026)
+El encabezado del PDF ya no lleva la línea «Fecha elaboración»; el periodo de terminación pasa a la altura del nombre.

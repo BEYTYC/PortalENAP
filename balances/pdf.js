@@ -184,11 +184,9 @@
     texto('PROGRAMA ACADÉMICO:', 47.4, Y2, 6.5, true);
     texto(String(prog.nombre || '').toUpperCase(), xIzq('PROGRAMA ACADÉMICO:'), Y2, 6.5, false, 'left', 400);
     function xValor(etq) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1); return 458.5 + doc.getTextWidth(etq) + 3.2; }   // el valor va pegado a los dos puntos de su etiqueta, con un espacio
-    texto('Fecha elaboración:', 458.5, Y1, 6.1, true);
-    var hoy = new Date();                      // la fecha de elaboración es siempre la del día en que se genera el PDF
-    texto(hoy.getDate() + '/' + (hoy.getMonth() + 1) + '/' + hoy.getFullYear(), xValor('Fecha elaboración:'), Y1, 6.1, false);
-    texto('Periodo de terminación:', 458.5, Y2, 6.1, true);
-    texto(res.periodoTerm, xValor('Periodo de terminación:'), Y2, 6.1, false);
+    /* sin la línea «Fecha elaboración» (autora, 05/12/2026): queda solo el periodo de terminación, a la altura del nombre */
+    texto('Periodo de terminación:', 458.5, Y1, 6.1, true);
+    texto(res.periodoTerm, xValor('Periodo de terminación:'), Y1, 6.1, false);
 
     /* títulos de columnas */
     var by = 100.3 + GC + HR / 2 + 1.7;
