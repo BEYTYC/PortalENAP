@@ -243,7 +243,7 @@ test('agregarManual: la homologación guarda el motivo cuando es desde el mismo 
   assert.match(e.bitacora.slice(-1)[0].detalle, /motivo: Cohorte anterior/);
 });
 
-test('con homologaciones, las observaciones dicen que la Facultad cuenta con el formato de homologación', () => {
+test('con homologaciones, las observaciones ya no mencionan el formato de homologación (solo el aviso del cuadro)', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
@@ -252,7 +252,7 @@ test('con homologaciones, las observaciones dicen que la Facultad cuenta con el 
   assert.doesNotMatch(M.calcular(prog, e).notasAuto.join('\n'), /formato de homologación/);
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto;
-  assert.ok(n.some(x => /La Facultad cuenta con el formato de homologación de cada caso\./.test(x)));
+  assert.ok(!n.some(x => /formato de homologación/.test(x)));
   assert.match(n[n.length - 1], /revisadas y validadas por el Jefe de Programa/);   // la constancia del Jefe sigue de última
 });
 

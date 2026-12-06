@@ -1079,7 +1079,6 @@
       notasAuto.push('La asignatura ' + k + ' ' + nmb + ' se encuentra ' + (g.length === 2 ? 'dos veces' : g.length + ' veces') + ' en el balance.');
     });
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
-    if (hom.length) notasAuto.push('La Facultad cuenta con el formato de homologación de cada caso.');   // autora, 06/12/2026: con homologaciones, el balance deja dicho que la Facultad tiene el formato
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }
