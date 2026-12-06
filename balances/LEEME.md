@@ -554,3 +554,4 @@ Botón «Quitar mis firmas» (solo administradora, fuera del modo de pruebas). B
 Los filtros de la lista dicen «Estado», «Periodo» y «Programa» y se leen completos en el celular; los iconos de descargar, ver, editar y eliminar de cada fila miden igual (38 × 34 px).
 
 En el celular los iconos de la fila suben un poco (menos espacio entre la fecha y los botones).
+Botones de fila más pequeños (34 × 28 px), X centrada (ahora es un icono) y fecha más cerca del estado.
