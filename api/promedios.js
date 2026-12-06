@@ -349,7 +349,7 @@ function datosRegistro(d, laxo) {
   const falta = ['cedula', 'nombres', 'apellidos', 'programaId', 'programa', 'sigla', 'facultad', 'periodoTerminacion', 'fechaBalance'].filter((k) => !o[k]);
   if (falta.length) throw error('Faltan datos: ' + falta.join(', ') + '.', 400);
   if (!(o.promedio >= 0 && o.promedio <= 10)) throw error('Promedio inválido.', 400);
-  if (!/^\d{6,12}$/.test(o.cedula)) throw error('Cédula inválida.', 400);
+  if (!/^[0-9A-Z]{6,12}$/.test(o.cedula)) throw error('Número de documento inválido.', 400);   // cédula o pasaporte
   return o;
 }
 const archivoDe = (o) => (o.sigla + ' - ' + o.apellidos + ' ' + o.nombres).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() + '.pdf';
