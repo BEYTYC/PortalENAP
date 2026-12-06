@@ -297,7 +297,7 @@ test('homologada desde el mismo programa o desde Ciencias Navales: el motivo va 
   const r = M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: meta.nombre, motivo: 'Cursada en una cohorte anterior.', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   assert.ok(r.ok);
   const n = M.calcular(prog, e).notasAuto, i = n.findIndex(x => /se incluyó manualmente/.test(x));
-  assert.ok(i >= 0 && /el mismo programa, porque cursada en una cohorte anterior\./.test(n[i]));
+  assert.ok(i >= 0 && /el mismo programa\. Cursada en una cohorte anterior\./.test(n[i]));
   assert.ok(i < n.length - 1 && /revisadas y validadas/.test(n[n.length - 1]));
 });
 

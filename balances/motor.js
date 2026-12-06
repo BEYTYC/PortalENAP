@@ -1067,8 +1067,8 @@
       if (l.absorbida || l.dipl || l.tipoMan !== 'homologada' || !String(l.motivoMan || '').trim()) return;
       var dn = normTexto(l.desde || ''), mismo = !!(prog && prog.nombre) && dn === normTexto(prog.nombre), cn = /^CIENCIAS NAVALES/.test(dn);
       if (!mismo && !cn) return;
-      var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toLowerCase() + mot.slice(1);
-      notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + ', porque ' + mot + '.');
+      var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toUpperCase() + mot.slice(1);   // el motivo va tal como lo escribe el Jefe, sin «porque» (autora, 06/12/2026)
+      notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + '. ' + mot + '.');
     });
     /* Una materia agregada a mano que ya estaba en el balance sale dos veces: queda dicho en las observaciones (autora, 06/12/2026) */
     var porCod = {};
