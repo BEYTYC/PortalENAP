@@ -490,7 +490,7 @@
   }
   function aplicarEquivalencia(e, fila, reg, quien) {
     if (codigoTomado(e, reg, fila.id)) return false;
-    e.vinculos[fila.id] = reg.key;
+    e.vinculos[fila.id] = reg.key; if (e.dipAct) delete e.dipAct[fila.id];   // con una equivalencia ya no es «Diplomado Act.»
     registrar(e, quien, 'aplicó equivalencia a ' + fila.nombreVig,
       reg.cod + ' ' + reg.nombre + ' (' + reg.periodo + ') → ' + (fila.codVig || 'espacio de electiva'));
     return true;

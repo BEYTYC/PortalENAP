@@ -248,7 +248,7 @@ table.revtab .cell{text-overflow:ellipsis;min-width:0}
 /* por clase y no por posición: en las filas de electivas la celda «Añadir» ocupa dos columnas y la posición cambia (autora, 05/12/2026) */
 table.revtab td.est{white-space:normal}table.revtab td.est,table.revtab th.est{text-align:left!important}table.revtab td.est .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
 table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
-table.revtab td.acc{white-space:nowrap!important}table.revtab td.acc .btn{white-space:nowrap;padding-left:7px;padding-right:7px;margin-left:3px}   /* todo en una sola línea: los botones no bajan y el estado se recorta con puntos suspensivos */
+table.revtab td.acc{white-space:nowrap!important}.chkdipl{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--navy);cursor:pointer;margin-left:6px;vertical-align:middle}.chkdipl input{margin:0}table.revtab td.acc .btn{white-space:nowrap;padding-left:7px;padding-right:7px;margin-left:3px}   /* todo en una sola línea: los botones no bajan y el estado se recorta con puntos suspensivos */
 table.revtab tr.area td{text-align:center!important}
 table.revtab tr.sinfranja td{background:transparent!important;border-bottom:1px solid var(--line2)}
 table.revtab tr.area.elec td{font-size:14px;padding-top:9px!important;padding-bottom:9px!important}
@@ -1880,10 +1880,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function chipEstado(l) {
     if (l.absorbida) return '<span class="chip mute">Incluido en la materia anterior</span>';
-    if (l.actDipl) return '<span class="chip ok" title="Actualizada por el Diplomado de Actualización">Diplomado Act.</span>';
+    if (l.actDipl) return '<span class="chip ok" title="Actualizada por el Diplomado de Actualización">Diplomado Actualización</span>';
     if (l.estado === 'ok') return '<span class="chip ok"' + (l.hom || l.suf || l.fuera || l.dirigida ? ' title="' + h((l.suf ? 'Examen de suficiencia' : l.hom ? 'Homologada' : l.dirigida ? 'Asignatura dirigida' : 'Cargada por fuera del SMA') + (l.desde ? (l.dirigida ? ' · vista en ' : ' desde ') + l.desde : (l.progOrigen ? ' · programa cursado: ' + l.progOrigen : ''))) + '"' : '') + '>Aprobada' + (l.suf ? ' - Examen de suficiencia' : l.hom ? ' - Homologada' + (origenCorto(l) ? ' desde ' + h(origenCorto(l)) : '') : l.fuera ? ' - Por fuera del SMA' : l.dirigida ? ' - Asignatura dirigida' + (l.desde ? ' · ' + h(l.desde) : '') : '') + '</span>';   // cómo se aprobó (autora, 05/12/2026)
     if (l.estado === 'perdida') return '<span class="chip bad">No aprobada</span>';
     return '<span class="chip warn">Sin nota</span>';
+  }
+  /* Casilla «Diplomado Act.» (por fuera del botón Equiv.): marcarla deja la asignatura como actualizada por el Diplomado de Actualización (autora, 06/12/2026) */
+  function chkDipl(l) {
+    if (!(S.est.requisitos && S.est.requisitos.diplomado) && !l.actDipl) return '';
+    return ' <label class="chkdipl" title="Marcar esta asignatura como actualizada por el Diplomado de Actualización (suma créditos, sin nota)"><input type="checkbox" class="chk" data-act="dipl-act" data-id="' + h(l.id) + '"' + (l.actDipl ? ' checked' : '') + '> Diplomado Act.</label>';
   }
   function chipOrigen(l) {
     var m = { 'codigo': '', 'codigo-editado': 'código editado', 'equiv1': '', 'equiv2': '', 'equiv-rec': '', 'manual': '', 'optativa': '' };
@@ -1933,11 +1938,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var acc = '';
       if (!lock) {
         var btnEd = '<button class="btn sm" data-act="editar-fila" data-id="' + h(rowId) + '" data-opt="' + (esOpt ? 1 : 0) + '" title="' + (l.credEditable ? 'Cambiar los créditos de esta materia' : 'Completar el nombre que cortó el SMA') + '">Editar</button> ';
-        if (l.actDipl) acc = '<button class="btn sm" data-act="quitar-dipl-act" data-id="' + h(l.id) + '" title="Quitar «Diplomado Act.»">Quitar</button>';
+        if (l.actDipl) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button>' + chkDipl(l);
         else if (esOpt) acc = '<button class="btn sm" data-act="cambiar-opt" data-id="' + h(l.regKey) + '" data-b="' + h(l.bloque) + '" title="Cambiar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' por otra">Cambiar</button>' + ' <button class="btn sm" data-act="quitar-opt" data-id="' + h(l.regKey) + '" title="Quitar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' del balance">Quitar</button>';
         else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar' : 'Elegir') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
         else if (l.origen === 'manual' || l.origen === 'equiv-rec') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>';
-        else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button>' + (S.est.requisitos && S.est.requisitos.diplomado ? ' <button class="btn sm" data-act="dipl-act" data-id="' + h(l.id) + '" title="Marcar esta asignatura como actualizada por el Diplomado de Actualización (suma créditos, sin nota)">✓ Diplomado Act.</button>' : '');
+        else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button>' + chkDipl(l);
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
       if ((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
@@ -1964,7 +1969,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:7%"><col style="width:18.5%"><col style="width:7%"><col style="width:18.5%"><col style="width:5%"><col style="width:6%"><col style="width:4.5%"><col style="width:13%"><col style="width:20.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:7%"><col style="width:16%"><col style="width:7%"><col style="width:16%"><col style="width:5%"><col style="width:6%"><col style="width:4.5%"><col style="width:18%"><col style="width:20.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
@@ -3395,7 +3400,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       });
     }
     else if (act === 'dipl-act-todas') { var fl = S.res.lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot') && l.estado === 'falta'; }); if (fl.length) aplicarCambio(function () { M.marcarDiplomadoAct(S.est, fl, quien()); }); }
-    else if (act === 'dipl-act' || act === 'quitar-dipl-act') { var fd = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; if (fd) aplicarCambio(function () { if (act === 'dipl-act') M.marcarDiplomadoAct(S.est, fd, quien()); else M.quitarDiplomadoAct(S.est, fd, quien()); }); }
+    else if (act === 'dipl-act' || act === 'quitar-dipl-act') { var fd = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; if (fd) aplicarCambio(function () { if (!fd.actDipl) M.marcarDiplomadoAct(S.est, fd, quien()); else M.quitarDiplomadoAct(S.est, fd, quien()); }); }
     else if (act === 'quitar-eq') { var f2 = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; aplicarCambio(function () { M.quitarEquivalencia(S.est, f2, quien()); }); }
     else if (act === 'ranura-mas' || act === 'ranura-menos') { var bq = S.res.bloques.filter(function (x) { return x.id === t.getAttribute('data-b'); })[0]; if (bq) aplicarCambio(function () { M.fijarRanuras(S.est, bq, (bq.ranuras || 0) + (act === 'ranura-mas' ? 1 : -1), quien()); }); }
     else if (act === 'cambiar-opt') { var blc = S.res.bloques.filter(function (b) { return b.id === t.getAttribute('data-b'); })[0]; S.modal = { tipo: 'optativa', bloque: blc, q: '', reemplaza: t.getAttribute('data-id') }; render(); }
