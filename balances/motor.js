@@ -1031,6 +1031,7 @@
     if (dp.length) gIrr.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura validada con el Diplomado de Actualización, por no haber sido cursada por el estudiante' : 'asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante') + ' (' + dp.map(nm).join(', ') + ').');
     if (dp.length) gIrr.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
+    if (hom.length) notasAuto.push('La Facultad cuenta con el formato de homologación de cada caso.');   // autora, 06/12/2026: con homologaciones, el balance deja dicho que la Facultad tiene el formato
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }

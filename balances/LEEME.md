@@ -613,3 +613,6 @@ En «Cargue fuera del SMA» (Origen) y «Asignatura dirigida» (Programa en el q
 
 ### Diálogo de asignatura manual: orígenes, motivo y asteriscos (06/12/2026)
 Cargue fuera del SMA: «Programa de origen» (solo programas cargados) y un cuadro obligatorio «¿Por qué no está en el SMA?» (queda en la asignatura y en el historial). Homologación: se quitó «El mismo programa» (el propio programa sale con su nombre en la lista; si se elige, se pide el porqué) y Curso Básico va de último. Los campos obligatorios llevan asterisco y al pie sale «* Campo obligatorio» (se quitó «Todos los campos son obligatorios»).
+
+### Formato de homologación en observaciones (06/12/2026)
+Si el balance tiene al menos una asignatura homologada, las observaciones dicen «La Facultad cuenta con el formato de homologación de cada caso.» (antes de la constancia del Jefe, que sigue de última). La nota del diálogo de homologación lo avisa. Sin homologaciones no sale.
