@@ -506,3 +506,6 @@ En la descarga en ZIP, el balance y el certificado de cada estudiante se generan
 
 ### Lista de balances por facultad, estado y alfabético (05/12/2026)
 La lista de balances guardados se ordena primero por facultad (las que no tienen facultad definida, al final), luego por estado (Por completar, Incompleto, Listo para firmar, Firmado Jefe, Pendiente del Decano, Firmado Decano, Completo) y dentro de cada estado alfabéticamente por apellidos y nombres.
+
+### Lista por secciones de facultad con orden por título (05/12/2026)
+La lista de balances guardados se agrupa en secciones por facultad (título con el total de balances; «Sin facultad definida» al final). Arriba de la lista están los títulos Estudiante, Programa, Estado y Fecha: al pulsar uno se ordena cada sección por ese criterio, y otro clic invierte el orden (▲/▼). Por defecto, por estado y luego alfabético. Reemplaza el orden fijo anterior.
