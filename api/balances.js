@@ -451,6 +451,11 @@ A.guardarBalance = async (s, key, json, resumen) => {
     else if (ant) { const mv = await moverAEstudiante(key, Object.assign({}, ant, { programaId: ant.programaId || res.programaId, estudiante: ant.estudiante || res.estudiante })); res.ruta = mv || rutaEstudiante(key, res, res.creado); if (mv) ant.ruta = mv; }
     else res.ruta = rutaEstudiante(key, res, res.creado);
     const firmado = !!(obj.firmas && obj.firmas.jefe);
+    if (firmado && s.admin && !enPruebas()) {   /* la administradora no firma documentos reales: solo en modo de pruebas (autora, 06/12/2026). Se permite guardar si la firma del Jefe ya estaba puesta (mismo instante). */
+      let previa = null;
+      if (ant) { const { valor: vp } = await leerJson(archivoBalanceDe(key, ant)); previa = vp && vp.firmas && vp.firmas.jefe; }
+      if (!previa || previa.fecha !== obj.firmas.jefe.fecha) throw error('La administradora no puede firmar documentos reales. Para ensayar firmas use el modo de pruebas; la firma real la pone el Jefe de Programa desde su cuenta.', 403);
+    }
     if (ant && ant.ced) res.ced = ant.ced;       /* cédula cargada y promedio emitido los maneja el servidor */
     if (ant && ant.prom) res.prom = ant.prom;
     if (ant && ant.dec && firmado) res.dec = ant.dec;   /* si se reabre el balance, se anula también el envío al Decano */
@@ -543,6 +548,31 @@ A.eliminarBalance = async (s, key) => {
   return true;
 };
 
+/* Quita las firmas de Jefe puestas con la cuenta de la administradora (por error): deja el balance sin firmar, como antes de firmarlo. Solo administradora, en modo real.
+   Con `aplicar` falso solo cuenta y lista; con verdadero quita (autora, 06/12/2026). */
+A.quitarFirmasAdmin = async (s, aplicar) => {
+  if (!s.admin || enPruebas()) throw error('Esta acción solo la puede hacer una administradora, fuera del modo de pruebas.', 403);
+  const mia = (f) => !!f && String(f.correo || '').toLowerCase() === String(s.email || '').toLowerCase();
+  const lista = [], saltados = [];
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    lista.length = 0; saltados.length = 0;
+    for (const k of Object.keys(idx)) {
+      const e = idx[k];
+      if (!CLAVE_BALANCE.test(k) || !e || e.fase !== 'firmado') continue;
+      const { valor: obj } = await leerJson(archivoBalanceDe(k, e));
+      if (!obj || !obj.firmas || !mia(obj.firmas.jefe)) continue;
+      const nombre = e.estudiante && (e.estudiante.nombre || e.estudiante) || k;
+      if (e.dec && e.dec.estado === 'firmado') { saltados.push(`${nombre} (ya lo firmó el Decano)`); continue; }
+      lista.push(nombre);
+      if (!aplicar) continue;
+      obj.firmas.jefe = null; obj.firmas.decano = null;
+      await escribirJson(archivoBalanceDe(k, e), obj);
+      e.fase = 'borrador'; e.firmadoJefe = ''; delete e.dec; e.actualizado = ahora();
+    }
+  });
+  return { aplicado: !!aplicar, cantidad: lista.length, nombres: lista.slice(0, 60), saltados };
+};
+
 /* ───── Firma del Decano por correo ───── */
 /* Lista de estudiantes del correo al Decano: agrupada por programa, con los nombres en mayúscula inicial (autora, 04/12/2026). */
 const listaPorPrograma = (grupos) => {
@@ -627,6 +657,7 @@ A.pendientesDecano = async (s) => {
 
 /** El Decano firma: queda su firma electrónica (nombre de su cuenta, fecha y hora) y se avisa por correo al Jefe de Programa. */
 A.firmarDecano = async (s, keys, opts) => {
+  if (s.admin && !enPruebas()) throw error('La administradora no puede firmar documentos reales como Decano. Para ensayar use el modo de pruebas.', 403);   /* autora, 06/12/2026 */
   keys = keys || [];
   const parcial = !!(opts && opts.parcial);   /* tramo intermedio de una tanda: firma pero no envía el correo; lo envía el último tramo (con todo lo firmado) */
   if (keys.length > 40) throw error('El Decano firma como máximo 40 balances por tanda. Elija 40 o menos y firme los demás en la siguiente tanda.', 400);
