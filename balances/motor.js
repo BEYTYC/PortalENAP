@@ -435,7 +435,7 @@
     return (e.manuales || []).map(function (m, i) {
       var per = m.periodo || ('0000 - ' + (i + 1)), dipl = m.tipo === 'diplomado', nota = +m.nota;
       return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: limpiarNombre(m.nombre), crd: +m.crd,
-               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.desde || '', mid: m.id, dipl: dipl, motivo: m.motivo || '' };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
+               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.desde || '', mid: m.id, dipl: dipl, motivo: m.motivo || '', noIdent: !!m.noIdent };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
     });
   }
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
@@ -445,6 +445,14 @@
   function setProgramasEnap(l) { PROG_ENAP = (l || []).map(quitarTildes).filter(Boolean); }
   var RE_EXTERNOS = /externos?\s+a\s+la\s+enap/i;
   function esProgramaEnap(d) { var n = quitarTildes(d); return !!n && PROG_ENAP.some(function (x) { return n.indexOf(x) >= 0 || x.indexOf(n) >= 0; }); }
+  /* ¿El nombre de la asignatura cursada se parece (en palabras) al de la asignatura del plan? Compara raíces de 5 letras, sin tildes ni conectores (autora, 06/12/2026) */
+  function nombresParecidos(a, b) {
+    var raiz = function (t) {
+      return normTexto(t).replace(/[.…]+$/, '').split(/[^a-z0-9ñ]+/).filter(function (w) { return w.length > 2 && !/^(del|las|los|para|por|con|sin|iii|ii)$/.test(w); }).map(function (w) { return w.slice(0, 5); });
+    };
+    var x = raiz(a), y = raiz(b); if (!x.length || !y.length) return true;   // sin nombre que comparar, no se avisa
+    return x.some(function (w) { return y.indexOf(w) >= 0; });
+  }
   function origenExterno(d) {
     d = String(d || '').trim(); if (!d) return false;
     if (RE_EXTERNOS.test(d)) return true;
@@ -476,9 +484,16 @@
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     var tipo = dipl ? 'diplomado' : d.tipo === 'suficiencia' ? 'suficiencia' : d.tipo === 'homologada' ? 'homologada' : d.tipo === 'dirigida' ? 'dirigida' : 'manual';
-    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: (tipo === 'homologada' || tipo === 'manual' || tipo === 'dirigida') ? desde : '', motivo: (tipo === 'homologada' || tipo === 'manual') ? String(d.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300) : '' });
+    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', verif: d.deOrigen ? true : undefined, tipo: tipo, desde: (tipo === 'homologada' || tipo === 'manual' || tipo === 'dirigida') ? desde : '', motivo: (tipo === 'homologada' || tipo === 'manual') ? String(d.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300) : '' });
     if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'suficiencia' ? 'agregó asignatura por examen de suficiencia' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : tipo === 'dirigida' ? 'agregó asignatura dirigida' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde + (d.motivo ? ' · motivo: ' + String(d.motivo).replace(/\s+/g, ' ').trim().slice(0, 300) : '') : tipo === 'manual' ? ' · origen ' + desde + (d.motivo ? ' · por qué no está en el SMA: ' + String(d.motivo).replace(/\s+/g, ' ').trim().slice(0, 300) : '') : tipo === 'dirigida' ? ' · vista en ' + desde : ''));;
     return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
+  }
+  /* Homologación que no se pudo identificar (autora, 06/12/2026): el balance queda no válido y no se puede descargar hasta corregirla */
+  function marcarNoIdentificada(e, id, valor, quien) {
+    var m = (e.manuales || []).filter(function (x) { return x.id === id; })[0]; if (!m || m.tipo !== 'homologada') return false;
+    if (valor) m.noIdent = true; else delete m.noIdent;
+    registrar(e, quien, valor ? 'marcó la homologación como no identificada' : 'quitó la marca de homologación no identificada', m.cod + ' ' + m.nombre);
+    return true;
   }
   function quitarManual(e, id, quien) {
     var m = (e.manuales || []).filter(function (x) { return x.id === id; })[0]; if (!m) return false;
@@ -849,7 +864,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.motivoMan = reg.motivo || ''; linea.nombreMan = reg.nombre || '';
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.motivoMan = reg.motivo || ''; linea.nombreMan = reg.nombre || ''; linea.noIdent = !!reg.noIdent; linea.midMan = reg.mid || '';
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -899,7 +914,7 @@
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
             estado: okOpt ? 'ok' : 'perdida', cod: r.cod, nombre: nombre,
-            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', motivoMan: r.motivo || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
+            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', motivoMan: r.motivo || '', noIdent: !!r.noIdent, midMan: r.mid || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
@@ -1005,7 +1020,7 @@
     var toks = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !/^(del|las|los|para|con|por|una|uno)$/.test(w); }); };
     var parecidos = function (a, b2) { var x = toks(a), y = toks(b2); if (!x.length || !y.length) return true; var com = x.filter(function (w) { return y.indexOf(w) >= 0; }).length; return com / (x.length + y.length - com) >= 0.5 || com / Math.min(x.length, y.length) >= 0.8; };   // «se parece en su texto»
     var cursadoDe = function (l) { return l.tipoMan === 'homologada' ? (l.nombreMan || '') : (l.origen === 'manual' ? (l.nombre || '') : ''); };
-    var distinto = [];   // «denominación no similar» ya no es observación (autora, 05/12/2026)
+    var distinto = [];   // «denominación no similar» ya no es observación del balance (autora, 05/12/2026); solo va en el resumen al Decano (06/12/2026)
     var homo = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan === 'homologada' || cb.indexOf(l) >= 0; });
     var fuera = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'manual' && !l.dipl && cb.indexOf(l) < 0; });   // agregadas a mano, fuera del SMA
     var esCC = function (l) { return /curso\s+comando/i.test(l.desde || ''); };   // el Curso Comando es una especialización: se puede homologar a una maestría y no va en observaciones (autora, 05/12/2026)
@@ -1045,7 +1060,12 @@
     var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && l.tipoMan === undefined && ['codigo', 'equiv1', 'equiv2', 'optativa', 'nombre', 'repetida', 'manual'].indexOf(l.origen) >= 0 && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen || l.progSMA)); };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
-    hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
+    hom.forEach(function (l) { l.hom = true; if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
+    var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
+    var obsRoja = homBajaL.length ? [
+      bajas.length ? (plural(bajas.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajas.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajas.length, ' no cumple', ' no cumplen') + ' con la calificación mínima de 7,500 exigida para homologar según el reglamento académico.') : '',
+      sinId.length ? ('No se pudo identificar la homologación de ' + plural(sinId.length, 'la asignatura ', 'las asignaturas ') + sinId.map(nm).join(', ') + ': ' + plural(sinId.length, 'no aparece', 'no aparecen') + ' en las notas del programa de origen y ' + plural(sinId.length, 'no es', 'no son') + ' de un programa externo.') : '',
+      'Por eso este balance no es válido y no se calcula el promedio ponderado.'].filter(Boolean).join(' ') : '';  suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === 'dirigida' && !l.hom && !l.suf) l.dirigida = true; });   // asignatura dirigida: se marca con # en el PDF y no entra en observaciones (autora, 05/12/2026)
     porOrigen(disc.filter(function (l) { return l.hom; })).forEach(function (g) { gCred.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nmCr).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
     /* Con menos créditos pero SIN marca de homologada (equivalencia o código editado): no se dice «homologó», para que las observaciones cuadren con el pie del PDF (*) (autora, 05/12/2026) */
@@ -1053,7 +1073,16 @@
     if (discEq.length) gCred.push((discEq.length === 1 ? 'Se registró una asignatura por equivalencia' : 'Se registraron ' + discEq.length + ' asignaturas por equivalencia') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + discEq.map(nmCr).join(', ') + ').');
     var homExt = hom.filter(function (l) { return origenExterno(l.desde); });
     /* Orden de las observaciones (autora, 05/12/2026): primero las homologadas de programas externos (si las hay), después las de programas inferiores o diplomados, después los créditos inferiores; al final, que el Jefe aprobó los ajustes */
-    if (homExt.length) gExt.push((homExt.length === 1 ? 'Se homologó una asignatura, proveniente' : 'Se homologaron ' + homExt.length + ' asignaturas, provenientes') + ' de programas externos a la ENAP (' + homExt.map(nm).join(', ') + ').');
+    /* Homologadas: si no hay novedades no se dice nada (el asterisco del PDF basta). Si las hay (menos créditos, nivel inferior, Curso Básico o el mismo programa / Ciencias Navales), la primera frase dice cuántas de las homologadas tienen cada una (autora, 06/12/2026) */
+    var esMismoProg = function (l) { var dn = normTexto(l.desde || ''); return l.tipoMan === 'homologada' && (dn === normTexto(prog && prog.nombre) || /^CIENCIAS NAVALES/.test(dn)); };
+    var nCred = hom.filter(function (l) { return disc.indexOf(l) >= 0; }).length, nCB = hom.filter(function (l) { return cb.indexOf(l) >= 0; }).length, nInf = homoIrr.filter(function (l) { return cb.indexOf(l) < 0; }).length, nMis = hom.filter(esMismoProg).length;
+    var uno = hom.length === 1, nov = [];
+    var parte = function (n, sing, plu) { return uno ? sing : n + ' ' + (n === 1 ? sing : plu); };
+    if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios'));
+    if (nInf) nov.push(parte(nInf, 'viene de un nivel inferior', 'vienen de un nivel inferior'));
+    if (nCB) nov.push(parte(nCB, 'viene del Curso Básico', 'vienen del Curso Básico'));
+    if (nMis) nov.push(parte(nMis, 'es del mismo programa o de Ciencias Navales', 'son del mismo programa o de Ciencias Navales'));
+    if (nov.length) gExt.push((uno ? 'La asignatura homologada ' : 'De las ' + hom.length + ' asignaturas homologadas, ') + (nov.length > 1 ? nov.slice(0, -1).join(', ') + ' y ' + nov[nov.length - 1] : nov[0]) + '.');
     /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
     porOrigen(homoIrr).forEach(function (g) { gIrr.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
     if (distinto.length) gIrr.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
@@ -1070,13 +1099,19 @@
       var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toUpperCase() + mot.slice(1);   // el motivo va tal como lo escribe el Jefe, sin «porque» (autora, 06/12/2026)
       notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + '. ' + mot + '.');
     });
-    /* Una materia agregada a mano que ya estaba en el balance sale dos veces: queda dicho en las observaciones (autora, 06/12/2026) */
+    /* Una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el mismo de otra fila (autora, 06/12/2026). Solo cuentan las filas que aparecen en el balance, no lo que sobra del SMA. */
+    var vis = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.cod || l.nombre); }), dicha = {};
+    var decirRep = function (cod, nombre, n) { var k = normCode(cod) + '|' + normTexto(nombre); if (dicha[k]) return; dicha[k] = true; notasAuto.push('La asignatura ' + (cod ? cod + ' ' : '') + nombre + ' se encuentra ' + (n === 2 ? 'dos veces' : n + ' veces') + ' en el balance.'); };
     var porCod = {};
-    todos.forEach(function (r) { var k = normCode(r.cod || ''); if (!k) return; (porCod[k] = porCod[k] || []).push(r); });
+    vis.forEach(function (l) { var k = normCode(l.cod || ''); if (k) (porCod[k] = porCod[k] || []).push(l); });
     Object.keys(porCod).forEach(function (k) {
-      var g = porCod[k]; if (g.length < 2 || !g.some(function (r) { return r.manual; })) return;
-      var nmb = titulo(String((g.filter(function (r) { return r.manual; })[0] || g[0]).nombre || '').trim()) || k;
-      notasAuto.push('La asignatura ' + k + ' ' + nmb + ' se encuentra ' + (g.length === 2 ? 'dos veces' : g.length + ' veces') + ' en el balance.');
+      var g = porCod[k]; if (g.length < 2 || !g.some(function (l) { return l.tipoMan !== undefined; })) return;
+      var l0 = g.filter(function (l) { return l.tipoMan !== undefined; })[0] || g[0]; decirRep(k, nm(l0), g.length);
+    });
+    vis.filter(esMismoProg).forEach(function (l) {
+      var n0 = normTexto(l.nombre || nm(l)); if (!n0) return;
+      var otros = vis.filter(function (x) { return x !== l && normTexto(x.nombre || nm(x)) === n0; });
+      if (otros.length) decirRep(l.cod, l.nombre || nm(l), otros.length + 1);
     });
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
@@ -1095,21 +1130,21 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: promedio, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: homBaja.length ? null : promedio, homBaja: homBaja, obsRoja: obsRoja, periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
-      completo: faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
+      completo: !homBaja.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
-      homol: { menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), hom: hom.map(nm), externas: homExt.map(nm), suf: suf.map(nm), desde: [], dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
+      homol: { distintoDec: hom.filter(function (l) { return l.nombre && l.nombreVig && !nombresParecidos(l.nombre, l.nombreVig); }).map(function (l) { return (l.nombreVig || l.cod) + ' (cursó «' + String(l.nombre).replace(/\.{3}$/, '') + '»)'; }), menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), hom: hom.map(nm), externas: homExt.map(nm), suf: suf.map(nm), desde: [], dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
     };
   }
 
   return {
     normCode: normCode, normTexto: normTexto, titulo: titulo, fmtNota: fmtNota, fmtFecha: fmtFecha,
     promedioPonderado: promedioPonderado, parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, periodoActual: periodoActual, compararPeriodo: compararPeriodo,
-    verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nuevoEstado: nuevoEstado, registrar: registrar,
+    verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nombresParecidos: nombresParecidos, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    agregarManual: agregarManual, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    agregarManual: agregarManual, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });

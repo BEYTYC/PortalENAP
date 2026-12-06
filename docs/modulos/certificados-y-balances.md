@@ -87,3 +87,20 @@ Portal; por enlace directo redirige al Portal.
 - Misma materia repetida (autora, 02/12/2026): en distintos programas (distintos pegados del SMA) vale la de mayor nota; dentro del mismo programa, en otro semestre, vale la del periodo más reciente. En el mismo semestre sigue la regla de la perdida + habilitación de la ganada.
 - Tamaño (autora, 02/12/2026): letra de todo el módulo Balances un punto más pequeña y botones más compactos.
 - Pénsum vigente con nombre de reforma (autora, 02/12/2026): en el selector y el encabezado, el vigente de Ingeniería Naval se muestra como «Reforma 2025-1» y el de Ingeniería Electrónica como «Reforma 2021-1» (campo `vigenteNombre` en `balances/programas.js`); los demás programas siguen como «Vigente». Solo cambia el nombre; el pénsum sigue saliendo del Excel del programa.
+
+## Balances: homologaciones y asignaturas agregadas, reglas por caso (06/12/2026)
+Resumen para quien genera balances. Cada caso sale marcado en el PDF y, si corresponde, explicado en OBSERVACIONES.
+
+| Caso | Qué se pide | Marca en el PDF | Qué dice OBSERVACIONES |
+|---|---|---|---|
+| **Homologación** | Programa o curso de origen (lista), nota ≥ 7,500 y equivalencia mínima del 80 %. Del mismo programa o de Ciencias Navales: el motivo es obligatorio. En Ciencias Navales no se aceptan, salvo estudiantes de comisión | `*` | Solo las novedades: menos créditos, origen de un nivel inferior, Curso Básico, mismo programa o Ciencias Navales («De las N asignaturas homologadas, …»). Sin novedad no dice nada |
+| **Cargada fuera del SMA** | Programa o curso de origen | `+` | «El balance contiene asignaturas que están por fuera del SMA» |
+| **Dirigida** | Programa en el que se vio | `#` | Nota al pie |
+| **Examen de suficiencia** | Nota ≥ 8,000 y periodo del examen | `**` | Nota al pie |
+| **Diplomado de Actualización** | Periodo y acta de cierre (la nota solo en Ciencias Navales e Infantería de Marina) | `ACT` | Balance previo vigente 3 años y datos del Diplomado |
+
+- **Homologación con nota menor a 7,5, o «No identificada»** (la asignatura no aparece en las notas del origen y no es de un programa externo): el balance **no es válido**. La nota sale en rojo, el promedio dice «NO VÁLIDO», lleva la marca de agua grande «NO VÁLIDO», OBSERVACIONES solo muestra la advertencia en rojo, sin firmas ni QR, y **no se puede descargar** hasta corregirlo (quitar la asignatura o la marca).
+- **Repetida:** una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el de otra fila. Se avisa en OBSERVACIONES.
+- **El formato de homologación no se menciona en el PDF**; solo se recuerda en el cuadro al elegir «Homologación».
+- **Curso Básico:** no se homologa a pregrado ni a posgrado sin que quede dicho en OBSERVACIONES. De pregrado, Diplomado o curso a posgrado tampoco está prevista.
+- **Decidido y aún sin construir (autora, 06/12/2026):** en Administración, Administración Marítima y Maestría en Gestión Logística la homologación no se escribe: se pegan las notas del origen desde el SMA (Curso Básico u otro programa) y solo se elige la asignatura; código, nombre, créditos, nota y periodo se copian de lo pegado. Un balance firmado que tenga algo por corregir pasa a «Pendiente» y se muestra sin firmas; al corregirse recupera las firmas anteriores y queda para descargar.

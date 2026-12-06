@@ -53,7 +53,9 @@
     /* la frase «…revisado y validado por el Jefe de Programa de X - NOMBRE.» va SIEMPRE al final, después de lo que escribe el Jefe (autora, 06/12/2026) */
     var esVal = function (t) { return / validad[oa]s? por el Jefe de Programa/.test(t); };
     var obsTodas = notasPdf.filter(function (t) { return !esVal(t); }).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()], notasPdf.filter(esVal)).filter(Boolean).join('\n');   // notas automáticas + texto del jefe + validación
-    var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
+    var invalido = !!(res.homBaja && res.homBaja.length);   // balance no válido: solo queda la advertencia en rojo, sin firmas ni QR (autora, 06/12/2026)
+    if (invalido) obsTodas = '';
+    var hayObs = !!obsTodas || !!res.obsRoja;   // sin observaciones no se dibuja el cuadro y las firmas suben
     /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
     var extraObsPre = 0;
     if (hayObs) {
@@ -223,7 +225,7 @@
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       if (marca && l.nota != null) texto(marca, XM, y, fs, true);
-      texto(l.nota != null ? fmt(l.nota) : (l.actDipl ? 'ACT' : ''), 514.4, y, fs, false, 'center', undefined, l.nota != null && l.nota < min ? ROJO : null);   // ACT: actualizada por el Diplomado, sin nota (autora, 06/12/2026)
+      texto(l.nota != null ? fmt(l.nota) : (l.actDipl ? 'ACT' : ''), 514.4, y, fs, false, 'center', undefined, l.nota != null && (l.nota < min || l.homBaja) ? ROJO : null);   // ACT: actualizada por el Diplomado, sin nota (autora, 06/12/2026)
       texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
 
@@ -272,7 +274,7 @@
     texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 4 + 2.6 + 1.3, 6.1, true, 'right');   // créditos un poco más abajo y promedio un poco más arriba (autora, 05/12/2026)
     texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8 + 1.3, 6.8, true, 'center');
     texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6 - 1.3, 6.1, true, 'right');
-    texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.8, true, 'center');
+    if (res.promedio == null) texto('NO VÁLIDO', 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.1, true, 'center', undefined, [179, 38, 30]); else texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.8, true, 'center');
     if (dosPaginas) {                              // observaciones, notas y firmas en la segunda página
       doc.addPage([612, H], 'portrait'); marcaAgua(); cabecera(2, hojasTot);
       TS = 90 - 19.7; negro(37.0, 90.0, 574.9, 90.7);
@@ -287,6 +289,7 @@
     var resto = l1.slice(1).join(' ');
     if (resto) lsObs = lsObs.concat(doc.splitTextToSize(resto, anchoTodo));
     segs.slice(1).forEach(function (seg) { lsObs = lsObs.concat(doc.splitTextToSize(seg, anchoTodo)); });
+    var nNorm = lsObs.length; if (res.obsRoja) { doc.setFont('helvetica', 'bold'); lsObs = lsObs.concat(doc.splitTextToSize(res.obsRoja, anchoTodo - 4)); doc.setFont('helvetica', 'normal'); }   // advertencia en rojo: homologada con menos de 7,5 (autora, 06/12/2026)
     var extraObs = Math.max(0, lsObs.length - 3) * 7.4;     // cada renglón de más agranda el cuadro y baja las firmas
     negro(37.0, TS + 47.9 + extraObs, 574.9, TS + 48.6 + extraObs);
     negro(36.2, TS + 19.7, 37.0, TS + 48.6 + extraObs); negro(574.2, TS + 19.7, 574.9, TS + 48.6 + extraObs);
@@ -294,7 +297,8 @@
     texto('OBSERVACIONES:', xIni, yObs, 6.1, true);
     lsObs.forEach(function (l, i) {   // justificado: el espacio sobrante se reparte entre las palabras; el último renglón queda a la izquierda
       var xl = i === 0 ? x0 : xIni, wl = xFin - xl, y = yObs + i * 7.4, pal = l.split(' ');
-      if (i === lsObs.length - 1 || pal.length < 2) { texto(l, xl, y, 6.1, false); return; }
+      if (i >= nNorm) { texto(l, xl, y, 6.1, true, 'left', undefined, [179, 38, 30]); return; }
+      if (i === nNorm - 1 || pal.length < 2) { texto(l, xl, y, 6.1, false); return; }
       doc.setFont('helvetica', 'normal'); doc.setFontSize(6.1); doc.setTextColor(0, 0, 0);
       var sum = 0; pal.forEach(function (w) { sum += doc.getTextWidth(w); });
       var gap = (wl - sum) / (pal.length - 1), cx = xl;
@@ -312,6 +316,7 @@
     /* firmas */
     var f = o.firmas || {};
     function bloqueFirma(rol, f1, cx, x0, x1) {
+      if (invalido && f1) f1 = Object.assign({}, f1, { img: null, soloLinea: true, fecha: '' });   // sin firma: solo la línea y el cargo
       if (f1 && f1.img) {
         if (!f1.oculta) {                       // “oculta”: la vista previa la dibuja el usuario encima, con el mouse
           var g = geometriaFirma(rol, f1.w, f1.h, f1.pos);
@@ -341,7 +346,7 @@
     bloqueFirma('jefe', f.jefe, FIRMA_BASE.jefe.cx, FIRMA_BASE.jefe.cx - 80, FIRMA_BASE.jefe.cx + 80);
     bloqueFirma('decano', f.decano, FIRMA_BASE.decano.cx, FIRMA_BASE.decano.cx - 80, FIRMA_BASE.decano.cx + 80);
     /* QR de validación entre las dos firmas (autora, 05/12/2026): o.validacion = { QR: window.qrcode, enlace, codigo } */
-    var v = o.validacion;
+    var v = invalido ? null : o.validacion;
     if (v && v.QR && v.codigo) {
       try {
         var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
@@ -363,6 +368,16 @@
       } catch (err) {}
     }
     doc.balanceT = TS;                           // la pantalla lo necesita para ubicar la firma sobre la vista previa
+    /* Marca de agua grande «NO VÁLIDO» en cada página cuando el balance tiene una homologada con menos de 7,5 (autora, 06/12/2026) */
+    if (res.homBaja && res.homBaja.length) {
+      for (var pg = 1; pg <= doc.getNumberOfPages(); pg++) {
+        doc.setPage(pg); doc.saveGraphicsState();
+        doc.setGState(new doc.GState({ opacity: 0.22 }));
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(96); doc.setTextColor(179, 38, 30);
+        var wv = doc.getTextWidth('NO VÁLIDO'), ang = 52 * Math.PI / 180; doc.text('NO VÁLIDO', 306 - wv / 2 * Math.cos(ang), H / 2 + wv / 2 * Math.sin(ang), { angle: 52 });
+        doc.restoreGraphicsState(); doc.setTextColor(0, 0, 0);
+      }
+    }
     return doc;
   }
 

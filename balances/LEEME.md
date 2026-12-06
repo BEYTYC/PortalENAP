@@ -665,3 +665,20 @@ Las observaciones ya no dicen «La Facultad cuenta con el formato de homologaci�
 
 ### Asterisco en toda homologación agregada a mano (06/12/2026)
 Lo agregado como «Homologación» (del mismo programa o de Ciencias Navales) sale siempre con asterisco en la nota. Antes, en los programas de complementación (Administración, Ingeniería Naval…), lo que venía de Ciencias Navales quedaba sin marca.
+- Aviso de materia repetida corregido: cuenta solo las filas que aparecen en el balance con el mismo código cursado, no lo que sobra del SMA (antes podía decir «se encuentra 4 veces» de una materia que salía una sola vez).
+
+### Observaciones de homologadas: solo las novedades (06/12/2026)
+Si las homologadas no tienen novedad, las observaciones no dicen nada de ellas (el asterisco del PDF basta). Si la hay (menos créditos, nivel inferior, Curso Básico, o mismo programa / Ciencias Navales), la primera frase dice cuántas de las homologadas tienen cada una: «De las 9 asignaturas homologadas, 2 tienen menos créditos que el plan de estudios y 1 viene del Curso Básico.» Se quitó la lista de las homologadas de programas externos.
+Una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el mismo de otra fila; solo cuentan las filas que aparecen en el balance.
+
+### Diplomado de Actualización en balances vencidos ya creados (06/12/2026)
+En «Requisitos del balance vencido» sale el botón «Registrar Diplomado de Actualización» (periodo, acta de cierre y, en Navales e Infantería, la nota), y luego los datos con «Cambiar datos del Diplomado». Antes solo se pedía al crear el balance desde el SMA; un balance ya creado no tenía dónde registrarlo. Columnas de la tabla de revisión reajustadas para que quepan los códigos y «Diplomado Act.».
+
+### Balance no válido: homologada con menos de 7,5 o no identificada (06/12/2026)
+Si una homologada tiene nota menor a 7,500, o se marca con «No identificada» (cuando no aparece en las notas del programa de origen y no es de un programa externo), el balance queda no válido: la nota sale en rojo, el promedio dice «NO VÁLIDO», lleva la marca de agua grande «NO VÁLIDO», las observaciones muestran solo la advertencia en rojo, no lleva firmas ni QR y no se puede descargar hasta corregirlo. Se corrige quitando la homologada o la marca.
+
+## Homologaciones y asignaturas agregadas: guía por caso (06/12/2026)
+La tabla completa de cada caso (qué se pide, qué marca lleva y qué dicen las observaciones) está en `docs/modulos/certificados-y-balances.md`, sección «Balances: homologaciones y asignaturas agregadas, reglas por caso». Resumen: homologación `*` (nota ≥ 7,500; observaciones solo con novedad), fuera del SMA `+`, dirigida `#`, suficiencia `**` (≥ 8,000), Diplomado `ACT`. Una homologación menor a 7,5 o no identificada deja el balance no válido (rojo, sin promedio, marca de agua, sin firmas, sin descarga). Pendiente de construir: homologar pegando las notas del origen y eligiendo la asignatura, en Administración, Administración Marítima y Maestría en Gestión Logística.
+
+### Homologar eligiendo de las notas del origen (06/12/2026)
+En Administración, Administración Marítima y Maestría en Gestión Logística, al elegir «Homologación» desde el Curso Básico, el Curso Comando o cualquier programa distinto del propio (el externo a la ENAP y el mismo programa siguen como antes), el cuadro pide **pegar las notas del SMA** de ese origen. Sale una tarjeta con el programa y el número de asignaturas (con «×») y la lista para elegir: código, nombre, créditos, nota y periodo se copian de lo pegado y no se escriben. Las de nota menor a 7,500 y las que ya están en el balance salen bloqueadas. Si la historia pegada es de otra persona, se rechaza. La asignatura queda marcada como verificada (`verif`). Si el nombre elegido no se parece (ni en palabras ni en tema) al de la asignatura del plan, se avisa al Jefe de Programa antes de continuar: la diferencia sale solo en las observaciones enviadas al Decano, no en las del balance. Las notas explicativas del cuadro salen en azul claro.
