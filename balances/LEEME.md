@@ -607,3 +607,6 @@ Se quitó el texto bajo el título (incluido «Se aplicará a…»). Arriba va �
 
 ### Lo que genera la administradora sale a nombre del Jefe del programa (06/12/2026)
 Nada sale a nombre de la administradora: en un balance creado por ella el Jefe de Programa que aparece (firma, vista previa, PDF y observaciones) es el del programa; su historial dice «Administradora», sin su nombre. El nombre del Jefe se toma de Microsoft la primera vez que entra al módulo y se guarda en `_jefes.json`; mientras ese Jefe no haya entrado, el nombre queda en blanco (nunca el de la administradora). Si un programa tiene varios Jefes, sale el primero que entró; al abrirlo un Jefe del programa, firma él con su nombre. El grado del Jefe sale si ya quedó guardado en el balance.
+
+### Origen solo con los programas cargados (06/12/2026)
+En «Cargue fuera del SMA» (Origen) y «Asignatura dirigida» (Programa en el que se vio) la lista solo trae los programas cuyas notas están cargadas en el balance (los del SMA pegado, por programa o por periodo) más el propio programa. Homologación sigue con todos los programas.
