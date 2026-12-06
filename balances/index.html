@@ -305,7 +305,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
  .card.guardados>div:first-child>span:last-child>#f-periodo{flex:0 0 84px!important;width:84px}
  /* final de la lista: margen amplio debajo de la barra de acciones para que el último botón se vea completo aunque el navegador rebote (autora, 06/12/2026) */
  main{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}
- .card.guardados>.grupo{bottom:12px!important;padding-bottom:12px}
+ /* la barra de acciones va al final de la lista y no tapa las filas (autora, 06/12/2026) */
+ .card.guardados>.grupo{position:static!important;bottom:auto!important;padding-bottom:12px;border-top:1px solid var(--line)}
+ main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}
  .card.guardados .gd{flex-wrap:wrap;row-gap:6px;column-gap:8px;align-items:flex-start}
  /* fila: nombre con el estado y la fecha al lado; debajo, todos los botones en una línea (autora, 06/12/2026) */
  .card.guardados .gd>.chk{order:0;margin-top:3px}
