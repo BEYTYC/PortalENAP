@@ -209,3 +209,36 @@ test('titulo: «LOGÍSTICA APLICADA» sale en Title Case, con tildes y artículo
   assert.equal(M.titulo('LOGÍSTICA APLICADA'), 'Logística Aplicada');
   assert.equal(M.titulo('CÁLCULO II DE LA FÍSICA'), 'Cálculo II de la Física');
 });
+
+test('Curso Básico: se reconoce también por el programa del periodo y se informa que no es permitido', () => {
+  const f = (i, c, n) => `${i}\t${c}\t${n}\t3\t8\t8\t8\t8\t8,0\t0\t8,0`;
+  const txt = ['Programa\tMAESTRIA EN OCEANOGRAFIA Sem: 1', '2020 - 1 - CURSO BASICO DE COMANDO', f(1, 'NA1', 'Navegación'), f(2, 'NA2', 'Maniobras'), '2024 - 1 - MAESTRIA EN OCEANOGRAFIA', f(1, 'MAT1', 'Cálculo')].join('\n');
+  assert.deepEqual(M.filasCursoBasico(txt).nombres, ['Navegación', 'Maniobras']);
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const r = M.agregarNotas(e, txt, 't');
+  assert.equal(r.agregados, 1);
+  assert.equal(r.omitidos.length, 2);
+  assert.match(M.MSG_CURSO_BASICO, /homologaciones/);
+  assert.match(M.MSG_CURSO_BASICO, /observaciones/);
+});
+
+test('Maestría en Gestión Logística: lo cursado en la Especialización sale como homologación', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat');
+  const f = (i, x) => `${i}\t${x.cod}\t${x.nombre}\t${x.cred}\t8\t8\t8\t8\t8,0\t0\t8,0`;
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarNotas(e, ['Programa\tMAESTRIA GESTION LOGISTICA Sem: 1', '2023 - 1 - ESPECIALIZACION EN GESTION LOGISTICA 10 COHORTE', f(1, m[0]), f(2, m[1]), '2024 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE', f(1, m[3])].join('\n'), 't');
+  const ls = M.calcular(prog, e).lineas.filter(l => l.nota);
+  assert.equal(ls.filter(l => l.hom).length, 2);
+  assert.equal(ls.filter(l => !l.hom).length, 1);
+});
+
+test('agregarManual: la homologación guarda el motivo cuando es desde el mismo programa', () => {
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const r = M.agregarManual(e, { tipo: 'homologada', desde: 'Maestría en Oceanografía', motivo: 'Cohorte anterior', cod: 'X1', nombre: 'Y', crd: 3, nota: '8,000', periodo: '2024-1' }, 't');
+  assert.equal(r.ok, true);
+  assert.equal(e.manuales[0].motivo, 'Cohorte anterior');
+  assert.match(e.bitacora.slice(-1)[0].detalle, /motivo: Cohorte anterior/);
+});

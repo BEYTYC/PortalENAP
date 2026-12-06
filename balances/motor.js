@@ -348,6 +348,24 @@
       fase: j ? 'firmado' : 'borrador' };      // solo firma el Jefe de Programa
   }
 
+  /* Filas del Curso Básico de Comando dentro de lo pegado: por el nombre de la materia o porque el periodo (o la línea «Programa») dice Curso Básico. Devuelve {idx: {número de línea: nombre}} */
+  function filasCursoBasico(texto) {
+    var lns = String(texto || '').replace(/\r/g, '').split('\n'), idx = {}, progLinea = '', progPer = '', hayPer = false;
+    var esCBp = function (x) { return /curso\s+b[aá]sico/i.test(x || ''); };
+    lns.forEach(function (ln, i) {
+      var c = ln.split('\t').map(function (x) { return x.trim(); });
+      if (/^programa$/i.test(c[0])) { progLinea = c[1] || ''; return; }
+      var m = ln.match(/^\s*\d{4}\s*-\s*\d\s*-\s*(.+?)\s*$/);
+      if (RE_PERIODO.test(ln) && c.length === 1) { hayPer = true; progPer = m ? m[1] : ''; return; }
+      if (/^\d+$/.test(c[0]) && c.length >= 10) {
+        var ctx = hayPer && progPer ? progPer : progLinea;
+        if (RE_CURSO_BASICO.test(c[2] || '') || esCBp(ctx)) idx[i] = c[2] || c[1] || 'Curso Básico';
+      }
+    });
+    return { idx: idx, nombres: Object.keys(idx).map(function (k) { return idx[k]; }) };
+  }
+  var MSG_CURSO_BASICO = 'Las notas del Curso Básico no se pueden cargar pegando el SMA. Se incluyen como homologaciones («Agregar asignatura» → Homologada desde Básico) y aparecen como observaciones en el balance.';
+
   function agregarNotas(e, texto, quien) {
     var omitidos = [];
     if (!parseSMA(texto).identidad.programa) return { agregados: 0, omitidos: omitidos, rechazo: 'Copie todo el cuadro de notas del SMA desde el inicio, con el encabezado donde sale el programa.' };   // autora, 05/12/2026
@@ -356,9 +374,9 @@
       if (pn && !/maestr|especializ/i.test(pn) && /ingenier|administraci|ciencias\s+(nauticas|navales)|oceanografia\s+fisica|pregrado/i.test(pn))
         return { agregados: 0, omitidos: omitidos, rechazo: 'Esas notas son de un programa de pregrado (' + pSMA + '). En un posgrado no se cargan del SMA: agréguelas manualmente con «Agregar asignatura».' };
     }
-    var t = String(texto || '').split('\n').filter(function (ln) {   // el Curso Básico de Comando no se carga del SMA, se agrega a mano; solo aplica a lo que se pega ahora, no a balances ya creados (autora, 05/12/2026)
-      var c = ln.split('\t').map(function (x) { return x.trim(); });
-      if (/^\d+$/.test(c[0]) && c.length >= 10 && RE_CURSO_BASICO.test(c[2] || '')) { omitidos.push(c[2]); return false; }
+    var cb = filasCursoBasico(texto);   // el Curso Básico de Comando no se carga del SMA, se agrega a mano como homologación; solo aplica a lo que se pega ahora, no a balances ya creados (autora, 05/12/2026; también por programa del periodo, 06/12/2026)
+    var t = String(texto || '').replace(/\r/g, '').split('\n').filter(function (ln, i) {
+      if (cb.idx[i]) { omitidos.push(cb.idx[i]); return false; }
       return true;
     }).join('\n').trim();
     if (!t) return { agregados: 0, omitidos: omitidos };
@@ -440,8 +458,8 @@
     e.manuales = e.manuales || [];
     var id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     var tipo = dipl ? 'diplomado' : d.tipo === 'suficiencia' ? 'suficiencia' : d.tipo === 'homologada' ? 'homologada' : d.tipo === 'dirigida' ? 'dirigida' : 'manual';
-    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: (tipo === 'homologada' || tipo === 'manual' || tipo === 'dirigida') ? desde : '' });
-    if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'suficiencia' ? 'agregó asignatura por examen de suficiencia' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : tipo === 'dirigida' ? 'agregó asignatura dirigida' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde : tipo === 'dirigida' ? ' · vista en ' + desde : ''));;
+    e.manuales.push({ id: id, cod: cod, nombre: nombre, crd: crd, nota: Math.round(nota * 1000) / 1000, periodo: per || '', tipo: tipo, desde: (tipo === 'homologada' || tipo === 'manual' || tipo === 'dirigida') ? desde : '', motivo: tipo === 'homologada' ? String(d.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300) : '' });
+    if (!d.silencio) registrar(e, quien, tipo === 'homologada' ? 'agregó asignatura por homologación' : tipo === 'suficiencia' ? 'agregó asignatura por examen de suficiencia' : tipo === 'diplomado' ? 'agregó asignatura cubierta por Diplomado' : tipo === 'dirigida' ? 'agregó asignatura dirigida' : 'agregó asignatura cargada fuera del SMA', cod + ' ' + nombre + ' · ' + crd + ' créd. · ' + (dipl ? 'Diplomado, nota ' : 'nota ') + nota.toFixed(3) + (tipo === 'homologada' ? ' · desde ' + desde + (d.motivo ? ' · motivo: ' + String(d.motivo).replace(/\s+/g, ' ').trim().slice(0, 300) : '') : tipo === 'dirigida' ? ' · vista en ' + desde : ''));;
     return { ok: true, key: (per ? per : '0000 - ' + e.manuales.length) + '|' + normCode(cod) + '|m' + id };
   }
   function quitarManual(e, id, quien) {
@@ -851,7 +869,7 @@
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
             estado: okOpt ? 'ok' : 'perdida', cod: r.cod, nombre: nombre,
-            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key,
+            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
@@ -994,7 +1012,7 @@
     var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
     var ccpCiencias = function (l) { return CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.tipoMan === 'homologada' ? l.desde : (l.progOrigen || l.desde))); };
     /* Maestría en Gestión Logística: toda materia que el estudiante vio en la Especialización en (Gestión) Logística es homologada, también la que cruza directo por código (autora, 05/12/2026) */
-    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && (l.origen === 'codigo' || l.origen === 'equiv1' || l.origen === 'equiv2') && l.tipoMan === undefined && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen)); };
+    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && l.tipoMan === undefined && ['codigo', 'equiv1', 'equiv2', 'optativa', 'nombre', 'repetida', 'manual'].indexOf(l.origen) >= 0 && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen || l.progSMA)); };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
@@ -1041,7 +1059,7 @@
     normCode: normCode, normTexto: normTexto, titulo: titulo, fmtNota: fmtNota, fmtFecha: fmtFecha,
     promedioPonderado: promedioPonderado, parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, periodoActual: periodoActual, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nuevoEstado: nuevoEstado, registrar: registrar,
-    tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
+    tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
     agregarManual: agregarManual, quitarManual: quitarManual, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos

@@ -594,3 +594,16 @@ En el PDF, en la pantalla y en el cuadro de aprobación, la frase «…revisado 
 
 ### El Jefe del balance sin firmar es quien lo generó (06/12/2026)
 En un balance sin firmar, el nombre del Jefe de Programa que sale al pie (PDF, vista previa y tarjeta de firmantes) es el de quien lo generó (primer registro de la bitácora) y no el de quien lo abre. El grado se toma del que el creador tenía al guardar. Si no se puede saber quién lo generó, sale el de quien lo abre. Al firmar vale el nombre de quien firma.
+
+### Curso Básico no se carga pegando; Maestría en Logística (06/12/2026)
+Al pegar el SMA, las filas del Curso Básico se reconocen por el nombre de la materia o porque el periodo (o la línea «Programa») dice Curso Básico. Al pegar sale un aviso: no es permitido, se incluyen como homologaciones («Agregar asignatura» → Homologada desde Básico) y aparecen en las observaciones. Esas filas no se cargan; el resto del historial sí. Aplica al crear el balance y al agregar notas.
+En la Maestría en Gestión Logística, toda asignatura que viene de la Especialización en Logística (por código, equivalencia, nombre u optativa) se carga y se marca como homologación.
+
+### «Homologada desde» con todos los programas (06/12/2026)
+En «Agregar asignatura» → Homologación, Tipo y «Homologada desde» van en la misma línea, del mismo ancho. «Homologada desde» lista: Curso Básico, El mismo programa (el del balance), todos los programas de la ENAP, CCP y Programa externo a la ENAP. Con «Programa externo» se piden el nombre del programa y la universidad (se guardan como «Programa externo a la ENAP: programa - universidad»). Con «El mismo programa» se pide explicar el porqué (obligatorio; queda en la asignatura y en el historial del balance). La nota de homologaciones añade que cada una debe tener su formato de homologación.
+
+### Diálogo «Agregar asignatura manualmente» más limpio (06/12/2026)
+Se quitó el texto bajo el título (incluido «Se aplicará a…»). Arriba va «Todos los campos son obligatorios» y la nota de homologaciones («Se admite cada asignatura…»), antes de los campos.
+
+### Lo que genera la administradora sale a nombre del Jefe del programa (06/12/2026)
+Nada sale a nombre de la administradora: en un balance creado por ella el Jefe de Programa que aparece (firma, vista previa, PDF y observaciones) es el del programa; su historial dice «Administradora», sin su nombre. El nombre del Jefe se toma de Microsoft la primera vez que entra al módulo y se guarda en `_jefes.json`; mientras ese Jefe no haya entrado, el nombre queda en blanco (nunca el de la administradora). Si un programa tiene varios Jefes, sale el primero que entró; al abrirlo un Jefe del programa, firma él con su nombre. El grado del Jefe sale si ya quedó guardado en el balance.
