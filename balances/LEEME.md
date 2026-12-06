@@ -628,3 +628,6 @@ Se quita «CCP» de la lista. El orden termina en maestrías, Curso Básico, Cur
 
 ### Nombre de la Especialización en Logística (06/12/2026)
 El programa se muestra como «Especialización en Logística» (antes «Especialización en Gestión Logística»). El nombre anterior queda como alias, así que el SMA y los balances ya guardados se siguen reconociendo.
+
+### «Diplomado Act.» por asignatura (06/12/2026)
+Cuando el balance tiene registrado el Diplomado de Actualización, junto a «Equiv.» de cada asignatura sin nota sale el botón «✓ Diplomado Act.» (y «✓ Diplomado Act. a todas las que faltan» en el cuadro de requisitos). La asignatura queda como actualizada por el Diplomado: **suma sus créditos al total** (`e.dipAct`), **no tiene nota y no entra en el promedio ponderado**; el chip dice «Diplomado Act.» y el botón pasa a «Quitar». En el PDF la nota sale como «ACT» y abajo la leyenda «ACT Asignatura actualizada con el Diplomado de Actualización, sin nota. (N)». En OBSERVACIONES: «N asignaturas fueron actualizadas por el Diplomado de Actualización (nombres; X créditos). Sus créditos suman al total y no entran en el promedio ponderado.» Se ajustaron los anchos de las columnas «Estado» y de acciones para que los dos botones quepan en una línea.
