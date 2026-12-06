@@ -356,3 +356,13 @@ test('balance no válido: la advertencia en rojo también dice las asignaturas r
   M.marcarNoIdentificada(e, e.manuales[0].id, true, 't');
   assert.match(M.calcular(prog, e).obsRoja, /^No se pudo identificar/);
 });
+
+test('homologada desde institución externa: sale en observaciones', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Administracion.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.find(i => i.kind === 'mat');
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Programa externo a la ENAP: Gerencia - Univ X', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '9,000', periodo: '2024 - 1' }, 't');
+  assert.match(M.calcular(prog, e).notasAuto.join('\n'), /viene de una institución externa a la ENAP/);
+});

@@ -1081,6 +1081,7 @@
     if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios'));
     if (nInf) nov.push(parte(nInf, 'viene de un nivel inferior', 'vienen de un nivel inferior'));
     if (nCB) nov.push(parte(nCB, 'viene del Curso Básico', 'vienen del Curso Básico'));
+    if (homExt.length) nov.push(parte(homExt.length, 'viene de una institución externa a la ENAP', 'vienen de instituciones externas a la ENAP'));   // las de institución externa también se observan (autora, 06/12/2026)
     if (nMis) nov.push(parte(nMis, 'es del mismo programa o de Ciencias Navales', 'son del mismo programa o de Ciencias Navales'));
     if (nov.length) gExt.push((uno ? 'La asignatura homologada ' : 'De las ' + hom.length + ' asignaturas homologadas, ') + (nov.length > 1 ? nov.slice(0, -1).join(', ') + ' y ' + nov[nov.length - 1] : nov[0]) + '.');
     /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
