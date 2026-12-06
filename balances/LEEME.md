@@ -650,3 +650,9 @@ Al pegar el SMA en «Notas del SMA» ya no se muestra el texto crudo: sale una t
 
 ### Frase de validación en todos los balances (06/12/2026)
 La constancia de cierre de las observaciones dice siempre: «El balance académico, junto con el plan de estudio y todas las observaciones aquí plasmadas, fueron revisadas y validadas por el Jefe de Programa.» (en el PDF sigue con el programa y el nombre de quien valida). Reemplaza las dos frases anteriores, con y sin ajustes.
+
+### Origen en cargue por fuera y asignatura dirigida; tarjetas de notas con «×»; tabla de revisión (06/12/2026)
+- «Programa de origen» (cargue por fuera) y «Programa en el que se vio» (asignatura dirigida) siempre incluyen Ciencias Navales para Oficiales Navales cuando el balance es de Administración Marítima, Ingeniería Naval, Ingeniería Electrónica u Oceanografía Física, y Ciencias Navales para Oficiales de Infantería de Marina cuando es de Administración.
+- Las tarjetas de las notas pegadas del SMA llevan una «×» para quitar ese historial. Se eliminaron los botones «Ver y editar el texto» y «Quitar y pegar otro»: debajo de las tarjetas queda un cuadro pequeño para pegar el siguiente historial enseguida, sin pulsar nada.
+- Tabla de revisión: columnas redistribuidas (nombres del pénsum más anchos, Estado más angosto); se ensanchan solo si aparecen estados más largos.
+- Observaciones: si una materia agregada a mano ya estaba en el balance (mismo código) y sale repetida, queda dicho «La asignatura X se encuentra dos veces en el balance.».

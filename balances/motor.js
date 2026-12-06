@@ -1062,6 +1062,14 @@
     if (actD.length) { var crAct = actD.reduce(function (a, l) { return a + (l.cred || 0); }, 0); gIrr.push(actD.length === 1 ? 'Una asignatura fue actualizada por el Diplomado de Actualización (' + nm(actD[0]) + '; ' + crAct + (crAct === 1 ? ' crédito' : ' créditos') + '). Sus créditos suman al total y no entra en el promedio ponderado.' : actD.length + ' asignaturas fueron actualizadas por el Diplomado de Actualización (' + actD.map(nm).join(', ') + '; ' + crAct + ' créditos). Sus créditos suman al total y no entran en el promedio ponderado.'); }
     if (dp.length) gIrr.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura validada con el Diplomado de Actualización, por no haber sido cursada por el estudiante' : 'asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante') + ' (' + dp.map(nm).join(', ') + ').');
     if (dp.length) gIrr.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
+    /* Una materia agregada a mano que ya estaba en el balance sale dos veces: queda dicho en las observaciones (autora, 06/12/2026) */
+    var porCod = {};
+    todos.forEach(function (r) { var k = normCode(r.cod || ''); if (!k) return; (porCod[k] = porCod[k] || []).push(r); });
+    Object.keys(porCod).forEach(function (k) {
+      var g = porCod[k]; if (g.length < 2 || !g.some(function (r) { return r.manual; })) return;
+      var nmb = titulo(String((g.filter(function (r) { return r.manual; })[0] || g[0]).nombre || '').trim()) || k;
+      notasAuto.push('La asignatura ' + k + ' ' + nmb + ' se encuentra ' + (g.length === 2 ? 'dos veces' : g.length + ' veces') + ' en el balance.');
+    });
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
     if (hom.length) notasAuto.push('La Facultad cuenta con el formato de homologación de cada caso.');   // autora, 06/12/2026: con homologaciones, el balance deja dicho que la Facultad tiene el formato
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');

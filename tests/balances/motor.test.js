@@ -274,3 +274,16 @@ test('Diplomado de Actualización: la nota solo la guardan Ciencias Navales e In
   assert.equal(nav.requisitos.diplomado, true);
   assert.equal(M.diplomadoConNota('cn-infanteria'), true); assert.equal(M.diplomadoConNota('mae-logistica'), false);
 });
+
+test('una materia agregada a mano que ya estaba en el balance queda dicha en las observaciones', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat');
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const d = { silencio: true, tipo: 'manual', desde: 'Maestría en Ingeniería Naval', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' };
+  M.agregarManual(e, d, 't');
+  assert.doesNotMatch(M.calcular(prog, e).notasAuto.join('\n'), /se encuentra dos veces/);
+  M.agregarManual(e, Object.assign({}, d, { periodo: '2024 - 2' }), 't');
+  assert.ok(M.calcular(prog, e).notasAuto.some(x => /se encuentra dos veces en el balance\./.test(x) && x.includes(m[0].cod)));
+});

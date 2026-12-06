@@ -241,7 +241,7 @@ input[type=checkbox]{padding:0;box-shadow:none}
 .np-ic{display:flex;color:#2f6fb3;background:#eaf2fa;border-radius:9px;padding:7px}
 .np-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.np-tx b{font-size:13px;color:#16365c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np-tx span{font-size:12px;color:var(--mute)}
 .np-n{display:flex;flex-direction:column;align-items:center;font-size:18px;font-weight:700;color:#1f4f82;line-height:1}.np-n small{font-size:10px;font-weight:500;color:var(--mute);margin-top:2px}
-.np-pie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.np-x{border:0;background:transparent;color:#7b8da3;font-size:20px;line-height:1;width:26px;height:26px;border-radius:7px;cursor:pointer;flex:none}.np-x:hover{background:#eaf2fa;color:#1f4f82}#f-notas{box-sizing:border-box}
 </style>
 <style id="sin-desplazamiento-lateral">
 /* Móvil: la página nunca se desplaza hacia los lados */
@@ -1020,7 +1020,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     });
   }
   function crear() {
-    var texto = S.form.notas;
+    var texto = [S.form.notas, S.form.pend].filter(Boolean).join('\n');
     if (!S.form.programaId || !PR.porId(S.form.programaId)) { S.formErr = ['Elija el programa del que se gradúa el estudiante.']; S.formAv = null; render(); return; }
     if (!texto.trim()) { S.formErr = ['Pegue el historial del SMA.']; S.formAv = null; render(); return; }
     var meta = PR.porId(S.form.programaId);                   // el programa lo elige el jefe: hay estudiantes homologados y el SMA no sirve para saberlo
@@ -1098,7 +1098,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       }).then(function () {
         if (!nuevos.length) { S.avance = null; S.formAv = errores; render(); return; }
         if (nuevos.length === 1 && !errores.length) {
-          S.form.notas = '';
+          S.form.notas = ''; S.form.pend = '';
           return abrir(nuevos[0], 'revision').then(function () {
             S.avance = null;
             render();
@@ -1106,7 +1106,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         }
         S.avance = null;
         S.sel = {}; nuevos.forEach(function (e) { S.sel[claveEstado(e)] = true; });
-        S.form.notas = ''; S.formAv = (errores.length ? ['No se crearon:'].concat(errores) : []).concat(msgCB ? [msgCB] : []); if (!S.formAv.length) S.formAv = null;
+        S.form.notas = ''; S.form.pend = ''; S.formAv = (errores.length ? ['No se crearon:'].concat(errores) : []).concat(msgCB ? [msgCB] : []); if (!S.formAv.length) S.formAv = null;
         S.grupo.msg = unidos.length ? { t: 'warn', x: 'Se tomó como la misma persona (mismo nombre): ' + unidos.join('; ') + '. Verifique el documento.' } : null;
         render();
       });
@@ -1131,7 +1131,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (!si) return;
       Promise.resolve(hay ? guardarAjustesFirmas() : null).then(function () { return hay ? guardar() : null; }).then(refrescarGuardados).then(function () {
         S.est = null; S.prog = null; S.res = null; S.fs = null; S.ver = null; S.msg = null; S.formErr = null; S.formAv = null; S.filtro = 'todas';
-        S.form.notas = ''; S.sel = {}; S.grupo.msg = null; S.editDecano = false; S.vista = 'inicio'; render();
+        S.form.notas = ''; S.form.pend = ''; S.sel = {}; S.grupo.msg = null; S.editDecano = false; S.vista = 'inicio'; render();
       });
     });
   }
@@ -1872,8 +1872,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var r = resumenPegado(S.form.notas), tot = r.reduce(function (a, x) { return a + x.n; }, 0);
     var ic = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>';
     return '<div class="notas-pegadas"><div class="np-cab"><span class="lbl">Notas del SMA pegadas</span><span class="np-tot">' + (r.length === 1 ? '1 historial' : r.length + ' historiales') + ' · ' + tot + (tot === 1 ? ' asignatura' : ' asignaturas') + '</span></div>' +
-      '<div class="np-lista">' + (r.length ? r.map(function (x) { return '<div class="np-it"><span class="np-ic">' + ic + '</span><div class="np-tx"><b>' + (h(x.nombre) || 'Estudiante sin identificar') + '</b><span>' + (h(x.programa) || 'Programa no identificado') + '</span></div><span class="np-n">' + x.n + '<small>' + (x.n === 1 ? 'asignatura' : 'asignaturas') + '</small></span></div>'; }).join('') : '<div class="np-it"><div class="np-tx"><b>Se pegó texto, pero no se reconoce como historial del SMA</b><span>Copie el cuadro completo desde el encabezado «Historia Academica».</span></div></div>') + '</div>' +
-      '<div class="np-pie"><button type="button" class="btn sm" data-act="notas-ver">Ver y editar el texto</button><button type="button" class="btn sm" data-act="notas-quitar">Quitar y pegar otro</button></div></div>';
+      '<div class="np-lista">' + r.map(function (x, i) { return '<div class="np-it"><span class="np-ic">' + ic + '</span><div class="np-tx"><b>' + (h(x.nombre) || 'Estudiante sin identificar') + '</b><span>' + (h(x.programa) || 'Programa no identificado') + '</span></div><span class="np-n">' + x.n + '<small>' + (x.n === 1 ? 'asignatura' : 'asignaturas') + '</small></span><button type="button" class="np-x" data-act="notas-x" data-i="' + i + '" title="Quitar este historial" aria-label="Quitar este historial">×</button></div>'; }).join('') + '</div>' +
+      '<textarea id="f-notas" spellcheck="false" rows="2" placeholder="Pegue aquí el siguiente historial del SMA" style="min-height:46px;flex:none">' + h(S.form.pend || '') + '</textarea></div>';
   }
   function vInicio() {
     var f = S.form, guard = S.guardados, nSel = clavesSel().length, adm = !!S.sesion.admin, progs = [];
@@ -1892,7 +1892,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
       '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1.4 1 230px;min-width:200px"><span class="lbl">Programa del que se gradúa</span><select id="f-programaId" style="margin-top:4px"><option value="">Elija el programa…</option>' + programasDeSesion().map(function (m) { return '<option value="' + h(m.id) + '"' + (f.programaId === m.id ? ' selected' : '') + '>' + h(m.nombre) + '</option>'; }).join('') + '</select></label>' +
       vSelPensum() + '</div>' +
-      ((S.form.notas || '').trim() && !S.form.verNotas ? vNotasPegadas() : '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>') +
+      ((S.form.notas || '').trim() ? vNotasPegadas() : '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.pend || '') + '</textarea>') +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (esAdmin() ? '<button class="btn" data-act="quitar-firmas-admin" title="Quita las firmas puestas con la cuenta de la administradora">Quitar mis firmas</button>' : '') + (enPruebas() ? '<button class="btn" data-act="pruebas-copiar" title="Copia los balances reales a la carpeta de pruebas, sin firmas; los reales no se tocan"' + (S.creando ? ' disabled' : '') + '>Copiar balances reales a pruebas</button>' : '') + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
@@ -2025,7 +2025,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:7%"><col style="width:16%"><col style="width:7%"><col style="width:16%"><col style="width:5%"><col style="width:6%"><col style="width:4.5%"><col style="width:18%"><col style="width:20.5%"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6%"><col style="width:21%"><col style="width:6%"><col style="width:21%"><col style="width:4.5%"><col style="width:6%"><col style="width:4.5%"><col style="width:14%"><col style="width:17%"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
@@ -3095,6 +3095,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var l = [], propio = S.est && PR.porId(S.est.programaId);
     if (propio) l.push(propio.nombre);
     try { M.unirSMA(S.est.textos).registros.forEach(function (r) { [r.progPeriodo, r.prog].forEach(function (t) { var d = t && PR.porTextoSMA(String(t)); if (d && l.indexOf(d.nombre) < 0) l.push(d.nombre); }); }); } catch (e) {}
+    /* Siempre sale el programa de Ciencias Navales de donde vienen: Oficiales Navales para Administración Marítima, Ingeniería Naval, Electrónica y Oceanografía Física; Oficiales de Infantería de Marina para Administración (autora, 06/12/2026) */
+    var cnId = S.est && ({ 'administracion-maritima': 'cn-navales', 'ing-naval': 'cn-navales', 'ing-electronica': 'cn-navales', 'oceanografia-fisica': 'cn-navales', 'administracion': 'cn-infanteria' })[S.est.programaId], cnP = cnId && PR.porId(cnId);
+    if (cnP && l.indexOf(cnP.nombre) < 0) l.push(cnP.nombre);
     return l;
   }
   function desdeProgramaHtml(f) {
@@ -3389,8 +3392,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         : { kind: 'bloque', id: nuevoIdPe('bloque'), area: ult, label: '', req: 0 });
       renderPensum(true); return;
     }
-    if (act === 'notas-ver') { S.form.verNotas = true; render(); var nv = $('#f-notas'); if (nv) nv.focus(); return; }
-    if (act === 'notas-quitar') { S.form.notas = ''; S.form.verNotas = false; S.form.progAuto = ''; S.formErr = null; S.formAv = null; render(); var nq = $('#f-notas'); if (nq) nq.focus(); return; }
+    if (act === 'notas-x') { var bl = M.separarHistorias(S.form.notas); bl.splice(+t.getAttribute('data-i'), 1); S.form.notas = bl.join('\n'); if (!bl.length) S.form.progAuto = ''; render(); var nx = $('#f-notas'); if (nx) nx.focus(); return; }
     if (act === 'crear') crear();
     else if (act === 'guardar-volver') guardarVolver();
     else if (act === 'sma-abrir') { if (!bloqueado()) { S.modal = { tipo: 'sma', texto: '', err: null }; render(); } }
@@ -3649,11 +3651,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'b-personas') { S.busca = t.value; var pb = t.selectionStart; render(); var qb = $('#b-personas'); if (qb) { qb.focus(); qb.setSelectionRange(pb, pb); } return; }
     if (t.id === 'modal-q') { S.modal.q = t.value; var pos = t.selectionStart; render(); var q = $('#modal-q'); q.focus(); q.setSelectionRange(pos, pos); }
     if (t.id === 'f-notas') {
-      var antes = (S.form.notas || '').length; S.form.notas = t.value;
-      var pegado = (ev.inputType === 'insertFromPaste') || (t.value.length - antes > 40);
-      var mostrarTarjeta = pegado && /Historia\s+Acad|Periodo\s+Actual|\bPrograma\b/i.test(t.value);
-      try { var ncb = M.filasCursoBasico(t.value).nombres.length; if (ncb && !S.form.cbAvisado) { S.form.cbAvisado = true; aviso('Curso Básico no permitido', M.MSG_CURSO_BASICO + '\n\nEsas filas no se cargarán.'); } else if (!ncb) S.form.cbAvisado = false; } catch (e) {}
-      var mp = t.value.match(/(?:^|\n)\s*Programa\s*\t+\s*([^\n\t]+)/i) || t.value.match(/(?:^|\n)\s*Programa[ \t]{2,}([^\n\t]+)/i);   // al pegar la historia académica se reconoce el programa (autora, 01/12/2026)
+      var antes = (S.form.pend || '').length, txt = t.value;   // lo pegado pasa a tarjeta y el cuadro queda libre para pegar el siguiente enseguida (autora, 06/12/2026)
+      var pegado = (ev.inputType === 'insertFromPaste') || (txt.length - antes > 40);
+      var mostrarTarjeta = pegado && /Historia\s+Acad|Periodo\s+Actual|\bPrograma\b/i.test(txt);
+      if (mostrarTarjeta) { S.form.notas = S.form.notas ? S.form.notas + '\n' + txt : txt; S.form.pend = ''; t.value = ''; } else S.form.pend = txt;
+      try { var ncb = M.filasCursoBasico(txt).nombres.length; if (ncb && !S.form.cbAvisado) { S.form.cbAvisado = true; aviso('Curso Básico no permitido', M.MSG_CURSO_BASICO + '\n\nEsas filas no se cargarán.'); } else if (!ncb) S.form.cbAvisado = false; } catch (e) {}
+      var mp = txt.match(/(?:^|\n)\s*Programa\s*\t+\s*([^\n\t]+)/i) || txt.match(/(?:^|\n)\s*Programa[ \t]{2,}([^\n\t]+)/i);   // al pegar la historia académica se reconoce el programa (autora, 01/12/2026)
       if (mp) {
         var pd = PR.porTextoSMA(mp[1].replace(/\s*Sem:.*$/i, '').trim()), clave = pd && pd.id;
         if (pd && PR.estaActivo(pd) && S.form.progAuto !== clave) {
@@ -3661,7 +3664,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           if (S.form.programaId !== pd.id) { S.form.programaId = pd.id; S.form.pensumId = ''; S.form.nivel = pd.nivel; var pos2 = t.selectionStart; render(); var n2 = $('#f-notas'); if (n2) { n2.focus(); n2.setSelectionRange(pos2, pos2); } }
         }
       }
-      if (mostrarTarjeta) { S.form.verNotas = false; render(); return; }
+      if (mostrarTarjeta) { render(); var nn = $('#f-notas'); if (nn) nn.focus(); return; }
     }
     if (t.getAttribute && t.getAttribute('data-mb') && S.mb) {
       var ki = t.getAttribute('data-mb'), fi = t.getAttribute('data-r') ? mbFila(t.getAttribute('data-r')) : null;
