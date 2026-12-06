@@ -266,7 +266,7 @@ async function enviarPendientesDelLote(loteId, opciones) {
 
 
 /* ------------------------------ Copia en OneDrive de programacion.ditic ------------------------------
-   Cada certificado emitido se copia también a "Promedios Académicos/<año>/<año-periodo>/<archivo>.pdf" en el OneDrive de
+   Cada certificado emitido se copia también a "Promedios Académicos/<año>/<año-periodo>/<programa>/<estudiante>/<archivo>.pdf" en el OneDrive de
    programacion.ditic@enap.edu.co, en la misma carpeta donde están "Concesiones Especiales" y "Titulación" (se busca esa carpeta;
    si no se encuentra se usa PROMEDIOS_ONEDRIVE_RUTA o la raíz). Es una copia: si falla, la emisión no se detiene. */
 const DUENO_COPIA = 'programacion.ditic@enap.edu.co', CARPETA_COPIA = 'Promedios Académicos';
@@ -288,7 +288,8 @@ async function copiarAOneDrive(codigo, reg, buf) {
     const f = new Date(Date.now() - 5 * 3600 * 1000), anio = f.getUTCFullYear(), per = f.getUTCMonth() < 7 ? 1 : 2;   /* hora de Colombia; ene–jul = periodo 1 */
     const limpioNombre = (t) => String(t || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
     const nombre = limpioNombre(`${reg.apellidos || ''} ${reg.nombres || ''}`) || 'SIN NOMBRE';
-    const carpeta = [await carpetaPadreCopia(), CARPETA_COPIA, String(anio), `${anio}-${per}`, nombre].filter(Boolean).join('/');
+    const programa = limpioNombre(reg.programa) || 'Sin programa';   // dentro del periodo, una carpeta por programa (autora, 05/12/2026)
+    const carpeta = [await carpetaPadreCopia(), CARPETA_COPIA, String(anio), `${anio}-${per}`, programa, nombre].filter(Boolean).join('/');
     const subir = async (archivo, datos, tipo) => {
       const r = await g(`/users/${encodeURIComponent(DUENO_COPIA)}/drive/root:/${encRuta(carpeta + '/' + archivo)}:/content?@microsoft.graph.conflictBehavior=replace`, { method: 'PUT', body: datos, headers: { 'Content-Type': tipo } });
       if (!r.ok) throw new Error(`OneDrive ${r.status}: ${(await r.text()).slice(0, 160)}`);

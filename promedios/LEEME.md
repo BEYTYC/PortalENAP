@@ -17,3 +17,5 @@ El inicio vuelve a ser el original (03/12/2026): cuatro tarjetas, sin avisos ni 
 Ninguna cédula, balance ni certificado entra al repo. Acceso: Estadística (`jestadisticaplen@`) y usuarios agregados en Ajustes; el servidor lo verifica contra el token.
 Los correos del Portal comparten el diseño de `api/_correo-portal.js`. Los balances firmados generan el promedio con la cédula verificada (ver `docs/modulos/certificados-y-balances.md`).
 Para Solicitud de Grado: acción `consulta` (`cedula`, opcional `programaId`) devuelve el promedio emitido.
+
+Carpeta Promedios Académicos (05/12/2026): dentro de cada periodo, una carpeta por programa y dentro la de cada estudiante (certificado, cédula y balance). Lo copiado antes de este cambio queda donde estaba.
