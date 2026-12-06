@@ -1067,7 +1067,7 @@
       sinId.length ? ('No se pudo identificar la homologación de ' + plural(sinId.length, 'la asignatura ', 'las asignaturas ') + sinId.map(nm).join(', ') + ': ' + plural(sinId.length, 'no aparece', 'no aparecen') + ' en las notas del programa de origen y ' + plural(sinId.length, 'no es', 'no son') + ' de un programa externo.') : '',
       'Por eso este balance no es válido y no se calcula el promedio ponderado.'].filter(Boolean).join(' ') : '';  suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === 'dirigida' && !l.hom && !l.suf) l.dirigida = true; });   // asignatura dirigida: se marca con # en el PDF y no entra en observaciones (autora, 05/12/2026)
-    porOrigen(disc.filter(function (l) { return l.hom; })).forEach(function (g) { gCred.push((g.ls.length === 1 ? 'Se homologó una asignatura' : 'Se homologaron ' + g.ls.length + ' asignaturas') + (g.o ? ', proveniente' + (g.ls.length === 1 ? '' : 's') + ' ' + g.o.replace(/^el /, 'del ').replace(/^(?!del )/, 'de ') + ',' : '') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + g.ls.map(nmCr).join(', ') + ').'); });   // redacción de la autora, 05/12/2026
+    /* Las homologadas con menos créditos, del Curso Básico, de nivel inferior o de institución externa se dicen una sola vez, en el resumen, con la asignatura entre paréntesis (autora, 06/12/2026) */
     /* Con menos créditos pero SIN marca de homologada (equivalencia o código editado): no se dice «homologó», para que las observaciones cuadren con el pie del PDF (*) (autora, 05/12/2026) */
     var discEq = disc.filter(function (l) { return !l.hom; });
     if (discEq.length) gCred.push((discEq.length === 1 ? 'Se registró una asignatura por equivalencia' : 'Se registraron ' + discEq.length + ' asignaturas por equivalencia') + ' con un número de créditos inferior al establecido en el plan de estudios vigente (' + discEq.map(nmCr).join(', ') + ').');
@@ -1078,14 +1078,15 @@
     var nCred = hom.filter(function (l) { return disc.indexOf(l) >= 0; }).length, nCB = hom.filter(function (l) { return cb.indexOf(l) >= 0; }).length, nInf = homoIrr.filter(function (l) { return cb.indexOf(l) < 0; }).length, nMis = hom.filter(esMismoProg).length;
     var uno = hom.length === 1, nov = [];
     var parte = function (n, sing, plu) { return uno ? sing : n + ' ' + (n === 1 ? sing : plu); };
-    if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios'));
-    if (nInf) nov.push(parte(nInf, 'viene de un nivel inferior', 'vienen de un nivel inferior'));
-    if (nCB) nov.push(parte(nCB, 'viene del Curso Básico', 'vienen del Curso Básico'));
-    if (homExt.length) nov.push(parte(homExt.length, 'viene de una institución externa a la ENAP', 'vienen de instituciones externas a la ENAP'));   // las de institución externa también se observan (autora, 06/12/2026)
-    if (nMis) nov.push(parte(nMis, 'es del mismo programa o de Ciencias Navales', 'son del mismo programa o de Ciencias Navales'));
+    var pr = function (ls, f) { return ' (' + ls.map(f).join('; ') + ')'; };
+    var lCred = hom.filter(function (l) { return disc.indexOf(l) >= 0; }), lInf = homoIrr.filter(function (l) { return cb.indexOf(l) < 0; }), lCB = hom.filter(function (l) { return cb.indexOf(l) >= 0; });
+    if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios') + pr(lCred, nmCr));
+    if (nInf) nov.push(parte(nInf, 'viene de un nivel inferior', 'vienen de un nivel inferior') + pr(lInf, function (l) { return nm(l) + (origen(l) ? ', desde ' + origen(l) : ''); }));
+    if (nCB) nov.push(parte(nCB, 'viene del Curso Básico', 'vienen del Curso Básico') + pr(lCB, nm));
+    if (homExt.length) nov.push(parte(homExt.length, 'viene de una institución externa a la ENAP', 'vienen de instituciones externas a la ENAP') + pr(homExt, nm));   // las de institución externa también se observan (autora, 06/12/2026)
+    if (nMis) nov.push(parte(nMis, 'es del mismo programa o de Ciencias Navales', 'son del mismo programa o de Ciencias Navales'));   // cada una tiene su frase con la razón del Jefe
     if (nov.length) gExt.push((uno ? 'La asignatura homologada ' : 'De las ' + hom.length + ' asignaturas homologadas, ') + (nov.length > 1 ? nov.slice(0, -1).join(', ') + ' y ' + nov[nov.length - 1] : nov[0]) + '.');
     /* Homologadas, exámenes de suficiencia y asignaturas por fuera del SMA ya no van en observaciones: se marcan en el PDF (*, **, +). Solo se observa lo que no se puede dejar pasar (autora, 05/12/2026) */
-    porOrigen(homoIrr).forEach(function (g) { gIrr.push(irrFrase(g.ls, g.o || 'otro programa o curso')); });
     if (distinto.length) gIrr.push('El balance contiene ' + (distinto.length === 1 ? 'una asignatura homologada cuya denominación no es similar a la de la asignatura del plan de estudios' : 'asignaturas homologadas cuyas denominaciones no son similares a las de las asignaturas del plan de estudios') + ' (' + distinto.map(function (l) { return l.nombreVig + ', homologada por «' + cursadoDe(l) + '»'; }).join('; ') + ').');
     /* El Diplomado de Actualización no es una homologación: valida las asignaturas que el estudiante no vio (autora, 05/12/2026) */
     var actD = lineas.filter(function (l) { return !l.absorbida && l.actDipl; });

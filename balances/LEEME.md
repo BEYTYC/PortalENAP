@@ -688,3 +688,6 @@ Una asignatura de un programa externo a la ENAP sí puede homologarse por segund
 
 ### Homologadas de institución externa en observaciones (06/12/2026)
 La primera frase de las observaciones sobre homologadas ahora también cuenta las que vienen de una institución externa a la ENAP («viene de una institución externa a la ENAP»), junto con las de menos créditos, nivel inferior, Curso Básico y mismo programa.
+
+### Observaciones de homologadas sin repetir (06/12/2026)
+La primera frase de las observaciones dice cuántas homologadas tienen cada novedad y entre paréntesis cuál es (menos créditos con el detalle, nivel inferior, Curso Básico, institución externa). Ya no hay una segunda frase que repita lo mismo («Se homologó una asignatura desde…»). Las del mismo programa o Ciencias Navales conservan su frase propia, con la razón del Jefe.
