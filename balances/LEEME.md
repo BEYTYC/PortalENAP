@@ -523,3 +523,6 @@ En la observación del PDF, la primera palabra va en mayúscula solo si es un gr
 
 ### Más grados militares (06/12/2026)
 Se agregaron TK, S1, S2 y S3 (SV ya estaba) a la lista de grados que van en mayúscula en el nombre de quien valida.
+
+### Grados sugeridos en el cuadro de firmas (06/12/2026)
+Los campos «Grado» (cuadro de firmas y edición de firmante) ofrecen una lista de sugerencias: CN, CF, CC, TN, TF, TK, TCCIM, MYCIM, TECIM, STCIM, SP, S2, S3, PD, OD, DO, DV, DC. El campo sigue siendo opcional y también se puede escribir otro grado. TCCIM, MYCIM, TECIM, STCIM y DC se agregaron a los grados que van en mayúscula en la observación del PDF.
