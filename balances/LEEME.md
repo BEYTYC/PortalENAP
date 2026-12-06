@@ -538,3 +538,6 @@ El cambio de la vista previa para el celular (#1485) dejó un comentario en la m
 - Cada fila: nombre y programa a la izquierda, el estado al lado y la fecha debajo del estado; todos los botones juntos en la línea de abajo.
 - Se redujeron los márgenes laterales para usar más ancho de pantalla.
 - Margen inferior de 200 px y barra de acciones 12 px por encima del borde, para ver completo el final de la lista.
+
+### La barra de acciones ya no tapa la lista en el celular (06/12/2026)
+En el celular, la barra Excel / Descargar en ZIP / Enviar al Decano / Firmar queda al final de la lista, sin flotar encima de las filas (antes tapaba los botones de las últimas filas visibles).
