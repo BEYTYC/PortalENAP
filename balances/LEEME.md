@@ -585,3 +585,6 @@ Al salir de la lista (vista previa, revisión, firmas) se recuerda hasta dónde 
 
 ### Observación del PDF: «Jefe de Programa de …» (06/12/2026)
 La observación dice «…validado por el Jefe de Programa de Administración Marítima - DV NOMBRE.» (antes sin el «de»).
+
+### Vista previa en el celular: hoja completa (06/12/2026)
+En el celular la vista previa muestra la hoja completa ajustada al ancho de la pantalla (antes salía cortada y con desplazamiento lateral). Se dibuja con más resolución para poder acercar con los dedos.
