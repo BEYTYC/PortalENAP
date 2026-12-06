@@ -197,6 +197,7 @@ td.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .modal .box{background:#fff;border-radius:12px;width:min(760px,94vw);max-height:84vh;display:flex;flex-direction:column;border-top:4px solid var(--gold)}
 .modal .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
 .modal .bd{overflow:auto}
+.tabcuentas{scrollbar-width:auto}.tabcuentas::-webkit-scrollbar{width:12px}.tabcuentas::-webkit-scrollbar-thumb{background:#b9c8dc;border-radius:8px;border:3px solid #fff}.tabcuentas::-webkit-scrollbar-track{background:#f1f5fa}
 .modal input.q{margin:10px 18px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:calc(100% - 36px)}
 .pick{display:flex;gap:10px;align-items:center;padding:7px 18px;border-top:1px solid var(--line2)}
 .pick .t{flex:1;min-width:0}.pick .t span{display:block;color:var(--mute);font-size:11px}
@@ -2185,19 +2186,20 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var bt = 'height:28px;padding:0 12px;font-size:12.5px;line-height:1;display:inline-flex;align-items:center;gap:5px';
     var ib = 'width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1';
     var lbl = 'font-size:10.5px;font-weight:700;letter-spacing:.05em;color:var(--navy);text-transform:uppercase';
-    var vis = (m.filas || []).map(function (f, i) { return { f: f, i: i }; }).filter(function (o) { return !q || (o.f.email + ' ' + o.f.facultad + ' ' + o.f.programas.map(nomP).join(' ')).toLowerCase().indexOf(q) >= 0; });
+    var vis = (m.filas || []).map(function (f, i) { return { f: f, i: i }; }).filter(function (o) { return !q || (o.f.email + ' ' + (o.f.nombre || '') + ' ' + o.f.facultad + ' ' + o.f.programas.map(nomP).join(' ')).toLowerCase().indexOf(q) >= 0; });
     var filas = vis.map(function (o) {
       var f = o.f, i = o.i, chips = !f.programas.length ? '<span style="background:#EEF3FA;color:#34507A;border-radius:5px;padding:1px 7px;font-size:11.5px">Todos los de la facultad</span>'
         : f.programas.slice(0, 2).map(function (id) { return '<span style="display:inline-block;background:#E6F0FB;color:#12497E;border-radius:5px;padding:1px 7px;font-size:11.5px;margin-right:4px;max-width:140px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle">' + h(nomP(id)) + '</span>'; }).join('') + (f.programas.length > 2 ? '<span title="' + h(f.programas.slice(2).map(nomP).join(' · ')) + '" style="display:inline-block;background:#EEF3FA;color:#34507A;border-radius:5px;padding:1px 7px;font-size:11.5px;vertical-align:middle">+' + (f.programas.length - 2) + '</span>' : '');
       return '<tr style="border-bottom:1px solid #EDF2F8"><td style="padding:0 12px;height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + h(f.email) + '">' + (h(f.email) || '<i style="color:var(--mute)">Sin correo</i>') + '</td>' +
+        '<td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + h(f.nombre || '') + '">' + (f.nombre ? h(String(f.nombre).toLocaleUpperCase('es')) : '<i style="color:var(--mute)">' + (f.nueva ? '' : 'Aún no ha ingresado') + '</i>') + '</td>' +
         '<td style="padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (h(f.facultad) || '<i style="color:var(--mute)">Sin facultad</i>') + '</td>' +
         '<td style="padding:0 12px;white-space:nowrap;overflow:hidden">' + chips + '</td>' +
         '<td style="padding:0 10px;text-align:right;white-space:nowrap"><button class="btn" data-act="cuentas-editar" data-i="' + i + '" title="Editar" aria-label="Editar ' + h(f.email) + '" style="' + ib + '">✎</button> <button class="btn" data-act="cuentas-quitar" data-i="' + i + '" title="Quitar esta cuenta" aria-label="Quitar ' + h(f.email) + '" style="' + ib + '">✕</button></td></tr>';
     }).join('');
     var tabla = m.cargando ? '<div class="vacío" style="padding:18px"><span class="spin"></span> Cargando cuentas…</div>'
-      : '<div style="border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden"><table style="width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed"><colgroup><col style="width:31%"><col style="width:18%"><col><col style="width:72px"></colgroup>' +
-        '<thead><tr style="background:#F8FAFD">' + ['Correo', 'Facultad', 'Programas', ''].map(function (x) { return '<th style="text-align:left;padding:6px 12px;' + lbl + ';border-bottom:1px solid var(--line)">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        (filas || '<tr><td colspan="4" style="padding:16px;text-align:center;color:var(--mute)">' + (q ? 'Ninguna persona coincide con la búsqueda.' : 'Aún no hay cuentas. Pulse «+ Agregar».') + '</td></tr>') + '</tbody></table></div>';
+      : '<div class="tabcuentas" style="border:1px solid var(--line);border-radius:12px;background:#fff;overflow-y:scroll;overflow-x:hidden;max-height:calc(84vh - 215px)"><table style="width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed"><colgroup><col style="width:24%"><col style="width:25%"><col style="width:14%"><col><col style="width:72px"></colgroup>' +
+        '<thead><tr style="background:#F8FAFD;position:sticky;top:0;z-index:1">' + ['Correo', 'Nombre', 'Facultad', 'Programas', ''].map(function (x) { return '<th style="text-align:left;padding:6px 12px;' + lbl + ';border-bottom:1px solid var(--line)">' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        (filas || '<tr><td colspan="5" style="padding:16px;text-align:center;color:var(--mute)">' + (q ? 'Ninguna persona coincide con la búsqueda.' : 'Aún no hay cuentas. Pulse «+ Agregar».') + '</td></tr>') + '</tbody></table></div>';
     /* panel de edición de una persona (se abre con el lápiz o al agregar) */
     var ed = '';
     if (m.ed != null && m.filas[m.ed]) {
@@ -2217,7 +2219,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         (m.errEd ? '<div class="alert bad">' + h(m.errEd) + '</div>' : '') + '</div>' +
         '<div style="display:flex;justify-content:flex-end;gap:8px;padding:10px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cuentas-ed-cerrar" style="' + bt + '">Cancelar</button><button class="btn pri" data-act="cuentas-ed-listo" style="' + bt + '">Listo</button></div></div></div>';
     }
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(820px,96vw)"><div class="hd" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b>Configuración de cuentas</b><div style="color:var(--mute);font-size:11px">Quién entra al módulo, de qué facultad y qué programas ve.</div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(960px,96vw)"><div class="hd" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><b>Configuración de cuentas</b><div style="color:var(--mute);font-size:11px">Quién entra al módulo, de qué facultad y qué programas ve.</div></div>' +
       (m.cargando ? '' : '<div style="display:flex;gap:8px;align-items:center"><input id="cuentas-q" type="search" placeholder="Buscar persona" aria-label="Buscar persona" value="' + h(m.q || '') + '" style="width:190px;height:28px;font-size:12.5px;padding:0 10px;box-sizing:border-box"><button class="btn pri" data-act="cuentas-agregar" style="' + bt + '">+ Agregar</button></div>') + '</div>' +
       '<div style="padding:12px 18px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0">' + tabla +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
@@ -3198,7 +3200,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'pruebas-borrar') { eliminarTodos(); return; }
     if (act === 'cuentas-abrir') {
       S.modal = { tipo: 'cuentas', cargando: true, filas: [], facultades: [], err: null }; render();
-      Backend.cuentas().then(function (r) { if (!S.modal || S.modal.tipo !== 'cuentas') return; S.modal.cargando = false; S.modal.facultades = r.facultades || []; S.modal.filas = (r.cuentas || []).map(function (c) { return { email: c.email, facultad: c.facultad || '', programas: (c.programas || []).slice() }; }); render(); })
+      Backend.cuentas().then(function (r) { if (!S.modal || S.modal.tipo !== 'cuentas') return; S.modal.cargando = false; S.modal.facultades = r.facultades || []; S.modal.filas = (r.cuentas || []).map(function (c) { return { email: c.email, nombre: c.nombre || '', facultad: c.facultad || '', programas: (c.programas || []).slice() }; }); render(); })
         .catch(function (err) { if (S.modal && S.modal.tipo === 'cuentas') { S.modal.cargando = false; S.modal.err = 'No se pudo cargar la configuración: ' + err.message; render(); } });
       return;
     }

@@ -380,8 +380,11 @@ A.leerCuentas = async (s) => {
   if (!s.admin) throw error('Solo la administradora puede ver la configuración de cuentas.', 403);
   await cargarCuentasCfg();
   const ef = cuentasEfectivas();
+  /* El nombre de cada persona viene del sistema: es el que Microsoft devuelve cuando entra al módulo (se guarda en _jefes.json); quien aún no ha entrado queda sin nombre (autora, 06/12/2026) */
+  let reg = {}; try { const { valor } = await leerJson('_jefes.json'); reg = valor || {}; } catch (_) { /* sin registro todavía */ }
+  const nombreDe = (c) => String((reg[c] && reg[c].nombre) || JEFES_VISTOS[c] || '').replace(/\s+/g, ' ').trim();
   return {
-    cuentas: Object.keys(ef).sort().map((c) => ({ email: c, facultad: ef[c].facultad, programas: ef[c].programas, acceso: ef[c].siempre })),
+    cuentas: Object.keys(ef).sort().map((c) => ({ email: c, nombre: nombreDe(c), facultad: ef[c].facultad, programas: ef[c].programas, acceso: ef[c].siempre })),
     facultades: FACULTADES.map((f) => ({ nombre: f[0], programas: PROGRAMAS_FACULTAD[f[1]] || [] })),
     administradoras: ADMINS
   };

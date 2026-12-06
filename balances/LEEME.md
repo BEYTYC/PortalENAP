@@ -628,3 +628,6 @@ Se quita «CCP» de la lista. El orden termina en maestrías, Curso Básico, Cur
 
 ### Nombre de la Especialización en Logística (06/12/2026)
 El programa se muestra como «Especialización en Logística» (antes «Especialización en Gestión Logística»). El nombre anterior queda como alias, así que el SMA y los balances ya guardados se siguen reconociendo.
+
+### Configuración de cuentas: lista con desplazamiento y nombres (06/12/2026)
+La tabla de cuentas tiene su propio desplazamiento vertical (barra siempre visible y encabezado fijo) para ver todas las personas. Nueva columna «Nombre»: la trae el servidor (`leerCuentas` lee `_jefes.json`, que guarda el nombre que Microsoft devuelve cuando la persona entra al módulo); no se escribe a mano ni se guarda con la configuración. Quien aún no ha entrado sale «Aún no ha ingresado». El buscador también busca por nombre.
