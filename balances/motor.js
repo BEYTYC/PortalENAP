@@ -1098,8 +1098,8 @@
       if (l.absorbida || l.dipl || l.tipoMan !== 'homologada' || !String(l.motivoMan || '').trim()) return;
       var dn = normTexto(l.desde || ''), mismo = !!(prog && prog.nombre) && dn === normTexto(prog.nombre), cn = /^CIENCIAS NAVALES/.test(dn);
       if (!mismo && !cn) return;
-      var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toUpperCase() + mot.slice(1);   // el motivo va tal como lo escribe el Jefe, sin «porque» (autora, 06/12/2026)
-      notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + '. ' + mot + '.');
+      var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toLowerCase() + mot.slice(1);   // el motivo va tal como lo escribe el Jefe, sin «porque», con «; motivo:» antes y la primera letra en minúscula (autora, 06/12/2026)
+      notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + '; motivo: ' + mot + '.');
     });
     /* Una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el mismo de otra fila (autora, 06/12/2026). Solo cuentan las filas que aparecen en el balance, no lo que sobra del SMA. */
     var vis = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.cod || l.nombre); }), dicha = {};
