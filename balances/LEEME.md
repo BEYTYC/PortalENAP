@@ -473,3 +473,6 @@ Botón de administradora «Regenerar firmados» en la lista: vuelve a generar co
 
 ### Configuración de cuentas en tabla (05/12/2026)
 La configuración de cuentas pasó de tarjetas a una tabla de una línea por persona (correo, facultad, programas con «+N»). Buscador y «+ Agregar» arriba; lápiz abre un cuadro con correo, facultad y programas en lista desplegable con casillas; la X quita la cuenta (se guarda con «Guardar cambios»). Botones bajos y azules.
+
+### Sin «Fecha elaboración» (05/12/2026)
+El encabezado del PDF ya no lleva la línea «Fecha elaboración»; el periodo de terminación pasa a la altura del nombre.
