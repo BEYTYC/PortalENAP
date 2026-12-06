@@ -459,7 +459,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return intento(false);
   }
   try { M.setProgramasEnap(PR.lista.reduce(function (a, p) { return a.concat([p.nombre], p.alias || []); }, [])); } catch (e) {}   // para saber qué homologación viene de un programa externo a la ENAP
-  var VER_RESUMEN = 21;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 22;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, nombresPend: info.nombresPend || 0, motivo: info.motivo || '', actualizado: new Date().toISOString() };
@@ -841,7 +841,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     var op = obsPend(S.est, S.res);
-    S.est.info = { motivo: S.res.homBaja && S.res.homBaja.length ? 'hay homologaciones que no cumplen o no se pudieron identificar' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
+    S.est.info = { motivo: S.res.invalido ? 'balance no válido' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + ((S.res.repetidas && S.res.repetidas.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
@@ -893,7 +893,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       var op = obsPend(est, res);
-      est.info = { motivo: res.homBaja && res.homBaja.length ? 'hay homologaciones que no cumplen o no se pudieron identificar' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
+      est.info = { motivo: res.invalido ? 'balance no válido' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + ((res.repetidas && res.repetidas.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length && !op) }; });
     });
@@ -906,6 +906,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function obsPend(est, res) { if (!est || !est.obsReq) return false; var t = obsTexto(est, res); return !!t && obsOrd(est.obsAprob) !== obsOrd(t); }
   function razonIncompleto(est, x) {   // por qué no está listo: se dice en el aviso, para no tener que adivinar
     var bl = bloqueos(est, x.res);
+    if (x.res.repetidas && x.res.repetidas.length && !(x.res.homBaja && x.res.homBaja.length)) return 'hay asignaturas repetidas (' + x.res.repetidas.slice(0, 3).join(', ') + (x.res.repetidas.length > 3 ? '…' : '') + '): corríjalas para poder descargar';
     if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance no válido: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
     if (!x.res.faltantes.length && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)
       var cortados = x.res.lineas.filter(function (l) { return l.nombreTruncado; }).slice(0, 3).map(function (l) { return l.nombreVig || l.nombre; }).join(', ');
@@ -2003,7 +2004,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button>' + chkDipl(l);
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
-      if (l.tipoMan === 'homologada' && l.midMan && !lock) acc += ' <button class="btn sm" data-act="hom-noident" data-id="' + h(l.midMan) + '" data-v="' + (l.noIdent ? '' : '1') + '" title="La homologación no aparece en las notas del programa de origen">' + (l.noIdent ? 'Quitar «sin identificar»' : 'No identificada') + '</button>';
+      if (l.tipoMan === 'homologada' && l.midMan && !lock) acc += ' <button class="btn sm" data-act="hom-editar" data-id="' + h(l.midMan) + '" title="Indicar de dónde viene la homologación (tipo de homologación)">Editar</button>';
       if ((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
@@ -3201,7 +3202,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
     var dpH = (f.tipo !== 'diplomado' && f.tipo !== 'suficiencia') ? desdeProgramaHtml(f) : { sel: '', ext: '' };
     function c(id, et, v, ph, w) { return '<label class="f" style="min-width:0' + (w >= 2 ? ';grid-column:span 2' : '') + '"><span class="lbl">' + et + ' <b style="color:#2b5f9e">*</b></span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b></div></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>' + (S.modal.editarId ? 'Editar homologación' : 'Agregar asignatura manualmente') + '</b></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       ((f.tipo !== 'manual' && f.tipo !== 'dirigida' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado') ? '<div class="nota-az">Se admite con nota igual o superior a 7,500 y equivalencia mínima del 80 % con la asignatura de la ENAP. Cada homologación debe tener su formato de homologación.</div>' : '') +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start">' + '<label class="f" style="flex:1 1 240px;min-width:0"><span class="lbl">Tipo <b style="color:#2b5f9e">*</b></span><select id="mm-tipo" style="margin-top:4px;width:100%"><option value="homologada"' + (f.tipo !== 'manual' && f.tipo !== 'dirigida' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado' ? ' selected' : '') + '>Homologación</option><option value="manual"' + (f.tipo === 'manual' ? ' selected' : '') + '>Cargue fuera del SMA</option><option value="dirigida"' + (f.tipo === 'dirigida' ? ' selected' : '') + '>Asignatura dirigida</option><option value="suficiencia"' + (f.tipo === 'suficiencia' ? ' selected' : '') + '>Examen de suficiencia</option>' + (conDipl(S.est && S.est.programaId) ? '<option value="diplomado"' + (f.tipo === 'diplomado' ? ' selected' : '') + '>Diplomado de Actualización</option>' : '') + '</select></label>' + dpH.sel + '</div>' + dpH.ext +
@@ -3214,7 +3215,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo en que la cursó', f.periodo, 'Ej.: 2023-1') + '</div>') +
       '<div style="font-size:11px;color:var(--mute)"><b style="color:#2b5f9e">*</b> Campo obligatorio</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
-      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="manual-cerrar">Cancelar</button><button class="btn pri" data-act="manual-guardar">Agregar</button></div></div></div>';
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)">' + (S.modal.editarId && !S.modal.noIdent ? '<button class="btn" data-act="hom-noident-m" title="La homologación no aparece en las notas del programa de origen" style="margin-right:auto">No identificada</button>' : '') + '<button class="btn" data-act="manual-cerrar">Cancelar</button><button class="btn pri" data-act="manual-guardar">' + (S.modal.editarId ? 'Guardar' : 'Agregar') + '</button></div></div></div>';
   }
   function guardarManual() {
     var m = S.modal; if (!m || m.tipo !== 'manual' || bloqueado()) return;
@@ -3232,6 +3233,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var pp0 = S.est && PR.porId(S.est.programaId);
     if (d.tipo === 'homologada' && !d.deOrigen && pp0 && (d.desde === pp0.nombre || /^Ciencias Navales/i.test(d.desde || '')) && !String(d.motivo || '').trim()) { m.err = d.desde === pp0.nombre ? 'Explique por qué se homologa desde el mismo programa.' : 'Explique por qué se incluye manualmente esta asignatura.'; render(); return; }
     function aplicar() {
+      if (m.editarId) { var re = M.reemplazarManual(S.est, m.editarId, d, quien()); if (!re.ok) { m.err = re.error; render(); return; } S.modal = null; recalcular(); guardar(); render(); return; }
       var r = M.agregarManual(S.est, d, quien());
       if (!r.ok) { m.err = r.error; render(); return; }
       var fila = m.fila, bloque = m.bloque; S.modal = null;
@@ -3254,7 +3256,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     var an = d.tipo === 'homologada' ? anotacionDe(d.desde) : '';
     /* Una asignatura de otra universidad sí puede homologarse dos veces, pero el Jefe de Programa confirma antes que revisó todo (autora, 06/12/2026) */
-    var repetidaExt = d.tipo === 'homologada' && M.origenExterno(d.desde) && (S.est.manuales || []).some(function (x) { return x.tipo === 'homologada' && M.normTexto(x.nombre) === M.normTexto(d.nombre); });
+    var repetidaExt = d.tipo === 'homologada' && M.origenExterno(d.desde) && (S.est.manuales || []).some(function (x) { return x.id !== m.editarId && x.tipo === 'homologada' && M.normTexto(x.nombre) === M.normTexto(d.nombre); });
     if (repetidaExt) {
       pregunta('Asignatura repetida', 'Esta asignatura de otro programa ya está homologada en este balance y se usaría por segunda vez.\n\nAntes de continuar, confirme que revisó la intensidad horaria, los contenidos y todo lo que se revisa para agregarla, teniendo en cuenta que queda repetida. Quedará anotada en las observaciones del balance.', 'Sí, lo revisé', 'Cancelar').then(function (ok) { if (!ok) return; if (!an) { aplicar(); return; } preguntaAn(); });
       return;
@@ -3497,6 +3499,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'manual-abrir') { var mp = S.modal; S.modal = { tipo: 'manual', fila: mp && mp.tipo !== 'optativa' ? mp.fila : null, bloque: mp && mp.tipo === 'optativa' ? mp.bloque : null, f: {}, err: null }; render(); }
     else if (act === 'manual-cerrar') { S.modal = null; render(); }
     else if (act === 'manual-guardar') { guardarManual(); }
+    else if (act === 'hom-editar') {
+      var idh = t.getAttribute('data-id'), mn = (S.est.manuales || []).filter(function (x) { return x.id === idh; })[0]; if (!mn) return;
+      var ds = String(mn.desde || ''), fe = { tipo: 'homologada', cod: mn.cod, nombre: mn.nombre, crd: String(mn.crd), nota: Number(mn.nota).toFixed(3).replace('.', ','), periodo: String(mn.periodo || '').replace(/\s+/g, ''), motivo: mn.motivo || '', desdeSel: ds };
+      if (ds.indexOf(EXT_ENAP) === 0) { var rs = ds.slice(EXT_ENAP.length).replace(/^:\s*/, '').split(' - '); fe.desdeSel = EXT_ENAP; fe.extProg = rs[0] || ''; fe.extUni = rs.slice(1).join(' - '); }
+      S.modal = { tipo: 'manual', editarId: idh, noIdent: !!mn.noIdent, fila: null, bloque: null, f: fe, err: null }; render();
+    }
+    else if (act === 'hom-noident-m') { var idm2 = S.modal && S.modal.editarId; S.modal = null; aplicarCambio(function () { M.marcarNoIdentificada(S.est, idm2, true, quien()); }); }
     else if (act === 'hom-noident') { var idn = t.getAttribute('data-id'), vn = !!t.getAttribute('data-v'); aplicarCambio(function () { M.marcarNoIdentificada(S.est, idn, vn, quien()); }); }
     else if (act === 'origen-x') { if (S.modal) { S.modal.origen = null; S.modal.origenErr = null; S.modal.err = null; render(); } }
     else if (act === 'origen-sel') { if (S.modal && S.modal.origen) { S.modal.origen.sel = +t.getAttribute('data-i'); S.modal.err = null; render(); } }

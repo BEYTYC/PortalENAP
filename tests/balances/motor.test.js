@@ -93,7 +93,7 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; y el 
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: mats[1].nombre, crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Escuela X', cod: mats[2].cod, nombre: 'Tema totalmente distinto', crd: mats[2].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
-  assert.match(n, /De las 3 asignaturas homologadas, 1 tiene menos créditos que el plan de estudios \([^)]*\) y 1 viene de un nivel inferior \([^)]*\)\./);   // solo las novedades (autora, 06/12/2026)
+  assert.match(n, /De las 3 asignaturas homologadas, 1 tiene menos créditos que el plan de estudios \([^)]*\) y 1 proviene de un nivel inferior \([^)]*\)\./);   // solo las novedades (autora, 06/12/2026)
   assert.doesNotMatch(n, /Curso Comando/);
   assert.doesNotMatch(n, /Se homologó una asignatura, proveniente/);   // ya no se repite: queda en el resumen con la asignatura entre paréntesis (autora, 06/12/2026)
   assert.match(n, /1 tiene menos créditos que el plan de estudios \([^)]*crédito[^)]*\)/);
@@ -287,7 +287,12 @@ test('una materia agregada a mano que sale dos veces en el balance queda dicha e
   e.optativas.push({ bloque: bl.id, reg: k1 });
   assert.doesNotMatch(M.calcular(prog, e).notasAuto.join('\n'), /se encuentra dos veces/);
   e.optativas.push({ bloque: bl.id, reg: k2 });
-  assert.ok(M.calcular(prog, e).notasAuto.some(x => /ZZ999 .* se encuentra dos veces en el balance\./.test(x)));
+  const r2 = M.calcular(prog, e);
+  assert.ok(r2.notasAuto.some(x => /ZZ999 .* se encuentra dos veces en el balance\./.test(x)));
+  assert.equal(r2.invalido, true);          // asignatura repetida: balance no válido, sin promedio y sin descarga (autora, 06/12/2026)
+  assert.equal(r2.completo, false);
+  assert.equal(r2.promedio, null);
+  assert.match(r2.obsRoja, /se encuentra dos veces en el balance\. Por eso este balance no es válido/);
 });
 
 test('homologada desde el mismo programa o desde Ciencias Navales: el motivo va en observaciones, antes de la constancia', () => {
@@ -326,7 +331,7 @@ test('repetida: mismo código, o homologada desde el mismo programa con el mismo
   e.optativas.push({ bloque: bl.id, reg: k1 }, { bloque: bl.id, reg: k2 });
   const n = M.calcular(prog, e).notasAuto;
   assert.ok(n.some(x => /Electiva de Prueba se encuentra dos veces en el balance\./.test(x)), n.join(' | '));
-  assert.ok(n.some(x => /^La asignatura homologada es del mismo programa o de Ciencias Navales\.$/.test(x)));
+  assert.ok(!n.some(x => /es del mismo programa o de Ciencias Navales/.test(x)));   // ya no se cuenta en el resumen (autora, 06/12/2026)
 });
 
 test('homologación no identificada o menor a 7,5: balance no válido, sin promedio, advertencia en rojo y no completo', () => {
@@ -365,5 +370,5 @@ test('homologada desde institución externa: sale en observaciones', () => {
   const m = prog.items.find(i => i.kind === 'mat');
   const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Programa externo a la ENAP: Gerencia - Univ X', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '9,000', periodo: '2024 - 1' }, 't');
-  assert.match(M.calcular(prog, e).notasAuto.join('\n'), /viene de una institución externa a la ENAP/);
+  assert.match(M.calcular(prog, e).notasAuto.join('\n'), /proviene de Univ X \(/);
 });

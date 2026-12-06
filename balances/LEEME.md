@@ -697,3 +697,10 @@ En la frase de una homologada del mismo programa o de Ciencias Navales, la razó
 
 ### Homologaciones inconclusas: estado «Por completar» (06/12/2026)
 Todo balance con una homologada menor a 7,5 o «No identificada» queda en estado «Por completar» (no se descarga hasta corregirlo), con el motivo «hay homologaciones que no cumplen o no se pudieron identificar (asignaturas)» y contándolas en los pendientes. Se subió la versión de los resúmenes guardados (21): al abrir la lista, los balances ya guardados con reglas anteriores se vuelven a evaluar solos, así los que estaban como «Listo» o «Completo» pasan a «Por completar» sin tener que abrirlos uno por uno.
+
+### Asignatura repetida: balance no válido (06/12/2026)
+Un balance con una asignatura repetida (el mismo código dos veces, o una homologada del mismo programa con el mismo nombre de otra fila) es un balance que se debe corregir: queda «Por completar», no se descarga y no tiene promedio. Los ya descargados se reemplazan al regenerarlos: salen con la marca de agua «NO VÁLIDO», «NO VÁLIDO» en el promedio, sin firmas ni QR y solo con la observación en rojo (que dice la asignatura repetida). Una asignatura de otro programa homologada dos veces en distintas asignaturas del plan no cuenta como repetida: se admite con el cuadro «Sí, lo revisé». La versión de los resúmenes guardados pasó a 22, así que los balances guardados se reevalúan solos al abrir la lista.
+
+### Observaciones: «provienen» y universidad de origen; «Editar» en homologadas (06/12/2026)
+- El resumen de homologadas dice «provienen del Curso Básico a un programa de pregrado (A y B)» y, para las de otra universidad, «provienen de la Universidad X (A y B)» (la que escribió el Jefe; si no hay, «otra universidad»). Ya no cuenta las del mismo programa o Ciencias Navales: esas tienen su frase con el motivo. El resumen va primero.
+- En la tabla, las homologadas tienen el botón «Editar» (antes «No identificada»): abre el cuadro con los datos para indicar el tipo de homologación (de dónde viene). Al guardar, reemplaza la anterior y conserva su lugar en el plan. «No identificada» queda dentro de ese cuadro.
