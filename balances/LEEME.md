@@ -607,3 +607,21 @@ Se quitó el texto bajo el título (incluido «Se aplicará a…»). Arriba va �
 
 ### Lo que genera la administradora sale a nombre del Jefe del programa (06/12/2026)
 Nada sale a nombre de la administradora: en un balance creado por ella el Jefe de Programa que aparece (firma, vista previa, PDF y observaciones) es el del programa; su historial dice «Administradora», sin su nombre. El nombre del Jefe se toma de Microsoft la primera vez que entra al módulo y se guarda en `_jefes.json`; mientras ese Jefe no haya entrado, el nombre queda en blanco (nunca el de la administradora). Si un programa tiene varios Jefes, sale el primero que entró; al abrirlo un Jefe del programa, firma él con su nombre. El grado del Jefe sale si ya quedó guardado en el balance.
+
+### Origen solo con los programas cargados (06/12/2026)
+En «Cargue fuera del SMA» (Origen) y «Asignatura dirigida» (Programa en el que se vio) la lista solo trae los programas cuyas notas están cargadas en el balance (los del SMA pegado, por programa o por periodo) más el propio programa. Homologación sigue con todos los programas.
+
+### Diálogo de asignatura manual: orígenes, motivo y asteriscos (06/12/2026)
+Cargue fuera del SMA: «Programa de origen» (solo programas cargados) y un cuadro obligatorio «¿Por qué no está en el SMA?» (queda en la asignatura y en el historial). Homologación: se quitó «El mismo programa» (el propio programa sale con su nombre en la lista; si se elige, se pide el porqué) y Curso Básico va de último. Los campos obligatorios llevan asterisco y al pie sale «* Campo obligatorio» (se quitó «Todos los campos son obligatorios»).
+
+### Formato de homologación en observaciones (06/12/2026)
+Si el balance tiene al menos una asignatura homologada, las observaciones dicen «La Facultad cuenta con el formato de homologación de cada caso.» (antes de la constancia del Jefe, que sigue de última). La nota del diálogo de homologación lo avisa. Sin homologaciones no sale.
+
+### Orden de «Homologada desde», Curso Comando y confirmación (06/12/2026)
+«Homologada desde» sale en este orden: Ciencias Navales, Infantería, Mercantes, Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval, Oceanografía Física, especializaciones, Curso Comando, maestrías, CCP, Curso Básico y Programa externo a la ENAP. Al elegir Curso Básico, o un programa de nivel inferior (pregrado) para un posgrado, el diálogo avisa que quedará como anotación en las observaciones y, al pulsar «Agregar», pide confirmar.
+
+### Cuadro de homologación fuera de lo previsto (06/12/2026)
+Al guardar una homologación desde el Curso Básico o de un programa de pregrado a un posgrado sale el cuadro «Homologación fuera de lo previsto en el Reglamento Académico»: cita el Artículo 61 (Resolución 0182 de 2024: las homologaciones son para asignaturas de programas académicos formales de educación superior, según el nivel del programa), pregunta si después del análisis desea incluir la materia y trae los botones Cancelar y «Sí, acepto incluirla». Queda como anotación en las observaciones.
+
+### Lista «Homologada desde» sin CCP (06/12/2026)
+Se quita «CCP» de la lista. El orden termina en maestrías, Curso Básico, Curso Comando y Programa externo a la ENAP. El Curso Comando no genera observación porque equivale a una especialización. El ejemplo del motivo de «Cargue fuera del SMA» es «No están registradas las notas en el SMA».
