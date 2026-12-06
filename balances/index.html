@@ -579,14 +579,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* ───── utilidades ───── */
   function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(sel, el) { return (el || document).querySelector(sel); }
-  function quien() { return S.sesion.nombre && !S.sesion.prueba ? S.sesion.nombre + ' (Jefe de Programa)' : 'Jefe de Programa'; }
+  function quien() { return S.sesion.admin && !enPruebas() ? 'Administradora' : (S.sesion.nombre && !S.sesion.prueba ? S.sesion.nombre + ' (Jefe de Programa)' : 'Jefe de Programa'); }   // lo que hace la administradora no lleva su nombre (autora, 06/12/2026)
   function fecha(iso) { try { return new Date(iso).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return iso; } }
   function claveEstado(e) { return 'balance:' + e.programaId + ':' + String(e.estudiante.documento).replace(/\D+/g, ''); }
 
   function leerSesion() {
     return Backend.sesion().then(function (x) {
       S.sesion.email = x.email || ''; S.sesion.nombre = x.nombre || x.email || '';
-      S.sesion.roles = x.roles || []; S.sesion.prueba = !!x.prueba; S.sesion.admin = !!x.admin; S.sesion.cuentas = x.cuentas || null;
+      S.sesion.roles = x.roles || []; S.sesion.prueba = !!x.prueba; S.sesion.admin = !!x.admin; S.sesion.cuentas = x.cuentas || null; S.sesion.jefes = x.jefes || {};
       if (S.sesion.roles.length && S.sesion.roles.indexOf(S.rol) < 0) S.rol = S.sesion.roles[0];
     });
   }
@@ -633,7 +633,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardar() {
     if (!S.est) return colaGuardado;
-    try { var cr0 = creadorDe(S.est); if (S.firma && S.firma.grado && S.sesion && S.sesion.nombre && (!cr0 || cr0 === String(S.sesion.nombre).replace(/\s+/g, ' ').trim().toUpperCase())) S.est.jefeGrado = S.firma.grado; } catch (e) {}
+    try { var cr0 = creadorDe(S.est); if (!esAdmin() && S.firma && S.firma.grado && S.sesion && S.sesion.nombre && (!cr0 || cr0 === String(S.sesion.nombre).replace(/\s+/g, ' ').trim().toUpperCase())) S.est.jefeGrado = S.firma.grado; } catch (e) {}
     try { recordarElectivas(); } catch (e) {}
     try { recordarNombres(); } catch (e) {}
     try { recordarEquivalencias(); } catch (e) {}
@@ -1170,10 +1170,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* El Jefe de Programa que sale en un balance sin firmar es quien lo generó (el primer registro de la bitácora), no quien lo abre; al firmar vale el nombre de quien firma (autora, 06/12/2026) */
   function creadorDe(est) {
     var b = est && est.bitacora && est.bitacora[0], q = b && b.quien ? String(b.quien).replace(/\s*\((Jefe de Programa|Administradora)\)\s*$/i, '').replace(/\s+/g, ' ').trim() : '';
-    return /^(jefe de programa|usuario)?$/i.test(q) ? '' : q.toUpperCase();
+    return /^(jefe de programa|administradora|usuario)?$/i.test(q) ? '' : q.toUpperCase();
   }
   function datosJefeBalance(est) {
-    var v = datosFirmante(), c = creadorDe(est);
+    var v = datosFirmante(), c = creadorDe(est), adm = esAdmin() && !enPruebas();
+    var g = est && (S.guardados || []).filter(function (x) { return x.key === claveEstado(est); })[0];
+    if (adm || (g && g.deAdmin)) {
+      if (!adm) return v;   // lo creó la administradora y lo abre el Jefe del programa: firma él
+      var yo = String(S.sesion.nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();   // la administradora nunca sale como Jefe: sale el Jefe del programa
+      if (c && c !== yo) return { grado: (est && est.jefeGrado) || '', nombre: c, cargo: v.cargo };
+      var j = S.sesion.jefes && est && S.sesion.jefes[est.programaId];
+      return { grado: (est && est.jefeGrado) || '', nombre: j ? String(j.nombre).replace(/\s+/g, ' ').trim().toUpperCase() : '', cargo: v.cargo };
+    }
     if (!c || c === v.nombre) return v;
     return { grado: (est && est.jefeGrado) || '', nombre: c, cargo: v.cargo };
   }
@@ -3294,7 +3302,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (!si) return;
       S.cargando = true; render();
       Backend.cargar(g.key).then(conTildes).then(function (e) {
-        if (reabre) { e.firmas = { jefe: null }; M.registrar(e, (S.sesion.nombre || 'Usuario') + (esAdmin() ? ' (Administradora)' : ' (Jefe de Programa)'), 'reabrió el balance firmado para editarlo', 'las firmas se anularon'); }
+        if (reabre) { e.firmas = { jefe: null }; M.registrar(e, (esAdmin() ? 'Administradora' : (S.sesion.nombre || 'Usuario') + ' (Jefe de Programa)'), 'reabrió el balance firmado para editarlo', 'las firmas se anularon'); }
         return abrir(e, t.getAttribute('data-vista-a') || 'firma').then(function () { if (reabre) guardar().then(refrescarGuardados); });   // Abrir muestra el PDF; Editar, la revisión
       }).catch(function (err) { S.cargando = false; S.formErr = ['No se pudo abrir el balance: ' + err.message]; render(); });
       });

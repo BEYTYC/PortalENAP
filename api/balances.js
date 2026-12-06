@@ -257,9 +257,26 @@ async function sesionDe(token) {
   const acceso = admin || siempre || !!facultad || modulos.includes(MODULO);
   const programas = admin ? null : (cta && cta.programas && cta.programas.length ? cta.programas : programasDeFacultad(facultad || (cta && cta.facultad) || ''));
   const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false, noVerificado };
+  if (!admin && acceso && nombre) await registrarJefe(email, nombre);
   SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 5 * 1000 : 5 * 60 * 1000) });
   if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
   return u;
+}
+/* Nombre de cada Jefe de Programa (lo que sale en Microsoft al entrar al módulo): se guarda en _jefes.json para que lo que genera la administradora salga a nombre del Jefe del programa y nunca al de ella (autora, 06/12/2026) */
+const JEFES_VISTOS = {};
+async function registrarJefe(email, nombre) {
+  if (!email || !nombre || JEFES_VISTOS[email] === nombre) return;
+  try { await mutar('_jefes.json', () => ({}), (o) => { if (!o[email] || o[email].nombre !== nombre) o[email] = { nombre, fecha: new Date().toISOString() }; }); JEFES_VISTOS[email] = nombre; } catch (_) { /* sin escritura: se intenta en la próxima sesión */ }
+}
+/* programaId → { nombre, correo } del Jefe de Programa (registrado) que lleva ese programa; si hay varios, el primero que ya entró al módulo */
+function jefesPorPrograma(reg, ef) {
+  const out = {};
+  Object.keys(ef || {}).sort().forEach((c) => {
+    const r = reg && reg[c]; if (!r || !r.nombre) return;
+    const ps = ef[c].programas && ef[c].programas.length ? ef[c].programas : programasDeFacultad(ef[c].facultad);
+    ps.forEach((p) => { if (!out[p]) out[p] = { nombre: r.nombre, correo: c }; });
+  });
+  return out;
 }
 const ERR_PERMISOS = 'No se pudo verificar su facultad en la lista de permisos del Portal. Intente de nuevo en un momento.';
 async function exigir(token) {
@@ -349,7 +366,9 @@ A.infoSesion = async (s) => {
     try { const { valor } = await leerJson('_indice.json'); hay = Object.keys(valor || {}).some((k) => { const e = valor[k]; return e && e.dec && e.dec.estado === 'pendiente' && e.dec.correo === s.email; }); } catch (_) { /* sin lectura */ }
     if (!hay) throw error(ERR_PERMISOS, 502);
   }
-  return s.admin ? Object.assign({}, s, { cuentas: FACULTAD_DE_CUENTA }) : s;
+  if (!s.admin) return s;
+  let jefes = {}; try { const { valor } = await leerJson('_jefes.json'); jefes = jefesPorPrograma(valor || {}, cuentasEfectivas()); } catch (_) { /* sin registro todavía */ }
+  return Object.assign({}, s, { cuentas: FACULTAD_DE_CUENTA, jefes });
 };
 
 /* ───── Configuración de cuentas (solo la administradora): correos, facultades y programas de cada Jefe de Programa ───── */
@@ -952,4 +971,4 @@ module.exports = async function handler(req, res) {
     res.status(e && e.status ? e.status : 500).json({ error: e instanceof Error ? e.message : String(e) });
   }
 };
-module.exports._test = { cuentasEfectivas, cuentasEfectivasBase, setCuentasCfg: (c) => { CUENTAS_CFG = c; }, listaPorPrograma, limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres, PROGRAMAS_DE_CUENTA, PROGRAMAS_FACULTAD, programasDeFacultad, delPrograma, delJefe, deAdmin, destinatariosJefe, ADMINS, periodoDeBalance };
+module.exports._test = { jefesPorPrograma, cuentasEfectivas, cuentasEfectivasBase, setCuentasCfg: (c) => { CUENTAS_CFG = c; }, listaPorPrograma, limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres, PROGRAMAS_DE_CUENTA, PROGRAMAS_FACULTAD, programasDeFacultad, delPrograma, delJefe, deAdmin, destinatariosJefe, ADMINS, periodoDeBalance };

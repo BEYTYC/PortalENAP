@@ -127,3 +127,11 @@ test('«Quitar mis firmas»: solo una administradora y fuera del modo de pruebas
   await assert.rejects(() => T.CTX.run({ prueba: false, correo: 'a@enap.edu.co' }, () => T.A.quitarFirmasAdmin(jefe('a@enap.edu.co', ['administracion']), false)), (e) => e.status === 403);
   await assert.rejects(() => T.CTX.run({ prueba: true, correo: admin.email }, () => T.A.quitarFirmasAdmin(admin, false)), (e) => e.status === 403);
 });
+
+test('jefesPorPrograma: el nombre del Jefe de cada programa sale del registro de quienes han entrado', () => {
+  const T = require('../../api/balances.js')._test;
+  const r = T.jefesPorPrograma({ 'cpadm@enap.edu.co': { nombre: 'Ana Pérez' }, 'jdivmecanica@enap.edu.co': { nombre: 'Luis Gómez' } }, T.cuentasEfectivas());
+  assert.equal(r['administracion'].nombre, 'Ana Pérez');
+  assert.equal(r['ing-naval'].nombre, 'Luis Gómez');
+  assert.equal(r['mae-oceanografia'], undefined);   // nadie registrado: no se inventa
+});

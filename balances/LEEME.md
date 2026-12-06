@@ -604,3 +604,6 @@ En «Agregar asignatura» → Homologación, Tipo y «Homologada desde» van en 
 
 ### Diálogo «Agregar asignatura manualmente» más limpio (06/12/2026)
 Se quitó el texto bajo el título (incluido «Se aplicará a…»). Arriba va «Todos los campos son obligatorios» y la nota de homologaciones («Se admite cada asignatura…»), antes de los campos.
+
+### Lo que genera la administradora sale a nombre del Jefe del programa (06/12/2026)
+Nada sale a nombre de la administradora: en un balance creado por ella el Jefe de Programa que aparece (firma, vista previa, PDF y observaciones) es el del programa; su historial dice «Administradora», sin su nombre. El nombre del Jefe se toma de Microsoft la primera vez que entra al módulo y se guarda en `_jefes.json`; mientras ese Jefe no haya entrado, el nombre queda en blanco (nunca el de la administradora). Si un programa tiene varios Jefes, sale el primero que entró; al abrirlo un Jefe del programa, firma él con su nombre. El grado del Jefe sale si ya quedó guardado en el balance.
