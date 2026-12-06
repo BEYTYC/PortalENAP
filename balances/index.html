@@ -1974,8 +1974,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     lista.forEach(function (o) { var el = app; for (var i = 0; i < o.r.length && el; i++) el = el.children[o.r[i]]; if (el) { el.scrollTop = o.t; el.scrollLeft = o.l; } });
   }
   function render() {
-    var app = $('#app'), sv = (S.vista !== 'firma' && !(S.modal && S.modal.tipo === 'decano') && app) ? guardarScroll(app) : null;
+    var app = $('#app'), vAnt = S._vAnt, cambia = !!vAnt && vAnt !== S.vista, mainEl = document.querySelector('main');
+    /* Al salir de la lista se recuerda dónde estaba; al volver con «Atrás» queda exactamente en ese sitio (autora, 06/12/2026) */
+    if (app && cambia && vAnt === 'inicio') S.scrollInicio = { n: guardarScroll(app), a: app.scrollTop, w: window.pageYOffset, m: mainEl ? mainEl.scrollTop : 0, d: document.scrollingElement ? document.scrollingElement.scrollTop : 0 };
+    var sv = (S.vista !== 'firma' && !cambia && !(S.modal && S.modal.tipo === 'decano') && app) ? guardarScroll(app) : null;
     try { renderBase(); } finally { if (sv && sv.length) restaurarScroll($('#app'), sv); }
+    if (cambia && S.vista === 'inicio' && S.scrollInicio) {
+      var si = S.scrollInicio;
+      var volver = function () { var a2 = $('#app'), m2 = document.querySelector('main'); if (!a2 || S.vista !== 'inicio') return; restaurarScroll(a2, si.n); a2.scrollTop = si.a; if (m2) m2.scrollTop = si.m; window.scrollTo(0, si.w); if (document.scrollingElement) document.scrollingElement.scrollTop = si.d; };
+      volver(); setTimeout(volver, 60); setTimeout(volver, 250);
+    }
+    S._vAnt = S.vista;
     sacarPanelEstados();
     avisoReforma();
   }
