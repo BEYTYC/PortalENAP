@@ -343,3 +343,16 @@ test('homologación no identificada o menor a 7,5: balance no válido, sin prome
   M.marcarNoIdentificada(e, e.manuales[0].id, false, 't');
   assert.equal(M.calcular(prog, e).homBaja.length, 0);
 });
+
+test('balance no válido: la advertencia en rojo también dice las asignaturas repetidas', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const it = prog.items.filter(i => i.kind === 'mat' && /Expresi/i.test(i.nombre)).pop();
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const r0 = M.calcular(prog, e);
+  assert.equal(r0.obsRoja, '');
+  assert.ok(M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Curso Básico', motivo: 'x', cod: it.cod, nombre: it.nombre, crd: it.cred, nota: '9,250', periodo: '2013 - 2' }, 't').ok);
+  M.marcarNoIdentificada(e, e.manuales[0].id, true, 't');
+  assert.match(M.calcular(prog, e).obsRoja, /^No se pudo identificar/);
+});
