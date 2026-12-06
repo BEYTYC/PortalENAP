@@ -102,7 +102,7 @@
   function parseSMA(texto) {
     var lineas = String(texto || '').replace(/\r/g, '').split('\n');
     var ident = { codigo: '', documento: '', sexo: '', apellidos: '', nombres: '', programa: '', semestre: '' };
-    var registros = [], periodos = [], periodoActual = null, avisos = [];
+    var registros = [], periodos = [], periodoActual = null, avisos = [], progPeriodo = '';
     var cont = {};
     lineas.forEach(function (ln) {
       var celdas = ln.split('\t').map(function (c) { return c.trim(); });
@@ -125,6 +125,8 @@
       m = ln.match(RE_PERIODO);
       if (m && celdas.length === 1) {
         periodoActual = m[1] + ' - ' + m[2];
+        /* «2026 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE»: el programa de cada periodo (si el SMA trae varios programas del mismo estudiante, la línea «Programa» solo dice uno) (autora, 05/12/2026) */
+        var mp = ln.match(/^\s*\d{4}\s*-\s*\d\s*-\s*(.+?)\s*$/); progPeriodo = mp ? mp[1].replace(/\s*\d+\s*\S{0,3}\s*cohorte.*$/i, '').trim() : '';
         if (periodos.indexOf(periodoActual) < 0) periodos.push(periodoActual);
         return;
       }
@@ -134,7 +136,7 @@
         var k = periodoActual + '|' + normCode(cod);
         cont[k] = (cont[k] || 0) + 1;
         registros.push({
-          key: k + '|' + cont[k], periodo: periodoActual, item: +c0,
+          key: k + '|' + cont[k], periodo: periodoActual, progPeriodo: progPeriodo, item: +c0,
           cod: cod, nombre: celdas[2], crd: numero(celdas[3]),
           p: [numero(celdas[4]), numero(celdas[5]), numero(celdas[6]), numero(celdas[7])],
           def: numero(celdas[8]), hab: numero(celdas[9]), final: numero(celdas[10])
@@ -157,6 +159,10 @@
         if (vistos[f] != null && vistos[f] !== idx) return;      // repetido de un pegado anterior
         vistos[f] = idx; estaVez[f] = (estaVez[f] || 0) + 1;
         r.prog = String(s.identidad.programa || '').trim().toLowerCase();   // programa del SMA de donde viene (misma materia en otro programa: vale la de mayor nota)
+        /* Si el periodo dice otro nivel (Especialización / Maestría) que la línea «Programa», manda el del periodo: así un SMA con varios programas no marca todo como del último (autora, 05/12/2026) */
+        var nivelDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 'M' : /especializ|^esp\b/i.test(t) ? 'E' : ''; };
+        var pp = String(r.progPeriodo || '').trim().toLowerCase();
+        if (pp && nivelDe(pp) && nivelDe(pp) !== nivelDe(r.prog)) r.prog = pp;
         var base = r.periodo + '|' + normCode(r.cod);
         cont[base] = (cont[base] || 0) + 1;
         r.key = base + '|' + cont[base];
@@ -973,14 +979,15 @@
     /* Una materia del SMA vinculada a mano a otra fila es homologada solo si se cursó en OTRO programa; si el SMA dice que es el mismo programa (cambió de código, no de programa) es cursada normal, aunque el nombre sea igual o distinto. Sin dato de programa se usa el nombre (autora, 05/12/2026) */
     var mismoNombre = function (l) {
       var pd = normTexto(prog && prog.nombre), po = normTexto(l.progOrigen);
-      if (pd && po) return pd === po || pd.indexOf(po) >= 0 || po.indexOf(pd) >= 0;
+      var sinDe = function (t) { return t.replace(/\b(en|de|del|la|el)\b/g, ' ').replace(/\s+/g, ' ').trim(); };   // «Maestría en Gestión Logística» = «MAESTRIA GESTION LOGISTICA»
+      if (pd && po) { pd = sinDe(pd); po = sinDe(po); return pd === po || pd.indexOf(po) >= 0 || po.indexOf(pd) >= 0; }
       var a = normTexto(l.nombreVig), c = normTexto(l.nombre); return !!a && !!c && (a === c || (l.nombreTruncado && (a.indexOf(c.replace(/ ?\.\.\.$/, '')) === 0 || c.indexOf(a) === 0)));
     };
     /* CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física): las materias que vienen de Ciencias no son homologación (autora, 05/12/2026) */
     var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
     var ccpCiencias = function (l) { return CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.tipoMan === 'homologada' ? l.desde : (l.progOrigen || l.desde))); };
     /* Maestría en Gestión Logística: toda materia que el estudiante vio en la Especialización en (Gestión) Logística es homologada, también la que cruza directo por código (autora, 05/12/2026) */
-    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && (l.origen === 'codigo' || l.origen === 'equiv1' || l.origen === 'equiv2') && l.tipoMan === undefined && /ESPECIALIZACION EN .*LOGISTICA/.test(normTexto(l.progOrigen)); };
+    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && (l.origen === 'codigo' || l.origen === 'equiv1' || l.origen === 'equiv2') && l.tipoMan === undefined && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen)); };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
