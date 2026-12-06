@@ -255,3 +255,22 @@ test('con homologaciones, las observaciones dicen que la Facultad cuenta con el 
   assert.ok(n.some(x => /La Facultad cuenta con el formato de homologación de cada caso\./.test(x)));
   assert.match(n[n.length - 1], /revisado y validado por el Jefe de Programa/);   // la constancia del Jefe sigue de última
 });
+
+test('Diplomado de Actualización: vigente si se hizo hace menos de 3 años', () => {
+  const hoy = new Date(2026, 11, 6);
+  assert.equal(M.vigenciaDiplomado('2024-1', hoy).ok, true);      // vence el 30/06/2027
+  assert.equal(M.vigenciaDiplomado('2023-2', hoy).ok, true);      // vence el 31/12/2026
+  assert.equal(M.vigenciaDiplomado('2023-1', hoy).ok, false);     // venció el 30/06/2026
+  assert.equal(M.vigenciaDiplomado('2027-1', hoy).futuro, true);
+  assert.equal(M.vigenciaDiplomado('abc', hoy).formato, false);
+});
+
+test('Diplomado de Actualización: la nota solo la guardan Ciencias Navales e Infantería', () => {
+  const nav = { programaId: 'cn-navales', requisitos: { pago: false, cumple: false }, bitacora: [] };
+  const adm = { programaId: 'administracion', requisitos: { pago: false, cumple: false }, bitacora: [] };
+  const a = M.registrarDiplomadoAct(nav, { periodo: '2025-1', acta: '045', nota: '8,5' }, 'x');
+  const b = M.registrarDiplomadoAct(adm, { periodo: '2025-1', acta: '045', nota: '9' }, 'x');
+  assert.equal(a.nota, 8.5); assert.equal(b.nota, undefined);
+  assert.equal(nav.requisitos.diplomado, true);
+  assert.equal(M.diplomadoConNota('cn-infanteria'), true); assert.equal(M.diplomadoConNota('mae-logistica'), false);
+});
