@@ -628,3 +628,6 @@ Se quita «CCP» de la lista. El orden termina en maestrías, Curso Básico, Cur
 
 ### Nombre de la Especialización en Logística (06/12/2026)
 El programa se muestra como «Especialización en Logística» (antes «Especialización en Gestión Logística»). El nombre anterior queda como alias, así que el SMA y los balances ya guardados se siguen reconociendo.
+
+### Balance vencido: registro del Diplomado de Actualización (06/12/2026)
+El aviso «Balance final vencido» ahora dice «Registre el Diplomado de Actualización para continuar» y sus botones son «Registrar Diplomado» y «Eliminar estos balances» (desapareció «Validado, continuar»). Al registrar, por cada estudiante se piden: **periodo de realización** (p. ej. 2025-1), **número del acta de cierre** y, solo en Ciencias Navales e Infantería de Marina, la **nota** (0 a 10). El Diplomado está vigente si se hizo hace menos de 3 años (periodo 1 hasta el 30 de junio; periodo 2, hasta el 31 de diciembre); si no, el formulario lo dice y no deja continuar. Se guarda en `diplomadoAct` (`motor.registrarDiplomadoAct`), marca el requisito del Diplomado y sale en OBSERVACIONES: «El estudiante realizó el Diplomado de Actualización (periodo 2025-1, acta de cierre 045, nota 8,500)». «Cancelar» en el formulario vuelve al aviso.

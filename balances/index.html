@@ -738,11 +738,29 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return n;
     });
   }
+  /* Diplomado de Actualización de un balance vencido (autora, 06/12/2026): periodo de realización y número del acta de cierre; la nota solo en Ciencias Navales e Infantería de Marina. Vigente si se hizo hace menos de 3 años. Devuelve los datos o null si la persona cancela. */
+  function pedirDiplomado(est, nom, vals, error) {
+    var campos = [{ k: 'periodo', etq: 'Periodo de realización', ph: 'Ej.: 2025-1' }, { k: 'acta', etq: 'Número del acta de cierre del Diplomado', ph: 'Ej.: 045' }];
+    if (M.diplomadoConNota(est.programaId)) campos.push({ k: 'nota', etq: 'Nota del Diplomado', ph: 'Ej.: 8,500' });
+    return new Promise(function (res) {
+      S.dialogo = { titulo: 'Diplomado de Actualización', texto: nom + '\nEl Diplomado está vigente si se realizó hace menos de 3 años.', ok: 'Registrar Diplomado', cancelar: 'Cancelar', fijo: true, form: { campos: campos, vals: vals || {}, error: error || '' }, res: res }; render();
+    }).then(function (v) {
+      if (v == null) return null;
+      var vg = M.vigenciaDiplomado(v.periodo), er = '', nt = String(v.nota || '').trim().replace(',', '.');
+      if (!vg.formato) er = 'Escriba el periodo con año y semestre, por ejemplo 2025-1.';
+      else if (vg.futuro) er = 'El periodo ' + vg.periodo + ' aún no ha comenzado.';
+      else if (!vg.ok) er = 'El Diplomado del periodo ' + vg.periodo + ' ya no está vigente: pasaron más de 3 años (venció el ' + vg.vence.getDate() + '/' + (vg.vence.getMonth() + 1) + '/' + vg.vence.getFullYear() + ').';
+      else if (!String(v.acta || '').trim()) er = 'Falta el número del acta de cierre.';
+      else if (M.diplomadoConNota(est.programaId) && (!/^\d+(\.\d+)?$/.test(nt) || +nt > 10)) er = 'Escriba la nota del Diplomado, entre 0 y 10.';
+      return er ? pedirDiplomado(est, nom, v, er) : v;
+    });
+  }
   function vDialogo() {
     var d = S.dialogo;
     return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd"><b>' + h(d.titulo) + '</b></div>' +
       '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div>' +
       (d.campo ? '<div style="padding:0 18px 12px"><input id="dialogo-campo" inputmode="numeric" autocomplete="off" value="' + h(d.campo.valor || '') + '" placeholder="' + h(d.campo.ph || '') + '" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;letter-spacing:.5px">' + (d.campo.error ? '<div style="color:var(--bad,#b3261e);font-size:11.5px;margin-top:4px">' + h(d.campo.error) + '</div>' : '') + '</div>' : '') +
+      (d.form ? '<div style="padding:0 18px 12px;display:flex;flex-direction:column;gap:10px">' + d.form.campos.map(function (c) { return '<label class="f"><span class="lbl">' + h(c.etq) + ' <b style="color:#2b5f9e">*</b></span><input class="dlg-f" data-k="' + c.k + '" autocomplete="off" value="' + h((d.form.vals || {})[c.k] || '') + '" placeholder="' + h(c.ph || '') + '" style="margin-top:4px;width:100%"></label>'; }).join('') + '<div style="font-size:11px;color:var(--mute)">* Campo obligatorio</div>' + (d.form.error ? '<div class="alert bad" style="margin:0">' + h(d.form.error) + '</div>' : '') + '</div>' : '') +
       '<div style="padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end">' +
       (d.cancelar ? '<button class="btn" data-act="dialogo-no">' + h(d.cancelar) + '</button>' : '') + '<button class="btn pri" data-act="dialogo-si" id="dialogo-ok">' + h(d.ok) + '</button></div></div></div>';
   }
@@ -1043,16 +1061,28 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         if (!vencidos.length) return;
         S.avance = null; render();                // balance final vencido: la persona debe validarlo antes de seguir
         var hayMae = vencidos.some(function (v) { return /^mae-/.test(v.est.programaId); });
-        return pregunta('Balance final vencido',
-          vencidos.map(function (v) { return v.nom + ': último periodo cursado ' + v.periodo + ' (hace más de 3 años).'; }).join('\n') +
-          '\n\nEl balance final está vencido. El estudiante debe cumplir con todas las materias del pénsum inicial' + (hayMae ? ', incluyendo un nuevo trabajo de grado' : '') + '.\nValide esta información antes de continuar.',
-          'Validado, continuar', 'Eliminar estos balances', true).then(function (ok) {
-            if (ok) return;
-            return Promise.all(vencidos.map(function (v) { return Backend.borrar(claveEstado(v.est)); })).then(refrescarGuardados).then(function () {
-              nuevos = nuevos.filter(function (e) { return !vencidos.some(function (v) { return v.est === e; }); });
-              errores.push('Se eliminaron los balances vencidos: ' + vencidos.map(function (v) { return v.nom; }).join(', ') + '.');
-            });
+        var eliminar = function () {
+          return Promise.all(vencidos.map(function (v) { return Backend.borrar(claveEstado(v.est)); })).then(refrescarGuardados).then(function () {
+            nuevos = nuevos.filter(function (e) { return !vencidos.some(function (v) { return v.est === e; }); });
+            errores.push('Se eliminaron los balances vencidos: ' + vencidos.map(function (v) { return v.nom; }).join(', ') + '.');
           });
+        };
+        var preguntar = function () {
+          return pregunta('Balance final vencido',
+            vencidos.map(function (v) { return v.nom + ': último periodo cursado ' + v.periodo + ' (hace más de 3 años).'; }).join('\n') +
+            '\n\nEl balance final está vencido. El estudiante debe cumplir con todas las materias del pénsum inicial' + (hayMae ? ', incluyendo un nuevo trabajo de grado' : '') + '.\nRegistre el Diplomado de Actualización para continuar.',
+            'Registrar Diplomado', 'Eliminar estos balances', true).then(function (ok) {
+              if (!ok) return eliminar();
+              var datos = [];
+              return vencidos.reduce(function (p, v) {
+                return p.then(function (okp) { if (!okp) return false; return pedirDiplomado(v.est, v.nom).then(function (d) { if (!d) return false; datos.push({ v: v, d: d }); return true; }); });
+              }, Promise.resolve(true)).then(function (todos) {
+                if (!todos) return preguntar();          // canceló el formulario: vuelve al aviso
+                return Promise.all(datos.map(function (x) { M.registrarDiplomadoAct(x.v.est, x.d, quien()); return Backend.guardar(x.v.est); })).then(refrescarGuardados);
+              });
+            });
+        };
+        return preguntar();
       }).then(function () {
         if (!nuevos.length) { S.avance = null; S.formAv = errores; render(); return; }
         if (nuevos.length === 1 && !errores.length) {
@@ -3352,7 +3382,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     else if (act === 'dialogo-si' || act === 'dialogo-no') {
       if (act === 'dialogo-no' && ev.target !== t) return;
-      var d = S.dialogo, vc = d && d.campo && $('#dialogo-campo') ? $('#dialogo-campo').value : null; S.dialogo = null; render(); if (d) d.res(d.campo ? (act === 'dialogo-si' ? vc : null) : act === 'dialogo-si');
+      var d = S.dialogo, vc = d && d.campo && $('#dialogo-campo') ? $('#dialogo-campo').value : null, vf = null; if (d && d.form) { vf = {}; document.querySelectorAll('.dlg-f').forEach(function (i) { vf[i.getAttribute('data-k')] = i.value; }); } S.dialogo = null; render(); if (d) d.res(d.form ? (act === 'dialogo-si' ? vf : null) : d.campo ? (act === 'dialogo-si' ? vc : null) : act === 'dialogo-si');
     }
     else if (act === 'equiv') { var fila = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; S.modal = { tipo: 'equiv', fila: fila, q: '' }; render(); }
     else if (act === 'optativa') { var bl = S.res.bloques.filter(function (b) { return b.id === t.getAttribute('data-b'); })[0]; S.modal = { tipo: 'optativa', bloque: bl, q: '' }; render(); }
