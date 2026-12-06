@@ -1195,6 +1195,9 @@ img,svg,video,canvas,iframe{max-width:100%}
   #navcatsDer{ display:none !important }
   #navcats{ flex:1 1 100% !important; width:100% !important }
 }
+/* Celular (autora, 06/12/2026): sin botón actualizar y el nombre de quien ingresó, en dorado, debajo del título */
+header.masthead .titles .usuario-movil{display:none;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--gold-400);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){ #adminRefreshBtn{display:none!important} header.masthead .titles .usuario-movil:not([hidden]){display:block} header.masthead .titles{min-width:0} }
 /* Celular angosto: el nombre de la sesión no cabe junto al título y se encimaba; los botones se quedan. */
 @media (max-width:480px){ header.masthead .sesion-usuario__rol, header.masthead .sesion-usuario__correo{ display:none !important; } header.masthead .titles h1{ font-size:12.5px; } }
 /* móvil: barra del módulo = misma altura, tipografía y ancho que el menú; "Módulo: nombre" */
@@ -1399,6 +1402,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   <div class="titles">
     <h1><span class="h1a">Escuela Naval de Cadetes</span> <span class="h1b">"Almirante Padilla"</span></h1>
     <span class="oficina">OFICINA DE ESTADÍSTICA</span>
+    <span class="usuario-movil" id="usuarioMovil" hidden></span>
     <span class="ciudad">Cartagena de Indias, D. T. y C.</span>
   </div>
   <div class="right">
@@ -2879,6 +2883,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     const nombre = (sesion && sesion.perfil && sesion.perfil.displayName) || roles.join(' · ');
     document.getElementById('sesionUsuarioCorreo').textContent = correo;
     document.getElementById('sesionUsuarioRol').textContent = nombre;
+    var um = document.getElementById('usuarioMovil'); if (um) { um.textContent = nombre; um.hidden = !nombre; }
     document.getElementById('sesionUsuario').hidden = false;
   }
 

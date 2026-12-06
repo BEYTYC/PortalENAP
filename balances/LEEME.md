@@ -562,3 +562,8 @@ Botones de fila más pequeños (34 × 28 px), X centrada (ahora es un icono) y f
 
 ### Varios estados a la vez en el filtro (06/12/2026)
 El filtro de estado de la lista es un desplegable con casillas: se pueden elegir varios estados al tiempo; muestra «N estados», se cierra al pulsar fuera y tiene «Quitar filtro».
+
+### Fila de la lista en el celular y «Quitar mis firmas» (06/12/2026)
+- Fila: nombre y programa a la izquierda, iconos a la derecha; debajo, el estado (junto a «Cambiar cédula» si lo hay) y la fecha bajo los iconos, alineada con el estado.
+- «Quitar mis firmas» se ve siempre para la administradora; en modo de pruebas avisa que hay que apagarlo.
+- Cabecera del Portal en el celular: sin botón actualizar y con el nombre de quien ingresó, en dorado, bajo el título.
