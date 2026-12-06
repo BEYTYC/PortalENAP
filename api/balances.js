@@ -548,6 +548,31 @@ A.eliminarBalance = async (s, key) => {
   return true;
 };
 
+/* Quita las firmas de Jefe puestas con la cuenta de la administradora (por error): deja el balance sin firmar, como antes de firmarlo. Solo administradora, en modo real.
+   Con `aplicar` falso solo cuenta y lista; con verdadero quita (autora, 06/12/2026). */
+A.quitarFirmasAdmin = async (s, aplicar) => {
+  if (!s.admin || enPruebas()) throw error('Esta acción solo la puede hacer una administradora, fuera del modo de pruebas.', 403);
+  const mia = (f) => !!f && String(f.correo || '').toLowerCase() === String(s.email || '').toLowerCase();
+  const lista = [], saltados = [];
+  await mutar('_indice.json', () => ({}), async (idx) => {
+    lista.length = 0; saltados.length = 0;
+    for (const k of Object.keys(idx)) {
+      const e = idx[k];
+      if (!CLAVE_BALANCE.test(k) || !e || e.fase !== 'firmado') continue;
+      const { valor: obj } = await leerJson(archivoBalanceDe(k, e));
+      if (!obj || !obj.firmas || !mia(obj.firmas.jefe)) continue;
+      const nombre = e.estudiante && (e.estudiante.nombre || e.estudiante) || k;
+      if (e.dec && e.dec.estado === 'firmado') { saltados.push(`${nombre} (ya lo firmó el Decano)`); continue; }
+      lista.push(nombre);
+      if (!aplicar) continue;
+      obj.firmas.jefe = null; obj.firmas.decano = null;
+      await escribirJson(archivoBalanceDe(k, e), obj);
+      e.fase = 'borrador'; e.firmadoJefe = ''; delete e.dec; e.actualizado = ahora();
+    }
+  });
+  return { aplicado: !!aplicar, cantidad: lista.length, nombres: lista.slice(0, 60), saltados };
+};
+
 /* ───── Firma del Decano por correo ───── */
 /* Lista de estudiantes del correo al Decano: agrupada por programa, con los nombres en mayúscula inicial (autora, 04/12/2026). */
 const listaPorPrograma = (grupos) => {

@@ -546,3 +546,6 @@ En el celular, la barra Excel / Descargar en ZIP / Enviar al Decano / Firmar que
 Pedido expreso de la autora: la administradora no puede firmar como Jefe de Programa ni como Decano documentos reales; solo en modo de pruebas.
 - Navegador: «Firmar como Jefe», firmar en grupo y firmar como Decano muestran un aviso si la administradora está fuera del modo de pruebas.
 - Servidor (api/balances.js): `guardarBalance` rechaza (403) una firma nueva del Jefe puesta por una administradora fuera de pruebas (se permite guardar un balance cuya firma ya estaba puesta, p. ej. «Regenerar firmados»); `firmarDecano` rechaza (403) a una administradora fuera de pruebas.
+
+### Quitar las firmas que la administradora puso por error (06/12/2026)
+Botón «Quitar mis firmas» (solo administradora, fuera del modo de pruebas). Busca los balances cuya firma de Jefe tiene el correo de la administradora, muestra cuántos son y, al confirmar, borra esa firma: el balance vuelve a «borrador» y se anula el envío al Decano. No toca los firmados por Jefes de Programa ni los ya firmados por el Decano (los lista como omitidos). Acción del servidor: `quitarFirmasAdmin`. Después hay que regenerar los PDF/ZIP de esos balances cuando el Jefe los firme.
