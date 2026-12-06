@@ -312,6 +312,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
  .tablewrap{min-height:auto}
  /* el final de la página se puede ver completo */
  .rev{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+ /* vista previa: recuadro del alto de la pantalla, que se recorre en ambos sentidos */
+ #prev .prevbox{height:calc(100dvh - 190px);min-height:420px;overflow:auto;-webkit-overflow-scrolling:touch;justify-content:flex-start}
 }
 </style>
 </head>
@@ -2033,7 +2035,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var cs = [], p = Promise.resolve(), ancho = 0, vp0 = null;
         for (var n = 1; n <= pdf.numPages; n++) (function (k) { p = p.then(function () { return pdf.getPage(k); }).then(function (page) {
           if (mio !== tokenPrevia || !$('#prev')) return;
-          ancho = Math.max(300, Math.min(900, $('#prev').clientWidth - 24)); var v0 = page.getViewport({ scale: 1 }); if (!vp0) vp0 = v0;
+          ancho = Math.max(300, Math.min(900, $('#prev').clientWidth - 24)); if ($('#prev').clientWidth < 700) ancho = 860;   // celular: la hoja se dibuja con tamaño legible y se recorre con el dedo dentro del recuadro, sin tener que ampliar la página (autora, 06/12/2026) var v0 = page.getViewport({ scale: 1 }); if (!vp0) vp0 = v0;
           var esc = ancho / v0.width * (window.devicePixelRatio || 1), vp = page.getViewport({ scale: esc });
           var cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = ancho + 'px'; cv.style.height = (ancho * v0.height / v0.width) + 'px'; cv.style.display = 'block';
           cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Vista previa del Balance Académico, página ' + k);

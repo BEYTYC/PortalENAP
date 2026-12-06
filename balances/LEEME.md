@@ -526,3 +526,6 @@ Se agregaron TK, S1, S2 y S3 (SV ya estaba) a la lista de grados que van en may�
 
 ### Grados sugeridos en el cuadro de firmas (06/12/2026)
 Los campos «Grado» (cuadro de firmas y edición de firmante) ofrecen una lista de sugerencias: CN, CF, CC, TN, TF, TK, TCCIM, MYCIM, TECIM, STCIM, SP, S2, S3, PD, OD, DO, DV, DC. El campo sigue siendo opcional y también se puede escribir otro grado. TCCIM, MYCIM, TECIM, STCIM y DC se agregaron a los grados que van en mayúscula en la observación del PDF.
+
+### Vista previa en el celular (06/12/2026)
+En el celular la hoja de la vista previa se dibuja con un ancho legible (860 px) dentro de un recuadro del alto de la pantalla que se recorre con el dedo en ambos sentidos, para no tener que ampliar toda la página (al ampliarla se veía solo un pedazo y quedaba en blanco el resto).
