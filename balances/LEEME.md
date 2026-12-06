@@ -555,3 +555,6 @@ Los filtros de la lista dicen «Estado», «Periodo» y «Programa» y se leen c
 
 En el celular los iconos de la fila suben un poco (menos espacio entre la fecha y los botones).
 Botones de fila más pequeños (34 × 28 px), X centrada (ahora es un icono) y fecha más cerca del estado.
+
+### Varios estados a la vez en el filtro (06/12/2026)
+El filtro de estado de la lista es un desplegable con casillas: se pueden elegir varios estados al tiempo; muestra «N estados», se cierra al pulsar fuera y tiene «Quitar filtro».
