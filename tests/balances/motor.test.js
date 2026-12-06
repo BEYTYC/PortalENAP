@@ -383,3 +383,23 @@ test('misma asignatura de otra universidad homologada varias veces: se dice, per
   const r = M.calcular(prog, e);
   assert.equal(r.invalido, false);
 });
+
+test('homologada del SMA sin tipo (Administración): balance no válido hasta que se defina de dónde viene', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Administracion.xlsm'), { type: 'buffer' }), meta);
+  const sma = 'Historia Academica\nCódigo\t2611040008 N° Ident. 1047382147 Sexo M\nApellidos\tPÉREZ GÓMEZ\nNombre\tJUAN CARLOS\nPrograma\tADMINISTRACION OFICIALES Sem: 4\n2020 - 1 - MAESTRIA EN GERENCIA ESTRATEGICA\n1\tECA51094\tPensamiento Estratégico y Prospectiva\t3\t10,0\t10,0\t10,0\t10,0\t10,000\t\t10,000\n';
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarNotas(e, sma, 't');
+  const am = prog.items.find(i => i.kind === 'mat' && i.cod === 'AM216');
+  e.vinculos[am.id] = '2020 - 1|ECA51094|1';
+  let r = M.calcular(prog, e);
+  assert.equal(r.invalido, true);
+  assert.equal(r.promedio, null);
+  assert.deepEqual(r.sinTipo, ['Gerencia Estratégica']);
+  assert.match(r.obsRoja, /No está definido el tipo de homologación/);
+  assert.ok(M.definirOrigenHom(e, '2020 - 1|ECA51094|1', 'Programa externo a la ENAP: Maestría - Univ X', '', 't').ok);
+  r = M.calcular(prog, e);
+  assert.equal(r.invalido, false);
+  assert.match(r.notasAuto.join('\n'), /proviene de Univ X \(Gerencia Estratégica\)/);
+});

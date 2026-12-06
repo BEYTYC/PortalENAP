@@ -441,6 +441,7 @@
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
   /* Programas de la ENAP (los pone la página desde programas.js): un origen que no sea uno de ellos ni Curso Básico, Curso Comando, Diplomado o curso, es un programa externo a la ENAP (autora, 05/12/2026) */
   var PROG_ENAP = [];
+  var PROG_ORIGEN_OBLIGATORIO = ['administracion', 'administracion-maritima', 'mae-logistica'];   // aquí toda homologada debe decir de dónde viene; si no, el balance no es válido (autora, 06/12/2026)
   function quitarTildes(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function setProgramasEnap(l) { PROG_ENAP = (l || []).map(quitarTildes).filter(Boolean); }
   var RE_EXTERNOS = /externos?\s+a\s+la\s+enap/i;
@@ -507,6 +508,14 @@
     e.optativas.forEach(function (o) { if (o.reg.slice(-suf.length) === suf) o.reg = nuevo; });
     registrar(e, quien, 'cambió el origen de una homologación', viejo.cod + ' ' + viejo.nombre + ' · ahora desde ' + (d.desde || ''));
     return r;
+  }
+  /* Una homologada que viene del SMA sin tipo: el Jefe dice de dónde viene (autora, 06/12/2026) */
+  function definirOrigenHom(e, regKey, desde, motivo, quien) {
+    desde = String(desde || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (!desde) return { ok: false, error: 'Indique de dónde viene la homologación.' };
+    e.homOrigen = e.homOrigen || {}; e.homOrigen[regKey] = { desde: desde, motivo: String(motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300) };
+    registrar(e, quien, 'definió el origen de una homologación', regKey + ' · desde ' + desde);
+    return { ok: true };
   }
   function quitarManual(e, id, quien) {
     var m = (e.manuales || []).filter(function (x) { return x.id === id; })[0]; if (!m) return false;
@@ -877,7 +886,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.motivoMan = reg.motivo || ''; linea.nombreMan = reg.nombre || ''; linea.noIdent = !!reg.noIdent; linea.midMan = reg.mid || '';
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; var ov = (e.homOrigen && e.homOrigen[reg.key]) || null; linea.homOverride = !!ov; linea.tipoMan = reg.tipo || (ov ? 'homologada' : undefined); linea.desde = reg.desde || (ov && ov.desde) || ''; linea.motivoMan = reg.motivo || (ov && ov.motivo) || ''; linea.nombreMan = reg.nombre || ''; linea.noIdent = !!reg.noIdent; linea.midMan = reg.mid || '';
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -927,7 +936,7 @@
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
             estado: okOpt ? 'ok' : 'perdida', cod: r.cod, nombre: nombre,
-            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', motivoMan: r.motivo || '', noIdent: !!r.noIdent, midMan: r.mid || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
+            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo || ((e.homOrigen || {})[r.key] ? 'homologada' : undefined), desde: r.desde || ((e.homOrigen || {})[r.key] || {}).desde || '', motivoMan: r.motivo || ((e.homOrigen || {})[r.key] || {}).motivo || '', homOverride: !!(e.homOrigen || {})[r.key], noIdent: !!r.noIdent, midMan: r.mid || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
@@ -1075,9 +1084,12 @@
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
-    var obsRoja = homBajaL.length ? [
+    var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
+    pendTipoL.forEach(function (l) { l.pendTipo = true; });
+    var obsRoja = (homBajaL.length || pendTipoL.length) ? [
       bajas.length ? (plural(bajas.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajas.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajas.length, ' no cumple', ' no cumplen') + ' con la calificación mínima de 7,500 exigida para homologar según el reglamento académico.') : '',
       sinId.length ? ('No se pudo identificar la homologación de ' + plural(sinId.length, 'la asignatura ', 'las asignaturas ') + sinId.map(nm).join(', ') + ': ' + plural(sinId.length, 'no aparece', 'no aparecen') + ' en las notas del programa de origen y ' + plural(sinId.length, 'no es', 'no son') + ' de un programa externo.') : '',
+      pendTipoL.length ? ('No está definido el tipo de homologación ' + plural(pendTipoL.length, 'de la asignatura ', 'de las asignaturas ') + pendTipoL.map(nm).join(', ') + ' (de dónde viene), que debe actualizarse.') : ''
       ].filter(Boolean).join(' ') : '';  suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
     lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === 'dirigida' && !l.hom && !l.suf) l.dirigida = true; });   // asignatura dirigida: se marca con # en el PDF y no entra en observaciones (autora, 05/12/2026)
     /* Las homologadas con menos créditos, del Curso Básico, de nivel inferior o de institución externa se dicen una sola vez, en el resumen, con la asignatura entre paréntesis (autora, 06/12/2026) */
@@ -1155,9 +1167,9 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (homBaja.length || repInv.length) ? null : promedio, homBaja: homBaja, repetidas: repInv, invalido: !!(homBaja.length || repInv.length), obsRoja: (homBaja.length || repInv.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ['Por eso este balance no es válido y no se calcula el promedio ponderado.']).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (homBaja.length || repInv.length || pendTipoL.length) ? null : promedio, homBaja: homBaja, repetidas: repInv, sinTipo: pendTipoL.map(nm), invalido: !!(homBaja.length || repInv.length || pendTipoL.length), obsRoja: (homBaja.length || repInv.length || pendTipoL.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ['Por eso este balance no es válido y no se calcula el promedio ponderado.']).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
-      completo: !homBaja.length && !repInv.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
+      completo: !homBaja.length && !repInv.length && !pendTipoL.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
       homol: { distintoDec: hom.filter(function (l) { return l.nombre && l.nombreVig && !nombresParecidos(l.nombre, l.nombreVig); }).map(function (l) { return (l.nombreVig || l.cod) + ' (cursó «' + String(l.nombre).replace(/\.{3}$/, '') + '»)'; }), menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), hom: hom.map(nm), externas: homExt.map(nm), suf: suf.map(nm), desde: [], dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
     };
@@ -1169,7 +1181,7 @@
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nombresParecidos: nombresParecidos, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    agregarManual: agregarManual, reemplazarManual: reemplazarManual, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    agregarManual: agregarManual, reemplazarManual: reemplazarManual, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });

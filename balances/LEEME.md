@@ -710,3 +710,6 @@ Si la misma asignatura de otra universidad se homologa en varias asignaturas del
 
 ### Marca de las homologadas de otra universidad (06/12/2026)
 Las asignaturas homologadas desde otra universidad (programa externo a la ENAP) llevan el signo § sobre la nota en lugar del asterisco, y el pie dice «§ Asignatura homologada de otra universidad. (n)». Las demás homologadas siguen con *.
+
+### Homologada sin tipo definido: no válido hasta que se actualice (06/12/2026)
+En Administración, Administración Marítima y Maestría en Gestión Logística, una homologada que viene del SMA sin que se haya dicho de dónde viene (por ejemplo, una materia cursada en otro programa y puesta en el plan por equivalencia) deja el balance NO VÁLIDO: sin promedio, «Por completar», sin descarga y con la observación en rojo «No está definido el tipo de homologación de… (de dónde viene), que debe actualizarse». Esas filas tienen el botón «Editar»: se elige de dónde viene (programa externo con universidad, Curso Básico, otro programa de la ENAP…) y el balance se valida. Después sale en las observaciones y con la marca que le corresponda (§ si es de otra universidad). Los balances guardados se reevalúan solos (versión 23).
