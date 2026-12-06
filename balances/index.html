@@ -313,13 +313,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
  /* la barra de acciones va al final de la lista y no tapa las filas (autora, 06/12/2026) */
  .card.guardados>.grupo{position:static!important;bottom:auto!important;padding-bottom:12px;border-top:1px solid var(--line)}
  main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}
- .card.guardados .gd{flex-wrap:wrap;row-gap:6px;column-gap:8px;align-items:flex-start}
+ .card.guardados .gd{flex-wrap:wrap;row-gap:2px;column-gap:8px;align-items:flex-start}
  /* fila: nombre con el estado y la fecha al lado; debajo, todos los botones en una línea (autora, 06/12/2026) */
  .card.guardados .gd>.chk{order:0;margin-top:3px}
  .card.guardados .gd>.t{order:1;flex:1 1 0;min-width:0}
  .card.guardados .gd>.ef{order:2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto;margin-top:2px;white-space:nowrap}
  .card.guardados .gd::before{content:"";order:4;flex:0 0 100%;height:0}
  .card.guardados .gd>.btn,.card.guardados .gd>label.btn{order:5;flex:0 0 auto;padding:4px 9px!important}
+ .card.guardados .gd>.btn,.card.guardados .gd>label.btn{margin-top:-4px}   /* iconos un poco más arriba (autora, 06/12/2026) */
  .card.guardados .gd>.btn:first-of-type,.card.guardados .gd>label.btn:first-of-type{margin-left:0}
  /* más ancho útil en el celular */
  main{padding-left:6px!important;padding-right:6px!important}
