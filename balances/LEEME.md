@@ -707,3 +707,5 @@ Un balance con una asignatura repetida (el mismo código dos veces, o una homolo
 
 ### Repetida de otra universidad no invalida (06/12/2026)
 Si la misma asignatura de otra universidad se homologa en varias asignaturas del plan, queda dicha en las observaciones («se encuentra N veces en el balance») pero el balance sigue siendo válido, porque el Jefe confirma con «Sí, lo revisé». Cualquier otra repetida sí lo deja no válido.
+### Marca de las homologadas de otra universidad (06/12/2026)
+Las asignaturas homologadas desde otra universidad (programa externo a la ENAP) llevan una cruz (†) sobre la nota en lugar del asterisco, y el pie dice «† Asignatura homologada de otra universidad. (n)». Las demás homologadas siguen con *.
