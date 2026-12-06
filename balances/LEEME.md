@@ -676,3 +676,6 @@ En «Requisitos del balance vencido» sale el botón «Registrar Diplomado de Ac
 
 ### Balance no válido: homologada con menos de 7,5 o no identificada (06/12/2026)
 Si una homologada tiene nota menor a 7,500, o se marca con «No identificada» (cuando no aparece en las notas del programa de origen y no es de un programa externo), el balance queda no válido: la nota sale en rojo, el promedio dice «NO VÁLIDO», lleva la marca de agua grande «NO VÁLIDO», las observaciones muestran solo la advertencia en rojo, no lleva firmas ni QR y no se puede descargar hasta corregirlo. Se corrige quitando la homologada o la marca.
+
+## Homologaciones y asignaturas agregadas: guía por caso (06/12/2026)
+La tabla completa de cada caso (qué se pide, qué marca lleva y qué dicen las observaciones) está en `docs/modulos/certificados-y-balances.md`, sección «Balances: homologaciones y asignaturas agregadas, reglas por caso». Resumen: homologación `*` (nota ≥ 7,500; observaciones solo con novedad), fuera del SMA `+`, dirigida `#`, suficiencia `**` (≥ 8,000), Diplomado `ACT`. Una homologación menor a 7,5 o no identificada deja el balance no válido (rojo, sin promedio, marca de agua, sin firmas, sin descarga). Pendiente de construir: homologar pegando las notas del origen y eligiendo la asignatura, en Administración, Administración Marítima y Maestría en Gestión Logística.
