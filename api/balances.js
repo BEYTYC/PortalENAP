@@ -8,7 +8,8 @@
  *
  * El PDF se genera en el navegador (balances/); aquí se guardan los balances, los pénsums de reforma,
  * el nombre del Decano y se envían los correos de la firma del Decano.
- * Datos (OneDrive de programacion.ditic@, carpeta "Balances Académicos", al lado de "Promedios Académicos"; nunca en el repo):
+ * Carpeta "Balances Académicos": solo dos carpetas, <año>/ con los PDF de los balances firmados por el Jefe y el Decano, y Configuración/ con todo lo demás (lo que sigue).
+ * Datos (OneDrive de programacion.ditic@, carpeta "Balances Académicos/Configuración", al lado de "Promedios Académicos"; nunca en el repo):
  *   <año>/<año-periodo>/<programa>/<APELLIDOS NOMBRES - documento>/balance.json   un balance por estudiante y programa
  *   <año>/<año-periodo>/<programa>/<estudiante>/cedula.json   su cédula (texto leído e imágenes) para el certificado de promedio
  *   (los balances anteriores, guardados sueltos en la carpeta "Balances Académicos ENAP", se pasan a esta estructura solos)
@@ -143,7 +144,7 @@ async function carpetaPadre() {
   }
   return (PADRE = '');
 }
-async function prepararCarpeta() {
+async function prepararRaiz() {
   if (CARPETA_LISTA) return;
   if (process.env.BALANCES_CARPETA) { CARPETA_LISTA = true; return; }   /* ruta fijada a mano en Vercel: se respeta */
   const padre = await carpetaPadre(), nueva = [padre, CARPETA_NUEVA].filter(Boolean).join('/');
@@ -161,6 +162,36 @@ async function prepararCarpeta() {
     }
   }
   CARPETA = nueva; CARPETA_LISTA = true;
+}
+/* Organización de la carpeta (autora, 05/12/2026): en «Balances Académicos» quedan solo la carpeta del año con los PDF y «Configuración», con todo lo demás (índice, ajustes, firmas, balance.json, cédulas, pruebas, plantillas).
+   Lo que ya existía se mueve solo, una vez; si algo no se alcanza a mover, la siguiente petición continúa. */
+let RAIZ = CARPETA_ANTERIOR, CONFIG_LISTA = false;
+const CARPETA_CONFIG = 'Configuración';
+async function migrarAConfiguracion(raiz) {
+  const cfg = raiz + '/' + CARPETA_CONFIG, hay = async (r) => (await g(rutaItem(r))).ok;
+  const hayIndiceSuelto = await hay(raiz + '/_indice.json'), hayCfg = await hay(cfg);
+  if (hayCfg && !hayIndiceSuelto) return;                       // ya organizado
+  if (!hayCfg) {
+    const c = await g(driveBase() + '/root:/' + raiz.split('/').map(encodeURIComponent).join('/') + ':/children', { method: 'POST', body: { name: CARPETA_CONFIG, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' } });
+    if (!c.ok && c.status !== 409) throw error('No se pudo crear la carpeta Configuración (' + c.status + ').', 503);
+  }
+  const rc = await g(rutaItem(cfg)); if (!rc.ok) throw error('No se pudo abrir la carpeta Configuración (' + rc.status + ').', 503);
+  const idCfg = (await rc.json()).id;
+  let url = rutaItem(raiz) + ':/children?$select=id,name,folder&$top=200', pendientes = [];
+  while (url) { const l = await g(url); if (!l.ok) throw error('No se pudo leer la carpeta de balances (' + l.status + ').', 503); const j = await l.json(); pendientes = pendientes.concat(j.value || []); url = j['@odata.nextLink'] ? j['@odata.nextLink'].replace(GRAPH, '') : ''; }
+  for (const it of pendientes) {
+    if (it.name === CARPETA_CONFIG) continue;
+    if (/^\d{4}$/.test(it.name) && it.folder && !hayIndiceSuelto) continue;   // carpeta de año con PDF, ya creada después de organizar
+    const m = await g(driveBase() + '/items/' + encodeURIComponent(it.id), { method: 'PATCH', body: { parentReference: { id: idCfg } } });
+    if (!m.ok && m.status !== 404) throw error('No se pudo organizar «' + it.name + '» en Configuración (' + m.status + '); se reintenta en la siguiente consulta.', 503);
+  }
+}
+async function prepararCarpeta() {
+  if (CONFIG_LISTA) return;
+  await prepararRaiz();
+  RAIZ = CARPETA;
+  if (!process.env.BALANCES_CARPETA) { await migrarAConfiguracion(RAIZ); CARPETA = RAIZ + '/' + CARPETA_CONFIG; }
+  CONFIG_LISTA = true;
 }
 
 async function asegurarCarpeta() {
@@ -505,6 +536,23 @@ A.cargarBalance = async (s, key) => {
   if (!valor && idx[key].ruta) valor = (await leerJson(nombreArchivo(key))).valor;
   if (!valor) throw error('No se encontró el balance en OneDrive.', 404);
   return JSON.stringify(valor);
+};
+
+/* PDF del balance firmado por el Jefe y el Decano: se guarda en la carpeta del estudiante, junto a balance.json. El PDF lo arma el navegador; aquí solo se guarda (autora, 05/12/2026) */
+A.guardarPdf = async (s, key, base64) => {
+  validarClave(key);
+  const { valor: idx } = await leerJson('_indice.json'); const e = (idx || {})[key];
+  if (!puedeVer(s, e)) throw error('No se encontró el balance.', 404);
+  if (!(e.dec && e.dec.estado === 'firmado')) throw error('El PDF se guarda cuando el Decano ya firmó el balance.', 409);
+  const buf = Buffer.from(String(base64 || ''), 'base64');
+  if (buf.length < 1000 || buf.length > 3.5 * 1024 * 1024 || buf.slice(0, 5).toString() !== '%PDF-') throw error('El PDF no es válido o es demasiado grande.', 400);
+  await asegurarCarpeta();
+  const carpeta = e.ruta || rutaEstudiante(key, e, e.creado || e.actualizado);
+  const nombre = (carpeta + '/Balance Académico - ' + (nombreCarpeta(nombreEst(e)) || key.split(':')[2]) + '.pdf');
+  const destino = enPruebas() ? rutaDe(nombre) : RAIZ + '/' + nombre;   // los PDF van en la carpeta del año, fuera de Configuración
+  const r = await g(rutaItem(destino) + ':/content', { method: 'PUT', body: buf, headers: { 'Content-Type': 'application/pdf' } });
+  if (!r.ok) throw error('No se pudo guardar el PDF en OneDrive (' + r.status + ').', 502);
+  return true;
 };
 
 /* Periodo en que se creó el balance (el de su carpeta: periodo 1 ene–jul, 2 ago–dic; hora de Colombia), p. ej. «2026-2». */

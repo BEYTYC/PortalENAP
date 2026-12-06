@@ -461,3 +461,5 @@ Decano encargado (05/12/2026): los balances firmados por CF Yecson Omar Rico Gra
 Observaciones (05/12/2026): en la frase de «número de créditos inferior» cada asignatura lleva al final de su nombre los créditos originales, p. ej. «(Gerencia de Mercadeo: 2 créditos)».
 
 Encabezado del PDF (05/12/2026): también se quitó la línea entre «Fecha elaboración» y «Periodo de terminación».
+
+PDF en OneDrive y carpetas (05/12/2026): el balance firmado por el Jefe y el Decano se guarda también como PDF en `Balances Académicos/<año>/<año-periodo>/<programa>/<estudiante - documento>/Balance Académico - <estudiante>.pdf`, al descargarlo (individual o en ZIP). En `Balances Académicos` quedan solo la carpeta del año y `Configuración`, con todo lo que no es PDF (_indice, _ajustes, firmas, _pensums, Plantillas, _PRUEBAS y los balance.json/cedula.json). Lo que ya existía se mueve solo a `Configuración` en la primera consulta tras publicar; si algo no se alcanza a mover, la siguiente consulta continúa. Con BALANCES_CARPETA fijada en Vercel no se reorganiza nada.

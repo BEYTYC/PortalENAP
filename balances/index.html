@@ -465,6 +465,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     guardarCedula: function (key, v) { return srvAuth('guardarCedula', key, JSON.stringify(v)); },
     quitarCedula: function (key) { return srvAuth('quitarCedula', key); },
     marcarPromedio: function (key, codigo) { return srvAuth('marcarPromedio', key, codigo); },
+    guardarPdf: function (key, b64) { return GAS ? srvAuth('guardarPdf', key, b64) : Promise.resolve(false); },
     firmasDe: function (key) { return GAS ? srvAuth('firmasDe', key) : Promise.resolve({ jefe: null, decano: null }); },
     firmarDecano: function (keys, parcial) { return GAS ? srvAuth('firmarDecano', keys, parcial ? { parcial: true } : {}) : Promise.reject(new Error('La firma del Decano solo funciona dentro del Portal.')); },
     borrar: function (key) {
@@ -1164,6 +1165,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return f;
   }
   /* El balance firmado se entrega "plano": cada página es una imagen (220 ppp) dentro de un PDF con edición bloqueada (solo imprimir). Sin texto editable y igual en cualquier visor (autora, 05/12/2026). */
+  /* El balance firmado por el Jefe y el Decano se guarda también como PDF en la carpeta del estudiante, en OneDrive (autora, 05/12/2026). No interrumpe la descarga si falla. */
+  function subirPdfNube(key, plano, fs0) {
+    if (!(fs0 && fs0.jefe && fs0.decano)) return Promise.resolve(false);
+    try {
+      var bytes = new Uint8Array(plano.output('arraybuffer')), bin = '';
+      for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return Backend.guardarPdf(key, btoa(bin)).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
   function balancePlano(doc, titulo) {
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF, n = doc.getNumberOfPages(), pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), out = null;
     return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) {
@@ -1189,6 +1199,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!S.est.info || !S.est.info.completo) { S.msg = { t: 'bad', x: 'El balance está incompleto' + (S.est.info && S.est.info.motivo ? ' (' + S.est.info.motivo + ')' : '') + ': no se puede descargar hasta que se cuadre.' }; render(); return; }
     balancePlano(construirPDF(), 'Balance académico').then(function (pl) {
       bajar(pl.output('blob'), nombreArchivo(estD, null, 'BAL'));
+      subirPdfNube(claveEstado(estD), pl, fsD);
       M.registrar(estD, quien(), 'descargó el PDF', fsD.jefe ? 'firmado' : 'sin firma'); guardar();
     }).catch(function (e) { S.msg = { t: 'bad', x: e.message }; render(); });
   }
@@ -1325,7 +1336,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var gz = S.guardados.filter(function (z) { return z.key === key; })[0], conCed = !!(gz && gz.ced);
               if (!conCed && !esAdmin()) { omitidos.push(nom + ': falta cargar la cédula'); a.lineas.push({ ok: false, t: nom + ': falta cargar la cédula, no se descargó' }); return; }
               var bal = pdfDe(est, x.prog, x.res, x.fs, false);   // el certificado solo sale con la cédula cargada (autora, 04/12/2026)
-              var pp = balancePlano(bal, 'Balance académico - ' + sub).then(function (pl) { archivos.push({ datos: new Uint8Array(pl.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' }); });
+              var pp = balancePlano(bal, 'Balance académico - ' + sub).then(function (pl) { subirPdfNube(key, pl, x.fs); archivos.push({ datos: new Uint8Array(pl.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' }); });
               if (conCed) pp = pp.then(function () { return certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo); }).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
               else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               return pp.then(function () {
