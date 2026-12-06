@@ -500,3 +500,6 @@ Al guardar, el cuadro «Observaciones del balance» ya no sale cuando la única 
 
 ### Asignaturas con nota no superan las del pénsum por electivas de más (05/12/2026)
 El contador «Asignaturas con nota» ya no cuenta más electivas que las que trae la plantilla del bloque (ej. Ciencias Navales: 61 asignaturas, 121 créditos). Si el estudiante cursó una electiva extra para completar créditos, esta sigue sumando créditos y apareciendo en el balance, pero no sube el conteo de asignaturas.
+
+### Descarga más rápida (05/12/2026)
+En la descarga en ZIP, el balance y el certificado de cada estudiante se generan al mismo tiempo (antes uno tras otro). Para la administradora siempre se generan de nuevo con las reglas vigentes, por eso tarda más que para los demás usuarios, que reciben el PDF guardado.

@@ -1347,10 +1347,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
                 if (b64g) { archivos.push({ datos: b64ABytes(b64g), nombre: dir + 'BAL - ' + sub + '.pdf' }); return null; }
                 return balancePlano(bal, 'Balance académico - ' + sub).then(function (pl) { archivos.push({ datos: new Uint8Array(pl.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' }); });
               });
-              if (conCed) pp = pp.then(function () { return certificadoGuardado(key); }).then(function (cg) {
+              if (conCed) pp = Promise.all([pp, certificadoGuardado(key).then(function (cg) {   // balance y certificado se generan a la vez, no uno tras otro (autora, 05/12/2026)
                 if (cg) { archivos.push({ datos: b64ABytes(cg), nombre: dir + 'CERT - ' + sub + '.pdf' }); return null; }
                 return certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
-              });
+              })]);
               else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               return pp.then(function () {
                 M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;
