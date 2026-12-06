@@ -591,3 +591,6 @@ En el celular la vista previa muestra la hoja completa ajustada al ancho de la p
 
 ### La validación del Jefe va siempre al final de las observaciones (06/12/2026)
 En el PDF, en la pantalla y en el cuadro de aprobación, la frase «…revisado y validado por el Jefe de Programa de X - NOMBRE.» sale siempre última, después de lo que escriba el Jefe. Cambiar el orden no pide aprobar de nuevo las observaciones ya aprobadas.
+
+### El Jefe del balance sin firmar es quien lo generó (06/12/2026)
+En un balance sin firmar, el nombre del Jefe de Programa que sale al pie (PDF, vista previa y tarjeta de firmantes) es el de quien lo generó (primer registro de la bitácora) y no el de quien lo abre. El grado se toma del que el creador tenía al guardar. Si no se puede saber quién lo generó, sale el de quien lo abre. Al firmar vale el nombre de quien firma.

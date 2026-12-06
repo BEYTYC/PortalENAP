@@ -633,6 +633,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardar() {
     if (!S.est) return colaGuardado;
+    try { var cr0 = creadorDe(S.est); if (S.firma && S.firma.grado && S.sesion && S.sesion.nombre && (!cr0 || cr0 === String(S.sesion.nombre).replace(/\s+/g, ' ').trim().toUpperCase())) S.est.jefeGrado = S.firma.grado; } catch (e) {}
     try { recordarElectivas(); } catch (e) {}
     try { recordarNombres(); } catch (e) {}
     try { recordarEquivalencias(); } catch (e) {}
@@ -1164,6 +1165,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!S.sesion.nombre) return { grado: (S.firma && S.firma.grado) || '', nombre: '', cargo: FIRMANTE.cargo };
     return { grado: (S.firma && S.firma.grado) || '', nombre: String(S.sesion.nombre).replace(/\s+/g, ' ').trim().toUpperCase(), cargo: FIRMANTE.cargo };   // cada Jefe de Programa firma con el nombre de su cuenta
   }
+  /* El Jefe de Programa que sale en un balance sin firmar es quien lo generó (el primer registro de la bitácora), no quien lo abre; al firmar vale el nombre de quien firma (autora, 06/12/2026) */
+  function creadorDe(est) {
+    var b = est && est.bitacora && est.bitacora[0], q = b && b.quien ? String(b.quien).replace(/\s*\((Jefe de Programa|Administradora)\)\s*$/i, '').replace(/\s+/g, ' ').trim() : '';
+    return /^(jefe de programa|usuario)?$/i.test(q) ? '' : q.toUpperCase();
+  }
+  function datosJefeBalance(est) {
+    var v = datosFirmante(), c = creadorDe(est);
+    if (!c || c === v.nombre) return v;
+    return { grado: (est && est.jefeGrado) || '', nombre: c, cargo: v.cargo };
+  }
   function requiereImagen() { return true; }   // todo Jefe de Programa y el Decano firman con la imagen de su firma
   function firmaDe(est, rol) {        // imagen (y ubicación) de la firma de quien firmó ese rol en ese balance
     var c = S.firmasBal[claveEstado(est)] || {}, f = est.firmas && est.firmas[rol];
@@ -1180,7 +1191,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function decInfo(progId) { try { var x = JSON.parse(localStorage.getItem(claveDec(progId)) || 'null'); return x && x.nombre ? x : null; } catch (e) { return null; } }
   function guardarDecInfo(progId, d) { try { localStorage.setItem(claveDec(progId), JSON.stringify(d)); } catch (e) {} }
   function bloqueFirmantes(firmado) {
-    var d = datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad', di = decInfo();
+    var d = S.est ? datosJefeBalance(S.est) : datosFirmante(), cargoDec = S.prog ? S.prog.firmantes.decano : 'Decano de Facultad', di = decInfo();
     var nomDec = di ? h(unirGrado(di.grado, di.nombre)) : (decanoNombre() ? h(decanoNombre()) : '<span style="font-weight:400;color:var(--mute)">Sin definir</span>');
     function col(rol, boton, nombre, cargo, extra, izq) {
       return '<div style="font-size:11.5px;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-height:34px"><div class="lbl">' + rol + '</div>' + boton + '</div><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b>' + nombre + '</b><span>' + cargo + '</span></div></div>';
@@ -1243,7 +1254,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* Todos los balances firmados por el CF Yecson Omar Rico Granados llevan «Decano Facultad de Administración (E)» (autora, 05/12/2026) */
   function decanoEncargadoFijo(nombre) { return /YECSON\s+OMAR\s+RICO\s+GRANADOS/.test(String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')); }
   function pdfDe(est, prog, res, fs, vista, extra) {
-    var f = est.firmas.jefe, firmado = !!(f && fs.jefe), d = datosFirmante(), usar = firmado ? f : d, ij = firmado ? firmaDe(est, 'jefe') : null;
+    var f = est.firmas.jefe, firmado = !!(f && fs.jefe), d = datosJefeBalance(est), usar = firmado ? f : d, ij = firmado ? firmaDe(est, 'jefe') : null;
     var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
@@ -3563,7 +3574,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var ahora = Date.now(); if (ahora - ruedaDecano < 90) return; ruedaDecano = ahora;
     decanoZoom(ev.deltaY < 0 ? 1 : -1, ev.clientX, ev.clientY);
   }, { passive: false });
-  window.BalanceApp = { obsPend: obsPend, obsTexto: obsTexto, estado: S, pdfDe: pdfDe, balancePlano: balancePlano, descargarExcel: descargarExcel, abrir: abrir, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar, pedirNumeroCedula: pedirNumeroCedula }; // útil para pruebas
+  window.BalanceApp = { datosJefeBalance: datosJefeBalance, obsPend: obsPend, obsTexto: obsTexto, estado: S, pdfDe: pdfDe, balancePlano: balancePlano, descargarExcel: descargarExcel, abrir: abrir, M: M, verificarCedula: verificarCedula, datosPromedio: datosPromedio, render: render, ocupar: ocupar, pedirNumeroCedula: pedirNumeroCedula }; // útil para pruebas
 })();
 </script>
 </body>
