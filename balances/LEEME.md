@@ -516,4 +516,4 @@ La lista de balances guardados se agrupa en secciones por facultad (título con 
 - Revisión de un balance en el celular: el chip del programa va en la misma fila que «Todas / Pendientes»; la tabla de materias tiene ancho completo (980 px) y se desplaza hacia la derecha en vez de apiñarse; se agregó margen inferior para ver el final de la página.
 
 ### Observación de créditos menores: materia cursada (06/12/2026)
-En la observación «Se registró una asignatura por equivalencia con un número de créditos inferior al establecido…» ahora aparece la materia cursada con los créditos cursados (ej. «Ética y Responsabilidad Social Empresarial: 1 crédito»), no el nombre de la materia del plan. Aplica a todos los casos.
+En la observación «Se registró una asignatura por equivalencia con un número de créditos inferior al establecido…» ahora aparece la materia cursada con los créditos cursados y los del plan (ej. «Ética y Responsabilidad Social Empresarial: 1 crédito frente a los 2 del plan»), no el nombre de la materia del plan. Aplica a todos los casos.
