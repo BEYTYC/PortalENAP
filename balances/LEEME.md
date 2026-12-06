@@ -486,3 +486,6 @@ Al acercar o alejar con la rueda, el punto que está bajo el cursor se mantiene 
 
 ### Observación del PDF sin «en el Portal» (05/12/2026)
 La frase del PDF queda «…fue revisado y validado por el Jefe de Programa <programa> - <nombre de quien valida>.»: se quitó solo el texto «en el Portal de Servicios Digitales de la Oficina de Estadística»; el nombre de quien valida se mantiene.
+
+### Se restituye «Fecha elaboración» en el PDF (05/12/2026)
+La línea «Fecha elaboración» vuelve al encabezado del PDF (fecha del día en que se genera), con el periodo de terminación debajo, como antes del cambio del #1476.
