@@ -572,3 +572,7 @@ El filtro de estado de la lista es un desplegable con casillas: se pueden elegir
 ### Confirmación al firmar y alineación de la fila (06/12/2026)
 - Toda firma (Jefe individual, en grupo, «Firmar todos» y Decano) abre antes un cuadro de confirmación.
 - En la fila del celular el estado, la fecha y «Cambiar cédula» quedan alineados al centro de su línea.
+
+### Pasaportes y «Quitar mis firmas» por tandas (06/12/2026)
+- «Cargar cédula» acepta cédula o pasaporte, y solo esos. El pasaporte se lee por la zona de lectura mecánica (P<PAÍS…); se verifica por el número y por el nombre contra el balance. El certificado dice «pasaporte No. …» y el número va alfanumérico (api/promedios.js acepta letras).
+- «Quitar mis firmas» revisaba los balances uno por uno y fallaba con «Load failed» por tiempo: ahora lee en paralelo y quita de 10 en 10 hasta terminar.

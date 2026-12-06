@@ -553,24 +553,32 @@ A.eliminarBalance = async (s, key) => {
 A.quitarFirmasAdmin = async (s, aplicar) => {
   if (!s.admin || enPruebas()) throw error('Esta acción solo la puede hacer una administradora, fuera del modo de pruebas.', 403);
   const mia = (f) => !!f && String(f.correo || '').toLowerCase() === String(s.email || '').toLowerCase();
-  const lista = [], saltados = [];
-  await mutar('_indice.json', () => ({}), async (idx) => {
-    lista.length = 0; saltados.length = 0;
-    for (const k of Object.keys(idx)) {
-      const e = idx[k];
-      if (!CLAVE_BALANCE.test(k) || !e || e.fase !== 'firmado') continue;
+  const { valor } = await leerJson('_indice.json'); const idx = valor || {};
+  const cand = Object.keys(idx).filter((k) => CLAVE_BALANCE.test(k) && idx[k] && idx[k].fase === 'firmado');
+  const mios = [], saltados = [];
+  /* se leen en paralelo y en grupos: leerlos uno por uno tardaba más que el límite de la función */
+  for (let i = 0; i < cand.length; i += 10) {
+    await Promise.all(cand.slice(i, i + 10).map(async (k) => {
+      const e = idx[k]; const { valor: obj } = await leerJson(archivoBalanceDe(k, e));
+      if (!obj || !obj.firmas || !mia(obj.firmas.jefe)) return;
+      const nombre = (e.estudiante && (e.estudiante.nombre || e.estudiante.apellidos && (e.estudiante.apellidos + ' ' + (e.estudiante.nombres || '')))) || k;
+      if (e.dec && e.dec.estado === 'firmado') saltados.push(`${nombre} (ya lo firmó el Decano)`); else mios.push({ k, nombre: String(nombre).trim() });
+    }));
+  }
+  if (!aplicar) return { aplicado: false, cantidad: mios.length, nombres: mios.slice(0, 60).map((m) => m.nombre), saltados };
+  /* se quitan por tandas de 10 (el navegador repite hasta que no queden) */
+  const tanda = mios.slice(0, 10); let quitados = 0;
+  await mutar('_indice.json', () => ({}), async (ix) => {
+    for (const { k } of tanda) {
+      const e = ix[k]; if (!e || e.fase !== 'firmado') continue;
       const { valor: obj } = await leerJson(archivoBalanceDe(k, e));
       if (!obj || !obj.firmas || !mia(obj.firmas.jefe)) continue;
-      const nombre = e.estudiante && (e.estudiante.nombre || e.estudiante) || k;
-      if (e.dec && e.dec.estado === 'firmado') { saltados.push(`${nombre} (ya lo firmó el Decano)`); continue; }
-      lista.push(nombre);
-      if (!aplicar) continue;
       obj.firmas.jefe = null; obj.firmas.decano = null;
       await escribirJson(archivoBalanceDe(k, e), obj);
-      e.fase = 'borrador'; e.firmadoJefe = ''; delete e.dec; e.actualizado = ahora();
+      e.fase = 'borrador'; e.firmadoJefe = ''; delete e.dec; e.actualizado = ahora(); quitados++;
     }
   });
-  return { aplicado: !!aplicar, cantidad: lista.length, nombres: lista.slice(0, 60), saltados };
+  return { aplicado: true, quitados, quedan: Math.max(0, mios.length - tanda.length), saltados };
 };
 
 /* ───── Firma del Decano por correo ───── */
@@ -756,7 +764,8 @@ A.guardarCedula = async (s, key, json) => {
   const o = JSON.parse(json || '{}');
   const imgs = (Array.isArray(o.imagenes) ? o.imagenes : []).slice(0, 4).filter((x) => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(String(x)));
   const v = { texto: String(o.texto || '').slice(0, 6000), escaneado: !!o.escaneado, imagenes: imgs, por: s.email, fecha: ahora() };
-  if (/^\d{6,11}$/.test(String(o.numero || ''))) v.numero = String(o.numero);   // número escrito por el Jefe cuando la lectura automática falló
+  if (o.tipo === 'pasaporte') { v.tipo = 'pasaporte'; if (/^[A-Za-z0-9]{5,12}$/.test(String(o.numero || ''))) v.numero = String(o.numero).toUpperCase(); }   // pasaporte de extranjero (autora, 06/12/2026)
+  else if (/^\d{6,11}$/.test(String(o.numero || ''))) v.numero = String(o.numero);   // número escrito por el Jefe cuando la lectura automática falló
   if (o.apellidos && o.nombres) { v.apellidos = String(o.apellidos).slice(0, 80); v.nombres = String(o.nombres).slice(0, 80); }   // nombre leído y verificado en la cédula
   if (!v.texto.trim() && !imgs.length) throw error('No se pudo leer la cédula.', 400);
   if (JSON.stringify(v).length > 3.6 * 1024 * 1024) throw error('Los archivos de la cédula pesan demasiado.', 413);

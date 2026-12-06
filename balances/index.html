@@ -967,7 +967,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (!r.cantidad) { aviso('No hay firmas para quitar', 'No hay balances firmados con la cuenta de la administradora.' + (r.saltados.length ? ' Omitidos: ' + r.saltados.join('; ') + '.' : '')); return; }
       pregunta('Quitar firmas de la administradora', r.cantidad + ' balances están firmados con la firma de la administradora. Se quitará la firma y quedarán sin firmar. Los firmados por los Jefes de Programa no se tocan. ¿Continuar?', 'Quitar firmas').then(function (si) {
         if (!si) return;
-        ocupar('Quitando firmas', srvAuth('quitarFirmasAdmin', true)).then(refrescarGuardados).then(function () { S.msg = { t: 'ok', x: 'Se quitó la firma a ' + r.cantidad + ' balances; ya están sin firmar.' }; render(); })
+        var hechos = 0, txt = document.getElementById('ocupado-t');
+        function tanda() { return srvAuth('quitarFirmasAdmin', true).then(function (x) { hechos += x.quitados; if (txt) txt.textContent = 'Quitando firmas: ' + hechos + ' de ' + r.cantidad; return x.quedan > 0 && x.quitados > 0 ? tanda() : x; }); }
+        ocupar('Quitando firmas', tanda()).then(refrescarGuardados).then(function () { S.msg = { t: 'ok', x: 'Se quitó la firma a ' + hechos + ' balances; ya están sin firmar.' }; render(); })
           .catch(function (e) { aviso('No se pudo quitar', e.message); });
       });
     }).catch(function (e) { aviso('No se pudo consultar', e.message); });
@@ -2542,6 +2544,15 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return { texto: rs.map(function (r) { return r.texto; }).join('\n'), escaneado: rs.some(function (r) { return r.escaneado; }), imagenes: [].concat.apply([], rs.map(function (r) { return r.imagenes || []; })).slice(0, 4), _np: NP };
     });
   }
+  /* Pasaporte (extranjeros): se lee la zona de lectura mecánica (P<PAÍS APELLIDOS<<NOMBRES y, debajo, el número) y, si no sale, la palabra «pasaporte» (autora, 06/12/2026). Solo se aceptan cédula y pasaporte. */
+  function parsePasaporte(texto) {
+    var t = String(texto || '').toUpperCase().replace(/[«(]/g, '<').replace(/[ \t]+/g, ''), r = { es: false, numero: '', apellidos: '', nombres: '' };
+    var l1 = /P[<K]([A-Z]{3})([A-Z<]{4,40})/.exec(t), l2 = /([A-Z0-9<]{9})[0-9<][A-Z]{3}\d{6}[0-9<][MF<]\d{6}/.exec(t);
+    if (l1) { var nm = l1[2].split(/<<+/); r.apellidos = (nm[0] || '').replace(/</g, ' ').trim(); r.nombres = (nm[1] || '').replace(/</g, ' ').trim(); if (r.apellidos.length >= 2 && r.nombres.length >= 2) r.es = true; }
+    if (l2) { r.numero = l2[1].replace(/</g, ''); r.es = true; }
+    if (/PASAPORTE|PASSPORT/.test(String(texto || '').toUpperCase().replace(/\s+/g, ''))) r.es = true;
+    return r;
+  }
   function cargarCedula(key, files) {
     files = Array.prototype.slice.call(files || []).slice(0, 2); if (!files.length) return;
     if (!window.Lector || !window.PromediosNucleo) { aviso('No se cargó el lector de cédulas', 'Recargue el Portal (Ctrl+F5) e intente de nuevo.'); return; }
@@ -2555,9 +2566,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       estadoFila('Verificando cédula…');
       var pc = NP.parseCedula(c.texto);
       return cargarEstado(key).then(function (est) {
-        var v = verificarCedula(est, pc, c, NP);   // comprueba que el documento sea una cédula y de ESTA persona
+        var v = verificarCedula(est, pc, c, NP, parsePasaporte(c.texto));   // comprueba que el documento sea una cédula (o un pasaporte) y de ESTA persona
         if (v.rechazo) { var e = new Error(v.rechazo); e.rechazo = true; throw e; }
         var reg = { texto: c.texto, escaneado: c.escaneado, imagenes: c.imagenes };
+        if (v.pasaporte) { reg.tipo = 'pasaporte'; if (v.numero) reg.numero = v.numero; }
         if (v.numeroPorEscribir) {
           estadoFila('Esperando el número de la cédula…');
           return pedirNumeroCedula('No se pudo leer con seguridad el número de la cédula de ' + (M.tildarNombre(est.estudiante.apellidos) + ' ' + M.tildarNombre(est.estudiante.nombres)).trim().toUpperCase() + ' (se leyó ' + NP.cedulaPuntos(v.leido) + '). El nombre y las demás cifras coinciden con el balance, así que probablemente es una falla de lectura.\n\nEscriba el número tal como aparece en la cédula.').then(function (n) {
@@ -2571,11 +2583,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         return Backend.guardarCedula(key, reg).then(function () { return { pc: pc, v: v }; });
       });
     }).then(function (r) {
-      var pc = r.pc, v = r.v, ambas = pc.cara.frente && pc.cara.reverso;
+      var pc = r.pc, v = r.v, ambas = v.pasaporte || (pc.cara.frente && pc.cara.reverso);
       return refrescarGuardados().then(function () {
         finCed();
-        var t = ambas ? 'ok' : 'warn', x = ambas ? 'Cédula cargada y verificada.' : 'Cédula cargada, pero no se confirmó que tenga las dos caras.';
-        if (v.apellidos) x += ' El nombre del certificado será el de la cédula: ' + v.apellidos + ' ' + v.nombres + '.';
+        var t = ambas ? 'ok' : 'warn', x = v.pasaporte ? 'Pasaporte cargado y verificado.' : ambas ? 'Cédula cargada y verificada.' : 'Cédula cargada, pero no se confirmó que tenga las dos caras.';
+        if (v.apellidos) x += ' El nombre del certificado será el de ' + (v.pasaporte ? 'el pasaporte' : 'la cédula') + ': ' + v.apellidos + ' ' + v.nombres + '.';
         if (v.aviso) { x += ' ' + v.aviso; t = 'warn'; }
         S.grupo.msg = { t: t, x: x };
         render();
@@ -2586,14 +2598,25 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Verifica el documento cargado: que sea una cédula, que el número sea el del estudiante y que el nombre coincida.
      Si apellidos o nombres difieren solo un poco, se toma lo que dice la cédula. Devuelve { rechazo } o { apellidos, nombres, aviso }. */
-  function verificarCedula(est, pc, c, NP) {
+  function verificarCedula(est, pc, c, NP, pp) {
     var doc = String(est.estudiante.documento || '').replace(/\D/g, '').replace(/^0+/, '');
     var num = /^\d{6,11}$/.test(pc.numero || '') ? pc.numero.replace(/^0+/, '') : '', lin = /^\d{6,11}$/.test(pc.numeroLinea || '') ? pc.numeroLinea.replace(/^0+/, '') : '';
     var apC = NP.mayus(pc.apellidos || ''), noC = NP.mayus(pc.nombres || '');
     if (noC && /APELL|NOMBR|FECHA|NUMERO|CEDULA|REPUBL/i.test(noC)) noC = '';
     var ap = NP.mayus(est.estudiante.apellidos || ''), no = NP.mayus(est.estudiante.nombres || '');
     if (!String(c.texto || '').trim()) return { apellidos: '', nombres: '', aviso: 'No se pudo leer el texto del documento, así que no se verificó que sea la cédula de ' + (ap + ' ' + no).trim() + '.' };
-    if (!num && !lin && !apC && !noC && !pc.cara.frente && !pc.cara.reverso) return { rechazo: 'El documento cargado no parece una cédula de ciudadanía: no se encontró número, apellidos ni nombres. Cargue la foto o el escaneo de la cédula (ambas caras).' };
+    if (pp && pp.es && !num && !lin && !pc.cara.frente && !pc.cara.reverso) {   // pasaporte de extranjero
+      var docA = String(est.estudiante.documento || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^0+(?=\d)/, '');
+      var sAp = pp.apellidos ? NP.similitud(ap, NP.mayus(pp.apellidos)) : null, sNp = pp.nombres ? NP.similitud(no, NP.mayus(pp.nombres)) : null;
+      var numPOk = !!(pp.numero && docA && NP.similitud(docA, pp.numero) >= 0.85);
+      var nomPOk = sAp != null && sNp != null && sAp >= 0.6 && sNp >= 0.4;
+      if (!numPOk && !nomPOk) return { rechazo: 'El pasaporte cargado' + (pp.apellidos ? ' (' + (pp.apellidos + ' ' + pp.nombres).trim() + ')' : '') + ' no coincide con ' + (ap + ' ' + no).trim() + '. Verifique que sea el pasaporte de esa persona.' };
+      var sal = { apellidos: '', nombres: '', aviso: '', pasaporte: true, numero: pp.numero || docA };
+      if (nomPOk && (sAp < 1 || sNp < 1)) { sal.apellidos = NP.mayus(pp.apellidos); sal.nombres = NP.mayus(pp.nombres); }
+      if (!numPOk && pp.numero && docA) sal.aviso = 'El número del pasaporte (' + pp.numero + ') es distinto del que trae el balance (' + docA + '): verifíquelo.';
+      return sal;
+    }
+    if (!num && !lin && !apC && !noC && !pc.cara.frente && !pc.cara.reverso) return { rechazo: 'El documento cargado no parece una cédula de ciudadanía ni un pasaporte: no se encontró número, apellidos ni nombres. Solo se aceptan la cédula (ambas caras) o el pasaporte.' };
     var sA = apC ? NP.similitud(ap, apC) : null, sN = noC ? NP.similitud(no, noC) : null;
     var leido = lin || num;
     var avisoNum = '';
@@ -2627,7 +2650,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function pdfPromedio(d, codigo, aj) {
     var NP = window.PromediosNucleo, CP = window.PromediosCertificado;
     return Promise.all([imagenP('escudo-cert.png'), imagenP('marca-cert.jpg'), aj.firmante.firma ? Promise.resolve(aj.firmante.firma) : imagenP('firma-cert.png')]).then(function (im) {
-      var doc = CP.generar(window.jspdf.jsPDF, window.qrcode, { nombres: d.nombres, apellidos: d.apellidos, documento: d.cedula, lugar: '', programa: d.programa, promedio: d.promedio, periodo: d.periodoTerminacion,
+      var doc = CP.generar(window.jspdf.jsPDF, window.qrcode, { tipoDoc: d.tipoDoc, nombres: d.nombres, apellidos: d.apellidos, documento: d.cedula, lugar: '', programa: d.programa, promedio: d.promedio, periodo: d.periodoTerminacion,
         fechaBalance: deISOp(d.fechaBalance), facultad: d.facultad, estado: d.estadoVigencia, diplomado: d.diplomado, fecha: new Date(), codigo: codigo, enlace: aj.enlace, firmante: aj.firmante, escudo: im[0], marca: im[1], firma: im[2] });
       var b64 = doc.output('datauristring').split(',')[1];
       return window.Lector.pdfAImagen(b64, 3.5).then(function (jpg) {   // PDF no editable: una sola imagen
@@ -2655,7 +2678,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return (leidoC && doc && leidoC !== doc && num !== doc && lin !== doc && nomOk) ? leidoC : (doc || lin || num);
   }
   function datosPromedio(x, ced, aj) {
-    var NP = window.PromediosNucleo, est = x.est, pc = NP.parseCedula(ced.texto), dudas = [];
+    var NP = window.PromediosNucleo, est = x.est, pc = NP.parseCedula(ced.texto), dudas = [], esPas = ced.tipo === 'pasaporte';
     var meta = aj.programas.filter(function (p) { return p.id === est.programaId; })[0] || PR.porId(est.programaId);
     if (!meta) throw new Error('El programa no está en la lista de Promedios.');
     var facultad = (meta.facultad) || facultadDe(est.programaId) || '';
@@ -2668,7 +2691,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var doc = String(est.estudiante.documento || '').replace(/\D/g, '').replace(/^0+/, '');
     var num = /^\d{6,11}$/.test(pc.numero || '') ? pc.numero.replace(/^0+/, '') : '', lin = /^\d{6,11}$/.test(pc.numeroLinea || '') ? pc.numeroLinea.replace(/^0+/, '') : '';
     if (/^\d{6,11}$/.test(ced.numero || '')) { num = lin = String(ced.numero).replace(/^0+/, ''); }   // número escrito por el Jefe: vale sobre la lectura automática
-    if (!(pc.cara.frente && pc.cara.reverso)) dudas.push('No se confirmó que la cédula tenga las dos caras.');
+    if (esPas) { /* el pasaporte tiene una sola página de datos */ }
+    else if (!(pc.cara.frente && pc.cara.reverso)) dudas.push('No se confirmó que la cédula tenga las dos caras.');
     if (doc && (num === doc || lin === doc)) { /* el número de la cédula coincide con el del SMA */ }
     else if (!num && !lin) dudas.push('No se leyó el número de la cédula; se usará el del balance (' + NP.cedulaPuntos(doc) + ').');
     var leidoC = lin || num, nomOk = !!(pc.apellidos && pc.nombres && NP.similitud(ap, NP.mayus(pc.apellidos)) >= 0.8 && NP.similitud(no, NP.mayus(pc.nombres)) >= 0.6);
@@ -2679,16 +2703,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else dudas.push('El número leído en la cédula (' + NP.cedulaPuntos(leidoC) + ') no coincide con el del balance (' + NP.cedulaPuntos(doc) + ').');
     if ((pc.apellidos && NP.similitud(ap, NP.mayus(pc.apellidos)) < 0.6) || (pc.nombres && !/APELL|NOMBR|FECHA|NUMERO|CEDULA|REPUBL/i.test(pc.nombres) && NP.similitud(no, NP.mayus(pc.nombres)) < 0.4)) dudas.push('El nombre del balance difiere del de la cédula (' + NP.mayus((pc.apellidos || '') + ' ' + (pc.nombres || '')).trim() + ').');
     var fd = est.firmas && est.firmas.decano && est.firmas.decano.fecha ? new Date(est.firmas.decano.fecha) : new Date();
-    var datos = { cedula: usaCedula ? leidoC : (doc || lin || num), lugar: '', programaId: est.programaId, programa: meta.nombre, sigla: meta.sigla, nivel: nivel, facultad: facultad,
+    var docPas = String(ced.numero || est.estudiante.documento || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    var datos = { cedula: esPas ? docPas : (usaCedula ? leidoC : (doc || lin || num)), tipoDoc: esPas ? 'pasaporte' : 'cedula', lugar: '', programaId: est.programaId, programa: meta.nombre, sigla: meta.sigla, nivel: nivel, facultad: facultad,
       promedio: Math.round(x.res.promedio * 1000) / 1000, periodoTerminacion: term.replace(/^(\d{4})-?(\d)$/, '$1-$2'), diplomado: '', fechaBalance: aISOp(isNaN(fd) ? new Date() : fd), apellidos: ap, nombres: no, estadoVigencia: vig.estado === 'actualizado' ? 'actualizado' : 'vigente' };
-    return { datos: datos, dudas: dudas, cedHint: (num || lin) ? 'Cédula: ' + NP.cedulaPuntos(lin || num) + ' · Balance: ' + NP.cedulaPuntos(doc) : '', cedNombre: NP.mayus((pc.apellidos || '') + ' ' + (pc.nombres || '')).trim() };
+    return { datos: datos, dudas: dudas, cedHint: esPas ? '' : (num || lin) ? 'Cédula: ' + NP.cedulaPuntos(lin || num) + ' · Balance: ' + NP.cedulaPuntos(doc) : '', cedNombre: NP.mayus((pc.apellidos || '') + ' ' + (pc.nombres || '')).trim() };
   }
   function vPromConf() {
     var m = S.modal, d = m.datos, NP = window.PromediosNucleo;
     function campo(id, et, v, extra) { return '<label class="f" style="display:block;margin-top:10px"><span class="lbl">' + et + '</span><input id="' + id + '" value="' + h(v) + '" style="margin-top:4px;text-transform:uppercase"' + (id === 'pc-ced' ? ' inputmode="numeric"' : '') + '></label>' + (extra ? '<div style="font-size:11px;color:var(--mute);margin-top:3px">' + h(extra) + '</div>' : ''); }
     return '<div class="modal" style="z-index:60"><div class="box" role="dialog" aria-modal="true" style="width:min(580px,96vw)"><div class="hd"><div><b>Revise la cédula de ' + h(m.nombre) + '</b><div style="color:var(--mute);font-size:11px">' + h(m.dudas.join(' ')) + ' Corrija lo que haga falta.</div></div></div>' +
       '<div style="padding:12px 18px;overflow:auto">' + (m.imagenes.length ? '<div style="display:flex;gap:8px;overflow:auto">' + m.imagenes.map(function (u) { return '<img src="' + u + '" alt="Cédula" style="height:150px;border-radius:8px;border:1px solid var(--line);flex:none">'; }).join('') + '</div>' : '') +
-      campo('pc-ced', 'Número de cédula', NP.cedulaPuntos(d.cedula || ''), m.cedHint) + campo('pc-ap', 'Apellidos', d.apellidos || '', m.cedNombre ? 'Según la cédula: ' + m.cedNombre : '') + campo('pc-no', 'Nombres', d.nombres || '', '') +
+      campo('pc-ced', d.tipoDoc === 'pasaporte' ? 'Número de pasaporte' : 'Número de cédula', d.tipoDoc === 'pasaporte' ? (d.cedula || '') : NP.cedulaPuntos(d.cedula || ''), m.cedHint) + campo('pc-ap', 'Apellidos', d.apellidos || '', m.cedNombre ? 'Según la cédula: ' + m.cedNombre : '') + campo('pc-no', 'Nombres', d.nombres || '', '') +
       '<div id="pc-err" style="color:#b42318;font-size:11.5px;margin-top:8px;min-height:16px"></div></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="pc-omitir">Omitir este estudiante</button><button class="btn pri" data-act="pc-ok">Está bien, generar</button></div></div></div>';
   }
@@ -3161,8 +3186,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'regenerar-firmados') { regenerarFirmados(); return; }
     if (act === 'pc-omitir') { var f0 = S.modal.ok; S.modal = null; render(); f0(null); return; }
     if (act === 'pc-ok') {
-      var m0 = S.modal, NP0 = window.PromediosNucleo, ced0 = $('#pc-ced').value.replace(/\D/g, '').replace(/^0+/, ''), ap0 = NP0.mayus($('#pc-ap').value).trim(), no0 = NP0.mayus($('#pc-no').value).trim();
-      if (!NP0.cedulaValida(ced0)) { $('#pc-err').textContent = 'El número no es válido: la cédula tiene de 6 a 8 cifras (las antiguas) o 10 cifras que empiezan por 1. Revise la cédula.'; return; }
+      var m0 = S.modal, NP0 = window.PromediosNucleo, esP0 = m0.datos.tipoDoc === 'pasaporte', ced0 = esP0 ? $('#pc-ced').value.toUpperCase().replace(/[^0-9A-Z]/g, '') : $('#pc-ced').value.replace(/\D/g, '').replace(/^0+/, ''), ap0 = NP0.mayus($('#pc-ap').value).trim(), no0 = NP0.mayus($('#pc-no').value).trim();
+      if (esP0 ? !/^[0-9A-Z]{5,12}$/.test(ced0) : !NP0.cedulaValida(ced0)) { $('#pc-err').textContent = 'El número no es válido: la cédula tiene de 6 a 8 cifras (las antiguas) o 10 cifras que empiezan por 1. Revise la cédula.'; return; }
       if (ap0.length < 2 || no0.length < 2) { $('#pc-err').textContent = 'Escriba los apellidos y los nombres.'; return; }
       m0.datos.cedula = ced0; m0.datos.apellidos = ap0; m0.datos.nombres = no0; S.modal = null; render(); m0.ok(m0.datos); return;
     }

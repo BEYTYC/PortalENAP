@@ -59,7 +59,7 @@
       : 'Este balance académico se encuentra vigente de acuerdo con la fecha de finalización de estudios plasmada en el balance.';
     var fin1 = parrafo([
       { t: 'Que' }, { t: nombreCompleto + ',', b: true },
-      { t: 'identificado(a) con cédula de ciudadanía No. ' + N.cedulaPuntos(d.documento) + (d.lugar ? ' de ' + d.lugar : '') + ', obtuvo promedio ponderado acumulado de ' + d.promedio.toFixed(3) +
+      { t: (d.tipoDoc === 'pasaporte' ? 'identificado(a) con pasaporte No. ' + String(d.documento || '').toUpperCase() : 'identificado(a) con cédula de ciudadanía No. ' + N.cedulaPuntos(d.documento)) + (d.lugar ? ' de ' + d.lugar : '') + ', obtuvo promedio ponderado acumulado de ' + d.promedio.toFixed(3) +
         ' (' + N.promedioEnLetras(d.promedio) + ') en el programa de ' + d.programa + ', que culminó académicamente en el periodo ' + d.periodo +
         ', de acuerdo con el Balance Académico emitido el ' + N.fechaCorta(d.fechaBalance) + ' por la facultad de ' + d.facultad + '. ' + cierre }
     ], 324.8);
