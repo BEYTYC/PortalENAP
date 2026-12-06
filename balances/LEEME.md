@@ -665,3 +665,4 @@ Las observaciones ya no dicen «La Facultad cuenta con el formato de homologaci�
 
 ### Asterisco en toda homologación agregada a mano (06/12/2026)
 Lo agregado como «Homologación» (del mismo programa o de Ciencias Navales) sale siempre con asterisco en la nota. Antes, en los programas de complementación (Administración, Ingeniería Naval…), lo que venía de Ciencias Navales quedaba sin marca.
+- Aviso de materia repetida corregido: cuenta solo las filas que aparecen en el balance con el mismo código cursado, no lo que sobra del SMA (antes podía decir «se encuentra 4 veces» de una materia que salía una sola vez).

@@ -1070,12 +1070,12 @@
       var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toUpperCase() + mot.slice(1);   // el motivo va tal como lo escribe el Jefe, sin «porque» (autora, 06/12/2026)
       notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + '. ' + mot + '.');
     });
-    /* Una materia agregada a mano que ya estaba en el balance sale dos veces: queda dicho en las observaciones (autora, 06/12/2026) */
+    /* Una materia agregada a mano que ya estaba en el balance sale dos veces: queda dicho en las observaciones. Solo cuenta lo que aparece en el balance (filas con ese código cursado), no lo que sobra del SMA (autora, 06/12/2026) */
     var porCod = {};
-    todos.forEach(function (r) { var k = normCode(r.cod || ''); if (!k) return; (porCod[k] = porCod[k] || []).push(r); });
+    lineas.forEach(function (l) { if (l.absorbida || l.dipl) return; var k = normCode(l.cod || ''); if (!k) return; (porCod[k] = porCod[k] || []).push(l); });
     Object.keys(porCod).forEach(function (k) {
-      var g = porCod[k]; if (g.length < 2 || !g.some(function (r) { return r.manual; })) return;
-      var nmb = titulo(String((g.filter(function (r) { return r.manual; })[0] || g[0]).nombre || '').trim()) || k;
+      var g = porCod[k]; if (g.length < 2 || !g.some(function (l) { return l.tipoMan !== undefined; })) return;
+      var nmb = nm(g.filter(function (l) { return l.tipoMan !== undefined; })[0] || g[0]);
       notasAuto.push('La asignatura ' + k + ' ' + nmb + ' se encuentra ' + (g.length === 2 ? 'dos veces' : g.length + ' veces') + ' en el balance.');
     });
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
