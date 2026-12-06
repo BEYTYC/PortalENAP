@@ -1433,6 +1433,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           }
         });
       });
+      /* Las filas 1 a 5 (escudo, título y datos de descarga) no se pueden seleccionar ni editar: hoja protegida sin contraseña, con las celdas de la fila 6 en adelante desbloqueadas; el filtro, el orden y el ancho de columnas siguen funcionando (autora, 05/12/2026) */
+      ws.sheetProtection = { sheet: true, selectLockedCells: false, autoFilter: true, sort: true, formatColumns: true, formatRows: true };
+      ws.eachRow({ includeEmpty: true }, function (row, n) { row.eachCell({ includeEmpty: true }, function (cell) { cell.protection = { locked: n <= 5 }; }); });
+      for (var rr = 1; rr <= 5; rr++) for (var cc = 1; cc <= nc; cc++) ws.getCell(rr, cc).protection = { locked: true };
       ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: nc } };
       ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
       return fetch('../assets/escudo-logo-excel.png').then(function (rs) { return rs.ok ? rs.arrayBuffer() : null; }).catch(function () { return null; }).then(function (ab) {
