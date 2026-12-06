@@ -529,3 +529,6 @@ Los campos «Grado» (cuadro de firmas y edición de firmante) ofrecen una lista
 
 ### Vista previa en el celular (06/12/2026)
 En el celular la hoja de la vista previa se dibuja con un ancho legible (860 px) dentro de un recuadro del alto de la pantalla que se recorre con el dedo en ambos sentidos, para no tener que ampliar toda la página (al ampliarla se veía solo un pedazo y quedaba en blanco el resto).
+
+### Final de la página en el celular (06/12/2026)
+La barra de acciones de la lista (Excel, ZIP, Enviar al Decano, Firmar) queda 12 px por encima del borde y la página tiene 200 px de margen inferior, para que al llegar al final y rebotar el navegador se vea completo el último botón.

@@ -295,6 +295,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 <style id="movil-1206">
 @media (max-width:760px){
  /* lista: los iconos de acción siempre en una sola línea (autora, 06/12/2026) */
+ /* final de la lista: margen amplio debajo de la barra de acciones para que el último botón se vea completo aunque el navegador rebote (autora, 06/12/2026) */
+ main{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}
+ .card.guardados>.grupo{bottom:12px!important;padding-bottom:12px}
  .card.guardados .gd{flex-wrap:wrap;row-gap:6px;column-gap:6px}
  .card.guardados .gd>.est{flex:0 0 auto}.card.guardados .gd>.btn.sm{padding:4px 8px!important}.card.guardados .gd>.btn.sm:first-of-type{margin-left:auto}
  .card.guardados .gd>.t{flex:1 1 calc(100% - 40px);min-width:0}
