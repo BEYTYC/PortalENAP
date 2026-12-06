@@ -465,6 +465,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     guardarCedula: function (key, v) { return srvAuth('guardarCedula', key, JSON.stringify(v)); },
     quitarCedula: function (key) { return srvAuth('quitarCedula', key); },
     marcarPromedio: function (key, codigo) { return srvAuth('marcarPromedio', key, codigo); },
+    balancePdfGuardado: function (key) { return GAS ? srvAuth('balancePdfGuardado', key) : Promise.resolve(null); },
     firmasDe: function (key) { return GAS ? srvAuth('firmasDe', key) : Promise.resolve({ jefe: null, decano: null }); },
     firmarDecano: function (keys, parcial) { return GAS ? srvAuth('firmarDecano', keys, parcial ? { parcial: true } : {}) : Promise.reject(new Error('La firma del Decano solo funciona dentro del Portal.')); },
     borrar: function (key) {
@@ -1164,6 +1165,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return f;
   }
   /* El balance firmado se entrega "plano": cada página es una imagen (220 ppp) dentro de un PDF con edición bloqueada (solo imprimir). Sin texto editable y igual en cualquier visor (autora, 05/12/2026). */
+  /* Con el promedio ya generado, el balance y el certificado quedaron guardados en OneDrive: los Jefes de Programa reciben esos archivos y no se generan de nuevo. La administradora sigue generando el PDF al día (fase de pruebas). */
+  function b64ABytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  function balanceGuardado(key) {
+    var g0 = S.guardados.filter(function (z) { return z.key === key; })[0];
+    if (esAdmin() || !g0 || !g0.prom) return Promise.resolve(null);
+    return Backend.balancePdfGuardado(key).catch(function () { return null; });
+  }
+  function certificadoGuardado(key) {
+    var g0 = S.guardados.filter(function (z) { return z.key === key; })[0];
+    if (esAdmin() || !g0 || !g0.prom) return Promise.resolve(null);
+    return apiProm('descargar', { codigo: g0.prom.codigo }).then(function (r) { return r && r.pdf || null; }).catch(function () { return null; });
+  }
   function balancePlano(doc, titulo) {
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF, n = doc.getNumberOfPages(), pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), out = null;
     return prepararPdfjs().then(function () { return pdfjsLib.getDocument({ data: doc.output('arraybuffer'), useSystemFonts: false, standardFontDataUrl: FUENTES_PDF }).promise; }).then(function (pdf) {
@@ -1187,9 +1200,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.fs.jefe && requiereImagen() && !S.imgs.jefe) { faltaImagenFirmada(); return; }
     var estD = S.est, fsD = S.fs;
     if (!S.est.info || !S.est.info.completo) { S.msg = { t: 'bad', x: 'El balance está incompleto' + (S.est.info && S.est.info.motivo ? ' (' + S.est.info.motivo + ')' : '') + ': no se puede descargar hasta que se cuadre.' }; render(); return; }
-    balancePlano(construirPDF(), 'Balance académico').then(function (pl) {
-      bajar(pl.output('blob'), nombreArchivo(estD, null, 'BAL'));
-      M.registrar(estD, quien(), 'descargó el PDF', fsD.jefe ? 'firmado' : 'sin firma'); guardar();
+    balanceGuardado(claveEstado(estD)).then(function (b64) {
+      if (b64) { bajar(new Blob([b64ABytes(b64)], { type: 'application/pdf' }), nombreArchivo(estD, null, 'BAL')); M.registrar(estD, quien(), 'descargó el PDF', 'guardado en OneDrive'); guardar(); return; }
+      return balancePlano(construirPDF(), 'Balance académico').then(function (pl) {
+        bajar(pl.output('blob'), nombreArchivo(estD, null, 'BAL'));
+        M.registrar(estD, quien(), 'descargó el PDF', fsD.jefe ? 'firmado' : 'sin firma'); guardar();
+      });
     }).catch(function (e) { S.msg = { t: 'bad', x: e.message }; render(); });
   }
 
@@ -1325,8 +1341,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var gz = S.guardados.filter(function (z) { return z.key === key; })[0], conCed = !!(gz && gz.ced);
               if (!conCed && !esAdmin()) { omitidos.push(nom + ': falta cargar la cédula'); a.lineas.push({ ok: false, t: nom + ': falta cargar la cédula, no se descargó' }); return; }
               var bal = pdfDe(est, x.prog, x.res, x.fs, false);   // el certificado solo sale con la cédula cargada (autora, 04/12/2026)
-              var pp = balancePlano(bal, 'Balance académico - ' + sub).then(function (pl) { archivos.push({ datos: new Uint8Array(pl.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' }); });
-              if (conCed) pp = pp.then(function () { return certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo); }).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
+              var pp = balanceGuardado(key).then(function (b64g) {
+                if (b64g) { archivos.push({ datos: b64ABytes(b64g), nombre: dir + 'BAL - ' + sub + '.pdf' }); return null; }
+                return balancePlano(bal, 'Balance académico - ' + sub).then(function (pl) { archivos.push({ datos: new Uint8Array(pl.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' }); });
+              });
+              if (conCed) pp = pp.then(function () { return certificadoGuardado(key); }).then(function (cg) {
+                if (cg) { archivos.push({ datos: b64ABytes(cg), nombre: dir + 'CERT - ' + sub + '.pdf' }); return null; }
+                return certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
+              });
               else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               return pp.then(function () {
                 M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;

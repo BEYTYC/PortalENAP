@@ -757,6 +757,19 @@ A.quitarCedula = async (s, key) => {
   });
   return true;
 };
+/* Balance en PDF guardado al generar el promedio (Promedios Académicos/_Sistema/Originales/<código>/balance.pdf, OneDrive de programacion.ditic@): la descarga lo entrega tal como se firmó y no lo vuelve a generar (autora, 05/12/2026) */
+A.balancePdfGuardado = async (s, key) => {
+  validarClave(key);
+  const { valor: idx } = await leerJson('_indice.json'); const e = (idx || {})[key];
+  if (!puedeVer(s, e)) throw error('No se encontró el balance.', 404);
+  const cod = e.prom && e.prom.codigo; if (!/^PA-\d{4}-\d{6}$/.test(String(cod || ''))) return null;
+  const ruta = '/users/' + encodeURIComponent('programacion.ditic@enap.edu.co') + '/drive/root:/' + ['Promedios Académicos', '_Sistema', 'Originales', cod, 'balance.pdf'].map(encodeURIComponent).join('/') + ':/content';
+  const r = await g(ruta);
+  if (r.status === 404) return null;
+  if (!r.ok) throw error('No se pudo leer el PDF guardado (' + r.status + ').', 502);
+  const b = Buffer.from(await r.arrayBuffer());
+  return b.length > 3.3 * 1024 * 1024 || b.slice(0, 4).toString() !== '%PDF' ? null : b.toString('base64');
+};
 A.marcarPromedio = async (s, key, codigo) => {
   validarClave(key);
   if (!/^PA-\d{4}-\d{6}$/.test(String(codigo || ''))) throw error('Código no válido.', 400);
