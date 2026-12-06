@@ -69,7 +69,9 @@
     var notasPie = [];   // notas debajo del cuadro de observaciones: qué significa cada marca
     var cuenta = function (k) { return res.lineas.filter(function (l) { return l[k]; }).length; };   // cuántas materias llevan cada marca, entre paréntesis (autora, 05/12/2026)
     if (cuenta('actDipl')) notasPie.push('ACT Asignatura actualizada con el Diplomado de Actualización, sin nota. (' + cuenta('actDipl') + ')');
-    if (cuenta('hom')) notasPie.push('* Asignatura homologada. (' + cuenta('hom') + ')');
+    var nHomExt = res.lineas.filter(function (l) { return l.hom && l.ext; }).length, nHomPro = cuenta('hom') - nHomExt;
+    if (nHomPro) notasPie.push('* Asignatura homologada. (' + nHomPro + ')');
+    if (nHomExt) notasPie.push('\u00a7 Asignatura homologada de otra universidad. (' + nHomExt + ')');   // las de otra universidad llevan otra marca (autora, 06/12/2026)
     if (cuenta('suf')) notasPie.push('** Asignatura aprobada por examen de suficiencia. (' + cuenta('suf') + ')');
     if (cuenta('fuera')) notasPie.push('+ Asignatura cargada por fuera del SMA. (' + cuenta('fuera') + ')');
     if (cuenta('dirigida')) { var pd = []; res.lineas.forEach(function (l) { if (l.dirigida && l.desde && pd.indexOf(l.desde) < 0) pd.push(l.desde); }); notasPie.push('# Asignatura dirigida' + (pd.length ? ' (' + pd.join('; ') + ')' : '') + '. (' + cuenta('dirigida') + ')'); }
@@ -220,7 +222,7 @@
         textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.cod, 269.7, y, fs, false, 'center', 40);
-      var marca = l.suf ? '**' : l.hom ? '*' : l.fuera ? '+' : l.dirigida ? '#' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
+      var marca = l.suf ? '**' : l.hom ? (l.ext ? '\u00a7' : '*') : l.fuera ? '+' : l.dirigida ? '#' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
       textoEl(l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
