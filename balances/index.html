@@ -3129,7 +3129,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     var an = d.tipo === 'homologada' ? anotacionDe(d.desde) : '';
     if (!an) { aplicar(); return; }
-    pregunta('Art. 61 del Reglamento Académico', 'Las homologaciones solo son para programas de educación superior' + (an === 'basico' ? ': el Curso Básico es un curso de extensión.' : ' del mismo nivel: aquí se homologa de pregrado a posgrado.') + '\n\nDespués del análisis, ¿desea incluir esta materia? Quedará como anotación en el balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); });
+    pregunta('Reglamento Académico, Artículo 61', 'Según el Artículo 61 del Reglamento Académico (Resolución 0182 de 2024), las homologaciones solo son para programas de educación superior' + (an === 'basico' ? ': el Curso Básico es un curso de extensión.' : ' del mismo nivel: aquí se homologa de pregrado a posgrado.') + '\n\nDespués del análisis, ¿desea incluir esta materia? Quedará como anotación en el balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); });
   }
   /* Las electivas no pueden pasar de los créditos que exige el bloque (autora, 03/12/2026): devuelve true si caben. */
   function credReg(reg) { var cat = S.prog.catalogo && S.prog.catalogo[M.normCode(reg.cod)]; return cat && cat.cred > 0 ? cat.cred : (reg.crd || 0); }
