@@ -673,3 +673,6 @@ Una asignatura está repetida cuando su código cursado sale más de una vez en 
 
 ### Diplomado de Actualización en balances vencidos ya creados (06/12/2026)
 En «Requisitos del balance vencido» sale el botón «Registrar Diplomado de Actualización» (periodo, acta de cierre y, en Navales e Infantería, la nota), y luego los datos con «Cambiar datos del Diplomado». Antes solo se pedía al crear el balance desde el SMA; un balance ya creado no tenía dónde registrarlo. Columnas de la tabla de revisión reajustadas para que quepan los códigos y «Diplomado Act.».
+
+### Balance no válido: homologada con menos de 7,5 o no identificada (06/12/2026)
+Si una homologada tiene nota menor a 7,500, o se marca con «No identificada» (cuando no aparece en las notas del programa de origen y no es de un programa externo), el balance queda no válido: la nota sale en rojo, el promedio dice «NO VÁLIDO», lleva la marca de agua grande «NO VÁLIDO», las observaciones muestran solo la advertencia en rojo, no lleva firmas ni QR y no se puede descargar hasta corregirlo. Se corrige quitando la homologada o la marca.

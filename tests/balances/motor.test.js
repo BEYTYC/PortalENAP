@@ -327,3 +327,19 @@ test('repetida: mismo código, o homologada desde el mismo programa con el mismo
   assert.ok(n.some(x => /Electiva de Prueba se encuentra dos veces en el balance\./.test(x)), n.join(' | '));
   assert.ok(n.some(x => /^La asignatura homologada es del mismo programa o de Ciencias Navales\.$/.test(x)));
 });
+
+test('homologación no identificada o menor a 7,5: balance no válido, sin promedio, advertencia en rojo y no completo', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const it = prog.items.filter(i => i.kind === 'mat' && /Expresi/i.test(i.nombre)).pop();
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  assert.ok(M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Curso Básico', motivo: 'x', cod: it.cod, nombre: it.nombre, crd: it.cred, nota: '9,250', periodo: '2013 - 2' }, 't').ok);
+  assert.equal(M.calcular(prog, e).homBaja.length, 0);
+  assert.ok(M.marcarNoIdentificada(e, e.manuales[0].id, true, 't'));
+  const r = M.calcular(prog, e);
+  assert.equal(r.homBaja.length, 1); assert.equal(r.promedio, null); assert.equal(r.completo, false);
+  assert.match(r.obsRoja, /No se pudo identificar la homologación/);
+  M.marcarNoIdentificada(e, e.manuales[0].id, false, 't');
+  assert.equal(M.calcular(prog, e).homBaja.length, 0);
+});
