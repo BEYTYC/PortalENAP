@@ -483,3 +483,6 @@ El encabezado del PDF ya no lleva la línea «Fecha elaboración»; el periodo d
 
 ### Zoom de la vista previa del Decano sigue al cursor (05/12/2026)
 Al acercar o alejar con la rueda, el punto que está bajo el cursor se mantiene bajo el cursor (antes la vista volvía arriba o al centro). Con los botones − / + el zoom se hace sobre el centro de la vista.
+
+### Observación del PDF sin nombre ni «en el Portal» (05/12/2026)
+La frase del PDF queda «…fue revisado y validado por el Jefe de Programa <programa>.»: se quitó el nombre de quien valida y el texto «en el Portal de Servicios Digitales de la Oficina de Estadística».
