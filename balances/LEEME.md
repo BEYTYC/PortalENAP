@@ -476,3 +476,4 @@ La configuración de cuentas pasó de tarjetas a una tabla de una línea por per
 
 ### Excel del reporte: filas 1 a 5 bloqueadas (05/12/2026)
 El Excel «Reporte Balances y Promedios» protege la hoja sin contraseña: las filas 1 a 5 (escudo, título y datos de descarga) no se pueden seleccionar ni editar; desde la fila 6 todo sigue libre, y el filtro, el orden y el ancho de columnas funcionan. Quien quiera editar esas filas puede quitar la protección (Revisar > Desproteger hoja), sin contraseña.
+Ancho automático (05/12/2026): en ese Excel, Apellidos, Nombres, Programa académico y Facultad se ajustan al texto más largo de cada columna (mínimo 12, máximo 70).

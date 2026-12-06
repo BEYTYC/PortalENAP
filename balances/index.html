@@ -1414,6 +1414,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       datos.forEach(function (f) { ws.addRow(f); });
       [2, 3, 4].forEach(function (r) { ws.mergeCells(r, 1, r, nc); });
       var anchos = [6, 22, 22, 24, 15, 44, 34, 17, 16, 16, 19]; anchos.forEach(function (w, c) { ws.getColumn(c + 1).width = w; });
+      /* Apellidos, nombres, programa académico y facultad se ajustan al texto más largo de cada columna (autora, 05/12/2026) */
+      [3, 4, 6, 7].forEach(function (c) { var mx = String(cab[c - 1]).length; datos.forEach(function (f) { mx = Math.max(mx, String(f[c - 1] == null ? '' : f[c - 1]).length); }); ws.getColumn(c).width = Math.min(70, Math.max(12, Math.ceil(mx * 1.12) + 3)); });
       var borde = { style: 'thin', color: { argb: 'FFDDE3EE' } }, bd = { top: borde, bottom: borde, left: borde, right: borde };
       var izq = { 3: 1, 4: 1, 6: 1, 7: 1 };
       ws.eachRow({ includeEmpty: true }, function (row, n) {
