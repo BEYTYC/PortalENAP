@@ -234,3 +234,11 @@ test('Maestría en Gestión Logística: lo cursado en la Especialización sale c
   assert.equal(ls.filter(l => l.hom).length, 2);
   assert.equal(ls.filter(l => !l.hom).length, 1);
 });
+
+test('agregarManual: la homologación guarda el motivo cuando es desde el mismo programa', () => {
+  const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const r = M.agregarManual(e, { tipo: 'homologada', desde: 'Maestría en Oceanografía', motivo: 'Cohorte anterior', cod: 'X1', nombre: 'Y', crd: 3, nota: '8,000', periodo: '2024-1' }, 't');
+  assert.equal(r.ok, true);
+  assert.equal(e.manuales[0].motivo, 'Cohorte anterior');
+  assert.match(e.bitacora.slice(-1)[0].detalle, /motivo: Cohorte anterior/);
+});
