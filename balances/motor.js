@@ -160,7 +160,7 @@
         vistos[f] = idx; estaVez[f] = (estaVez[f] || 0) + 1;
         r.prog = String(s.identidad.programa || '').trim().toLowerCase();   // programa del SMA de donde viene (misma materia en otro programa: vale la de mayor nota)
         /* Si el periodo dice otro nivel (Especialización / Maestría) que la línea «Programa», manda el del periodo: así un SMA con varios programas no marca todo como del último (autora, 05/12/2026) */
-        var nivelDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 'M' : /especializ/i.test(t) ? 'E' : ''; };
+        var nivelDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 'M' : /especializ|^esp\b/i.test(t) ? 'E' : ''; };
         var pp = String(r.progPeriodo || '').trim().toLowerCase();
         if (pp && nivelDe(pp) && nivelDe(pp) !== nivelDe(r.prog)) r.prog = pp;
         var base = r.periodo + '|' + normCode(r.cod);
@@ -987,7 +987,7 @@
     var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
     var ccpCiencias = function (l) { return CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.tipoMan === 'homologada' ? l.desde : (l.progOrigen || l.desde))); };
     /* Maestría en Gestión Logística: toda materia que el estudiante vio en la Especialización en (Gestión) Logística es homologada, también la que cruza directo por código (autora, 05/12/2026) */
-    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && (l.origen === 'codigo' || l.origen === 'equiv1' || l.origen === 'equiv2') && l.tipoMan === undefined && /ESPECIALIZACION EN .*LOGISTICA/.test(normTexto(l.progOrigen)); };
+    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && (l.origen === 'codigo' || l.origen === 'equiv1' || l.origen === 'equiv2') && l.tipoMan === undefined && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen)); };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     hom.forEach(function (l) { l.hom = true; }); suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });

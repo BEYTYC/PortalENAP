@@ -463,3 +463,5 @@ Observaciones (05/12/2026): en la frase de «número de créditos inferior» cad
 Encabezado del PDF (05/12/2026): también se quitó la línea entre «Fecha elaboración» y «Periodo de terminación».
 
 Programa de origen por periodo (05/12/2026): si un SMA trae varios programas del estudiante (p. ej. Especialización y Maestría), cada materia toma el programa de su periodo («2026 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE») cuando difiere en nivel de la línea «Programa»; antes toda la historia quedaba con el programa de la última línea y la Maestría salía toda homologada desde la Especialización. Además «Maestría en Gestión Logística» y «MAESTRIA GESTION LOGISTICA» se reconocen como el mismo programa.
+
+Programa por periodo (05/12/2026, ajuste): también se reconoce «ESP. LOG-2021 I COHORTE» y «ESPECIALIZACION LOGISTICA-2021 II COHORTE» como Especialización en Logística.
