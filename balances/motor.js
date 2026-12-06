@@ -435,7 +435,7 @@
     return (e.manuales || []).map(function (m, i) {
       var per = m.periodo || ('0000 - ' + (i + 1)), dipl = m.tipo === 'diplomado', nota = +m.nota;
       return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: limpiarNombre(m.nombre), crd: +m.crd,
-               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.desde || '', mid: m.id, dipl: dipl };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
+               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.desde || '', mid: m.id, dipl: dipl, motivo: m.motivo || '' };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
     });
   }
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
@@ -849,7 +849,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.nombreMan = reg.nombre || '';
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; linea.tipoMan = reg.tipo; linea.desde = reg.desde || ''; linea.motivoMan = reg.motivo || ''; linea.nombreMan = reg.nombre || '';
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -899,7 +899,7 @@
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
             estado: okOpt ? 'ok' : 'perdida', cod: r.cod, nombre: nombre,
-            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
+            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo, desde: r.desde || '', motivoMan: r.motivo || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });
@@ -1062,6 +1062,22 @@
     if (actD.length) { var crAct = actD.reduce(function (a, l) { return a + (l.cred || 0); }, 0); gIrr.push(actD.length === 1 ? 'Una asignatura fue actualizada por el Diplomado de Actualización (' + nm(actD[0]) + '; ' + crAct + (crAct === 1 ? ' crédito' : ' créditos') + '). Sus créditos suman al total y no entra en el promedio ponderado.' : actD.length + ' asignaturas fueron actualizadas por el Diplomado de Actualización (' + actD.map(nm).join(', ') + '; ' + crAct + ' créditos). Sus créditos suman al total y no entran en el promedio ponderado.'); }
     if (dp.length) gIrr.push('El balance contiene ' + (dp.length === 1 ? 'una asignatura validada con el Diplomado de Actualización, por no haber sido cursada por el estudiante' : 'asignaturas validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante') + ' (' + dp.map(nm).join(', ') + ').');
     if (dp.length) gIrr.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
+    /* Homologada desde el mismo programa o desde Ciencias Navales: se incluye a mano y el balance dice por qué, antes de la constancia del Jefe (autora, 06/12/2026) */
+    lineas.forEach(function (l) {
+      if (l.absorbida || l.dipl || l.tipoMan !== 'homologada' || !String(l.motivoMan || '').trim()) return;
+      var dn = normTexto(l.desde || ''), mismo = !!(prog && prog.nombre) && dn === normTexto(prog.nombre), cn = /^CIENCIAS NAVALES/.test(dn);
+      if (!mismo && !cn) return;
+      var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toLowerCase() + mot.slice(1);
+      notasAuto.push('La asignatura ' + l.cod + ' ' + nm(l) + ' se incluyó manualmente en el balance, homologada desde ' + (mismo ? 'el mismo programa' : l.desde) + ', porque ' + mot + '.');
+    });
+    /* Una materia agregada a mano que ya estaba en el balance sale dos veces: queda dicho en las observaciones (autora, 06/12/2026) */
+    var porCod = {};
+    todos.forEach(function (r) { var k = normCode(r.cod || ''); if (!k) return; (porCod[k] = porCod[k] || []).push(r); });
+    Object.keys(porCod).forEach(function (k) {
+      var g = porCod[k]; if (g.length < 2 || !g.some(function (r) { return r.manual; })) return;
+      var nmb = titulo(String((g.filter(function (r) { return r.manual; })[0] || g[0]).nombre || '').trim()) || k;
+      notasAuto.push('La asignatura ' + k + ' ' + nmb + ' se encuentra ' + (g.length === 2 ? 'dos veces' : g.length + ' veces') + ' en el balance.');
+    });
     Array.prototype.push.apply(notasAuto, gExt.concat(gIrr, gCred));
     if (hom.length) notasAuto.push('La Facultad cuenta con el formato de homologación de cada caso.');   // autora, 06/12/2026: con homologaciones, el balance deja dicho que la Facultad tiene el formato
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
@@ -1072,8 +1088,7 @@
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización' + detDipl + ' y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización' + detDipl + '.');
     /* El Jefe de Programa responde por todo el balance: la constancia sale en todos los balances, nuevos y ya creados, aunque no tengan ajustes (autora, 05/12/2026) */
-    if (gExt.length || gIrr.length || gCred.length) notasAuto.push('El balance académico, junto con el plan de estudios y sus ajustes, fue revisado y validado por el Jefe de Programa.');
-    else notasAuto.push('El balance académico, junto con el plan de estudios, fue revisado y validado por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
+    notasAuto.push('El balance académico, junto con el plan de estudio y todas las observaciones aquí plasmadas, fueron revisadas y validadas por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
     /* Ninguna asignatura sale en mayúscula sostenida, venga del pénsum, del catálogo o del SMA: se pasa a Title Case (autora, 06/12/2026, p. ej. «Logística Aplicada») */
     var enTitulo = function (x) { if (x && typeof x.nombre === 'string' && esMayusculas(x.nombre) && x.nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3 && !x.nombreTruncado) x.nombre = titulo(x.nombre); if (x && typeof x.nombreVig === 'string' && esMayusculas(x.nombreVig) && x.nombreVig.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3) x.nombreVig = titulo(x.nombreVig); };

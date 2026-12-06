@@ -253,7 +253,7 @@ test('con homologaciones, las observaciones dicen que la Facultad cuenta con el 
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto;
   assert.ok(n.some(x => /La Facultad cuenta con el formato de homologación de cada caso\./.test(x)));
-  assert.match(n[n.length - 1], /revisado y validado por el Jefe de Programa/);   // la constancia del Jefe sigue de última
+  assert.match(n[n.length - 1], /revisadas y validadas por el Jefe de Programa/);   // la constancia del Jefe sigue de última
 });
 
 test('Diplomado de Actualización: vigente si se hizo hace menos de 3 años', () => {
@@ -273,4 +273,30 @@ test('Diplomado de Actualización: la nota solo la guardan Ciencias Navales e In
   assert.equal(a.nota, 8.5); assert.equal(b.nota, undefined);
   assert.equal(nav.requisitos.diplomado, true);
   assert.equal(M.diplomadoConNota('cn-infanteria'), true); assert.equal(M.diplomadoConNota('mae-logistica'), false);
+});
+
+test('una materia agregada a mano que ya estaba en el balance queda dicha en las observaciones', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat');
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const d = { silencio: true, tipo: 'manual', desde: 'Maestría en Ingeniería Naval', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' };
+  M.agregarManual(e, d, 't');
+  assert.doesNotMatch(M.calcular(prog, e).notasAuto.join('\n'), /se encuentra dos veces/);
+  M.agregarManual(e, Object.assign({}, d, { periodo: '2024 - 2' }), 't');
+  assert.ok(M.calcular(prog, e).notasAuto.some(x => /se encuentra dos veces en el balance\./.test(x) && x.includes(m[0].cod)));
+});
+
+test('homologada desde el mismo programa o desde Ciencias Navales: el motivo va en observaciones, antes de la constancia', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat');
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const r = M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: meta.nombre, motivo: 'Cursada en una cohorte anterior.', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
+  assert.ok(r.ok);
+  const n = M.calcular(prog, e).notasAuto, i = n.findIndex(x => /se incluyó manualmente/.test(x));
+  assert.ok(i >= 0 && /el mismo programa, porque cursada en una cohorte anterior\./.test(n[i]));
+  assert.ok(i < n.length - 1 && /revisadas y validadas/.test(n[n.length - 1]));
 });
