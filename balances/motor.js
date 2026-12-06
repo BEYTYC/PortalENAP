@@ -1123,12 +1123,14 @@
     /* Una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el mismo de otra fila (autora, 06/12/2026). Solo cuentan las filas que aparecen en el balance, no lo que sobra del SMA. */
     var vis = lineas.filter(function (l) { return !l.absorbida && !l.dipl && (l.cod || l.nombre); }), dicha = {};
     var repInv = [];   // asignatura repetida: el balance no es válido hasta corregirlo (autora, 06/12/2026)
-    var decirRep = function (cod, nombre, n) { var k = normCode(cod) + '|' + normTexto(nombre); if (dicha[k]) return; dicha[k] = true; repInv.push(nombre); notasAuto.push('La asignatura ' + (cod ? cod + ' ' : '') + nombre + ' se encuentra ' + (n === 2 ? 'dos veces' : n + ' veces') + ' en el balance.'); };
+    var decirRep = function (cod, nombre, n, permitida) { var k = normCode(cod) + '|' + normTexto(nombre); if (dicha[k]) return; dicha[k] = true; if (!permitida) repInv.push(nombre); notasAuto.push('La asignatura ' + (cod ? cod + ' ' : '') + nombre + ' se encuentra ' + (n === 2 ? 'dos veces' : n + ' veces') + ' en el balance.'); };
     var porCod = {};
     vis.forEach(function (l) { var k = normCode(l.cod || ''); if (k) (porCod[k] = porCod[k] || []).push(l); });
     Object.keys(porCod).forEach(function (k) {
       var g = porCod[k]; if (g.length < 2 || !g.some(function (l) { return l.tipoMan !== undefined; })) return;
-      var l0 = g.filter(function (l) { return l.tipoMan !== undefined; })[0] || g[0]; decirRep(k, nm(l0), g.length);
+      var l0 = g.filter(function (l) { return l.tipoMan !== undefined; })[0] || g[0];
+      var soloExt = g.every(function (l) { return l.tipoMan === 'homologada' && origenExterno(l.desde); });   // de otra universidad sí puede homologarse varias veces (autora, 06/12/2026): se dice, pero no invalida
+      decirRep(k, nm(l0), g.length, soloExt);
     });
     vis.filter(esMismoProg).forEach(function (l) {
       var n0 = normTexto(l.nombre || nm(l)); if (!n0) return;

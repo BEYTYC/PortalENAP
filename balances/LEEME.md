@@ -704,3 +704,6 @@ Un balance con una asignatura repetida (el mismo código dos veces, o una homolo
 ### Observaciones: «provienen» y universidad de origen; «Editar» en homologadas (06/12/2026)
 - El resumen de homologadas dice «provienen del Curso Básico a un programa de pregrado (A y B)» y, para las de otra universidad, «provienen de la Universidad X (A y B)» (la que escribió el Jefe; si no hay, «otra universidad»). Ya no cuenta las del mismo programa o Ciencias Navales: esas tienen su frase con el motivo. El resumen va primero.
 - En la tabla, las homologadas tienen el botón «Editar» (antes «No identificada»): abre el cuadro con los datos para indicar el tipo de homologación (de dónde viene). Al guardar, reemplaza la anterior y conserva su lugar en el plan. «No identificada» queda dentro de ese cuadro.
+
+### Repetida de otra universidad no invalida (06/12/2026)
+Si la misma asignatura de otra universidad se homologa en varias asignaturas del plan, queda dicha en las observaciones («se encuentra N veces en el balance») pero el balance sigue siendo válido, porque el Jefe confirma con «Sí, lo revisé». Cualquier otra repetida sí lo deja no válido.
