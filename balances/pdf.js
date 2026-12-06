@@ -48,7 +48,7 @@
       return i > 0 && /^(de|del|la|las|los|el|y|e)$/.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1);
     }).join(' ');
     var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
-    var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el Jefe de Programa' + (prog && prog.nombre ? ' ' + prog.nombre : '') + '.'); });
+    var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el ' + jfTxt + '.'); });
     var obsTodas = notasPdf.concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben
     /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
