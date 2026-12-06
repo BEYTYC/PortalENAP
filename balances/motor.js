@@ -953,7 +953,7 @@
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
     var nm = function (l) { return l.nombreVig || l.nombre || l.cod; };
-    var nmCr = function (l) { var c = l.credVisto; return nm(l) + (c > 0 ? ': ' + c + (c === 1 ? ' crédito' : ' créditos') : ''); };   // con menos créditos: al final del nombre, los créditos originales (autora, 05/12/2026)
+    var nmCr = function (l) { var c = l.credVisto; return (l.nombre || l.nombreVig || l.cod) + (c > 0 ? ': ' + c + (c === 1 ? ' crédito' : ' créditos') : ''); };   // con menos créditos: la materia cursada (no la del plan) con los créditos cursados (autora, 06/12/2026)
     var toks = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) { return w.length > 2 && !/^(del|las|los|para|con|por|una|uno)$/.test(w); }); };
     var parecidos = function (a, b2) { var x = toks(a), y = toks(b2); if (!x.length || !y.length) return true; var com = x.filter(function (w) { return y.indexOf(w) >= 0; }).length; return com / (x.length + y.length - com) >= 0.5 || com / Math.min(x.length, y.length) >= 0.8; };   // «se parece en su texto»
     var cursadoDe = function (l) { return l.tipoMan === 'homologada' ? (l.nombreMan || '') : (l.origen === 'manual' ? (l.nombre || '') : ''); };
