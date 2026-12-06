@@ -549,3 +549,6 @@ Pedido expreso de la autora: la administradora no puede firmar como Jefe de Prog
 
 ### Quitar las firmas que la administradora puso por error (06/12/2026)
 Botón «Quitar mis firmas» (solo administradora, fuera del modo de pruebas). Busca los balances cuya firma de Jefe tiene el correo de la administradora, muestra cuántos son y, al confirmar, borra esa firma: el balance vuelve a «borrador» y se anula el envío al Decano. No toca los firmados por Jefes de Programa ni los ya firmados por el Decano (los lista como omitidos). Acción del servidor: `quitarFirmasAdmin`. Después hay que regenerar los PDF/ZIP de esos balances cuando el Jefe los firme.
+
+### Lista: filtros legibles e iconos del mismo tamaño (06/12/2026)
+Los filtros de la lista dicen «Estado», «Periodo» y «Programa» y se leen completos en el celular; los iconos de descargar, ver, editar y eliminar de cada fila miden igual (38 × 34 px).
