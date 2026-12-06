@@ -670,3 +670,6 @@ Lo agregado como «Homologación» (del mismo programa o de Ciencias Navales) sa
 ### Observaciones de homologadas: solo las novedades (06/12/2026)
 Si las homologadas no tienen novedad, las observaciones no dicen nada de ellas (el asterisco del PDF basta). Si la hay (menos créditos, nivel inferior, Curso Básico, o mismo programa / Ciencias Navales), la primera frase dice cuántas de las homologadas tienen cada una: «De las 9 asignaturas homologadas, 2 tienen menos créditos que el plan de estudios y 1 viene del Curso Básico.» Se quitó la lista de las homologadas de programas externos.
 Una asignatura está repetida cuando su código cursado sale más de una vez en el balance, o cuando se homologa desde el mismo programa y su nombre es el mismo de otra fila; solo cuentan las filas que aparecen en el balance.
+
+### Diplomado de Actualización en balances vencidos ya creados (06/12/2026)
+En «Requisitos del balance vencido» sale el botón «Registrar Diplomado de Actualización» (periodo, acta de cierre y, en Navales e Infantería, la nota), y luego los datos con «Cambiar datos del Diplomado». Antes solo se pedía al crear el balance desde el SMA; un balance ya creado no tenía dónde registrarlo. Columnas de la tabla de revisión reajustadas para que quepan los códigos y «Diplomado Act.».
