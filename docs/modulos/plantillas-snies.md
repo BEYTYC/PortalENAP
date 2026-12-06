@@ -185,3 +185,12 @@ Bloquean la entrega: `CODIGO_UNIDAD_ORGANIZACIONAL` distinto de 0101010104 (red 
 - Del Excel de errores del SNIES (2026-2): `ID_DEDICACION` solo admite 1, 2 o 4 (el código 3 no es válido) y `ASIGNACION_BASICA_MENSUAL` es obligatoria.
 - Reglas añadidas a la hoja según el manual: `ID_TIPO_CONTRATO` (1–5), `ID_DEDICACION` (1, 2, 4), `ID_METODOLOGIA` (1–4), `ID_NIVEL` (1–3), `HORAS_DEDICACION_SEMESTRE`, `ASIGNACION_BASICA_MENSUAL` y los cinco `PORCENTAJE_*` obligatorios.
 - El mensaje de valor fuera de lista ahora es el del SNIES para todas las plantillas: «El código 'X' no es válido para la columna Y. Revise los valores permitidos (…)».
+
+## Fechas ligadas (HECaa-5508) en el visor de novedades (autora, 02/12/2026)
+- Si la fecha de expedición es menor a la de nacimiento (o la cédula se expidió antes de los 18 años), las dos fechas quedan editables en la fila: se puede corregir cualquiera de las dos. Al corregirla, la novedad desaparece sola si ya son coherentes.
+- El error 5508 / edad que el SNIES devolvió (Excel de errores) ya no se repite aparte: la regla se evalúa siempre con el dato actual, así que si se corrigió y queda bien, no vuelve a salir.
+- En la vista previa de «Devolver» el botón pasa a «Guardar cambios» y guarda también las correcciones de datos, no solo la eliminación de filas.
+
+## Docentes Universidad Pública: FECHA_GRADO (autora, 05/12/2026)
+- `FECHA_GRADO` es obligatoria (manual del SNIES) y no puede ser posterior a la fecha actual: una fecha de grado futura no cuenta, la persona todavía no se ha graduado. Mensaje: «la fecha de grado (dd/mm/aaaa) no puede ser posterior a la fecha actual (…): la persona todavía no se ha graduado».
+- La plantilla no tiene columna de escalafonamiento; `FECHA_INGRESO` es el ingreso del docente a la IES y no se tocó.

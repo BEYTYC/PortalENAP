@@ -181,7 +181,11 @@ function revisarContenido(wb, t, ctx) {
       const nd = (v) => txt(v).replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, '');
       for (const r of filasDatos) {
         const f = filas[r], k = up(f[idx['ID_TIPO_DOCUMENTO']]) + '|' + nd(f[idx['NUM_DOCUMENTO']]);
-        for (const x of (ctx.conocidos[k] || [])) err(nombre, r + 1, idx[x.c] != null ? x.c : '(fila)', x.m);
+        for (const x of (ctx.conocidos[k] || [])) {
+          /* Las fechas (HECaa-5508) se revisan con el dato actual: si ya se corrigió y es coherente, el error del SNIES no vuelve a salir (autora, 02/12/2026). */
+          if (idx['FECHA_NACIMIENTO'] != null && /^participante$/.test(t.id) && (x.c === 'FECHA_EXPEDICION' || x.c === 'FECHA_NACIMIENTO') && /5508|edad/i.test(x.m)) continue;
+          err(nombre, r + 1, idx[x.c] != null ? x.c : '(fila)', x.m);
+        }
       }
     }
 
@@ -336,6 +340,10 @@ function revisarContenido(wb, t, ctx) {
     if (idx['FECHA_PRUEBA_SABER_11'] != null && anioRep) {
       const lim = serialDe(anioRep, semRep === 2 ? 7 : 1, 1);
       for (const r of filasDatos) { const x = fechaNum(filas[r][idx['FECHA_PRUEBA_SABER_11']]); if (x != null && x >= lim) err(nombre, r + 1, 'FECHA_PRUEBA_SABER_11', `debe ser anterior al ${fechaTxt(lim)}`); }
+    }
+    /* Docentes: la fecha de grado no puede ser posterior a hoy (autora, 05/12/2026): quien aún no se ha graduado no puede reportarse con título. */
+    if (idx['FECHA_GRADO'] != null && /^docentes/.test(t.id) && ctx.hoy) {
+      for (const r of filasDatos) { const x = fechaNum(filas[r][idx['FECHA_GRADO']]); if (x != null && x > ctx.hoy) err(nombre, r + 1, 'FECHA_GRADO', `la fecha de grado (${fechaTxt(x)}) no puede ser posterior a la fecha actual (${fechaTxt(ctx.hoy)}): la persona todavía no se ha graduado`); }
     }
     /* FECHA_INGRESO debe estar entre 80 años atrás y la fecha actual (regla SNIES, p. ej. GRUPO_INVESTIGAD_INTERNOS_IES). */
     if (idx['FECHA_INGRESO'] != null && ctx.hoy) {
