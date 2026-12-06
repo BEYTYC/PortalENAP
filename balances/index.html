@@ -998,7 +998,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
     if (falta.length) { aviso('Faltan confirmaciones', falta.join('\n') + '\nMárquelas en «Requisitos del balance vencido» para guardar.'); return; }
     var obs = ((S.res && S.res.notasAuto) || []).concat([String(S.est.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean);   // las mismas que salen en el PDF
-    if (obs.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
+    var distintas = obs.filter(function (x) { return !/fue revisado y validado por el Jefe de Programa\.?$/i.test(x); });   // la frase habitual no necesita confirmación: el cuadro solo sale si hay observaciones distintas (autora, 05/12/2026)
+    if (obs.length && !distintas.length && S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); }
+    if (distintas.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
       pregunta('Observaciones del balance', obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Aprueba estas observaciones?', 'Sí, aprobar observaciones', 'Cancelar', true).then(function (si) { if (si) { if (S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); } guardarConfirmado(); } });
       if (S.dialogo) { S.dialogo.ancho = 'min(640px,94vw)'; render(); }
       return;
