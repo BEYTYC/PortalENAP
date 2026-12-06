@@ -41,14 +41,14 @@
   function generar(JsPDF, o) {
     var G = G0;   // espacio en blanco del encabezado: se reduce solo cuando hace falta más espacio (autora, 05/12/2026)
     var prog = o.prog, e = o.estado, res = o.res;
-    /* La constancia dice quién valida: «…validado por el Jefe de Programa Maestría Gestión Logística - DV NOMBRE.» Solo en el PDF, para no cambiar el texto que el Jefe ya aprobó (autora, 05/12/2026) */
+    /* La constancia dice quién valida: «…validado por el Jefe de Programa de Administración Marítima - DV NOMBRE.» Solo en el PDF, para no cambiar el texto que el Jefe ya aprobó (autora, 05/12/2026) */
     var jf = (o.firmas && o.firmas.jefe) || {}, jfNom = String(jf.nombre || '').replace(/\s+/g, ' ').trim().split(' ').map(function (w, i) {   // grado (primera palabra) en mayúscula; el resto capitalizado, salvo artículos y preposiciones
       var m = w.toLowerCase();
       if (i === 0 && /^(DO|OD|DV|PD|DR|DRA|ALM|VALM|CALM|CN|CF|CC|TN|TF|TC|MY|CT|ST|SS|ALF|CR|BG|MG|TE|SP|SM|PLT|CD|GM|ASP|CPT|TTE|CTE|SMC|SMP|SV|SJ|CP|CS|TK|TCCIM|MYCIM|TECIM|STCIM|DC|S[1-9])\d*$/i.test(w)) return w.toUpperCase();   // grado, a veces con número (DO1, PD2)
       if (i === 1 && /^\d+$/.test(w) && /^(DO|OD|DV|PD|DR|DRA)\d*$/i.test(String(jf.nombre || '').trim().split(/\s+/)[0])) return w;   // número suelto después del grado civil   // solo el grado va en mayúscula; un nombre sin grado (ej. Beyty) se capitaliza
       return i > 0 && /^(de|del|la|las|los|el|y|e)$/.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1);
     }).join(' ');
-    var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
+    var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' de ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
     var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validado por el Jefe de Programa\.$/, 'validado por el ' + jfTxt + '.'); });
     var obsTodas = notasPdf.concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()]).filter(Boolean).join('\n');   // notas automáticas + texto del jefe
     var hayObs = !!obsTodas;   // sin observaciones no se dibuja el cuadro y las firmas suben

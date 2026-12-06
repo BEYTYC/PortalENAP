@@ -582,3 +582,6 @@ El desplegable de estados sale como hoja al final de la página en el celular (n
 
 ### «Atrás» vuelve al mismo sitio de la lista (06/12/2026)
 Al salir de la lista (vista previa, revisión, firmas) se recuerda hasta dónde estaba desplazada; al volver con «Atrás» queda exactamente ahí en lugar de subir al principio.
+
+### Observación del PDF: «Jefe de Programa de …» (06/12/2026)
+La observación dice «…validado por el Jefe de Programa de Administración Marítima - DV NOMBRE.» (antes sin el «de»).
