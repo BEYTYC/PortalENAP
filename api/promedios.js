@@ -121,7 +121,7 @@ const PROGRAMAS_BASE = [
   ['ing-electronica', 'Ingeniería Electrónica', 'CCPEL', 'pregrado', ''],
   ['ing-naval', 'Ingeniería Naval', 'CCPIN', 'pregrado', ''],
   ['oceanografia-fisica', 'Oceanografía Física', 'CCPOF', 'pregrado', ''],
-  ['esp-logistica', 'Especialización en Gestión Logística', 'ESP LOGÍSTICA', 'posgrado', ''],
+  ['esp-logistica', 'Especialización en Logística', 'ESP LOGÍSTICA', 'posgrado', ''],
   ['esp-politica', 'Especialización en Política y Estrategia Marítima', 'ESP POLÍTICA', 'posgrado', ''],
   ['mae-logistica', 'Maestría en Gestión Logística', 'MSC LOGÍSTICA', 'posgrado', ''],
   ['mae-ing-naval', 'Maestría en Ingeniería Naval', 'MSC INGENIERÍA NAVAL', 'posgrado', ''],

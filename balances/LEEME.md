@@ -625,3 +625,6 @@ Al guardar una homologación desde el Curso Básico o de un programa de pregrado
 
 ### Lista «Homologada desde» sin CCP (06/12/2026)
 Se quita «CCP» de la lista. El orden termina en maestrías, Curso Básico, Curso Comando y Programa externo a la ENAP. El Curso Comando no genera observación porque equivale a una especialización. El ejemplo del motivo de «Cargue fuera del SMA» es «No están registradas las notas en el SMA».
+
+### Nombre de la Especialización en Logística (06/12/2026)
+El programa se muestra como «Especialización en Logística» (antes «Especialización en Gestión Logística»). El nombre anterior queda como alias, así que el SMA y los balances ya guardados se siguen reconociendo.
