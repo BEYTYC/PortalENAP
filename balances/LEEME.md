@@ -500,3 +500,20 @@ Al guardar, el cuadro «Observaciones del balance» ya no sale cuando la única 
 
 ### Asignaturas con nota no superan las del pénsum por electivas de más (05/12/2026)
 El contador «Asignaturas con nota» ya no cuenta más electivas que las que trae la plantilla del bloque (ej. Ciencias Navales: 61 asignaturas, 121 créditos). Si el estudiante cursó una electiva extra para completar créditos, esta sigue sumando créditos y apareciendo en el balance, pero no sube el conteo de asignaturas.
+
+### Descarga más rápida (05/12/2026)
+En la descarga en ZIP, el balance y el certificado de cada estudiante se generan al mismo tiempo (antes uno tras otro). Para la administradora siempre se generan de nuevo con las reglas vigentes, por eso tarda más que para los demás usuarios, que reciben el PDF guardado.
+
+### Lista de balances por facultad, estado y alfabético (05/12/2026)
+La lista de balances guardados se ordena primero por facultad (las que no tienen facultad definida, al final), luego por estado (Por completar, Incompleto, Listo para firmar, Firmado Jefe, Pendiente del Decano, Firmado Decano, Completo) y dentro de cada estado alfabéticamente por apellidos y nombres.
+
+### Lista por secciones de facultad con orden por título (05/12/2026)
+La lista de balances guardados se agrupa en secciones por facultad (título con el total de balances; «Sin facultad definida» al final). Arriba de la lista están los títulos Estudiante, Programa, Estado y Fecha: al pulsar uno se ordena cada sección por ese criterio, y otro clic invierte el orden (▲/▼). Por defecto, por estado y luego alfabético. Reemplaza el orden fijo anterior.
+
+### Ajustes para el celular y siglas de grado (06/12/2026)
+- Siglas de grado DO, DR y DRA van en mayúscula en el nombre de quien valida (observación del PDF).
+- Lista de balances en el celular: los iconos de acción van en una sola línea.
+- Revisión de un balance en el celular: el chip del programa va en la misma fila que «Todas / Pendientes»; la tabla de materias tiene ancho completo (980 px) y se desplaza hacia la derecha en vez de apiñarse; se agregó margen inferior para ver el final de la página.
+
+### Observación de créditos menores: materia cursada (06/12/2026)
+En la observación «Se registró una asignatura por equivalencia con un número de créditos inferior al establecido…» ahora aparece la materia cursada con los créditos cursados y los del plan (ej. «Ética y Responsabilidad Social Empresarial: 1 crédito frente a los 2 del plan»), no el nombre de la materia del plan. Aplica a todos los casos.

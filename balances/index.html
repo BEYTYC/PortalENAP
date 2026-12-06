@@ -95,6 +95,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus,.cell:focus{outl
 .inicio textarea{flex:1;min-height:120px;resize:none;font-family:ui-monospace,Consolas,monospace;font-size:11px}
 .guardados{overflow:auto;display:flex;flex-direction:column}
 .gd{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line2)}
+.ord-cab{display:flex;gap:4px;align-items:center;padding:4px 14px 6px;font-size:11px;color:var(--mute);flex-wrap:wrap}.ord-cab button{border:0;background:transparent;font:inherit;font-weight:600;color:#1f4f82;padding:3px 8px;border-radius:7px;cursor:pointer}.ord-cab button:hover{background:#eaf2fa}.ord-cab button.on{background:#dfeaf6}.sec-fac{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#eef4fb;border-bottom:1px solid #d9e5f1;font-size:11.5px;font-weight:700;color:#1f4f82;letter-spacing:.2px}.sec-fac span{font-weight:500;color:var(--mute)}
 .gd:last-child{border-bottom:0}
 .gd .t{flex:1;min-width:0}.gd .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gd .t span{color:var(--mute);font-size:11px}
@@ -291,6 +292,28 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 </style>
 <style id="sin-animaciones">*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.spin{animation:giro .7s linear infinite!important}</style>   <!-- la ruedita de «Cargando…» sí gira (autora, 03/12/2026) -->
 <style id="movil-scroll">@media (max-width:760px){html,body{height:100%}#app{height:100dvh;min-height:0}main{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain!important;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}.card.guardados{overflow:visible!important;flex:none}}</style>
+<style id="movil-1206">
+@media (max-width:760px){
+ /* lista: los iconos de acción siempre en una sola línea (autora, 06/12/2026) */
+ .card.guardados .gd{flex-wrap:wrap;row-gap:6px;column-gap:6px}
+ .card.guardados .gd>.est{flex:0 0 auto}.card.guardados .gd>.btn.sm{padding:4px 8px!important}.card.guardados .gd>.btn.sm:first-of-type{margin-left:auto}
+ .card.guardados .gd>.t{flex:1 1 calc(100% - 40px);min-width:0}
+ .card.guardados .gd>.btn,.card.guardados .gd>label.btn{flex:0 0 auto}
+ .card.guardados .gd .chip,.card.guardados .gd time,.card.guardados .gd .fe{white-space:nowrap}
+ /* revisión: programa en la misma fila que Todas / Pendientes */
+ .tbar{flex-wrap:wrap;row-gap:6px}
+ .tbar .est{display:contents!important}
+ .tbar .est>span:first-child{order:1;flex:1 1 calc(100% - 96px);min-width:0}
+ .tbar .est>.chip{order:2;margin:0!important;max-width:calc(100% - 190px);white-space:normal;flex:0 1 auto}
+ .tbar .seg{order:3;margin-left:auto}
+ /* tabla de materias: ancho completo con desplazamiento a la derecha, sin apiñarse */
+ .scroll{overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch}
+ table.revtab{table-layout:fixed;width:980px!important;min-width:980px}
+ .tablewrap{min-height:auto}
+ /* el final de la página se puede ver completo */
+ .rev{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -581,10 +604,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (window.requestIdleCallback) window.requestIdleCallback(f, { timeout: 4000 }); else setTimeout(f, 1500);
   }
   var revisando = false;
-  /* La lista de balances siempre va en orden alfabético: apellidos y luego nombres, sin importar tildes ni mayúsculas (autora, 05/12/2026) */
+  /* La lista de balances va por facultad, luego por estado (el orden del filtro de estados) y luego en orden alfabético: apellidos y nombres, sin importar tildes ni mayúsculas (autora, 05/12/2026) */
   function ordenAlfabetico(l) {
     var clave = function (g) { var x = g.estudiante || {}; return String((x.apellidos || '') + ' ' + (x.nombres || '')).replace(/\s+/g, ' ').trim(); };
-    return l.sort(function (a, b) { return clave(a).localeCompare(clave(b), 'es', { sensitivity: 'base' }) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
+    var fac = function (g) { var f = ''; try { f = (g.programaId && PR.facultadDe(g.programaId)) || ''; } catch (e) {} return f || '\uffff'; };   // sin facultad definida, al final
+    var est = function (g) { var k = -1; try { k = ESTADOS_LISTA.map(function (e) { return e[0]; }).indexOf(estadoLista(g)); } catch (e) {} return k < 0 ? 99 : k; };
+    return l.sort(function (a, b) { return fac(a).localeCompare(fac(b), 'es', { sensitivity: 'base' }) || (est(a) - est(b)) || clave(a).localeCompare(clave(b), 'es', { sensitivity: 'base' }) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')); });
   }
   function refrescarGuardados() {
     return Backend.listar(S.filtroPeriodo || '').then(function (l) {
@@ -1347,10 +1372,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
                 if (b64g) { archivos.push({ datos: b64ABytes(b64g), nombre: dir + 'BAL - ' + sub + '.pdf' }); return null; }
                 return balancePlano(bal, 'Balance académico - ' + sub).then(function (pl) { archivos.push({ datos: new Uint8Array(pl.output('arraybuffer')), nombre: dir + 'BAL - ' + sub + '.pdf' }); });
               });
-              if (conCed) pp = pp.then(function () { return certificadoGuardado(key); }).then(function (cg) {
+              if (conCed) pp = Promise.all([pp, certificadoGuardado(key).then(function (cg) {   // balance y certificado se generan a la vez, no uno tras otro (autora, 05/12/2026)
                 if (cg) { archivos.push({ datos: b64ABytes(cg), nombre: dir + 'CERT - ' + sub + '.pdf' }); return null; }
                 return certificadoImagen(est, x.prog, x.res, gz.prom && gz.prom.codigo).then(function (c) { archivos.push({ datos: new Uint8Array(c.output('arraybuffer')), nombre: dir + 'CERT - ' + sub + '.pdf' }); });
-              });
+              })]);
               else a.lineas.push({ ok: false, t: nom + ': sin cédula cargada, va solo el balance' });
               return pp.then(function () {
                 M.registrar(est, quien(), 'descargó el balance y el certificado', 'en grupo'); hechos++;
@@ -1668,6 +1693,25 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (g.completo === false) return 'incompleto';
     return 'otro';
   }
+  /* La lista va en secciones por facultad (título con el total); dentro de cada una se ordena por el título que se pulse arriba: estudiante, programa, estado o fecha (autora, 05/12/2026) */
+  function seccionesLista(guard) {
+    var o = S.ordenLista || { k: 'estado', dir: 1 }, dir = o.dir < 0 ? -1 : 1, gr = {}, orden = [];
+    var cmp = function (x, y) { return String(x).localeCompare(String(y), 'es', { sensitivity: 'base' }); };
+    var nom = function (g) { var e = g.estudiante || {}; return String((e.apellidos || '') + ' ' + (e.nombres || '')).replace(/\s+/g, ' ').trim(); };
+    var prog = function (g) { var m = PR.porId(g.programaId); return m ? m.nombre : String(g.programaId || ''); };
+    var est = function (g) { var k = ESTADOS_LISTA.map(function (e) { return e[0]; }).indexOf(estadoLista(g)); return k < 0 ? 99 : k; };
+    guard.forEach(function (g) { var f = ''; try { f = (g.programaId && PR.facultadDe(g.programaId)) || ''; } catch (e) {} f = f || 'Sin facultad definida'; if (!gr[f]) { gr[f] = []; orden.push(f); } gr[f].push(g); });
+    orden.sort(function (a, b) { return a === 'Sin facultad definida' ? 1 : b === 'Sin facultad definida' ? -1 : cmp(a, b); });
+    var out = [];
+    orden.forEach(function (f) {
+      gr[f].sort(function (a, b) {
+        var r = o.k === 'estudiante' ? cmp(nom(a), nom(b)) : o.k === 'programa' ? cmp(prog(a), prog(b)) : o.k === 'fecha' ? cmp(a.actualizado || '', b.actualizado || '') : (est(a) - est(b));
+        return (r * dir) || cmp(nom(a), nom(b));
+      });
+      out.push({ __sec: f, n: gr[f].length }); gr[f].forEach(function (g) { out.push(g); });
+    });
+    return out;
+  }
   function vInicio() {
     var f = S.form, guard = S.guardados, nSel = clavesSel().length, adm = !!S.sesion.admin, progs = [];
     guard.forEach(function (g) { if (g.programaId && progs.indexOf(g.programaId) < 0) progs.push(g.programaId); });
@@ -1700,7 +1744,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="padding:2px 14px 10px"><input id="b-personas" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar persona por nombre, apellido o documento" value="' + h(S.busca || '') + '" style="width:100%;font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px"></div>' +
       (S.errLista ? '<div class="alert bad" style="margin:10px 14px 0">' + h(S.errLista) + '</div>' : '') +
       (S.grupo.msg && S.grupo.msg.t === 'bad' ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
-      '<div class="lista-scroll">' + (guard.length ? guard.map(function (g) {
+      '<div class="ord-cab"><span>Ordenar por:</span>' + [['estudiante', 'Estudiante'], ['programa', 'Programa'], ['estado', 'Estado'], ['fecha', 'Fecha']].map(function (c) { var oL = S.ordenLista || { k: 'estado', dir: 1 }, on = oL.k === c[0]; return '<button type="button" data-act="ord-lista" data-k="' + c[0] + '" class="' + (on ? 'on' : '') + '" title="Ordenar por ' + c[1].toLowerCase() + ' (otro clic invierte el orden)">' + c[1] + (on ? (oL.dir < 0 ? ' ▼' : ' ▲') : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="lista-scroll">' + (guard.length ? seccionesLista(guard).map(function (g) {
+        if (g.__sec) return '<div class="sec-fac">' + h(g.__sec) + '<span>' + g.n + (g.n === 1 ? ' balance' : ' balances') + '</span></div>';
         var i = S.guardados.indexOf(g);
         var m = PR.porId(g.programaId);
         var bor = S.borrando && S.borrando[g.key];
@@ -2997,6 +3043,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'prom-bajar') { var kp = t.getAttribute('data-k'), gp = S.guardados.filter(function (z) { return z.key === kp; })[0]; if (!gp || !gp.prom) return; t.disabled = true;
       apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })
         .catch(function (e) { S.grupo.msg = { t: 'bad', x: 'No se pudo descargar el promedio: ' + e.message }; render(); }).then(function () { t.disabled = false; }); return; }
+    if (act === 'ord-lista') { var kk = t.getAttribute('data-k'), oo = S.ordenLista || {}; S.ordenLista = { k: kk, dir: oo.k === kk ? -(oo.dir || 1) : 1 }; render(); return; }
     if (act === 'dec-zoom') { decanoZoom(+t.getAttribute('data-z')); return; }
     if (act === 'dec-sel') {
       var kk = t.getAttribute('data-k'), nSel = Object.keys(S.modal.sel).filter(function (k) { return S.modal.sel[k]; }).length;

@@ -44,7 +44,7 @@
     /* La constancia dice quién valida: «…validado por el Jefe de Programa Maestría Gestión Logística - DV NOMBRE.» Solo en el PDF, para no cambiar el texto que el Jefe ya aprobó (autora, 05/12/2026) */
     var jf = (o.firmas && o.firmas.jefe) || {}, jfNom = String(jf.nombre || '').replace(/\s+/g, ' ').trim().split(' ').map(function (w, i) {   // grado (primera palabra) en mayúscula; el resto capitalizado, salvo artículos y preposiciones
       var m = w.toLowerCase();
-      if (i === 0 && /^(ALM|VALM|CALM|CN|CF|CC|TN|TF|TC|MY|CT|ST|SS|DV|ALF|CR|BG|MG|TE|SP|SM|PLT|CD|GM|ASP|CPT|TTE|CTE|SMC|SMP|SV|SJ|CP|CS)$/i.test(w)) return w.toUpperCase();   // solo el grado va en mayúscula; un nombre sin grado (ej. Beyty) se capitaliza
+      if (i === 0 && /^(DO|DR|DRA|ALM|VALM|CALM|CN|CF|CC|TN|TF|TC|MY|CT|ST|SS|DV|ALF|CR|BG|MG|TE|SP|SM|PLT|CD|GM|ASP|CPT|TTE|CTE|SMC|SMP|SV|SJ|CP|CS)$/i.test(w)) return w.toUpperCase();   // solo el grado va en mayúscula; un nombre sin grado (ej. Beyty) se capitaliza
       return i > 0 && /^(de|del|la|las|los|el|y|e)$/.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1);
     }).join(' ');
     var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
