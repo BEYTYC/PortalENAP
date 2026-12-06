@@ -95,7 +95,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus,.cell:focus{outl
 .inicio textarea{flex:1;min-height:120px;resize:none;font-family:ui-monospace,Consolas,monospace;font-size:11px}
 .guardados{overflow:auto;display:flex;flex-direction:column}
 .gd{display:flex;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line2)}
-.ef{display:contents}.ord-cab{display:flex;gap:4px;align-items:center;padding:4px 14px 6px;font-size:11px;color:var(--mute);flex-wrap:wrap}.ord-cab button{border:0;background:transparent;font:inherit;font-weight:600;color:#1f4f82;padding:3px 8px;border-radius:7px;cursor:pointer}.ord-cab button:hover{background:#eaf2fa}.ord-cab button.on{background:#dfeaf6}.sec-fac{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#eef4fb;border-bottom:1px solid #d9e5f1;font-size:11.5px;font-weight:700;color:#1f4f82;letter-spacing:.2px}.sec-fac span{font-weight:500;color:var(--mute)}
+.ef{display:contents}.sec-fac{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#eef4fb;border-bottom:1px solid #d9e5f1;font-size:11.5px;font-weight:700;color:#1f4f82;letter-spacing:.2px}.sec-fac span{font-weight:500;color:var(--mute)}
 .gd:last-child{border-bottom:0}
 .gd .t{flex:1;min-width:0}.gd .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gd .t span{color:var(--mute);font-size:11px}
@@ -233,6 +233,15 @@ input[type=checkbox]{padding:0;box-shadow:none}
 /* (se quitó la regla que ponía azul marino el fondo de los botones de la barra dentro del Portal: el texto también era azul marino y el botón «Modo de pruebas» se veía como un bloque vacío) */
 .gd.arrastre{outline:2px dashed #5b9bd5;outline-offset:-3px;background:#eaf3fc;transition:background .12s}
 .decobs .of-res li::before{background:linear-gradient(135deg,#F7C948,#E0A800);box-shadow:0 0 0 3px #FFEFB5}
+
+.notas-pegadas{flex:1;min-height:200px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;background:#f6f9fd;padding:12px 14px;overflow:hidden}
+.np-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.np-tot{font-size:12px;font-weight:600;color:#1f4f82}
+.np-lista{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.np-it{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d9e5f1;border-radius:10px;padding:10px 12px;box-shadow:0 1px 3px rgba(20,50,90,.06);transition:box-shadow .15s}.np-it:hover{box-shadow:0 3px 10px rgba(20,50,90,.1)}
+.np-ic{display:flex;color:#2f6fb3;background:#eaf2fa;border-radius:9px;padding:7px}
+.np-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.np-tx b{font-size:13px;color:#16365c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np-tx span{font-size:12px;color:var(--mute)}
+.np-n{display:flex;flex-direction:column;align-items:center;font-size:18px;font-weight:700;color:#1f4f82;line-height:1}.np-n small{font-size:10px;font-weight:500;color:var(--mute);margin-top:2px}
+.np-pie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 </style>
 <style id="sin-desplazamiento-lateral">
 /* Móvil: la página nunca se desplaza hacia los lados */
@@ -1693,7 +1702,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Pendiente del Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado Jefe</span>';
     if (g.completo === true) return '<span class="chip listo">Listo para firmar</span>';
-    if (g.completo === false) return '<span class="chip bad"' + (g.motivo ? ' title="' + h(g.motivo) + '"' : '') + '>Incompleto' + (g.pendientes ? ' (' + g.pendientes + ')' : '') + '</span>';
+    if (g.completo === false) return '<span class="chip warn"' + (g.motivo ? ' title="' + h(g.motivo) + '"' : '') + '>Por completar' + (g.pendientes ? ' (' + g.pendientes + ')' : '') + '</span>';   // el estado de lo que falta se llama «Por completar» (autora, 06/12/2026)
     return '<span class="chip mute">En elaboración</span>';
   }
   function panelFirmaGrupo(n) {
@@ -1822,19 +1831,19 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     while (a > 2026 || (a === 2026 && p >= 2)) { o.push(a + '-' + p); if (p === 1) { p = 2; a--; } else p = 1; }
     return o;
   }
-  var ESTADOS_LISTA = [['porcompletar', 'Por completar'], ['incompleto', 'Incompleto'], ['listo', 'Listo para firmar'], ['jefe', 'Firmado Jefe'], ['pendiente', 'Pendiente del Decano'], ['decano', 'Firmado Decano'], ['completo', 'Completo']];
+  var ESTADOS_LISTA = [['porcompletar', 'Por completar'], ['listo', 'Listo para firmar'], ['jefe', 'Firmado Jefe'], ['pendiente', 'Pendiente del Decano'], ['decano', 'Firmado Decano'], ['completo', 'Completo']];
   function estadoLista(g) {   // el mismo orden de decisión que la etiqueta de la lista (chipLista)
     if (esPorCompletar(g)) return 'porcompletar';
     if (g.dec && g.dec.estado === 'firmado') return (g.ced || g.prom) ? 'completo' : 'decano';
     if (g.dec && g.dec.estado === 'pendiente') return 'pendiente';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return 'jefe';
     if (g.completo === true) return 'listo';
-    if (g.completo === false) return 'incompleto';
+    if (g.completo === false) return 'porcompletar';
     return 'otro';
   }
-  /* La lista va en secciones por facultad (título con el total); dentro de cada una se ordena por el título que se pulse arriba: estudiante, programa, estado o fecha (autora, 05/12/2026) */
+  /* La lista va en secciones por facultad (título con el total); dentro de cada una va por programa, luego estado y luego alfabético (autora, 06/12/2026) */
   function seccionesLista(guard) {
-    var o = S.ordenLista || { k: 'estado', dir: 1 }, dir = o.dir < 0 ? -1 : 1, gr = {}, orden = [];
+    var gr = {}, orden = [];
     var cmp = function (x, y) { return String(x).localeCompare(String(y), 'es', { sensitivity: 'base' }); };
     var nom = function (g) { var e = g.estudiante || {}; return String((e.apellidos || '') + ' ' + (e.nombres || '')).replace(/\s+/g, ' ').trim(); };
     var prog = function (g) { var m = PR.porId(g.programaId); return m ? m.nombre : String(g.programaId || ''); };
@@ -1843,13 +1852,28 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     orden.sort(function (a, b) { return a === 'Sin facultad definida' ? 1 : b === 'Sin facultad definida' ? -1 : cmp(a, b); });
     var out = [];
     orden.forEach(function (f) {
-      gr[f].sort(function (a, b) {
-        var r = o.k === 'estudiante' ? cmp(nom(a), nom(b)) : o.k === 'programa' ? cmp(prog(a), prog(b)) : o.k === 'fecha' ? cmp(a.actualizado || '', b.actualizado || '') : (est(a) - est(b));
-        return (r * dir) || cmp(nom(a), nom(b));
-      });
+      gr[f].sort(function (a, b) { return cmp(prog(a), prog(b)) || (est(a) - est(b)) || cmp(nom(a), nom(b)); });   // programa, luego estado, luego alfabético (autora, 06/12/2026)
       out.push({ __sec: f, n: gr[f].length }); gr[f].forEach(function (g) { out.push(g); });
     });
     return out;
+  }
+  /* Al pegar el SMA no se muestra el texto crudo: sale una tarjeta por historial con el estudiante, el programa y cuántas asignaturas trae (autora, 06/12/2026) */
+  function resumenPegado(texto) {
+    var out = [];
+    try {
+      M.separarHistorias(texto).forEach(function (b) {
+        var p = M.parseSMA(b), id = p.identidad || {}, nom = M.titulo(((id.nombres || '') + ' ' + (id.apellidos || '')).trim());
+        out.push({ nombre: nom, programa: String(id.programa || '').replace(/\s*Sem:.*$/i, '').trim(), n: (p.registros || []).length });
+      });
+    } catch (e) {}
+    return out;
+  }
+  function vNotasPegadas() {
+    var r = resumenPegado(S.form.notas), tot = r.reduce(function (a, x) { return a + x.n; }, 0);
+    var ic = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>';
+    return '<div class="notas-pegadas"><div class="np-cab"><span class="lbl">Notas del SMA pegadas</span><span class="np-tot">' + (r.length === 1 ? '1 historial' : r.length + ' historiales') + ' · ' + tot + (tot === 1 ? ' asignatura' : ' asignaturas') + '</span></div>' +
+      '<div class="np-lista">' + (r.length ? r.map(function (x) { return '<div class="np-it"><span class="np-ic">' + ic + '</span><div class="np-tx"><b>' + (h(x.nombre) || 'Estudiante sin identificar') + '</b><span>' + (h(x.programa) || 'Programa no identificado') + '</span></div><span class="np-n">' + x.n + '<small>' + (x.n === 1 ? 'asignatura' : 'asignaturas') + '</small></span></div>'; }).join('') : '<div class="np-it"><div class="np-tx"><b>Se pegó texto, pero no se reconoce como historial del SMA</b><span>Copie el cuadro completo desde el encabezado «Historia Academica».</span></div></div>') + '</div>' +
+      '<div class="np-pie"><button type="button" class="btn sm" data-act="notas-ver">Ver y editar el texto</button><button type="button" class="btn sm" data-act="notas-quitar">Quitar y pegar otro</button></div></div>';
   }
   function vInicio() {
     var f = S.form, guard = S.guardados, nSel = clavesSel().length, adm = !!S.sesion.admin, progs = [];
@@ -1868,7 +1892,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0">' +
       '<div class="pensumfila" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1.4 1 230px;min-width:200px"><span class="lbl">Programa del que se gradúa</span><select id="f-programaId" style="margin-top:4px"><option value="">Elija el programa…</option>' + programasDeSesion().map(function (m) { return '<option value="' + h(m.id) + '"' + (f.programaId === m.id ? ' selected' : '') + '>' + h(m.nombre) + '</option>'; }).join('') + '</select></label>' +
       vSelPensum() + '</div>' +
-      '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>' +
+      ((S.form.notas || '').trim() && !S.form.verNotas ? vNotasPegadas() : '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.notas) + '</textarea>') +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (esAdmin() ? '<button class="btn" data-act="quitar-firmas-admin" title="Quita las firmas puestas con la cuenta de la administradora">Quitar mis firmas</button>' : '') + (enPruebas() ? '<button class="btn" data-act="pruebas-copiar" title="Copia los balances reales a la carpeta de pruebas, sin firmas; los reales no se tocan"' + (S.creando ? ' disabled' : '') + '>Copiar balances reales a pruebas</button>' : '') + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
@@ -1884,7 +1908,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="padding:2px 14px 10px"><input id="b-personas" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar persona por nombre, apellido o documento" value="' + h(S.busca || '') + '" style="width:100%;font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px"></div>' +
       (S.errLista ? '<div class="alert bad" style="margin:10px 14px 0">' + h(S.errLista) + '</div>' : '') +
       (S.grupo.msg && S.grupo.msg.t === 'bad' ? '<div class="alert ' + S.grupo.msg.t + '" style="margin:10px 14px 0">' + h(S.grupo.msg.x) + '</div>' : '') +
-      '<div class="ord-cab"><span>Ordenar por:</span>' + [['estudiante', 'Estudiante'], ['programa', 'Programa'], ['estado', 'Estado'], ['fecha', 'Fecha']].map(function (c) { var oL = S.ordenLista || { k: 'estado', dir: 1 }, on = oL.k === c[0]; return '<button type="button" data-act="ord-lista" data-k="' + c[0] + '" class="' + (on ? 'on' : '') + '" title="Ordenar por ' + c[1].toLowerCase() + ' (otro clic invierte el orden)">' + c[1] + (on ? (oL.dir < 0 ? ' ▼' : ' ▲') : '') + '</button>'; }).join('') + '</div>' +
       '<div class="lista-scroll">' + (guard.length ? seccionesLista(guard).map(function (g) {
         if (g.__sec) return '<div class="sec-fac">' + h(g.__sec) + '<span>' + g.n + (g.n === 1 ? ' balance' : ' balances') + '</span></div>';
         var i = S.guardados.indexOf(g);
@@ -3294,7 +3317,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'prom-bajar') { var kp = t.getAttribute('data-k'), gp = S.guardados.filter(function (z) { return z.key === kp; })[0]; if (!gp || !gp.prom) return; t.disabled = true;
       apiProm('descargar', { codigo: gp.prom.codigo }).then(function (r) { var l = document.createElement('a'); l.href = 'data:application/pdf;base64,' + r.pdf; l.download = r.archivo || (gp.prom.codigo + '.pdf'); document.body.appendChild(l); l.click(); l.remove(); })
         .catch(function (e) { S.grupo.msg = { t: 'bad', x: 'No se pudo descargar el promedio: ' + e.message }; render(); }).then(function () { t.disabled = false; }); return; }
-    if (act === 'ord-lista') { var kk = t.getAttribute('data-k'), oo = S.ordenLista || {}; S.ordenLista = { k: kk, dir: oo.k === kk ? -(oo.dir || 1) : 1 }; render(); return; }
     if (act === 'dec-zoom') { decanoZoom(+t.getAttribute('data-z')); return; }
     if (act === 'dec-sel') {
       var kk = t.getAttribute('data-k'), nSel = Object.keys(S.modal.sel).filter(function (k) { return S.modal.sel[k]; }).length;
@@ -3367,6 +3389,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         : { kind: 'bloque', id: nuevoIdPe('bloque'), area: ult, label: '', req: 0 });
       renderPensum(true); return;
     }
+    if (act === 'notas-ver') { S.form.verNotas = true; render(); var nv = $('#f-notas'); if (nv) nv.focus(); return; }
+    if (act === 'notas-quitar') { S.form.notas = ''; S.form.verNotas = false; S.form.progAuto = ''; S.formErr = null; S.formAv = null; render(); var nq = $('#f-notas'); if (nq) nq.focus(); return; }
     if (act === 'crear') crear();
     else if (act === 'guardar-volver') guardarVolver();
     else if (act === 'sma-abrir') { if (!bloqueado()) { S.modal = { tipo: 'sma', texto: '', err: null }; render(); } }
@@ -3625,7 +3649,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'b-personas') { S.busca = t.value; var pb = t.selectionStart; render(); var qb = $('#b-personas'); if (qb) { qb.focus(); qb.setSelectionRange(pb, pb); } return; }
     if (t.id === 'modal-q') { S.modal.q = t.value; var pos = t.selectionStart; render(); var q = $('#modal-q'); q.focus(); q.setSelectionRange(pos, pos); }
     if (t.id === 'f-notas') {
-      S.form.notas = t.value;
+      var antes = (S.form.notas || '').length; S.form.notas = t.value;
+      var pegado = (ev.inputType === 'insertFromPaste') || (t.value.length - antes > 40);
+      var mostrarTarjeta = pegado && /Historia\s+Acad|Periodo\s+Actual|\bPrograma\b/i.test(t.value);
       try { var ncb = M.filasCursoBasico(t.value).nombres.length; if (ncb && !S.form.cbAvisado) { S.form.cbAvisado = true; aviso('Curso Básico no permitido', M.MSG_CURSO_BASICO + '\n\nEsas filas no se cargarán.'); } else if (!ncb) S.form.cbAvisado = false; } catch (e) {}
       var mp = t.value.match(/(?:^|\n)\s*Programa\s*\t+\s*([^\n\t]+)/i) || t.value.match(/(?:^|\n)\s*Programa[ \t]{2,}([^\n\t]+)/i);   // al pegar la historia académica se reconoce el programa (autora, 01/12/2026)
       if (mp) {
@@ -3635,6 +3661,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           if (S.form.programaId !== pd.id) { S.form.programaId = pd.id; S.form.pensumId = ''; S.form.nivel = pd.nivel; var pos2 = t.selectionStart; render(); var n2 = $('#f-notas'); if (n2) { n2.focus(); n2.setSelectionRange(pos2, pos2); } }
         }
       }
+      if (mostrarTarjeta) { S.form.verNotas = false; render(); return; }
     }
     if (t.getAttribute && t.getAttribute('data-mb') && S.mb) {
       var ki = t.getAttribute('data-mb'), fi = t.getAttribute('data-r') ? mbFila(t.getAttribute('data-r')) : null;

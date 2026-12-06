@@ -638,3 +638,12 @@ Cuando el balance tiene registrado el Diplomado de Actualización, junto a «Equ
 ### Configuración de cuentas: lista con desplazamiento y nombres (06/12/2026)
 La tabla de cuentas tiene su propio desplazamiento vertical (barra siempre visible y encabezado fijo) para ver todas las personas. Nueva columna «Nombre»: la trae el servidor (`leerCuentas` lee `_jefes.json`, que guarda el nombre que Microsoft devuelve cuando la persona entra al módulo); no se escribe a mano ni se guarda con la configuración. Quien aún no ha entrado sale «Aún no ha ingresado». El buscador también busca por nombre.
 - (06/12/2026) En la lista de cuentas se quitó la columna «Facultad» (la facultad sigue en el panel de edición, que muestra enseguida los programas de esa facultad; si la persona ve todos, el chip dice «Todos los de <facultad>») y el nombre sale con el grado en mayúscula y el resto capitalizado (p. ej. «CF Nallivy Álvarez Cabarcas»).
+
+### Estado «Por completar» en la lista de balances (06/12/2026)
+En la lista donde salen todos los estudiantes, el estado «Incompleto (N)» (en rojo) pasa a **«Por completar (N)»** con el estilo de aviso, no rojo. Queda un solo estado «Por completar» para los balances a los que les falta información, firmados o no, y el filtro de estados tiene una sola opción con ese nombre.
+
+### Orden fijo de la lista de balances (06/12/2026)
+Se quitó la barra «Ordenar por» (Estudiante, Programa, Estado, Fecha). Dentro de cada facultad la lista va siempre por programa, luego por estado (en el orden del filtro de estados) y luego alfabético por apellidos y nombres.
+
+### Tarjeta al pegar las notas del SMA (06/12/2026)
+Al pegar el SMA en «Notas del SMA» ya no se muestra el texto crudo: sale una tarjeta con un renglón por historial (estudiante, programa y número de asignaturas) y el total arriba. Los botones «Ver y editar el texto» y «Quitar y pegar otro» permiten volver al cuadro de texto o empezar de nuevo. El texto sigue siendo el mismo que lee «Crear balance».
