@@ -489,3 +489,6 @@ La frase del PDF queda «…fue revisado y validado por el Jefe de Programa <pro
 
 ### Se restituye «Fecha elaboración» en el PDF (05/12/2026)
 La línea «Fecha elaboración» vuelve al encabezado del PDF (fecha del día en que se genera), con el periodo de terminación debajo, como antes del cambio del #1476.
+
+### Nombre de quien valida en el PDF (05/12/2026)
+Solo el grado (CF, TN, DV, etc.) va en mayúscula; si quien valida no tiene grado, su nombre se capitaliza (Beyty Camargo Martinez), no «BEYTY».
