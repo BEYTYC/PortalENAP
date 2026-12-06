@@ -19,3 +19,5 @@ Los correos del Portal comparten el diseño de `api/_correo-portal.js`. Los bala
 Para Solicitud de Grado: acción `consulta` (`cedula`, opcional `programaId`) devuelve el promedio emitido.
 
 Carpeta Promedios Académicos (05/12/2026): dentro de cada periodo, una carpeta por programa y dentro la de cada estudiante (certificado, cédula y balance). Lo copiado antes de este cambio queda donde estaba.
+
+Carpeta Promedios Académicos (05/12/2026): los tres archivos de cada estudiante se llaman BALANCE - …, PROMEDIO - … y CÉDULA - … (antes el certificado llevaba la sigla del programa, p. ej. CCPAM). La descarga por correo conserva el nombre de siempre.

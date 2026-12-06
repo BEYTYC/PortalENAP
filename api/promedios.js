@@ -295,7 +295,7 @@ async function copiarAOneDrive(codigo, reg, buf) {
       if (!r.ok) throw new Error(`OneDrive ${r.status}: ${(await r.text()).slice(0, 160)}`);
     };
     /* 1) el promedio (certificado) con el nombre de siempre; 2) la cédula y 3) el balance cargados */
-    await subir(limpioNombre(reg.archivo) || `${nombre}.pdf`, buf, 'application/pdf');
+    await subir(`PROMEDIO - ${nombre}.pdf`, buf, 'application/pdf');   /* en OneDrive: BALANCE, PROMEDIO y CÉDULA (autora, 05/12/2026) */
     const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
     for (const [tipo, etiqueta] of [['cedula', 'CÉDULA'], ['balance', 'BALANCE']]) {
       for (const ext of ['pdf', 'jpg', 'jpeg', 'png']) {
