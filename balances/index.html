@@ -306,6 +306,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
  .card.guardados>div:first-child>span:last-child>[data-act="regenerar-firmados"]{order:2;margin-left:auto;white-space:nowrap}
  .card.guardados>div:first-child>span:last-child>button:not([data-act="regenerar-firmados"]){order:3}
  .card.guardados>div:first-child>span:last-child>select{order:4;min-width:92px!important;max-width:none!important;flex:1 1 92px!important;width:auto}   /* el filtro de estado ya no se encoge hasta quedar solo con las flechas (autora, 06/12/2026) */
+ .card.guardados>div:first-child>span:last-child>.fest{order:4;min-width:92px!important;max-width:none!important;flex:1 1 92px!important}
+ .card.guardados>div:first-child>span:last-child>.fest>button{font-size:14px!important}
  .card.guardados>div:first-child>span:last-child>#f-periodo{flex:0 0 100px!important;width:100px}
  .card.guardados>div:first-child>span:last-child>select{font-size:14px!important;padding-left:6px!important;padding-right:4px!important}   /* los nombres de los filtros se leen completos (autora, 06/12/2026) */
  /* final de la lista: margen amplio debajo de la barra de acciones para que el último botón se vea completo aunque el navegador rebote (autora, 06/12/2026) */
@@ -1773,7 +1775,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (adm) progs.forEach(function (j) { if (opsProg.indexOf(j) < 0) opsProg.push(j); });
     if (fil && S.filtroPrograma && opsProg.indexOf(S.filtroPrograma) < 0) S.filtroPrograma = '';
     if (fil && S.filtroPrograma) guard = guard.filter(function (g) { return g.programaId === S.filtroPrograma; });   // el administrador ve todos los programas, o uno a la vez
-    if (S.filtroEstado) guard = guard.filter(function (g) { return estadoLista(g) === S.filtroEstado; });
+    var nSel = (S.filtroEstados || []).length;
+    if (S.filtroEstados && S.filtroEstados.length) guard = guard.filter(function (g) { return S.filtroEstados.indexOf(estadoLista(g)) >= 0; });   // varios estados a la vez (autora, 06/12/2026)
     if (S.busca) guard = guard.filter(coincideBusca);
     var todos = guard.length && guard.every(function (g) { return S.sel[g.key] || noFirmable(g); });
     return '<div class="inicio"><div class="col">' +
@@ -1788,7 +1791,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px 6px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:11px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
         '<span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0">' +
-        '<select id="f-estado" style="max-width:160px;min-width:118px;flex:1 1 118px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Estado</option>' + ESTADOS_LISTA.map(function (e) { return '<option value="' + e[0] + '"' + (S.filtroEstado === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>' +
+        '<span class="fest" style="position:relative;max-width:190px;min-width:92px;flex:1 1 118px"><button type="button" id="f-estado-b" data-act="estados-abrir" style="width:100%;text-align:left;font-size:11.5px;padding:5px 22px 5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (nSel === 0 ? 'Estado' : nSel === 1 ? h((ESTADOS_LISTA.filter(function (e) { return e[0] === S.filtroEstados[0]; })[0] || ['', ''])[1]) : nSel + ' estados') + '<span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:9px;color:var(--mute)">▾</span></button>' + (S.estadosAbierto ? '<div class="fest-p" style="position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:210px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(20,50,90,.18);padding:6px;display:flex;flex-direction:column;gap:2px">' + ESTADOS_LISTA.map(function (e) { return '<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;font-size:13px;cursor:pointer;white-space:nowrap"><input type="checkbox" data-estado="' + e[0] + '"' + (S.filtroEstados && S.filtroEstados.indexOf(e[0]) >= 0 ? ' checked' : '') + '> ' + e[1] + '</label>'; }).join('') + (nSel ? '<button type="button" class="btn sm" data-act="estados-limpiar" style="margin-top:4px">Quitar filtro</button>' : '') + '</div>' : '') + '</span>' +
         '<select id="f-periodo" title="Periodo en que se creó el balance (todos los periodos si no elige uno)" style="max-width:100px;min-width:84px;flex:0 1 84px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Periodo</option>' + opcionesPeriodo().map(function (x) { return '<option value="' + x + '"' + (S.filtroPeriodo === x ? ' selected' : '') + '>' + x.replace('-', ' - ') + '</option>'; }).join('') + '</select>' +
         (fil ? '<select id="f-programa" style="max-width:200px;min-width:130px;flex:1 1 140px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Programa</option>' + opsProg.map(function (j) { var m = PR.porId(j); return '<option value="' + h(j) + '"' + (S.filtroPrograma === j ? ' selected' : '') + '>' + h(m ? m.nombre : j) + '</option>'; }).join('') + '</select>' : '') +
         (S.sesion && S.sesion.admin && GAS ? '<button class="btn sm" data-act="regenerar-firmados" title="Regenera con las reglas actuales los balances ya firmados y reemplaza el PDF guardado en Promedios Académicos">Regenerar firmados</button> ' : '') + (S.sesion && S.sesion.admin && GAS ? '<button class="btn sm" data-act="cuentas-abrir" title="Configuración: correos, facultades y programas de cada Jefe de Programa" aria-label="Configuración" style="display:inline-flex;align-items:center;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm' + (enPruebas() ? ' pri' : '') + '" data-act="modo-pruebas" title="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas: balances y correos de prueba, aparte de los reales; nada de lo real se modifica y los correos llegan a su cuenta') + '" aria-label="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas') + '" style="display:inline-flex;align-items:center;gap:5px;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 15h9"/></svg></button>' : '') +
@@ -3026,10 +3029,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* ───── eventos ───── */
   document.addEventListener('click', function (ev) {
+    if (S.estadosAbierto && !ev.target.closest('.fest')) { S.estadosAbierto = false; render(); }   // se cierra al pulsar fuera
     var t = ev.target.closest('[data-vista],[data-act],[data-filtro]');
     if (!t) return;
     if (t.hasAttribute('data-vista')) { if (!t.disabled) { S.vista = t.getAttribute('data-vista'); S.msg = null; render(); } return; }
     if (t.hasAttribute('data-filtro')) { S.filtro = t.getAttribute('data-filtro'); render(); return; }
+    if (t.getAttribute('data-act') === 'estados-abrir') { S.estadosAbierto = !S.estadosAbierto; render(); return; }
+    if (t.getAttribute('data-act') === 'estados-limpiar') { S.filtroEstados = []; S.estadosAbierto = false; S.sel = {}; render(); return; }
     var act = t.getAttribute('data-act');
     if (act === 'mb-abrir') { mbAbrir(); return; }
     if (act === 'mb-cerrar') { S.mb = null; render(); return; }
@@ -3391,9 +3397,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (kmb === 'bloque') { fmb.bloqueId = t.value; return; }
     }
     if (t.id === 'f-periodo') { S.filtroPeriodo = t.value; S.sel = {}; ocupar('Cargando balances', refrescarGuardados()).then(render); return; }
-    if (t.id === 'f-estado') { S.filtroEstado = t.value; S.sel = {}; render(); return; }
+    if (t.hasAttribute('data-estado')) { var fe = S.filtroEstados || []; var v = t.getAttribute('data-estado'), k = fe.indexOf(v); if (t.checked && k < 0) fe.push(v); if (!t.checked && k >= 0) fe.splice(k, 1); S.filtroEstados = fe; S.estadosAbierto = true; S.sel = {}; render(); return; }
     if (t.id === 'f-programa') { S.filtroPrograma = t.value; S.sel = {}; render(); return; }
-    if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if ((!S.filtroPrograma || g.programaId === S.filtroPrograma) && (!S.filtroEstado || estadoLista(g) === S.filtroEstado) && coincideBusca(g) && !noFirmable(g)) S.sel[g.key] = true; }); render(); return; }
+    if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if ((!S.filtroPrograma || g.programaId === S.filtroPrograma) && (!(S.filtroEstados || []).length || S.filtroEstados.indexOf(estadoLista(g)) >= 0) && coincideBusca(g) && !noFirmable(g)) S.sel[g.key] = true; }); render(); return; }
     if (t.hasAttribute && t.hasAttribute('data-sel')) { var kk = t.getAttribute('data-sel'); if (t.checked) S.sel[kk] = true; else delete S.sel[kk]; render(); return; }
     if (t.id && t.id.indexOf('f-') === 0) {
       var k = t.id.slice(2); S.form[k] = t.value;

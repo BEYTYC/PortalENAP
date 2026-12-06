@@ -559,3 +559,6 @@ Botones de fila más pequeños (34 × 28 px), X centrada (ahora es un icono) y f
 ### Asignaturas en Title Case y filtro de estado (06/12/2026)
 - El motor pasa a Title Case todo nombre de asignatura que llegue en mayúscula sostenida (pénsum, catálogo o SMA), p. ej. «Logística Aplicada».
 - El filtro de estado de la lista ya no se encoge en el celular hasta quedar solo con las flechas (ancho mínimo 92 px).
+
+### Varios estados a la vez en el filtro (06/12/2026)
+El filtro de estado de la lista es un desplegable con casillas: se pueden elegir varios estados al tiempo; muestra «N estados», se cierra al pulsar fuera y tiene «Quitar filtro».
