@@ -662,3 +662,6 @@ La constancia de cierre de las observaciones dice siempre: «El balance académi
 
 ### Sin «formato de homologación» en observaciones (06/12/2026)
 Las observaciones ya no dicen «La Facultad cuenta con el formato de homologación de cada caso». Ese recordatorio queda solo en el aviso del cuadro al elegir Homologación («Cada homologación debe tener su formato de homologación»).
+
+### Asterisco en toda homologación agregada a mano (06/12/2026)
+Lo agregado como «Homologación» (del mismo programa o de Ciencias Navales) sale siempre con asterisco en la nota. Antes, en los programas de complementación (Administración, Ingeniería Naval…), lo que venía de Ciencias Navales quedaba sin marca.
