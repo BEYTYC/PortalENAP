@@ -480,3 +480,6 @@ Ancho automático (05/12/2026): en ese Excel, las columnas de texto se ajustan a
 Excel del reporte (05/12/2026): solo incluye los balances completos (firmados por el Decano y con la cédula cargada o promedio generado); los demás se omiten y el aviso final dice cuántos. Apellidos y nombres tienen el mismo ancho, y programa académico y facultad también (el del texto más largo de cada pareja).
 ### Sin «Fecha elaboración» (05/12/2026)
 El encabezado del PDF ya no lleva la línea «Fecha elaboración»; el periodo de terminación pasa a la altura del nombre.
+
+### Zoom de la vista previa del Decano sigue al cursor (05/12/2026)
+Al acercar o alejar con la rueda, el punto que está bajo el cursor se mantiene bajo el cursor (antes la vista volvía arriba o al centro). Con los botones − / + el zoom se hace sobre el centro de la vista.
