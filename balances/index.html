@@ -1683,7 +1683,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         '<select id="f-estado" style="max-width:160px;min-width:118px;flex:1 1 118px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los estados</option>' + ESTADOS_LISTA.map(function (e) { return '<option value="' + e[0] + '"' + (S.filtroEstado === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>' +
         '<select id="f-periodo" title="Periodo en que se creó el balance (todos los periodos si no elige uno)" style="max-width:100px;min-width:84px;flex:0 1 84px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Periodo</option>' + opcionesPeriodo().map(function (x) { return '<option value="' + x + '"' + (S.filtroPeriodo === x ? ' selected' : '') + '>' + x.replace('-', ' - ') + '</option>'; }).join('') + '</select>' +
         (fil ? '<select id="f-programa" style="max-width:200px;min-width:130px;flex:1 1 140px;font-size:11.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><option value="">Todos los programas</option>' + opsProg.map(function (j) { var m = PR.porId(j); return '<option value="' + h(j) + '"' + (S.filtroPrograma === j ? ' selected' : '') + '>' + h(m ? m.nombre : j) + '</option>'; }).join('') + '</select>' : '') +
-        (S.sesion && S.sesion.admin && GAS ? '<button class="btn sm" data-act="cuentas-abrir" title="Configuración: correos, facultades y programas de cada Jefe de Programa" aria-label="Configuración" style="display:inline-flex;align-items:center;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm' + (enPruebas() ? ' pri' : '') + '" data-act="modo-pruebas" title="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas: balances y correos de prueba, aparte de los reales; nada de lo real se modifica y los correos llegan a su cuenta') + '" aria-label="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas') + '" style="display:inline-flex;align-items:center;gap:5px;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 15h9"/></svg></button>' : '') +
+        (S.sesion && S.sesion.admin && GAS ? '<button class="btn sm" data-act="regenerar-firmados" title="Regenera con las reglas actuales los balances ya firmados y reemplaza el PDF guardado en Promedios Académicos">Regenerar firmados</button> ' : '') + (S.sesion && S.sesion.admin && GAS ? '<button class="btn sm" data-act="cuentas-abrir" title="Configuración: correos, facultades y programas de cada Jefe de Programa" aria-label="Configuración" style="display:inline-flex;align-items:center;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn sm' + (enPruebas() ? ' pri' : '') + '" data-act="modo-pruebas" title="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas: balances y correos de prueba, aparte de los reales; nada de lo real se modifica y los correos llegan a su cuenta') + '" aria-label="' + (enPruebas() ? 'Salir del modo de pruebas' : 'Modo de pruebas') + '" style="display:inline-flex;align-items:center;gap:5px;padding:5px 7px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 15h9"/></svg></button>' : '') +
         '</span></div>' +
       '<div style="padding:2px 14px 10px"><input id="b-personas" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar persona por nombre, apellido o documento" value="' + h(S.busca || '') + '" style="width:100%;font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px"></div>' +
       (S.errLista ? '<div class="alert bad" style="margin:10px 14px 0">' + h(S.errLista) + '</div>' : '') +
@@ -2534,6 +2534,32 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       render();
     });
   }
+  /* Regenera el PDF de los balances ya firmados con las reglas vigentes. La firma y el código no cambian: dependen de los datos del estudiante, no de las reglas de cálculo (autora, 05/12/2026). */
+  function regenerarFirmados() {
+    if (!esAdmin() || !GAS) return;
+    if (enPruebas()) { aviso('Modo de pruebas', 'Salga del modo de pruebas para regenerar los balances reales.'); return; }
+    var sel = S.guardados.filter(function (g) { return g.dec && g.dec.estado === 'firmado' && g.prom && g.prom.codigo; });
+    if (!sel.length) { aviso('Nada por regenerar', 'No hay balances firmados con promedio generado.'); return; }
+    if (!window.Lector) { aviso('Falta cargar el lector', 'Abra un balance una vez y vuelva a intentarlo.'); return; }
+    pregunta('Regenerar balances firmados', 'Se regenerarán ' + sel.length + ' balances firmados con las reglas actuales y se reemplazarán en Promedios Académicos. La firma y el código QR se conservan. ¿Continuar?', 'Regenerar', 'Cancelar').then(function (ok) {
+      if (!ok) return;
+      window.onbeforeunload = function () { return 'Se están regenerando balances. Si cierra la pestaña, los que faltan no se regeneran.'; };
+      var hechos = 0, fallos = [];
+      S.segundoPlano++; S.genFondo = { hecho: 0, total: sel.length, actual: '' };
+      sel.reduce(function (p, g, n) {
+        var nom = M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos);
+        return p.then(function () { S.genFondo.hecho = n; S.genFondo.actual = nom; render(); return new Promise(function (r) { setTimeout(r, 40); }); })
+          .then(function () { return cargarEstado(g.key).then(function (est) { return evaluar(est); }); })
+          .then(function (x) { return balancePlano(pdfDe(x.est, x.prog, x.res, x.fs, false), 'Balance académico'); })
+          .then(function (pl) { return apiProm('reemplazar-balance', { codigo: g.prom.codigo, archivo: pl.output('datauristring').split(',')[1] }); })
+          .then(function () { hechos++; })
+          .catch(function (e) { fallos.push(nom + ': ' + (e && e.message || 'error')); });
+      }, Promise.resolve()).then(function () {
+        window.onbeforeunload = null; S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null; render();
+        aviso('Balances regenerados', hechos + ' de ' + sel.length + ' balances regenerados.' + (fallos.length ? ' No se pudieron regenerar: ' + fallos.slice(0, 6).join(' · ') + (fallos.length > 6 ? '…' : '') : ''));
+      });
+    });
+  }
   function generarPromedios(lista) {
     var sel = lista || S.guardados.filter(function (g) { return S.sel[g.key] && g.dec && g.dec.estado === 'firmado' && g.ced && !g.prom; }); if (!sel.length) return;
     /* El Decano puede firmar un balance con errores; el promedio no se genera hasta que el Jefe de Programa lo complete (autora, 04/12/2026). */
@@ -2954,6 +2980,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return;
     }
     if (act === 'generar-promedios') { generarPromedios(); return; }
+    if (act === 'regenerar-firmados') { regenerarFirmados(); return; }
     if (act === 'pc-omitir') { var f0 = S.modal.ok; S.modal = null; render(); f0(null); return; }
     if (act === 'pc-ok') {
       var m0 = S.modal, NP0 = window.PromediosNucleo, ced0 = $('#pc-ced').value.replace(/\D/g, '').replace(/^0+/, ''), ap0 = NP0.mayus($('#pc-ap').value).trim(), no0 = NP0.mayus($('#pc-no').value).trim();

@@ -435,6 +435,21 @@ module.exports = async function handler(req, res) {
       res.status(200).json({ ok: true }); return;
     }
 
+    if (a === 'reemplazar-balance') {            /* regeneración del balance firmado con las reglas vigentes: reemplaza el PDF guardado y la copia de la carpeta del estudiante (autora, 05/12/2026) */
+      soloEst();
+      const { codigo, archivo } = body; if (!/^PA-\d{4}-\d{6}$/.test(codigo || '') || typeof archivo !== 'string') throw error('Datos incompletos.', 400);
+      const b = Buffer.from(archivo, 'base64'); if (b.length < 1000 || b.length > 3.3 * 1024 * 1024 || b.slice(0, 4).toString() !== '%PDF') throw error('PDF inválido.', 400);
+      const reg = ((await leerJson('registros.json')).valor || []).find((x) => x.codigo === codigo); if (!reg || reg.estado !== 'emitido') throw error('El promedio de ese código no está emitido.', 409);
+      await escribirBin(`Originales/${codigo}/balance.pdf`, b, 'application/pdf');
+      let copia = false;
+      if (reg.copia) {
+        const nombre = String(`${reg.apellidos || ''} ${reg.nombres || ''}`).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'SIN NOMBRE';
+        const r = await g(`/users/${encodeURIComponent(DUENO_COPIA)}/drive/root:/${encRuta(reg.copia + '/BALANCE - ' + nombre + '.pdf')}:/content?@microsoft.graph.conflictBehavior=replace`, { method: 'PUT', body: b, headers: { 'Content-Type': 'application/pdf' } });
+        copia = r.ok;
+      }
+      res.status(200).json({ ok: true, copia }); return;
+    }
+
     if (a === 'emitir') {                        /* sube el PDF y deja el certificado emitido */
       const { codigo, pdf } = body; if (!/^PA-\d{4}-\d{6}$/.test(codigo || '') || typeof pdf !== 'string') throw error('Datos incompletos.', 400);
       const buf = Buffer.from(pdf, 'base64'); if (buf.length < 1000 || buf.length > 3.5 * 1024 * 1024 || buf.slice(0, 4).toString() !== '%PDF') throw error('PDF inválido.', 400);
