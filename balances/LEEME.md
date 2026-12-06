@@ -616,3 +616,6 @@ Cargue fuera del SMA: «Programa de origen» (solo programas cargados) y un cuad
 
 ### Formato de homologación en observaciones (06/12/2026)
 Si el balance tiene al menos una asignatura homologada, las observaciones dicen «La Facultad cuenta con el formato de homologación de cada caso.» (antes de la constancia del Jefe, que sigue de última). La nota del diálogo de homologación lo avisa. Sin homologaciones no sale.
+
+### Orden de «Homologada desde», Curso Comando y confirmación (06/12/2026)
+«Homologada desde» sale en este orden: Ciencias Navales, Infantería, Mercantes, Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval, Oceanografía Física, especializaciones, Curso Comando, maestrías, CCP, Curso Básico y Programa externo a la ENAP. Al elegir Curso Básico, o un programa de nivel inferior (pregrado) para un posgrado, el diálogo avisa que quedará como anotación en las observaciones y, al pulsar «Agregar», pide confirmar.
