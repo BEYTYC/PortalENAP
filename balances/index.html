@@ -3087,7 +3087,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vManual() {
     var m = S.modal, f = m.f || {}, donde = m.fila ? ' Se aplicará a «' + (m.fila.nombreVig || 'la materia') + '».' : (m.bloque ? ' Se agregará a «' + m.bloque.label + '».' : '');
     var dpH = (f.tipo !== 'diplomado' && f.tipo !== 'suficiencia') ? desdeProgramaHtml(f) : { sel: '', ext: '' };
-    function c(id, et, v, ph, w) { return '<label class="f" style="flex:' + (w || 1) + ' 1 120px"><span class="lbl">' + et + ' <b style="color:#2b5f9e">*</b></span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
+    function c(id, et, v, ph, w) { return '<label class="f" style="min-width:0' + (w >= 2 ? ';grid-column:span 2' : '') + '"><span class="lbl">' + et + ' <b style="color:#2b5f9e">*</b></span><input id="' + id + '" value="' + h(v || '') + '" placeholder="' + h(ph || '') + '" autocomplete="off" style="margin-top:4px"></label>'; }
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(620px,96vw)"><div class="hd"><div><b>Agregar asignatura manualmente</b></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
       ((f.tipo !== 'manual' && f.tipo !== 'dirigida' && f.tipo !== 'suficiencia' && f.tipo !== 'diplomado') ? '<div style="font-size:11px;color:var(--mute)">Se admite cada asignatura con calificación igual o superior a 7,500 y equivalencia mínima del 80 % en objetivos, contenido e intensidad horaria frente al programa de la ENAP, analizada caso a caso por el Comité de Facultad y el programa destino. Cada homologación debe contar con su formato de homologación; en las observaciones del balance aparecerá que la Facultad cuenta con el formato de homologación de cada caso. En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.</div>' : '') +
@@ -3097,8 +3097,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (f.tipo === 'dirigida' ? '<div style="font-size:11px;color:var(--mute)">Asignatura dirigida: elija el programa en el que la vio el estudiante. Sale marcada con # en el balance, con su nota al pie.</div>' : '') +
       (f.tipo === 'diplomado' ? '<div style="font-size:11px;color:var(--mute)">La asignatura la cubre el Diplomado: escriba la nota y el periodo del Diplomado. Se pondera por créditos con esa nota.</div>' : '') +
       recordadasChips() +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo en que la cursó', f.periodo, 'Ej.: 2023-1') + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo en que la cursó', f.periodo, 'Ej.: 2023-1') + '</div>' +
       '<div style="font-size:11px;color:var(--mute)"><b style="color:#2b5f9e">*</b> Campo obligatorio</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="manual-cerrar">Cancelar</button><button class="btn pri" data-act="manual-guardar">Agregar</button></div></div></div>';
