@@ -372,3 +372,14 @@ test('homologada desde institución externa: sale en observaciones', () => {
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Programa externo a la ENAP: Gerencia - Univ X', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   assert.match(M.calcular(prog, e).notasAuto.join('\n'), /proviene de Univ X \(/);
 });
+
+test('misma asignatura de otra universidad homologada varias veces: se dice, pero no invalida el balance', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Administracion.xlsm'), { type: 'buffer' }), meta);
+  const ms = prog.items.filter(i => i.kind === 'mat');
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  [0, 1].forEach(i => M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Programa externo a la ENAP: Gerencia - Univ X', cod: 'CSC51081', nombre: 'Calidad y Sistemas Integrados de Gestión', crd: ms[i].cred, nota: '9,000', periodo: '2020 - 1' }, 't'));
+  const r = M.calcular(prog, e);
+  assert.equal(r.invalido, false);
+});
