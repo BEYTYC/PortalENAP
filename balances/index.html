@@ -2999,15 +2999,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
   var EXT_ENAP = 'Programa externo a la ENAP', CURSO_CMD = 'Curso Comando', CURSO_BAS = 'Curso Básico de Comando';
-  /* Orden de «Homologada desde» (autora, 06/12/2026): Ciencias Navales, Infantería, Mercantes, Administración, Admón. Marítima, Ing. Electrónica, Ing. Naval, Oceanografía Física, especializaciones, Curso Comando, maestrías, CCP, Curso Básico y programa externo */
+  /* Orden de «Homologada desde» (autora, 06/12/2026): Ciencias Navales, Infantería, Mercantes, Administración, Admón. Marítima, Ing. Electrónica, Ing. Naval, Oceanografía Física, especializaciones, maestrías, Curso Básico, Curso Comando y programa externo (sin CCP) */
   var ORDEN_DESDE = ['cn-navales', 'cn-infanteria', 'cn-puente', 'cn-maquinas', 'administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
   function opcionesHomologada() {
     var rest = PR.lista.filter(function (p) { return ORDEN_DESDE.indexOf(p.id) < 0; }), esp = rest.filter(function (p) { return /^especializ/i.test(p.nombre); }), mae = rest.filter(function (p) { return !/^especializ/i.test(p.nombre); });
     var ops = []; ORDEN_DESDE.forEach(function (id) { var p = PR.porId(id); if (p) ops.push({ v: p.nombre, t: p.nombre }); });
     esp.forEach(function (p) { ops.push({ v: p.nombre, t: p.nombre }); });
-    ops.push({ v: CURSO_CMD, t: CURSO_CMD });
     mae.forEach(function (p) { ops.push({ v: p.nombre, t: p.nombre }); });
-    ops.push({ v: 'CCP', t: 'CCP' }, { v: CURSO_BAS, t: 'Curso Básico' }, { v: EXT_ENAP, t: EXT_ENAP });
+    ops.push({ v: CURSO_BAS, t: 'Curso Básico' }, { v: CURSO_CMD, t: CURSO_CMD }, { v: EXT_ENAP, t: EXT_ENAP });
     return ops;
   }
   /* Qué tipo de anotación lleva una homologación desde ese origen: 'basico', 'inferior' (pregrado a un posgrado) o '' */
@@ -3037,7 +3036,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (sel === 'Otro') sel = f.desdeOtro || '';
     if (sel && !ops.some(function (o) { return o.v === sel; })) ops.push({ v: sel, t: sel });
     var ext = sel === EXT_ENAP ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 220px;min-width:0"><span class="lbl">Nombre del programa <b style="color:#2b5f9e">*</b></span><input id="mm-ext-prog" value="' + h(f.extProg || '') + '" placeholder="Ej.: Maestría en Logística" autocomplete="off" style="margin-top:4px"></label><label class="f" style="flex:1 1 220px;min-width:0"><span class="lbl">Universidad <b style="color:#2b5f9e">*</b></span><input id="mm-ext-uni" value="' + h(f.extUni || '') + '" placeholder="Ej.: Universidad de Cartagena" autocomplete="off" style="margin-top:4px"></label></div>' : '';
-    if (f.tipo === 'manual') ext = '<label class="f"><span class="lbl">¿Por qué no está en el SMA? <b style="color:#2b5f9e">*</b></span><textarea id="mm-motivo" rows="2" placeholder="Explique el motivo (Ej.: nota cursada en otra sede y aún sin registrar en el SMA)" autocomplete="off" style="margin-top:4px;width:100%;resize:vertical">' + h(f.motivo || '') + '</textarea></label>';
+    if (f.tipo === 'manual') ext = '<label class="f"><span class="lbl">¿Por qué no está en el SMA? <b style="color:#2b5f9e">*</b></span><textarea id="mm-motivo" rows="2" placeholder="Explique el motivo (Ej.: No están registradas las notas en el SMA)" autocomplete="off" style="margin-top:4px;width:100%;resize:vertical">' + h(f.motivo || '') + '</textarea></label>';
     else if (nomPropio && sel === nomPropio) ext = '<label class="f"><span class="lbl">¿Por qué se homologa desde el mismo programa? <b style="color:#2b5f9e">*</b></span><textarea id="mm-motivo" rows="2" placeholder="Explique el motivo (Ej.: cursada en una cohorte anterior del mismo programa)" autocomplete="off" style="margin-top:4px;width:100%;resize:vertical">' + h(f.motivo || '') + '</textarea></label>';
     return { sel: '<label class="f" style="flex:1 1 240px;min-width:0"><span class="lbl">' + (f.tipo === 'manual' ? 'Programa de origen' : f.tipo === 'dirigida' ? 'Programa en el que se vio' : 'Homologada desde') + ' <b style="color:#2b5f9e">*</b></span><select id="mm-desde" style="margin-top:4px;width:100%"><option value="">Seleccione…</option>' +
       ops.map(function (o) { return '<option value="' + h(o.v) + '"' + (sel === o.v ? ' selected' : '') + '>' + h(o.t) + '</option>'; }).join('') + '</select></label>', ext: ext };

@@ -622,3 +622,6 @@ Si el balance tiene al menos una asignatura homologada, las observaciones dicen 
 
 ### Cuadro de homologación fuera de lo previsto (06/12/2026)
 Al guardar una homologación desde el Curso Básico o de un programa de pregrado a un posgrado sale el cuadro «Homologación fuera de lo previsto en el Reglamento Académico»: cita el Artículo 61 (Resolución 0182 de 2024: las homologaciones son para asignaturas de programas académicos formales de educación superior, según el nivel del programa), pregunta si después del análisis desea incluir la materia y trae los botones Cancelar y «Sí, acepto incluirla». Queda como anotación en las observaciones.
+
+### Lista «Homologada desde» sin CCP (06/12/2026)
+Se quita «CCP» de la lista. El orden termina en maestrías, Curso Básico, Curso Comando y Programa externo a la ENAP. El Curso Comando no genera observación porque equivale a una especialización. El ejemplo del motivo de «Cargue fuera del SMA» es «No están registradas las notas en el SMA».
