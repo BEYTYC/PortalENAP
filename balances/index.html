@@ -1887,7 +1887,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Casilla «Diplomado Act.» (por fuera del botón Equiv.): marcarla deja la asignatura como actualizada por el Diplomado de Actualización (autora, 06/12/2026) */
   function chkDipl(l) {
-    if (!(S.est.requisitos && S.est.requisitos.diplomado) && !l.actDipl) return '';
+    if (l.actDipl || !(S.est.requisitos && S.est.requisitos.diplomado)) return '';   // marcada: la casilla desaparece y queda «Equiv.» (autora, 06/12/2026)
     return ' <label class="chkdipl" title="Marcar esta asignatura como actualizada por el Diplomado de Actualización (suma créditos, sin nota)"><input type="checkbox" class="chk" data-act="dipl-act" data-id="' + h(l.id) + '"' + (l.actDipl ? ' checked' : '') + '> Diplomado Act.</label>';
   }
   function chipOrigen(l) {
@@ -1938,7 +1938,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var acc = '';
       if (!lock) {
         var btnEd = '<button class="btn sm" data-act="editar-fila" data-id="' + h(rowId) + '" data-opt="' + (esOpt ? 1 : 0) + '" title="' + (l.credEditable ? 'Cambiar los créditos de esta materia' : 'Completar el nombre que cortó el SMA') + '">Editar</button> ';
-        if (l.actDipl) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button>' + chkDipl(l);
+        if (l.actDipl) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button> <button class="btn sm" data-act="quitar-dipl-act" data-id="' + h(l.id) + '" title="Quitar «Diplomado Actualización» de esta asignatura">Quitar</button>';
         else if (esOpt) acc = '<button class="btn sm" data-act="cambiar-opt" data-id="' + h(l.regKey) + '" data-b="' + h(l.bloque) + '" title="Cambiar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' por otra">Cambiar</button>' + ' <button class="btn sm" data-act="quitar-opt" data-id="' + h(l.regKey) + '" title="Quitar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' del balance">Quitar</button>';
         else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar' : 'Elegir') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
         else if (l.origen === 'manual' || l.origen === 'equiv-rec') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>';
