@@ -532,3 +532,9 @@ En el celular la hoja de la vista previa se dibuja con un ancho legible (860 px)
 
 ### Arreglo de la vista previa (06/12/2026)
 El cambio de la vista previa para el celular (#1485) dejó un comentario en la misma línea que definía v0 y la vista previa mostraba «Can't find variable: v0». Se movió el comentario y la vista previa vuelve a dibujarse.
+
+### Lista en el celular: filtros en dos líneas, estado y fecha junto al nombre, más ancho (06/12/2026)
+- Encabezado de la lista en dos líneas: arriba título, «Regenerar firmados» y los dos iconos; abajo los filtros de estado, periodo y programa (se oculta el texto «N seleccionados»; los botones de abajo ya muestran la cantidad).
+- Cada fila: nombre y programa a la izquierda, el estado al lado y la fecha debajo del estado; todos los botones juntos en la línea de abajo.
+- Se redujeron los márgenes laterales para usar más ancho de pantalla.
+- Margen inferior de 200 px y barra de acciones 12 px por encima del borde, para ver completo el final de la lista.
