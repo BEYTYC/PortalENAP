@@ -117,3 +117,13 @@ test('la configuración guardada manda sobre la lista del código, y quitar una 
     assert.deepEqual(ef['posfam@enap.edu.co'].programas, ['esp-logistica', 'mae-logistica']);   // lo no tocado sigue igual
   } finally { T.setCuentasCfg({ cuentas: {}, quitadas: [] }); }
 });
+
+/* La administradora no firma documentos reales: solo en modo de pruebas (autora, 06/12/2026) */
+test('la administradora no puede firmar como Decano fuera del modo de pruebas', async () => {
+  await assert.rejects(() => T.CTX.run({ prueba: false, correo: admin.email }, () => T.A.firmarDecano(admin, ['balance:x:1'])), (e) => e.status === 403 && /administradora/.test(e.message));
+});
+
+test('«Quitar mis firmas»: solo una administradora y fuera del modo de pruebas', async () => {
+  await assert.rejects(() => T.CTX.run({ prueba: false, correo: 'a@enap.edu.co' }, () => T.A.quitarFirmasAdmin(jefe('a@enap.edu.co', ['administracion']), false)), (e) => e.status === 403);
+  await assert.rejects(() => T.CTX.run({ prueba: true, correo: admin.email }, () => T.A.quitarFirmasAdmin(admin, false)), (e) => e.status === 403);
+});
