@@ -483,3 +483,6 @@ El encabezado del PDF ya no lleva la línea «Fecha elaboración»; el periodo d
 
 ### Observaciones: el cuadro solo sale si hay distintas (05/12/2026)
 Al guardar, el cuadro «Observaciones del balance» ya no sale cuando la única observación es la frase habitual de validación del Jefe de Programa; solo aparece si hay observaciones distintas (homologaciones, créditos menores, ajustes, texto del Jefe). Si no sale, la aprobación de observaciones se da por hecha.
+
+### Asignaturas con nota no superan las del pénsum por electivas de más (05/12/2026)
+El contador «Asignaturas con nota» ya no cuenta más electivas que las que trae la plantilla del bloque (ej. Ciencias Navales: 61 asignaturas, 121 créditos). Si el estudiante cursó una electiva extra para completar créditos, esta sigue sumando créditos y apareciendo en el balance, pero no sube el conteo de asignaturas.

@@ -908,7 +908,14 @@
     var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0, credOptContados = {}, totalBruto = 0, paresProm = [];
     lineas.forEach(function (l) {
       if (l.absorbida) return;
-      if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') { filasPensum++; if (l.estado === 'ok' || l.estado === 'perdida') aprobadas++; }   // las electivas/optativas elegidas cuentan como asignaturas
+      if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') {
+        filasPensum++;
+        if (l.estado === 'ok' || l.estado === 'perdida') {
+          var tope = Infinity;   // electivas de más (para completar créditos) no suben el número de asignaturas por encima de las del pénsum (autora, 05/12/2026)
+          if (l.kind === 'opt') { var bq = bloques.filter(function (x) { return x.id === l.bloque; })[0]; if (bq && bq.ranurasExcel) tope = bq.ranurasExcel; }
+          if (l.kind !== 'opt') aprobadas++; else { credOptContados['n:' + l.bloque] = (credOptContados['n:' + l.bloque] || 0) + 1; if (credOptContados['n:' + l.bloque] <= tope) aprobadas++; }
+        }
+      }   // las electivas/optativas elegidas cuentan como asignaturas
       if (l.estado === 'ok') totalBruto += l.cred || 0;   // suma real, sin tope: sirve para avisar cuando se pasa de los créditos del programa
       if (l.estado === 'ok') {   // créditos aprobados: solo las aprobadas; las electivas solo hasta los créditos que exige su bloque
         if (l.kind === 'opt') { var bo = bloques.filter(function (b) { return b.id === l.bloque; })[0], ya = credOptContados[l.bloque] || 0, cuenta = bo && bo.req > 0 ? Math.max(0, Math.min(l.cred, bo.req - ya)) : l.cred; credOptContados[l.bloque] = ya + cuenta; total += cuenta; }
