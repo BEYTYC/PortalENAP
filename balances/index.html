@@ -3098,7 +3098,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (f.tipo === 'diplomado' ? '<div style="font-size:11px;color:var(--mute)">La asignatura la cubre el Diplomado: escriba la nota y el periodo del Diplomado. Se pondera por créditos con esa nota.</div>' : '') +
       recordadasChips() +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-cod', 'Código', f.cod, 'Ej.: CB100', 0.6) + c('mm-nombre', 'Nombre de la asignatura', f.nombre, 'Nombre completo', 2) + '</div>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo', f.periodo, 'Ej.: 2023-1') + '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap">' + c('mm-crd', 'Créditos', f.crd, 'Ej.: 3') + c('mm-nota', 'Nota', f.nota, 'Ej.: 7,500') + c('mm-periodo', 'Periodo en que la cursó', f.periodo, 'Ej.: 2023-1') + '</div>' +
       '<div style="font-size:11px;color:var(--mute)"><b style="color:#2b5f9e">*</b> Campo obligatorio</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="manual-cerrar">Cancelar</button><button class="btn pri" data-act="manual-guardar">Agregar</button></div></div></div>';
