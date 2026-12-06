@@ -330,7 +330,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
  .card.guardados .gd>.ef{display:contents!important}
  .card.guardados .gd .est{grid-column:2/4;grid-row:2;justify-content:flex-start;flex:none;min-width:0;order:0}
  .card.guardados .gd:has(>label.btn) .est{grid-column:3}
- .card.guardados .gd .fe{grid-column:4;grid-row:2;text-align:right;flex:none;order:0}
+ .card.guardados .gd .fe{grid-column:4;grid-row:2;text-align:right;justify-content:flex-end!important;flex:none;order:0}
+ .card.guardados .gd .est,.card.guardados .gd .fe,.card.guardados .gd>label.btn{align-self:center}
+ .card.guardados .gd .est,.card.guardados .gd .fe{display:flex;align-items:center;line-height:1.2;font-size:12px}
+ .card.guardados .gd .est .chip{font-size:12px!important;line-height:1.2}
  .card.guardados .gd>.ocup-t,.card.guardados .gd>span:not(.ef):not(.ics){grid-column:2/5;grid-row:2}
  .card.guardados .gd{flex-wrap:wrap;row-gap:2px;column-gap:8px;align-items:flex-start}
  /* fila: nombre con el estado y la fecha al lado; debajo, todos los botones en una línea (autora, 06/12/2026) */
@@ -1116,6 +1119,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!(esAdmin() && !enPruebas())) return false;
     aviso('La administradora no firma documentos', 'Las firmas reales las ponen el Jefe de Programa y el Decano desde sus cuentas. Para ensayar firmas, active el modo de pruebas.');
     return true;
+  }
+  /* Toda firma pide confirmación antes de ponerse (autora, 06/12/2026). */
+  function confirmarFirma(texto, fn) {
+    if (adminSinFirma()) return;
+    pregunta('Confirmar firma', texto, 'Firmar').then(function (si) { if (si) fn(); });
   }
   function firmarTodos() { if (adminSinFirma()) return; if (sinFirmaCargada()) return; if (clavesSel().length) { firmarGrupo(); return; }   // con balances marcados, solo se firman esos
     var l = propios(); if (!l.length) return; S.sel = {}; l.forEach(function (g) { S.sel[g.key] = true; }); firmarGrupo(); }
@@ -3140,8 +3148,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       }
       render(); return;
     }
-    if (act === 'dec-firmar') { firmarComoDecano(); return; }
-    if (act === 'dec-firmar-uno') { firmarComoDecano(S.modal.cur); return; }
+    if (act === 'dec-firmar') { var nd = Object.keys(S.modal.sel || {}).filter(function (k) { return S.modal.sel[k]; }).length; confirmarFirma('Va a firmar como Decano ' + (nd === 1 ? 'el balance seleccionado' : nd + ' balances') + '. La firma no se puede deshacer. ¿Continuar?', function () { firmarComoDecano(); }); return; }
+    if (act === 'dec-firmar-uno') { var cur = S.modal.cur; confirmarFirma('Va a firmar como Decano este balance. La firma no se puede deshacer. ¿Continuar?', function () { firmarComoDecano(cur); }); return; }
     if (act === 'firma-abrir') { abrirFirmaEd(); return; }
     if (act === 'modo-pruebas') {
       S.pruebas = !S.pruebas; try { localStorage.setItem('balance.pruebas', S.pruebas ? '1' : '0'); if (!S.pruebas) sessionStorage.removeItem('PortalENAP_pruebas'); } catch (e) {}
@@ -3202,7 +3210,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'atras') atras();
     else if (act === 'ir-revision') { S.vista = 'revision'; render(); }
     else if (act === 'reiniciar') reiniciar();
-    else if (act === 'firmar-todos') firmarTodos();
+    else if (act === 'firmar-todos') { var nt = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (nt ? (nt === 1 ? 'el balance seleccionado' : nt + ' balances seleccionados') : 'todos los balances listos de la lista') + '. Después no se podrán editar ni reabrir. ¿Continuar?', firmarTodos); }
     else if (act === 'abrir-g') {
       var g = S.guardados[+t.getAttribute('data-i')]; if (!g) return;
       var reabre = t.getAttribute('data-vista-a') === 'revision' && jFirmo(g) && g.completo === false && !esAdmin();   /* la administradora edita un balance firmado sin anular las firmas (autora, 04/12/2026): se conservan con la huella nueva */
@@ -3313,9 +3321,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (r.omitidos && r.omitidos.length) aviso('Curso Básico de Comando', 'No se cargó: ' + r.omitidos.join(', ') + '.\n\nEl Curso Básico se agrega a mano con «Agregar asignatura».');
       });
     }
-    else if (act === 'firmar') firmar();
+    else if (act === 'firmar') confirmarFirma('Va a firmar este balance como Jefe de Programa. Después no se podrá editar ni reabrir. ¿Continuar?', firmar);
     else if (act === 'avance-cerrar') { S.avance = null; render(); }
-    else if (act === 'firmar-grupo') firmarGrupo();
+    else if (act === 'firmar-grupo') { var ng = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (ng === 1 ? 'el balance seleccionado' : ng + ' balances seleccionados') + '. Después no se podrán editar ni reabrir. ¿Continuar?', firmarGrupo); }
     else if (act === 'descargar-excel') avisoDescarga(descargarExcel);
     else if (act === 'descargar-grupo') avisoDescarga(descargarGrupo);
     else if (act === 'descargar-fila') { var kdf = t.getAttribute('data-k'); avisoDescarga(function () { descargarEnZip(kdf); }); }
