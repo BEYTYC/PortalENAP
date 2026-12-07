@@ -438,9 +438,11 @@ test('homologada de «otro programa» escrito a la antigua: pasa a Programa exte
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
   const m = prog.items.filter(i => i.kind === 'mat')[2];
+  M.setProgramasEnap(require('../../balances/programas.js').lista.reduce((a, p) => a.concat([p.nombre], p.alias || []), []));
   const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
   M.agregarManual(e, { tipo: 'homologada', desde: 'Maestría en Gestión del Talento Humano', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '9,000', periodo: '2024-1', motivo: 'x', silencio: true }, 't');
   const r = M.calcular(prog, e);
   assert.equal(r.sinUni.length, 1); assert.ok(!r.invalido); assert.equal(r.completo, false);
   assert.ok(r.lineas.some(l => l.hom && /^Programa externo a la ENAP: Maestría en Gestión del Talento Humano$/.test(l.desde)));
+  M.setProgramasEnap([]);
 });
