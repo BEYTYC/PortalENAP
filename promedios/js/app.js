@@ -156,7 +156,7 @@
     var faltan = [];
     if (!d.cedula) faltan.push('cédula'); if (!d.apellidos) faltan.push('nombre'); if (d.promedio == null) faltan.push('promedio'); if (!d.periodoTerminacion) faltan.push('periodo de terminación'); if (!d.fechaBalance) faltan.push('fecha de elaboración');
     if (!prog) faltan.push('programa'); else { if (!prog.facultad) faltan.push('facultad de ' + prog.sigla + ' (complétela en Ajustes)'); }
-    if (pb.noValido) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Balance no válido'; salida.nota = ''; salida.motivo = 'El balance está marcado NO VÁLIDO: el Jefe de Programa debe corregirlo en el Portal de Balances y generarlo de nuevo antes de certificar el promedio.'; return salida; }
+    if (pb.noValido) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Promedio por corregir'; salida.nota = ''; salida.motivo = 'El balance está POR CORREGIR y, por eso, el promedio académico también está POR CORREGIR: el Jefe de Programa debe corregirlo en el Portal de Balances y generarlo de nuevo antes de certificar el promedio.'; return salida; }
     var faltanBal = faltan.filter(function (x) { return x !== 'cédula'; });   /* sin número de cédula, solo la persona que carga lo puede completar; lo demás es del balance */
     if (faltanBal.length) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Estadística validará'; salida.nota = ''; salida.motivo = 'No se identificó: ' + faltan.join(', ') + '.'; return salida; }
 

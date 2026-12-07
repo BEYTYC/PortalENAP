@@ -53,7 +53,7 @@
     /* la frase «…revisado y validado por el Jefe de Programa de X - NOMBRE.» va SIEMPRE al final, después de lo que escribe el Jefe (autora, 06/12/2026) */
     var esVal = function (t) { return / validad[oa]s? por el Jefe de Programa/.test(t); };
     var obsTodas = notasPdf.filter(function (t) { return !esVal(t); }).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()], notasPdf.filter(esVal)).filter(Boolean).join('\n');   // notas automáticas + texto del jefe + validación
-    var invalido = !!res.invalido;   // balance no válido: solo queda la advertencia en rojo, sin firmas ni QR (autora, 06/12/2026)
+    var invalido = !!res.invalido;   // balance por corregir: solo queda la advertencia en rojo, sin firmas ni QR (autora, 06/12/2026)
     if (invalido) obsTodas = '';
     var hayObs = !!obsTodas || !!res.obsRoja;   // sin observaciones no se dibuja el cuadro y las firmas suben
     /* Los renglones de OBSERVACIONES de más (pasados de 3) agrandan el cuadro y bajan las firmas: ese espacio se reserva antes de escoger la hoja y apretar la tabla, para que las firmas no se salgan de la página ni de la impresión (autora, 05/12/2026) */
@@ -276,7 +276,7 @@
     texto('TOTAL CRÉDITOS APROBADOS', 443.4, T + HB / 4 + 2.6 + 1.3, 6.1, true, 'right');   // créditos un poco más abajo y promedio un poco más arriba (autora, 05/12/2026)
     texto(String(res.totalCreditos).replace('.', ','), 514.85, T + HB / 4 + 2.8 + 1.3, 6.8, true, 'center');
     texto('PROMEDIO PONDERADO ACUMULADO', 443.4, T + 3 * HB / 4 + 2.6 - 1.3, 6.1, true, 'right');
-    if (res.promedio == null) texto('NO VÁLIDO', 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.1, true, 'center', undefined, [179, 38, 30]); else texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.8, true, 'center');
+    if (res.promedio == null) texto('POR CORREGIR', 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.1, true, 'center', undefined, [179, 38, 30]); else texto(fmt(res.promedio), 514.85, T + 3 * HB / 4 + 2.8 - 1.3, 6.8, true, 'center');
     if (dosPaginas) {                              // observaciones, notas y firmas en la segunda página
       doc.addPage([612, H], 'portrait'); marcaAgua(); cabecera(2, hojasTot);
       TS = 90 - 19.7; negro(37.0, 90.0, 574.9, 90.7);
@@ -370,13 +370,13 @@
       } catch (err) {}
     }
     doc.balanceT = TS;                           // la pantalla lo necesita para ubicar la firma sobre la vista previa
-    /* Marca de agua grande «NO VÁLIDO» en cada página cuando el balance tiene una homologada con menos de 7,5 (autora, 06/12/2026) */
+    /* Marca de agua grande «POR CORREGIR» en cada página cuando el balance tiene una homologada con menos de 7,5 (autora, 06/12/2026) */
     if (res.invalido) {
       for (var pg = 1; pg <= doc.getNumberOfPages(); pg++) {
         doc.setPage(pg); doc.saveGraphicsState();
         doc.setGState(new doc.GState({ opacity: 0.22 }));
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(96); doc.setTextColor(179, 38, 30);
-        var wv = doc.getTextWidth('NO VÁLIDO'), ang = 52 * Math.PI / 180; doc.text('NO VÁLIDO', 306 - wv / 2 * Math.cos(ang), H / 2 + wv / 2 * Math.sin(ang), { angle: 52 });
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(80); doc.setTextColor(179, 38, 30);
+        var wv = doc.getTextWidth('POR CORREGIR'), ang = 52 * Math.PI / 180; doc.text('POR CORREGIR', 306 - wv / 2 * Math.cos(ang), H / 2 + wv / 2 * Math.sin(ang), { angle: 52 });
         doc.restoreGraphicsState(); doc.setTextColor(0, 0, 0);
       }
     }

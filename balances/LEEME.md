@@ -287,7 +287,7 @@ Las asignaturas agregadas a mano con tipo «Cargada fuera del SMA» salen en OBS
 
 ## Grado académico del origen (05/12/2026)
 - Grados: pregrado < especialización < maestría. El **Curso Comando equivale a una especialización**. El **Diplomado** es siempre «Diplomado de Actualización».
-- La observación «con menos créditos que los del plan de estudios» sale **solo** si el origen es de un grado inferior al del programa (los propedéuticos: Especialización → Maestría en Gestión Logística). Un origen del mismo grado o superior, con menos créditos, no genera observación.
+- La observación «con menos créditos que los del plan de estudios» sale **solo** si el origen es de un grado inferior al del programa (Especialización → Maestría en Gestión Logística). Un origen del mismo grado o superior, con menos créditos, no genera observación.
 - **Corrección (05/12/2026, 07:06):** una especialización sí se puede homologar a una maestría. El **Curso Comando no va en observaciones** (no hay frase de «grado inferior»). El **Curso Básico de Comando** (que es un curso/diplomado) sí: «…desde el Curso Básico de Comando (…)». En la lista de origen la opción se llama «Curso Básico de Comando».
 - Curso Básico y las agregadas sin origen no afirman grado.
 
@@ -729,7 +729,7 @@ Los balances creados hasta las 8:00 p. m. del 06/12/2026 conservan las equivalen
 En la revisión, la columna Estado pasa del 11 % al 17 % del ancho de la tabla y el texto largo («Aprobada - Homologada desde Curso Básico») se ve completo, en dos renglones si hace falta, en lugar de cortarse con puntos suspensivos.
 
 ### La regla de 7,500 solo aplica a otros programas (06/12/2026)
-La nota mínima de 7,500 para una homologada solo se exige cuando viene de otro programa. Si viene de un ciclo propedéutico (de la Especialización en Logística a la Maestría en Gestión Logística, o de Ciencias Navales/Náuticas a los CCP: Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física), con menos de 7,500 el balance sigue válido: la nota sale en rojo y no se escribe nada en las observaciones (no se menciona el ciclo propedéutico). Se subió la versión de revisión de los balances guardados (24).
+La nota mínima de 7,500 para una homologada solo se exige cuando viene de otro programa. Si viene de un ciclo de origen (de la Especialización en Logística a la Maestría en Gestión Logística, o de Ciencias Navales/Náuticas a los CCP: Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física), con menos de 7,500 el balance sigue válido: la nota sale en rojo y no se escribe nada en las observaciones. Se subió la versión de revisión de los balances guardados (24).
 
 ### Programas de otras universidades escritos a la antigua (06/12/2026)
 Toda homologada cuyo «Homologada desde» sea un programa que no es de la ENAP (por ejemplo, «Maestría en Gestión del Talento Humano» escrito a mano antes) se lee ahora como «Programa externo a la ENAP», con ese programa como nombre y la universidad vacía. Mientras no se escriba la universidad, el balance queda «Por completar» (no se descarga), sin marca de no válido, y la fila muestra «Editar» para completarla.
@@ -742,3 +742,8 @@ Los balances reales que se copian al modo de pruebas pedían su reforma de péns
 
 ### Asignatura repetida: el Jefe garantiza para avanzar (06/12/2026)
 Una asignatura repetida ya no deja avanzar: al pulsar «Guardar balance», el Portal pregunta al Jefe de Programa si garantiza que validó los contenidos, la intensidad horaria y que la asignatura corresponde al 80 % de la materia. Con «Sí, lo garantizo» el balance deja de ser no válido (se calcula el promedio) y las observaciones dicen que el Jefe lo garantiza; con «Cancelar» no se guarda. La garantía queda en la bitácora. Idiomas (Idiomas 1, 2, 3; Inglés) y las materias en serie (Materia 1, Materia 2; I, II, III) no cuentan como repetidas. Versión de revisión de guardados: 25.
+
+### «Por corregir» en lugar de «No válido», encabezados azules y estado con el programa (06/12/2026)
+Un balance que antes salía «NO VÁLIDO» ahora sale **POR CORREGIR** (promedio y marca de agua del PDF, motivo en la lista y mensajes). En Promedios, un balance POR CORREGIR deja también el promedio académico POR CORREGIR: no se certifica y pasa a revisión con ese motivo.
+La asignatura repetida pide, al guardar, la garantía del Jefe (contenidos, intensidad horaria y 80 %) y una **justificación escrita** de la repetición, que sale en las observaciones («; justificación: …»).
+Todos los cuadros de aviso o pregunta llevan el encabezado con fondo azul claro. En la columna Estado, la etiqueta de las homologadas dice el nombre del programa de origen con mayúscula inicial (salvo artículos y conectores), en una sola línea; el texto completo sale al pasar el mouse. Versión de revisión de guardados: 26.
