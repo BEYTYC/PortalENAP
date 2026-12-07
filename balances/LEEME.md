@@ -709,7 +709,27 @@ Un balance con una asignatura repetida (el mismo código dos veces, o una homolo
 Si la misma asignatura de otra universidad se homologa en varias asignaturas del plan, queda dicha en las observaciones («se encuentra N veces en el balance») pero el balance sigue siendo válido, porque el Jefe confirma con «Sí, lo revisé». Cualquier otra repetida sí lo deja no válido.
 
 ### Marca de las homologadas de otra universidad (06/12/2026)
-Las asignaturas homologadas desde otra universidad (programa externo a la ENAP) llevan el signo § sobre la nota en lugar del asterisco, y el pie dice «§ Asignatura homologada de otra universidad. (n)». Las demás homologadas siguen con *.
+Las asignaturas homologadas desde otra universidad (programa externo a la ENAP) llevan el signo ¤ sobre la nota en lugar del asterisco, y el pie dice «¤ Asignatura homologada de otra universidad. (n)». Las demás homologadas siguen con *.
 
 ### Homologada sin tipo definido: no válido hasta que se actualice (06/12/2026)
 En Administración, Administración Marítima y Maestría en Gestión Logística, una homologada que viene del SMA sin que se haya dicho de dónde viene (por ejemplo, una materia cursada en otro programa y puesta en el plan por equivalencia) deja el balance NO VÁLIDO: sin promedio, «Por completar», sin descarga y con la observación en rojo «No está definido el tipo de homologación de… (de dónde viene), que debe actualizarse». Esas filas tienen el botón «Editar»: se elige de dónde viene (programa externo con universidad, Curso Básico, otro programa de la ENAP…) y el balance se valida. Después sale en las observaciones y con la marca que le corresponda (§ si es de otra universidad). Los balances guardados se reevalúan solos (versión 23).
+
+### «Homologada desde» sin «No identificada»; programas de otras universidades (06/12/2026)
+En «Editar homologación», «Homologada desde» es una lista desplegable de selección única y ya no tiene la opción «No identificada». Los programas de otras universidades que antes se escribían como «otro programa» ahora se leen como «Programa externo a la ENAP» (con nombre del programa y universidad). Mientras no se indique la universidad, el balance queda «Por completar». Cuando una asignatura está repetida, la observación nombra la asignatura cursada y no la del plan (por ejemplo, «AM801 Aseguramiento de la Calidad»).
+
+### La «Nota importante» sale al guardar (06/12/2026)
+El aviso ya no aparece al abrir el balance. Sale al pulsar «Guardar balance», más corto, y le pregunta al Jefe de Programa: «¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?». Con «Sí, validar y guardar» continúa el guardado; con «Cancelar» no se guarda.
+
+La pregunta de la «Nota importante» va arriba y en grande, con la barra del título en azul claro; la frase de la ayuda y de informar inconsistencias a Estadística va abajo, en gris más claro (06/12/2026).
+
+### Equivalencias recordadas: ya no se traen a los balances nuevos (06/12/2026)
+Los balances creados hasta las 8:00 p. m. del 06/12/2026 conservan las equivalencias que ya tenían aplicadas (las que eligieron los Jefes de Programa). Los balances creados después empiezan sin equivalencias recordadas: cada Jefe elige las suyas, y lo que elige ya no se guarda para los siguientes. Quitar una equivalencia en un balance anterior sigue funcionando.
+
+### Columna Estado más ancha (06/12/2026)
+En la revisión, la columna Estado pasa del 11 % al 17 % del ancho de la tabla y el texto largo («Aprobada - Homologada desde Curso Básico») se ve completo, en dos renglones si hace falta, en lugar de cortarse con puntos suspensivos.
+
+### La regla de 7,500 solo aplica a otros programas (06/12/2026)
+La nota mínima de 7,500 para una homologada solo se exige cuando viene de otro programa. Si viene de un ciclo propedéutico (de la Especialización en Logística a la Maestría en Gestión Logística, o de Ciencias Navales/Náuticas a los CCP: Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física), con menos de 7,500 el balance sigue válido: la nota sale en rojo y no se escribe nada en las observaciones (no se menciona el ciclo propedéutico). Se subió la versión de revisión de los balances guardados (24).
+
+### Programas de otras universidades escritos a la antigua (06/12/2026)
+Toda homologada cuyo «Homologada desde» sea un programa que no es de la ENAP (por ejemplo, «Maestría en Gestión del Talento Humano» escrito a mano antes) se lee ahora como «Programa externo a la ENAP», con ese programa como nombre y la universidad vacía. Mientras no se escriba la universidad, el balance queda «Por completar» (no se descarga), sin marca de no válido, y la fila muestra «Editar» para completarla.
