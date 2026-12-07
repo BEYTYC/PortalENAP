@@ -780,3 +780,6 @@ Un balance ya firmado que queda «Por corregir» **no se firma de nuevo**: mient
 
 ### Estado a la derecha (06/12/2026)
 En la lista, la etiqueta de estado va alineada a la derecha (junto a los botones) y «Cargar cédula» queda pegado a ella; reemplaza lo dicho arriba sobre alinearla a la izquierda.
+
+### «Cargar cédula» alineado (06/12/2026)
+La columna del estado mide 116 px (lo que ocupa «Pendiente del Decano») y «Cargar cédula» se corre 29 px hacia ella, de modo que queda siempre en la misma posición, pegado a «Firmado Decano», sin importar el estado de la fila.
