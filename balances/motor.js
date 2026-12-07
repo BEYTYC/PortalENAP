@@ -490,7 +490,7 @@
     e.manuales = ms.filter(function (m) {
       if (m.tipo !== 'homologada') return true;
       if (/curso\s+b[aá]sico/i.test(String(m.desde || ''))) { r.quitadas.push(m.cod + ' ' + m.nombre); return false; }
-      if (!origenExterno(m.desde) && String(m.desde || '').trim()) { m.sinNotas = true; r.pendientes.push(m.cod + ' ' + m.nombre); }
+      if (!origenExterno(m.desde) && String(m.desde || '').trim() && !sinMinimoHom(e.programaId, m.desde)) { m.sinNotas = true; r.pendientes.push(m.cod + ' ' + m.nombre); }
       return true;
     });
     if (r.quitadas.length || r.pendientes.length) registrar(e, quien, 'rehízo las homologaciones: quitó ' + r.quitadas.length + ' del Curso Básico y dejó ' + r.pendientes.length + ' por completar', '');
@@ -1130,7 +1130,7 @@
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = hom.filter(function (l) { return l.bajaNota; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
     var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
-    var pendUniL = hom.filter(function (l) { return !l.homBaja && ((RE_EXTERNOS.test(l.desde || '') && uniVacia(l)) || l.sinNotas); });   // de otra universidad sin decir cuál: por completar
+    var pendUniL = hom.filter(function (l) { return !l.homBaja && ((RE_EXTERNOS.test(l.desde || '') && uniVacia(l)) || (l.sinNotas && !sinMinimoHom(e.programaId, l.desde))); });   // de otra universidad sin decir cuál: por completar
     pendUniL.forEach(function (l) { l.pendTipo = true; });
     pendTipoL.forEach(function (l) { l.pendTipo = true; });   // sin decir de dónde viene: queda como pendiente de la fila (autora, 06/12/2026)
     // de otra universidad sin decir cuál: el balance queda «Por completar» (no se descarga), pero no es «no válido» (autora, 06/12/2026)

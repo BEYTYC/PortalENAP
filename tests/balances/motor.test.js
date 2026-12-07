@@ -561,3 +561,16 @@ test('homologada desde Ciencias Navales con nota menor a 7,5: no es pendiente ni
   assert.equal(r.homBaja.length, 0);
   assert.equal(r.lineas.some(l => l.cienciasExenta), true);
 });
+
+test('homologada desde la Especialización en Logística (Maestría): no pide pegar notas del origen aunque esté marcada sinNotas', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[0];
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  assert.equal(M.agregarManual(e, { tipo: 'homologada', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '9,000', periodo: '2023-1', desde: 'Especialización en Gestión Logística', motivo: 'x' }, 't').ok, true);
+  e.manuales[0].sinNotas = true;
+  const r = M.calcular(prog, e);
+  assert.equal(r.sinUni.length, 0);
+  assert.equal(r.lineas.filter(l => l.pendTipo).length, 0);
+});
