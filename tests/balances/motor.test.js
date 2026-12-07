@@ -137,8 +137,7 @@ test('agregarManual: condiciones de la homologación (nota mínima 7,500 y Cienc
   const base = { tipo: 'homologada', desde: 'Maestría en Gerencia', cod: 'X1', nombre: 'Y', crd: 2, nota: '7,500', periodo: '2024-1' };
   const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
   assert.equal(M.agregarManual(e, base, 't').ok, true);
-  const r = M.agregarManual(e, Object.assign({}, base, { cod: 'X2', nota: '7,499' }), 't');
-  assert.equal(r.ok, false); assert.match(r.error, /7,500/);
+  assert.equal(M.agregarManual(e, Object.assign({}, base, { cod: 'X2', nota: '7,499' }), 't').ok, true);   // menos de 7,500 ya no se rechaza (autora, 07/12/2026)
   ['cn-navales', 'cn-infanteria'].forEach((id) => {
     const c = M.nuevoEstado(id, { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
     const q = M.agregarManual(c, base, 't'); assert.equal(q.ok, false); assert.match(q.error, /comisión/);
@@ -418,7 +417,7 @@ test('homologada del SMA sin tipo (Administración): balance no válido hasta qu
   assert.match(r.notasAuto.join('\n'), /proviene de Univ X \(Gerencia Estratégica\)/);
 });
 
-test('homologada con menos de 7,5 desde la Especialización en Logística: sigue válido y la nota sale en rojo, sin observación', () => {
+test('homologada con menos de 7,5 desde la Especialización en Logística: sigue válido y la nota sale en rojo, sin bloquear', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const lista = require('../../balances/programas.js').lista;
   const meta = lista.find(x => x.id === 'mae-logistica');
@@ -429,7 +428,9 @@ test('homologada con menos de 7,5 desde la Especialización en Logística: sigue
   const a = mk('Especialización en Logística'), b = mk('Maestría en Ingeniería Naval');
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
   assert.ok(!a.notasAuto.some(t => /ciclo|propedéutico/i.test(t)));   // no se menciona nada en las observaciones
-  assert.ok((b.homBaja || []).length);
+  assert.ok(!(b.homBaja || []).length); assert.ok(b.lineas.some(l => l.bajaNota && !l.propBaja)); assert.equal(b.invalido, false); assert.ok(b.promedio != null);
+  assert.ok(/inferior a 7,500/.test(String(b.obsRoja)), String(b.obsRoja));
+  assert.ok(/inferior a 7,500/.test(String(a.obsRoja)));
 });
 
 test('homologada de «otro programa» escrito a la antigua: pasa a Programa externo, sin universidad = Por completar (no inválido)', () => {
@@ -486,7 +487,7 @@ test('nota mínima 7,500: no aplica de Especialización en Logística a la Maest
   assert.equal(M.agregarManual(mk('mae-logistica'), h('Especialización en Gestión Logística'), 't').ok, true);
   assert.equal(M.agregarManual(mk('ing-naval'), h('Ciencias Navales Oficiales Navales'), 't').ok, true);
   assert.equal(M.agregarManual(mk('administracion'), h('Ciencias Navales Oficiales de Infantería de Marina'), 't').ok, true);
-  assert.equal(M.agregarManual(mk('mae-logistica'), h('Programa externo: Maestría X - Universidad Y'), 't').ok, false);
+  assert.equal(M.agregarManual(mk('mae-logistica'), h('Programa externo: Maestría X - Universidad Y'), 't').ok, true);
 });
 
 test('lo cursado en Ciencias Navales (SMA) por un estudiante de los CCP no sale como homologada, aunque tenga un origen indicado', () => {
@@ -515,7 +516,7 @@ test('lo que el SMA trae del Curso Básico (historia pegada al inicio) es una ho
   assert.ok(l && l.hom === true && /Curso Básico/.test(l.desde));
 });
 
-test('Curso Básico dentro de la historia (programa del periodo): sale homologado y con nota menor a 7,5 deja el balance por corregir', () => {
+test('Curso Básico dentro de la historia (programa del periodo): sale homologado y con nota menor a 7,5 queda por completar sin bloquear', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
@@ -527,8 +528,10 @@ test('Curso Básico dentro de la historia (programa del periodo): sale homologad
   const ls = r.lineas.filter(l => l.nota);
   assert.equal(ls.filter(l => l.hom && /Curso Básico/.test(l.desde)).length, 2);
   assert.equal(ls.filter(l => l.hom).length, 2);
-  assert.equal(r.homBaja.length, 1);
-  assert.equal(r.invalido, true);
+  assert.equal(r.homBaja.length, 0);
+  assert.equal(r.invalido, false);
+  assert.equal(r.completo, false);
+  assert.equal(r.propBaja.length, 1);
 });
 
 test('homologada manual desde la Especialización con menos de 7,5: el balance no queda completo, pero conserva el promedio', () => {

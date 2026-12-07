@@ -2004,7 +2004,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var r = S.res, lock = bloqueado(), filas = '', areaPrev = null;
     var items = r.lineas;
     var ver = S.ver;
-    var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || l.homBaja || (l.propBaja && !l.cienciasExenta) || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
+    var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || l.homBaja || (l.bajaNota && !l.cienciasExenta) || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
     var pendientes = r.faltantes.length + r.avisosNombre + items.filter(function (l) { return conNovedad(l) && !l.nombreTruncado; }).length;
     var ultimaDeBloque = {};
     items.forEach(function (l) { if (l.bloque) ultimaDeBloque[l.bloque] = l.id; });
