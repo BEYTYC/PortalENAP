@@ -756,3 +756,6 @@ Si un balance ya firmado queda «Por corregir» o con homologaciones por complet
 
 ### Decano asociado a su correo (06/12/2026)
 Cada facultad guarda en el servidor (`_ajustes.json` → `decanos`) los datos de su Decano titular y, aparte, del Decano encargado (E), cada uno con su correo. La primera vez que se envía un balance, el Portal recuerda esos datos; después **el balance solo se envía al correo registrado**: si se escribe otro, el servidor no lo envía y lo dice. Los campos del cuadro «Enviar al Decano» salen bloqueados para el Jefe de Programa; solo la administradora los cambia (botón de datos del Decano). Si el Decano es un encargado se marca la casilla «Es Decano encargado (E)» y se usan sus propios datos y correo. En el modo de pruebas se puede enviar a cualquiera (llega a la cuenta de la administradora, como antes).
+
+### Un solo cuadro: Artículo 61 y créditos menores (06/12/2026)
+Cuando una homologación necesita el cuadro del Artículo 61 del Reglamento (pregrado a posgrado o Curso Básico) y además la asignatura tiene menos créditos que el plan, el aviso de créditos va dentro de ese mismo cuadro y no sale un segundo cuadro. El aviso de créditos ya no dice que quedará en las observaciones (igual queda en las notas automáticas del PDF).
