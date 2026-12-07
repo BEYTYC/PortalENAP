@@ -801,3 +801,6 @@ El cuadro «Homologación» / «Agregar asignatura manualmente» ya no se sale d
 ### Buscador de asignaturas y Curso Básico del SMA (06/12/2026)
 - En «Homologación», la lista de asignaturas de lo pegado tiene un buscador por código o nombre.
 - Lo que el SMA trae del Curso Básico (programa «Curso Básico…» en la historia pegada al inicio) ahora se trata como homologación desde el Curso Básico: lleva asterisco y entra en el resumen y las observaciones, como las que se agregan a mano.
+
+### «Homologación» se abre en el último origen (06/12/2026)
+Al pulsar «Homologación» el cuadro se abre en el último origen elegido (por ejemplo Curso Básico) y, si ya se había pegado, con el mismo listado de asignaturas, mientras el balance esté abierto.
