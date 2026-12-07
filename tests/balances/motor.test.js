@@ -446,3 +446,20 @@ test('homologada de «otro programa» escrito a la antigua: pasa a Programa exte
   assert.ok(r.lineas.some(l => l.hom && /^Programa externo a la ENAP: Maestría en Gestión del Talento Humano$/.test(l.desde)));
   M.setProgramasEnap([]);
 });
+
+test('asignatura repetida: no es válida hasta que el Jefe garantice; idiomas y materias en serie no cuentan como repetidas', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const bl = prog.items.find(i => i.kind === 'bloque');
+  const mk = nombre => { const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+    const d = { silencio: true, tipo: 'manual', desde: 'Maestría en Ingeniería Naval', motivo: 'x', cod: 'ZZ999', nombre, crd: 2, nota: '9,000', periodo: '2024 - 1' };
+    const k1 = M.agregarManual(e, d, 't').key, k2 = M.agregarManual(e, Object.assign({}, d, { periodo: '2024 - 2' }), 't').key;
+    e.optativas.push({ bloque: bl.id, reg: k1 }); e.optativas.push({ bloque: bl.id, reg: k2 }); return e; };
+  const e = mk('Electiva de Prueba'); let r = M.calcular(prog, e);
+  assert.equal(r.invalido, true); assert.ok(r.repetidasClaves.length);
+  M.garantizarRepetidas(e, r.repetidasClaves, 'Jefe'); r = M.calcular(prog, e);
+  assert.equal(r.invalido, false); assert.match(r.notasAuto.join('\n'), /garantiza que validó los contenidos, la intensidad horaria y que corresponde al 80 %/);
+  assert.equal(M.calcular(prog, mk('Idiomas 2')).invalido, false);
+  assert.equal(M.calcular(prog, mk('Investigación Formativa II')).invalido, false);
+});

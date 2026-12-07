@@ -739,3 +739,6 @@ En la lista de balances guardados, el filtro «Estado» pasa de casillas múltip
 
 ### Modo de pruebas: las reformas reales también se ven (06/12/2026)
 Los balances reales que se copian al modo de pruebas pedían su reforma de pénsum en la carpeta de pruebas, donde no existía, y salía «La reforma de pénsum de este balance ya no existe». Ahora, en el modo de pruebas, la lista de reformas incluye también las reales (solo lectura; si hay una con el mismo código en pruebas, manda la de pruebas). No se borra ni se cambia nada de lo real.
+
+### Asignatura repetida: el Jefe garantiza para avanzar (06/12/2026)
+Una asignatura repetida ya no deja avanzar: al pulsar «Guardar balance», el Portal pregunta al Jefe de Programa si garantiza que validó los contenidos, la intensidad horaria y que la asignatura corresponde al 80 % de la materia. Con «Sí, lo garantizo» el balance deja de ser no válido (se calcula el promedio) y las observaciones dicen que el Jefe lo garantiza; con «Cancelar» no se guarda. La garantía queda en la bitácora. Idiomas (Idiomas 1, 2, 3; Inglés) y las materias en serie (Materia 1, Materia 2; I, II, III) no cuentan como repetidas. Versión de revisión de guardados: 25.
