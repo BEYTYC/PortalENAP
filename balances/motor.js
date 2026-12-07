@@ -163,7 +163,7 @@
         var nivelDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 'M' : /especializ|^esp\b/i.test(t) ? 'E' : ''; };
         var pp = String(r.progPeriodo || '').trim().toLowerCase();
         if (pp && nivelDe(pp) && nivelDe(pp) !== nivelDe(r.prog)) r.prog = pp;
-        if (pp && /curso\s+(b[aá]sico|comando)/i.test(pp)) r.prog = pp;   /* las notas que el SMA trae del Curso Básico dentro de la historia (periodo «2012 - 1 - CURSO BASICO…») son de ese curso, aunque la línea «Programa» diga otro (autora, 07/12/2026) */
+        if (pp && /curso\s+b[aá]sico|cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(pp)) r.prog = pp;   /* las notas que el SMA trae del Curso Básico dentro de la historia (periodo «2012 - 1 - CURSO BASICO…») son de ese curso, aunque la línea «Programa» diga otro (autora, 07/12/2026) */
         var base = r.periodo + '|' + normCode(r.cod);
         cont[base] = (cont[base] || 0) + 1;
         r.key = base + '|' + cont[base];
@@ -458,12 +458,13 @@
   function origenExterno(d) {
     d = String(d || '').trim(); if (!d) return false;
     if (RE_EXTERNOS.test(d)) return true;
-    if (/curso\s+b[aá]sico|curso\s+comando|^(diplomado|curso)\b|^(especializaci[oó]n|otra\s+maestr[ií]a|ccp)$/i.test(d)) return false;
+    if (/curso\s+b[aá]sico|cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima|^(diplomado|curso)\b|^(especializaci[oó]n|otra\s+maestr[ií]a|ccp)$/i.test(d)) return false;
     return PROG_ENAP.length > 0 && !esProgramaEnap(d);
   }
   /* Antes los programas de otras universidades se escribían tal cual en «Homologada desde»: todo lo que no sea de la ENAP pasa a «Programa externo a la ENAP: <programa>» y queda por completar hasta que se diga la universidad (autora, 06/12/2026) */
   function normDesde(d) {
     d = String(d || '').replace(/\s+/g, ' ').trim(); if (!d || RE_EXTERNOS.test(d)) return d;
+    if (/^(cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima)/i.test(d)) return 'Cursos de Comando';   /* «Curso Comando a Distancia», «Curso de Comando» y la Especialización en Política y Estrategia Marítima son lo mismo: Cursos de Comando (autora, 07/12/2026) */
     return origenExterno(d) ? 'Programa externo a la ENAP: ' + d : d;
   }
   /* La nota mínima de 7,500 no aplica cuando la asignatura viene del ciclo previo del mismo estudiante: de la Especialización en Logística a la Maestría en Gestión Logística, y de Ciencias Navales (Oficiales Navales o Infantería de Marina) a los Cursos de Complementación Profesional (autora, 06/12/2026) */
@@ -1078,9 +1079,10 @@
     var notasAuto = [], gExt = [], gIrr = [], gCred = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     var discBase = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
     /* Lo que el SMA trae del Curso Básico (programa «Curso Básico…» en la historia pegada al inicio) también es una homologación desde el Curso Básico (autora, 06/12/2026) */
+    lineas.forEach(function (l) { if (l.desde && /^(cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima)/i.test(l.desde)) l.desde = 'Cursos de Comando'; });   /* los balances guardados con el nombre anterior se ven con el nuevo (autora, 07/12/2026) */
     lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === undefined && /curso\s+b[aá]sico/i.test(l.progOrigen || l.progSMA || '')) { l.tipoMan = 'homologada'; l.desde = l.desde || 'Curso Básico de Comando'; } });
-    var esCB = function (l) { return /curso\s+b[aá]sico|curso\s+comando/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };   // el Curso Básico y el Curso Comando a Distancia son cursos de extensión: se tratan igual (autora, 06/12/2026)
-    var cbNom = function (l) { return /curso\s+comando/i.test(l.desde || '') ? 'Curso Comando a Distancia' : 'Curso Básico'; };
+    var esCB = function (l) { return /curso\s+b[aá]sico|cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };   // el Curso Básico y los Cursos de Comando son cursos de extensión: se tratan igual (autora, 06/12/2026)
+    var cbNom = function (l) { return /cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(l.desde || '') ? 'Cursos de Comando' : 'Curso Básico'; };
     var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan !== undefined && l.tipoMan !== 'dirigida' && esCB(l); });   // del Curso Básico: por «Homologada desde» o, si se agregó sin ese dato, por el nombre «Curso Básico de Comando»
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
@@ -1096,11 +1098,11 @@
     var homoOk = homo.filter(function (l) { return !esCC(l); });
     var hd = homoOk.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
-    var origen = function (l) { var d = String(esCB(l) ? cbNom(l) : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando a Distancia' : /^especializaci[oó]n$/i.test(d) ? 'una especialización' : /^otra\s+maestr[ií]a$/i.test(d) ? 'otra maestría' : /^ccp$/i.test(d) ? 'el CCP' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
+    var origen = function (l) { var d = String(esCB(l) ? cbNom(l) : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(d) ? 'los Cursos de Comando' : /^especializaci[oó]n$/i.test(d) ? 'una especialización' : /^otra\s+maestr[ií]a$/i.test(d) ? 'otra maestría' : /^ccp$/i.test(d) ? 'el CCP' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
     /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (previos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
-    var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
+    var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(t) ? 2 : 1; };
     var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);
-    var rangoOrigen = function (l) { var d = String(esCB(l) ? cbNom(l) : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico|curso\s+comando/i.test(d) || RE_EXTERNOS.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
+    var rangoOrigen = function (l) { var d = String(esCB(l) ? cbNom(l) : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico|cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(d) || RE_EXTERNOS.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
     var inferior = function (l) { var r = rangoOrigen(l); return r > 0 && r < rangoDest; };
     var disc = discBase;   // con menos créditos que el plan: siempre va en observaciones, sin importar el nivel (autora, 05/12/2026)
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
@@ -1166,7 +1168,7 @@
     if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios') + pr(lCred, nmCr));
     var dest = rangoDest >= 2 ? 'posgrado' : 'pregrado';
     if (nInf) nov.push(parte(nInf, 'proviene de un nivel inferior', 'provienen de un nivel inferior') + pr(lInf, function (l) { return nm(l) + (origen(l) ? ', desde ' + origen(l) : ''); }));
-    [['Curso Básico', 'del Curso Básico'], ['Curso Comando a Distancia', 'del Curso Comando a Distancia']].forEach(function (c) {
+    [['Curso Básico', 'del Curso Básico'], ['Cursos de Comando', 'de los Cursos de Comando']].forEach(function (c) {
       var ls = lCB.filter(function (l) { return cbNom(l) === c[0]; });
       if (ls.length) nov.push(parte(ls.length, 'proviene ' + c[1], 'provienen ' + c[1]) + ' a un programa de ' + dest + prY(ls));
     });
