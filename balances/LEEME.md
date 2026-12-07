@@ -777,3 +777,6 @@ En la lista de balances la columna del estado pasó de 158 a 128 px (letra 11 px
 
 ### Las firmas se conservan al corregir (06/12/2026)
 Un balance ya firmado que queda «Por corregir» **no se firma de nuevo**: mientras esté por corregir o incompleto el PDF sale sin firmas ni QR, y al corregirlo las firmas existentes salen solas (se actualiza su huella, como ya se hacía con la administradora). Esto vale también para el Jefe de Programa: el lápiz ya no anula las firmas. Sustituye lo dicho antes sobre «firmar de nuevo». En la lista, «Cargar cédula» queda pegado al estado (el estado se alinea a la izquierda de su columna).
+
+### Estado a la derecha (06/12/2026)
+En la lista, la etiqueta de estado va alineada a la derecha (junto a los botones) y «Cargar cédula» queda pegado a ella; reemplaza lo dicho arriba sobre alinearla a la izquierda.
