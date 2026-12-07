@@ -431,8 +431,9 @@ test('homologada con menos de 7,5 desde la Especialización en Logística: sigue
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
   assert.ok(!a.notasAuto.some(t => /ciclo|propedéutico/i.test(t)));   // no se menciona nada en las observaciones
   assert.ok(!(b.homBaja || []).length); assert.ok(b.lineas.some(l => l.propBaja)); assert.equal(b.invalido, false); assert.ok(b.promedio != null);   // Administración: no bloquea
-  assert.ok(/inferior a 7,500/.test(String(b.obsRoja)), String(b.obsRoja));
-  assert.ok(/inferior a 7,500/.test(String(a.obsRoja)));
+  assert.ok(b.notasAuto.some(t => /inferior a 7,500/.test(t))); assert.ok(a.notasAuto.some(t => /inferior a 7,500/.test(t)));
+  assert.ok(!/inferior a 7,500/.test(String(a.obsRoja)));
+  assert.ok(/validadas por el Jefe/.test(a.notasAuto[a.notasAuto.length - 1]));
 });
 
 test('homologada de «otro programa» escrito a la antigua: pasa a Programa externo, sin universidad = Por completar (no inválido)', () => {
