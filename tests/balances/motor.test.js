@@ -545,3 +545,16 @@ test('homologada menor a 7,5 sin exigir el mínimo: el balance no queda completo
   assert.equal(r.invalido, false);
   assert.ok(r.promedio != null);
 });
+
+test('homologada desde Ciencias Navales con nota menor a 7,5: no es pendiente ni quita lo completo', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-electronica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const e = M.nuevoEstado('ing-electronica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const ok = M.agregarManual(e, { tipo: 'homologada', cod: 'CB100', nombre: 'Fundamentos de Matemáticas', crd: 2, nota: '6,140', periodo: '2024-1', desde: 'Ciencias Navales - Oficiales Navales', motivo: 'x' }, 't');
+  assert.equal(ok.ok, true);
+  const r = M.calcular(prog, e);
+  assert.equal(r.propBaja.length, 0);
+  assert.equal(r.homBaja.length, 0);
+  assert.equal(r.lineas.some(l => l.cienciasExenta), true);
+});

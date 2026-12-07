@@ -818,3 +818,4 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 ## Homologadas con nota menor a 7,500 siempre son pendientes (07/12/2026)
 - Toda homologada con menos de 7,500 cuenta en «Pendientes» y aparece al filtrar por ellos, también las que no exigen el mínimo (Especialización en Logística → Maestría, Ciencias Navales → CCP): en esas el balance no queda por corregir, solo se muestran como pendientes (autora, 07/12/2026).
 - Por eso un balance con una homologada menor a 7,500 (aunque no exija el mínimo) queda «Por completar» y no «Completo»; no queda por corregir ni pierde el promedio (autora, 07/12/2026).
+- Excepción (autora, 07/12/2026): lo homologado desde Ciencias Navales (CCP) no se mira contra 7,500 ni cuenta como pendiente; el balance sigue «Completo». Solo Especialización en Logística → Maestría con nota baja queda por completar.
