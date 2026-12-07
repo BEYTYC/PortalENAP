@@ -750,3 +750,6 @@ Todos los cuadros de aviso o pregunta llevan el encabezado con fondo azul claro.
 
 ### Homologaciones viejas por rehacer (06/12/2026)
 Al abrir un balance creado antes del despliegue del 06/12/2026 (una sola vez por balance), las homologadas del Curso Básico se quitan y las de una especialización o maestría de la ENAP quedan por completar hasta pegar las notas del programa de origen (botón Editar). Un aviso lo cuenta y el balance queda «Por completar». Los cambios se guardan al pulsar «Guardar balance»; un balance firmado que cambie pierde la validez de sus firmas, como siempre que cambian sus asignaturas.
+
+### Balance firmado que queda por corregir (06/12/2026)
+Si un balance ya firmado queda «Por corregir» o incompleto (por ejemplo, al rehacer homologaciones), se puede editar aunque esté firmado, y el PDF sale sin firmas ni QR hasta que lo corrijan; al quedar completo y válido, las firmas vuelven a verse.
