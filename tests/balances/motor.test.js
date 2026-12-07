@@ -503,3 +503,14 @@ test('lo cursado en Ciencias Navales (SMA) por un estudiante de los CCP no sale 
   r = M.calcular(prog, e); l = r.lineas.find(x => x.cod === it.cod);
   assert.ok(l && !l.hom && !l.homOverride, 'con origen indicado: sigue normal');
 });
+
+test('lo que el SMA trae del Curso Básico (historia pegada al inicio) es una homologación desde el Curso Básico', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[3];
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  e.textos.push('Programa\tCURSO BASICO COMPLEMENTACION Sem: 1\n2012 - 1\n1\t' + m.cod + '\t' + m.nombre + '\t' + m.cred + '\t8\t8\t8\t8\t9,000\t0\t9,000');
+  const l = M.calcular(prog, e).lineas.find(x => x.id === m.id);
+  assert.ok(l && l.hom === true && /Curso Básico/.test(l.desde));
+});
