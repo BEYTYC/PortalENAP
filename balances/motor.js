@@ -467,6 +467,7 @@
   }
   /* La nota mínima de 7,500 no aplica cuando la asignatura viene del ciclo previo del mismo estudiante: de la Especialización en Logística a la Maestría en Gestión Logística, y de Ciencias Navales (Oficiales Navales o Infantería de Marina) a los Cursos de Complementación Profesional (autora, 06/12/2026) */
   var CCP_DEST = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
+  function delCicloCiencias(programaId, prog) { return CCP_DEST.indexOf(programaId) >= 0 && /CIENCIAS/.test(normTexto(prog || '')); }   // asignatura cursada en Ciencias Navales por un estudiante de los CCP
   function sinMinimoHom(programaId, desde) {
     var o = normTexto(desde || '');
     return (programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_DEST.indexOf(programaId) >= 0 && /CIENCIAS/.test(o));
@@ -920,7 +921,7 @@
           var sinCredito = !(credEf > 0);
           var ok = sinCredito ? conNota(reg) : aprobada(reg, minimo);
           linea.estado = ok ? 'ok' : 'perdida'; linea.credVisto = reg.crd > 0 ? reg.crd : null;
-          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; var ov = (e.homOrigen && e.homOrigen[reg.key]) || null; linea.homOverride = !!ov; linea.tipoMan = reg.tipo || (ov ? 'homologada' : undefined); linea.desde = reg.desde || (ov && ov.desde) || ''; linea.motivoMan = reg.motivo || (ov && ov.motivo) || ''; linea.nombreMan = reg.nombre || ''; linea.noIdent = !!reg.noIdent; linea.midMan = reg.mid || '';
+          linea.nota = reg.def; linea.hab = reg.hab > 0 ? reg.hab : null; linea.periodo = reg.periodo; if (reg.dipl) linea.dipl = true; linea.progOrigen = reg.prog || ''; var ov = (e.homOrigen && e.homOrigen[reg.key]) || null; if (ov && delCicloCiencias(e.programaId, reg.prog)) ov = null;   /* lo que viene del SMA de Ciencias Navales es una asignatura normal, no homologada (autora, 06/12/2026) */ linea.homOverride = !!ov; linea.tipoMan = reg.tipo || (ov ? 'homologada' : undefined); linea.desde = reg.desde || (ov && ov.desde) || ''; linea.motivoMan = reg.motivo || (ov && ov.motivo) || ''; linea.nombreMan = reg.nombre || ''; linea.noIdent = !!reg.noIdent; linea.midMan = reg.mid || '';
           if (origen === 'laboratorio') { linea.cod = it.cod; var eqL = prog.equivalencias[normCode(it.cod)]; linea.nombre = linea.nombre || (eqL && eqL.nombre ? tildar(eqL.nombre, extraTilde(prog)) : it.nombre); }
           if (!linea.cod) linea.cod = reg.cod;
           if (!linea.nombre) {
@@ -970,7 +971,7 @@
           filas.push({
             id: it.id + ':' + r.key, kind: 'opt', bloque: it.id, area: it.area, codVig: '', nombreVig: '', cred: cred,
             estado: okOpt ? 'ok' : 'perdida', cod: r.cod, nombre: nombre,
-            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo || ((e.homOrigen || {})[r.key] ? 'homologada' : undefined), desde: r.desde || ((e.homOrigen || {})[r.key] || {}).desde || '', motivoMan: r.motivo || ((e.homOrigen || {})[r.key] || {}).motivo || '', homOverride: !!(e.homOrigen || {})[r.key], noIdent: !!r.noIdent, midMan: r.mid || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
+            nota: r.def, dipl: !!r.dipl, tipoMan: r.tipo || ((e.homOrigen || {})[r.key] && !delCicloCiencias(e.programaId, r.prog) ? 'homologada' : undefined), desde: r.desde || (delCicloCiencias(e.programaId, r.prog) ? '' : ((e.homOrigen || {})[r.key] || {}).desde) || '', motivoMan: r.motivo || (delCicloCiencias(e.programaId, r.prog) ? '' : ((e.homOrigen || {})[r.key] || {}).motivo) || '', homOverride: !!(e.homOrigen || {})[r.key] && !delCicloCiencias(e.programaId, r.prog), noIdent: !!r.noIdent, midMan: r.mid || '', hab: r.hab > 0 ? r.hab : null, periodo: r.periodo, origen: 'optativa', regKey: r.key, progSMA: r.prog || '',
             nombreTruncado: truncado(nombre), nombreEditado: nomEd, editado: !!nomEd
           });
         });

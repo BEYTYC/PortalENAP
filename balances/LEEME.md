@@ -786,3 +786,6 @@ La columna del estado mide 116 px (lo que ocupa «Pendiente del Decano») y «Ca
 
 ### Sin nota mínima de 7,500 en el ciclo previo (06/12/2026)
 Cuando la asignatura viene de la Especialización en Logística (hacia la Maestría en Gestión Logística) o de Ciencias Navales, Oficiales Navales o Infantería de Marina (hacia los Cursos de Complementación Profesional), no se exige el 7,500: se puede agregar con cualquier nota aprobatoria, el cuadro ya no habla del 7,500 y en la lista de lo pegado no se bloquean las de menos de 7,500. La nota sigue saliendo en rojo si es menor que el mínimo, sin escribir nada en las observaciones. De otro programa el 7,500 se sigue exigiendo. Regla en `sinMinimoHom` (`motor.js`).
+
+### Lo cursado en Ciencias Navales no es homologada (06/12/2026)
+Para los estudiantes de los Cursos de Complementación Profesional (Administración, Administración Marítima, Ing. Electrónica, Ing. Naval, Oceanografía Física), una asignatura que viene del SMA de Ciencias Navales sale como «Aprobada» normal, sin «Homologada desde…», aunque tuviera un origen indicado antes (`delCicloCiencias` en `motor.js`). Solo sale «Homologada desde Ciencias Navales» si se agregó a mano con el botón «Homologación».

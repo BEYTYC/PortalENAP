@@ -489,3 +489,18 @@ test('nota mínima 7,500: no aplica de Especialización en Logística a la Maest
   assert.equal(M.agregarManual(mk('administracion'), h('Ciencias Navales Oficiales de Infantería de Marina'), 't').ok, true);
   assert.equal(M.agregarManual(mk('mae-logistica'), h('Programa externo: Maestría X - Universidad Y'), 't').ok, false);
 });
+
+test('lo cursado en Ciencias Navales (SMA) por un estudiante de los CCP no sale como homologada, aunque tenga un origen indicado', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const it = prog.items.filter(i => i.kind === 'mat')[2];
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const sma = 'Programa\tCIENCIAS NAVALES PARA OFICIALES NAVALES Sem: 1\n2013 - 1\n1\t' + it.cod + '\t' + it.nombre + '\t' + it.cred + '\t8\t8\t8\t8\t7,690\t0\t7,690';
+  M.agregarNotas(e, sma, 't');
+  let r = M.calcular(prog, e), l = r.lineas.find(x => x.cod === it.cod);
+  assert.ok(l && !l.hom && l.tipoMan === undefined, 'sin origen: normal');
+  e.homOrigen = {}; e.homOrigen[l.regKey || r.registros[0].key] = { desde: 'Ciencias Navales para Oficiales Navales', motivo: '' };
+  r = M.calcular(prog, e); l = r.lineas.find(x => x.cod === it.cod);
+  assert.ok(l && !l.hom && !l.homOverride, 'con origen indicado: sigue normal');
+});
