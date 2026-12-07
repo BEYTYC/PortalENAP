@@ -807,3 +807,7 @@ Al pulsar «Homologación» el cuadro se abre en el último origen elegido (por 
 
 ### Excel solo con los completos (06/12/2026)
 El Excel de la lista incluye solo los balances que la lista llama «Completo» (firmados por el Decano, con cédula y sin nada por completar). Los «Por completar» no entran y el mensaje final ya no avisa de los que se dejaron fuera.
+
+## Curso Básico dentro de la historia y «Pendientes» (07/12/2026)
+- Las notas que el SMA trae del Curso Básico en un periodo «AAAA - N - CURSO BASICO…» ahora se toman como de ese curso aunque la línea «Programa» diga otro: salen homologadas (con asterisco), cuentan en las observaciones («proviene del Curso Básico») y, si la nota es menor a 7,500, el balance queda por corregir (autora, 07/12/2026). Antes solo se miraba la línea «Programa» y esas filas salían como materias normales.
+- «Pendientes» (lista y revisión) cuenta también las filas de otra universidad sin completar y las homologadas con nota baja aunque la materia figure como no aprobada.

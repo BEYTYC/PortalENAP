@@ -163,6 +163,7 @@
         var nivelDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 'M' : /especializ|^esp\b/i.test(t) ? 'E' : ''; };
         var pp = String(r.progPeriodo || '').trim().toLowerCase();
         if (pp && nivelDe(pp) && nivelDe(pp) !== nivelDe(r.prog)) r.prog = pp;
+        if (pp && /curso\s+(b[aá]sico|comando)/i.test(pp)) r.prog = pp;   /* las notas que el SMA trae del Curso Básico dentro de la historia (periodo «2012 - 1 - CURSO BASICO…») son de ese curso, aunque la línea «Programa» diga otro (autora, 07/12/2026) */
         var base = r.periodo + '|' + normCode(r.cod);
         cont[base] = (cont[base] || 0) + 1;
         r.key = base + '|' + cont[base];
