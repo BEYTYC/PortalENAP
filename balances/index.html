@@ -908,6 +908,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function razonIncompleto(est, x) {   // por qué no está listo: se dice en el aviso, para no tener que adivinar
     var bl = bloqueos(est, x.res);
     if (x.res.repetidas && x.res.repetidas.length && !(x.res.homBaja && x.res.homBaja.length)) return 'hay asignaturas repetidas (' + x.res.repetidas.slice(0, 3).join(', ') + (x.res.repetidas.length > 3 ? '…' : '') + '): corríjalas para poder descargar';
+    if (x.res.sinUni && x.res.sinUni.length && !(x.res.homBaja && x.res.homBaja.length) && !(x.res.sinTipo && x.res.sinTipo.length)) return 'falta indicar la universidad de la homologación (' + x.res.sinUni.slice(0, 3).join(', ') + (x.res.sinUni.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.sinTipo && x.res.sinTipo.length && !(x.res.homBaja && x.res.homBaja.length)) return 'falta indicar de dónde viene la homologación (' + x.res.sinTipo.slice(0, 3).join(', ') + (x.res.sinTipo.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance no válido: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
     if (!x.res.faltantes.length && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)

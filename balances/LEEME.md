@@ -730,3 +730,6 @@ En la revisión, la columna Estado pasa del 11 % al 17 % del ancho de la tabla y
 
 ### La regla de 7,500 solo aplica a otros programas (06/12/2026)
 La nota mínima de 7,500 para una homologada solo se exige cuando viene de otro programa. Si viene de un ciclo propedéutico (de la Especialización en Logística a la Maestría en Gestión Logística, o de Ciencias Navales/Náuticas a los CCP: Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física), con menos de 7,500 el balance sigue válido: la nota sale en rojo y las observaciones dicen que se admite por tratarse de un ciclo propedéutico. Se subió la versión de revisión de los balances guardados (24).
+
+### Programas de otras universidades escritos a la antigua (06/12/2026)
+Toda homologada cuyo «Homologada desde» sea un programa que no es de la ENAP (por ejemplo, «Maestría en Gestión del Talento Humano» escrito a mano antes) se lee ahora como «Programa externo a la ENAP», con ese programa como nombre y la universidad vacía. Mientras no se escriba la universidad, el balance queda «Por completar» (no se descarga), sin marca de no válido, y la fila muestra «Editar» para completarla.
