@@ -724,3 +724,6 @@ La pregunta de la «Nota importante» va arriba y en grande, con la barra del t�
 
 ### Equivalencias recordadas: ya no se traen a los balances nuevos (06/12/2026)
 Los balances creados hasta las 8:00 p. m. del 06/12/2026 conservan las equivalencias que ya tenían aplicadas (las que eligieron los Jefes de Programa). Los balances creados después empiezan sin equivalencias recordadas: cada Jefe elige las suyas, y lo que elige ya no se guarda para los siguientes. Quitar una equivalencia en un balance anterior sigue funcionando.
+
+### Columna Estado más ancha (06/12/2026)
+En la revisión, la columna Estado pasa del 11 % al 17 % del ancho de la tabla y el texto largo («Aprobada - Homologada desde Curso Básico») se ve completo, en dos renglones si hace falta, en lugar de cortarse con puntos suspensivos.
