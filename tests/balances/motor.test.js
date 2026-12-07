@@ -237,7 +237,7 @@ test('Curso Básico: se reconoce también por el programa del periodo y se infor
   assert.match(M.MSG_CURSO_BASICO, /observaciones/);
 });
 
-test('Maestría en Gestión Logística: lo cursado en la Especialización sale como homologación', () => {
+test('Maestría en Gestión Logística: lo cursado en la Especialización (del SMA) sale normal, no homologado', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
@@ -246,8 +246,8 @@ test('Maestría en Gestión Logística: lo cursado en la Especialización sale c
   const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
   M.agregarNotas(e, ['Programa\tMAESTRIA GESTION LOGISTICA Sem: 1', '2023 - 1 - ESPECIALIZACION EN GESTION LOGISTICA 10 COHORTE', f(1, m[0]), f(2, m[1]), '2024 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE', f(1, m[3])].join('\n'), 't');
   const ls = M.calcular(prog, e).lineas.filter(l => l.nota);
-  assert.equal(ls.filter(l => l.hom).length, 2);
-  assert.equal(ls.filter(l => !l.hom).length, 1);
+  assert.equal(ls.filter(l => l.hom).length, 0);
+  assert.equal(ls.length, 3);
 });
 
 test('agregarManual: la homologación guarda el motivo cuando es desde el mismo programa', () => {
@@ -531,14 +531,14 @@ test('Curso Básico dentro de la historia (programa del periodo): sale homologad
   assert.equal(r.invalido, true);
 });
 
-test('homologada menor a 7,5 sin exigir el mínimo: el balance no queda completo, pero conserva el promedio', () => {
+test('homologada manual desde la Especialización con menos de 7,5: el balance no queda completo, pero conserva el promedio', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
   const m = prog.items.filter(i => i.kind === 'mat');
-  const f = (i, x, n) => `${i}\t${x.cod}\t${x.nombre}\t${x.cred}\t8\t8\t8\t8\t${n}\t0\t${n}`;
   const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
-  M.agregarNotas(e, ['Programa\tMAESTRIA GESTION LOGISTICA Sem: 1', '2023 - 1 - ESPECIALIZACION EN GESTION LOGISTICA 10 COHORTE', f(1, m[0], '7,200'), '2024 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE', f(1, m[3], '8,000')].join('\n'), 't');
+  M.agregarNotas(e, ['Programa\tMAESTRIA GESTION LOGISTICA Sem: 1', '2024 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE', `1\t${m[3].cod}\t${m[3].nombre}\t${m[3].cred}\t8\t8\t8\t8\t8,0\t0\t8,0`].join('\n'), 't');
+  assert.equal(M.agregarManual(e, { tipo: 'homologada', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '7,200', periodo: '2023-1', desde: 'Especialización en Gestión Logística', motivo: 'x' }, 't').ok, true);
   const r = M.calcular(prog, e);
   assert.equal(r.propBaja.length, 1);
   assert.equal(r.completo, false);

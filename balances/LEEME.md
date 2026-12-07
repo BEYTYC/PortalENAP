@@ -820,3 +820,7 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 - Por eso un balance con una homologada menor a 7,500 (aunque no exija el mínimo) queda «Por completar» y no «Completo»; no queda por corregir ni pierde el promedio (autora, 07/12/2026).
 - Excepción (autora, 07/12/2026): lo homologado desde Ciencias Navales (CCP) no se mira contra 7,500 ni cuenta como pendiente; el balance sigue «Completo». Solo Especialización en Logística → Maestría con nota baja queda por completar.
 - La nota de una homologada que permite menos de 7,500 (Ciencias Navales; Especialización en Logística → Maestría) no sale en rojo, ni en pantalla ni en el PDF; solo va en rojo si está por debajo del mínimo aprobatorio (6 pregrado, 7 posgrado) o si la homologación no es válida (autora, 07/12/2026).
+
+## Mismo programa y Especialización en Logística salen normales (07/12/2026)
+- En la Maestría en Gestión Logística, lo que el SMA trae de la Especialización en Logística ya no sale «Homologada» (cambia la regla del 05/12/2026): es una materia cursada normal. Solo es homologada si se agrega a mano con «Homologación».
+- Una materia vinculada a mano cuyo programa en el SMA es el mismo del balance (aunque venga escrito distinto, p. ej. con la cohorte) sale normal, no «Homologada desde Maestría…» (autora, 07/12/2026).
