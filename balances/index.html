@@ -1141,6 +1141,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardarVolver() {
     if (!S.est) return;
+    var e = S.est, ver = false;
+    try { ver = !!e.revisarPlan && !bloqueado(); } catch (x) {}
+    if (ver && S.vistoReforma !== e) {   // al guardar, el Jefe de Programa confirma que validó las asignaturas (autora, 06/12/2026)
+      pregunta('Nota importante', 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.\n\n¿Valida todas las asignaturas aquí plasmadas?', 'Sí, validar y guardar', 'Cancelar', true).then(function (si) { if (si) { S.vistoReforma = e; guardarVolver(); } });
+      return;
+    }
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
     if (falta.length) { aviso('Faltan confirmaciones', falta.join('\n') + '\nMárquelas en «Requisitos del balance vencido» para guardar.'); return; }
     var obs = obsTexto(S.est, S.res).split('\n').filter(Boolean);   // las mismas que salen en el PDF, con la validación del Jefe al final
@@ -2080,7 +2086,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     S._vAnt = S.vista;
     sacarPanelEstados();
-    avisoReforma();
   }
   /* El desplegable de estados se pasa al final de la página para que ninguna tarjeta lo recorte ni lo tape (autora, 06/12/2026). */
   function sacarPanelEstados() {
@@ -2091,13 +2096,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!ancho) { pn.style.position = 'fixed'; pn.style.left = Math.max(8, r.left) + 'px'; pn.style.top = (r.bottom + 4) + 'px'; pn.style.right = 'auto'; pn.style.bottom = 'auto'; }
   }
   /* Balance recién generado: cuadro que el Jefe debe aceptar antes de revisar (autora, 05/12/2026). Se muestra una sola vez por balance abierto. */
-  function avisoReforma() {
-    var e = S.est;
-    if (S.vista !== 'revision' || !e || !e.revisarPlan || S.dialogo || S.modal || S.avance || S.guardandoBal || S.vistoReforma === e) return;
-    try { if (bloqueado()) return; } catch (x) { return; }
-    S.vistoReforma = e;
-    pregunta('Nota importante', 'El Jefe de Programa deberá revisar la reforma vigente de este programa y que las asignaturas y los créditos de este balance correspondan.\n\nEsta aplicación es una ayuda para la generación del balance. Cualquier inconsistencia en la malla académica aquí reportada debe ser informada a Estadística para su corrección.', 'Aceptar', null, true);
-  }
   function renderBase() {
     var app = $('#app');
     try { document.body.classList.toggle('modo-pruebas', enPruebas()); } catch (e) {}

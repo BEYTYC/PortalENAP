@@ -716,3 +716,6 @@ En Administración, Administración Marítima y Maestría en Gestión Logística
 
 ### «Homologada desde» sin «No identificada»; programas de otras universidades (06/12/2026)
 En «Editar homologación», «Homologada desde» es una lista desplegable de selección única y ya no tiene la opción «No identificada». Los programas de otras universidades que antes se escribían como «otro programa» ahora se leen como «Programa externo a la ENAP» (con nombre del programa y universidad). Mientras no se indique la universidad, el balance queda «Por completar». Cuando una asignatura está repetida, la observación nombra la asignatura cursada y no la del plan (por ejemplo, «AM801 Aseguramiento de la Calidad»).
+
+### La «Nota importante» sale al guardar (06/12/2026)
+El aviso ya no aparece al abrir el balance. Sale al pulsar «Guardar balance», más corto, y le pregunta al Jefe de Programa: «¿Valida todas las asignaturas aquí plasmadas?». Con «Sí, validar y guardar» continúa el guardado; con «Cancelar» no se guarda.
