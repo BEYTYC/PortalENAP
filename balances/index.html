@@ -1144,7 +1144,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var e = S.est, ver = false;
     try { ver = !!e.revisarPlan && !bloqueado(); } catch (x) {}
     if (ver && S.vistoReforma !== e) {   // al guardar, el Jefe de Programa confirma que validó las asignaturas (autora, 06/12/2026)
-      pregunta('Nota importante', 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.\n\n¿Valida todas las asignaturas aquí plasmadas?', 'Sí, validar y guardar', 'Cancelar', true).then(function (si) { if (si) { S.vistoReforma = e; guardarVolver(); } });
+      pregunta('Nota importante', 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.\n\n¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?', 'Sí, validar y guardar', 'Cancelar', true).then(function (si) { if (si) { S.vistoReforma = e; guardarVolver(); } });
       return;
     }
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
