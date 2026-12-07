@@ -1111,14 +1111,18 @@
     var mismoNombre = function (l) {
       var pd = normTexto(prog && prog.nombre), po = normTexto(l.progOrigen);
       var sinDe = function (t) { return t.replace(/\b(en|de|del|la|el)\b/g, ' ').replace(/\s+/g, ' ').trim(); };   // «Maestría en Gestión Logística» = «MAESTRIA GESTION LOGISTICA»
-      if (pd && po) { pd = sinDe(pd); po = sinDe(po); return pd === po || pd.indexOf(po) >= 0 || po.indexOf(pd) >= 0; }
+      if (pd && po) {
+        pd = sinDe(pd); po = sinDe(po); if (pd === po || pd.indexOf(po) >= 0 || po.indexOf(pd) >= 0) return true;
+        var tk = function (t) { return t.split(' ').filter(function (w) { return w && !/^\d+$/.test(w) && !/^(cohorte|sem|semestre|gestion|programa)$/.test(w); }); };   /* «MAESTRIA LOGISTICA 16 COHORTE» = «Maestría en Gestión Logística»: se comparan las palabras que identifican el programa (autora, 07/12/2026) */
+        var ta = tk(pd), tb = tk(po); return ta.length > 0 && tb.length > 0 && (ta.every(function (w) { return tb.indexOf(w) >= 0; }) || tb.every(function (w) { return ta.indexOf(w) >= 0; }));
+      }
       var a = normTexto(l.nombreVig), c = normTexto(l.nombre); return !!a && !!c && (a === c || (l.nombreTruncado && (a.indexOf(c.replace(/ ?\.\.\.$/, '')) === 0 || c.indexOf(a) === 0)));
     };
     /* CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física): las materias que vienen de Ciencias no son homologación (autora, 05/12/2026) */
     var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
     var ccpCiencias = function (l) { return l.tipoMan !== 'homologada' && CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.progOrigen || l.desde)); };   // lo agregado como «Homologación» siempre lleva asterisco, también desde Ciencias Navales (autora, 06/12/2026)
     /* Maestría en Gestión Logística: toda materia que el estudiante vio en la Especialización en (Gestión) Logística es homologada, también la que cruza directo por código (autora, 05/12/2026) */
-    var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && l.tipoMan === undefined && ['codigo', 'equiv1', 'equiv2', 'optativa', 'nombre', 'repetida', 'manual'].indexOf(l.origen) >= 0 && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen || l.progSMA)); };
+    var desdeEsp = function (l) { return false && e.programaId === 'mae-logistica' && l.tipoMan === undefined && ['codigo', 'equiv1', 'equiv2', 'optativa', 'nombre', 'repetida', 'manual'].indexOf(l.origen) >= 0 && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen || l.progSMA)); };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     /* La regla de 7,500 solo aplica cuando la homologada viene de otro programa. De la Especialización en Logística (a la Maestría en Gestión Logística) y de Ciencias (a los CCP) con menos de 7,500 el balance sigue sin problema: la nota sale en rojo y no se escribe nada en las observaciones (autora, 06/12/2026). */
