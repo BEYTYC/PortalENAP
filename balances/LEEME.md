@@ -811,3 +811,6 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 ## Curso Básico dentro de la historia y «Pendientes» (07/12/2026)
 - Las notas que el SMA trae del Curso Básico en un periodo «AAAA - N - CURSO BASICO…» ahora se toman como de ese curso aunque la línea «Programa» diga otro: salen homologadas (con asterisco), cuentan en las observaciones («proviene del Curso Básico») y, si la nota es menor a 7,500, el balance queda por corregir (autora, 07/12/2026). Antes solo se miraba la línea «Programa» y esas filas salían como materias normales.
 - «Pendientes» (lista y revisión) cuenta también las filas de otra universidad sin completar y las homologadas con nota baja aunque la materia figure como no aprobada.
+
+## «Editar» en toda homologada (07/12/2026)
+- Toda fila «Homologada desde…» del balance (la del SMA, la agregada a mano, la del Curso Básico, la de otro programa) lleva el botón «Editar» mientras el balance no esté bloqueado. Antes algunas homologadas del SMA, que no tenían nada pendiente, no lo traían (autora, 07/12/2026).
