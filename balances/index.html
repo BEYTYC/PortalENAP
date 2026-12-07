@@ -1207,7 +1207,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var cb = Number(reg.crd), cp = Number(fila.cred);
     aplicarCambio(hacer);
     /* Solo si la materia cursada tiene menos créditos que el pénsum: mensaje, y la constancia sale sola en OBSERVACIONES del PDF (autora, 03/12/2026) */
-    if (cb > 0 && cp > 0 && cb < cp && !fila.editadoVig) aviso('Créditos menores al pénsum', '«' + reg.nombre + '» tiene ' + cb + (cb === 1 ? ' crédito' : ' créditos') + ' y «' + fila.nombreVig + '» tiene ' + cp + ' en el plan de estudios.\n\nQueda la constancia en las observaciones del balance (Notas automáticas) y sale en el recuadro OBSERVACIONES del PDF.');
+    if (cb > 0 && cp > 0 && cb < cp && !fila.editadoVig) { if (S.creditosDichos) { S.creditosDichos = false; return; } aviso('Créditos menores al pénsum', '«' + reg.nombre + '» tiene ' + cb + (cb === 1 ? ' crédito' : ' créditos') + ' y «' + fila.nombreVig + '» tiene ' + cp + ' en el plan de estudios.'); }
+    S.creditosDichos = false;
   }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
@@ -3316,7 +3317,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return;
     }
     function preguntaAn() {
-    pregunta('Reglamento Académico, Artículo 61', 'Según el Artículo 61 del Reglamento Académico (Resolución 0182 de 2024), las homologaciones solo son para programas de educación superior' + (an === 'basico' ? ': el Curso Básico es un curso de extensión.' : ' del mismo nivel: aquí se homologa de pregrado a posgrado.') + '\n\nDespués del análisis, ¿desea incluir esta materia? Quedará como anotación en el balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); });
+    var crd61 = Number(d.crd), cp61 = m.fila ? Number(m.fila.cred) : 0, cr61 = '';
+    if (m.fila && !m.fila.editadoVig && crd61 > 0 && cp61 > 0 && crd61 < cp61) { cr61 = '\n\nAdemás, «' + String(d.nombre || '').replace(/\.{3}$/, '') + '» tiene ' + crd61 + (crd61 === 1 ? ' crédito' : ' créditos') + ' y «' + m.fila.nombreVig + '» tiene ' + cp61 + ' en el plan de estudios.'; S.creditosDichos = true; }
+    pregunta('Reglamento Académico, Artículo 61', 'Según el Artículo 61 del Reglamento Académico (Resolución 0182 de 2024), las homologaciones solo son para programas de educación superior' + (an === 'basico' ? ': el Curso Básico es un curso de extensión.' : ' del mismo nivel: aquí se homologa de pregrado a posgrado.') + cr61 + '\n\nDespués del análisis, ¿desea incluir esta materia? Quedará como anotación en el balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); else S.creditosDichos = false; });
     }
     if (!an) { aplicar(); return; }
     preguntaAn();
