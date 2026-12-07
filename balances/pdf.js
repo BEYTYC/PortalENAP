@@ -335,10 +335,10 @@
       var cg = (f1 && f1.cargo) || '', prg = String((f1 && f1.programa) || '').replace(/\s+de\s+Infanter[ií]a\s+de\s+Marina$/i, ' de IM'), ancho = x1 - x0 + 40;   // «…para Oficiales de IM»: más corto (autora, 06/12/2026)
       if (prg) {                                  // “Jefe de Programa Oceanografía Física”: en una línea si cabe, si no en dos
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7.6);
-        if (doc.getTextWidth(cg + ' ' + prg) <= x1 - x0) texto(cg + ' ' + prg, cx, TS + 115.7, 7.6, false, 'center', ancho);
+        if (doc.getTextWidth(cg + ' ' + prg) <= ancho) { var tw = doc.getTextWidth(cg + ' ' + prg), fz = tw > 172 ? 7.6 * 172 / tw : 7.6; texto(cg + ' ' + prg, cx, TS + 115.7, fz, false, 'center', ancho); doc.setFontSize(7.6); }   // en una sola línea y sin llegar al QR (autora, 06/12/2026)
         else { texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho); texto(prg, cx, TS + 123.9, 7.6, false, 'center', ancho); }
       } else texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho);
-      var yFin = (prg && doc.getTextWidth(cg + ' ' + prg) > x1 - x0) ? TS + 123.9 : TS + 115.7;
+      var yFin = (prg && doc.getTextWidth(cg + ' ' + prg) > ancho) ? TS + 123.9 : TS + 115.7;
       if (f1 && f1.img && f1.fecha) {             // fecha y hora de la firma digital, debajo del cargo
         var fd = new Date(f1.fecha), ft = '';
         try { ft = fd.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); } catch (err) { ft = String(f1.fecha); }
