@@ -465,6 +465,12 @@
     d = String(d || '').replace(/\s+/g, ' ').trim(); if (!d || RE_EXTERNOS.test(d)) return d;
     return origenExterno(d) ? 'Programa externo a la ENAP: ' + d : d;
   }
+  /* La nota mínima de 7,500 no aplica cuando la asignatura viene del ciclo previo del mismo estudiante: de la Especialización en Logística a la Maestría en Gestión Logística, y de Ciencias Navales (Oficiales Navales o Infantería de Marina) a los Cursos de Complementación Profesional (autora, 06/12/2026) */
+  var CCP_DEST = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
+  function sinMinimoHom(programaId, desde) {
+    var o = normTexto(desde || '');
+    return (programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_DEST.indexOf(programaId) >= 0 && /CIENCIAS/.test(o));
+  }
   var NOTA_MIN_SUF = 8, NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // programas de Ciencias Navales: sin homologación, salvo estudiantes de comisión
   /* El Jefe de Programa garantiza que validó contenidos, intensidad horaria y el 80 % de la asignatura repetida: con eso el balance puede avanzar (autora, 06/12/2026) */
   function garantizarRepetidas(e, claves, quien, motivo) {
@@ -504,7 +510,7 @@
     if (d.tipo === 'suficiencia' && nota < NOTA_MIN_SUF) return { ok: false, error: 'El examen de suficiencia exige una calificación igual o superior a 8,000. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };   // Art. 42 lit. c y Art. 49 lit. d
     if (d.tipo === 'homologada') {   // condiciones de la homologación (autora, 05/12/2026)
       if (PROG_SIN_HOMOL.indexOf(e.programaId) >= 0 && !d.comision && !e.comision) return { ok: false, error: 'En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.' };
-      if (nota < NOTA_MIN_HOMOL) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
+      if (nota < NOTA_MIN_HOMOL && !sinMinimoHom(e.programaId, desde)) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
     }
     if (d.tipo === 'dirigida' && !desde) return { ok: false, error: 'Indique el programa en el que se vio la asignatura dirigida.' };   // autora, 05/12/2026
     if (d.tipo === 'manual' && d.exigeDesde && !desde) return { ok: false, error: 'Indique el programa o curso de origen de la asignatura.' };   // autora, 05/12/2026
@@ -1111,7 +1117,7 @@
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     /* La regla de 7,500 solo aplica cuando la homologada viene de otro programa. De la Especialización en Logística (a la Maestría en Gestión Logística) y de Ciencias (a los CCP) con menos de 7,500 el balance sigue sin problema: la nota sale en rojo y no se escribe nada en las observaciones (autora, 06/12/2026). */
-    var cicloPrevio = function (l) { var o = normTexto(l.progOrigen || l.desde || ''); return (e.programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(o)); };
+    var cicloPrevio = function (l) { return sinMinimoHom(e.programaId, l.progOrigen || l.desde || ''); };
     hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5 && cicloPrevio(l)) l.propBaja = true; else if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
@@ -1223,7 +1229,7 @@
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nombresParecidos: nombresParecidos, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    garantizarRepetidas: garantizarRepetidas, rehacerHomologaciones: rehacerHomologaciones, agregarManual: agregarManual, reemplazarManual: reemplazarManual, normDesde: normDesde, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    sinMinimoHom: sinMinimoHom, garantizarRepetidas: garantizarRepetidas, rehacerHomologaciones: rehacerHomologaciones, agregarManual: agregarManual, reemplazarManual: reemplazarManual, normDesde: normDesde, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });

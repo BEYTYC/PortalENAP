@@ -480,3 +480,12 @@ test('homologaciones viejas: las del Curso Básico se quitan y las de un program
   const r2 = M.rehacerHomologaciones(e, 'Jefe'); assert.equal(r2.quitadas.length + r2.pendientes.length, 0);   // una sola vez
   M.setProgramasEnap([]);
 });
+
+test('nota mínima 7,500: no aplica de Especialización en Logística a la Maestría ni de Ciencias Navales a los CCP; sí de otro programa', () => {
+  const mk = (prog) => M.nuevoEstado(prog, { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const h = (desde) => ({ tipo: 'homologada', desde, cod: 'X1', nombre: 'Logística Básica', crd: 3, nota: '6,500', periodo: '2024-1' });
+  assert.equal(M.agregarManual(mk('mae-logistica'), h('Especialización en Gestión Logística'), 't').ok, true);
+  assert.equal(M.agregarManual(mk('ing-naval'), h('Ciencias Navales Oficiales Navales'), 't').ok, true);
+  assert.equal(M.agregarManual(mk('administracion'), h('Ciencias Navales Oficiales de Infantería de Marina'), 't').ok, true);
+  assert.equal(M.agregarManual(mk('mae-logistica'), h('Programa externo: Maestría X - Universidad Y'), 't').ok, false);
+});

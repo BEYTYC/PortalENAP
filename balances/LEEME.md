@@ -783,3 +783,6 @@ En la lista, la etiqueta de estado va alineada a la derecha (junto a los botones
 
 ### «Cargar cédula» alineado (06/12/2026)
 La columna del estado mide 116 px (lo que ocupa «Pendiente del Decano») y «Cargar cédula» se corre 29 px hacia ella, de modo que queda siempre en la misma posición, pegado a «Firmado Decano», sin importar el estado de la fila.
+
+### Sin nota mínima de 7,500 en el ciclo previo (06/12/2026)
+Cuando la asignatura viene de la Especialización en Logística (hacia la Maestría en Gestión Logística) o de Ciencias Navales, Oficiales Navales o Infantería de Marina (hacia los Cursos de Complementación Profesional), no se exige el 7,500: se puede agregar con cualquier nota aprobatoria, el cuadro ya no habla del 7,500 y en la lista de lo pegado no se bloquean las de menos de 7,500. La nota sigue saliendo en rojo si es menor que el mínimo, sin escribir nada en las observaciones. De otro programa el 7,500 se sigue exigiendo. Regla en `sinMinimoHom` (`motor.js`).
