@@ -845,7 +845,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     var op = obsPend(S.est, S.res);
-    S.est.info = { motivo: S.res.invalido ? 'balance por corregir' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + ((S.res.repetidas && S.res.repetidas.length) || 0) + ((S.res.sinTipo && S.res.sinTipo.length) || 0) + ((S.res.sinUni && S.res.sinUni.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
+    S.est.info = { motivo: S.res.invalido ? 'balance por corregir' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + ((S.res.repetidas && S.res.repetidas.length) || 0) + ((S.res.sinTipo && S.res.sinTipo.length) || 0) + ((S.res.sinUni && S.res.sinUni.length) || 0) + ((S.res.propBaja && S.res.propBaja.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
@@ -897,7 +897,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       var op = obsPend(est, res);
-      est.info = { motivo: res.invalido ? 'balance por corregir' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + ((res.repetidas && res.repetidas.length) || 0) + ((res.sinTipo && res.sinTipo.length) || 0) + ((res.sinUni && res.sinUni.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
+      est.info = { motivo: res.invalido ? 'balance por corregir' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + ((res.repetidas && res.repetidas.length) || 0) + ((res.sinTipo && res.sinTipo.length) || 0) + ((res.sinUni && res.sinUni.length) || 0) + ((res.propBaja && res.propBaja.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length && !op) }; });
     });

@@ -530,3 +530,18 @@ test('Curso Básico dentro de la historia (programa del periodo): sale homologad
   assert.equal(r.homBaja.length, 1);
   assert.equal(r.invalido, true);
 });
+
+test('homologada menor a 7,5 sin exigir el mínimo: el balance no queda completo, pero conserva el promedio', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat');
+  const f = (i, x, n) => `${i}\t${x.cod}\t${x.nombre}\t${x.cred}\t8\t8\t8\t8\t${n}\t0\t${n}`;
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarNotas(e, ['Programa\tMAESTRIA GESTION LOGISTICA Sem: 1', '2023 - 1 - ESPECIALIZACION EN GESTION LOGISTICA 10 COHORTE', f(1, m[0], '7,200'), '2024 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE', f(1, m[3], '8,000')].join('\n'), 't');
+  const r = M.calcular(prog, e);
+  assert.equal(r.propBaja.length, 1);
+  assert.equal(r.completo, false);
+  assert.equal(r.invalido, false);
+  assert.ok(r.promedio != null);
+});
