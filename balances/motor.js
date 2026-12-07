@@ -435,7 +435,7 @@
     return (e.manuales || []).map(function (m, i) {
       var per = m.periodo || ('0000 - ' + (i + 1)), dipl = m.tipo === 'diplomado', nota = +m.nota;
       return { key: per + '|' + normCode(m.cod) + '|m' + m.id, periodo: per, item: 9000 + i, cod: m.cod, nombre: limpiarNombre(m.nombre), crd: +m.crd,
-               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.tipo === 'homologada' ? normDesde(m.desde) : (m.desde || ''), mid: m.id, dipl: dipl, motivo: m.motivo || '', noIdent: !!m.noIdent };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
+               p: [0, 0, 0, 0], def: nota, hab: 0, final: nota, manual: true, tipo: m.tipo, desde: m.tipo === 'homologada' ? normDesde(m.desde) : (m.desde || ''), mid: m.id, dipl: dipl, motivo: m.motivo || '', noIdent: !!m.noIdent, sinNotas: !!m.sinNotas };   // dipl: la cubre un Diplomado; lleva la nota del Diplomado y se pondera con sus créditos
     });
   }
   /* d: {cod, nombre, crd, nota, periodo?, tipo: 'homologada' | 'manual'}. Devuelve {ok, error?, key?}. */
@@ -471,6 +471,22 @@
     e.repGar = e.repGar || {};
     (claves || []).forEach(function (k) { e.repGar[k] = { t: new Date().toISOString(), quien: quien || '', motivo: String(motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300) }; });
     registrar(e, quien, 'garantizó la validación de asignaturas repetidas', (claves || []).join(', '));
+  }
+  /* Las homologaciones hechas antes de pegar la historia del programa de origen hay que rehacerlas (autora, 06/12/2026): las del Curso Básico se quitan y las de una especialización o maestría de la ENAP quedan por completar hasta pegar las notas. Se hace una sola vez por balance y solo en los creados antes de la fecha de corte. */
+  var HOM_REHACER_HASTA = '2026-12-07T03:00:00';
+  function rehacerHomologaciones(e, quien) {
+    var r = { quitadas: [], pendientes: [] };
+    if (!e || e.homRehechas || String(e.creado || '') >= HOM_REHACER_HASTA) return r;
+    e.homRehechas = new Date().toISOString();
+    var ms = e.manuales || [];
+    e.manuales = ms.filter(function (m) {
+      if (m.tipo !== 'homologada') return true;
+      if (/curso\s+b[aá]sico/i.test(String(m.desde || ''))) { r.quitadas.push(m.cod + ' ' + m.nombre); return false; }
+      if (!origenExterno(m.desde) && String(m.desde || '').trim()) { m.sinNotas = true; r.pendientes.push(m.cod + ' ' + m.nombre); }
+      return true;
+    });
+    if (r.quitadas.length || r.pendientes.length) registrar(e, quien, 'rehízo las homologaciones: quitó ' + r.quitadas.length + ' del Curso Básico y dejó ' + r.pendientes.length + ' por completar', '');
+    return r;
   }
   function agregarManual(e, d, quien) {
     var cod = String(d.cod || '').replace(/\s+/g, ' ').trim().toUpperCase(), nombre = limpiarNombre(d.nombre);
@@ -1100,7 +1116,7 @@
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
     var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
-    var pendUniL = hom.filter(function (l) { return !l.homBaja && RE_EXTERNOS.test(l.desde || '') && uniVacia(l); });   // de otra universidad sin decir cuál: por completar
+    var pendUniL = hom.filter(function (l) { return !l.homBaja && ((RE_EXTERNOS.test(l.desde || '') && uniVacia(l)) || l.sinNotas); });   // de otra universidad sin decir cuál: por completar
     pendUniL.forEach(function (l) { l.pendTipo = true; });
     // de otra universidad sin decir cuál: el balance queda «Por completar» (no se descarga), pero no es «no válido» (autora, 06/12/2026)
     var obsRoja = (homBajaL.length || pendTipoL.length) ? [
@@ -1207,7 +1223,7 @@
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nombresParecidos: nombresParecidos, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    garantizarRepetidas: garantizarRepetidas, agregarManual: agregarManual, reemplazarManual: reemplazarManual, normDesde: normDesde, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    garantizarRepetidas: garantizarRepetidas, rehacerHomologaciones: rehacerHomologaciones, agregarManual: agregarManual, reemplazarManual: reemplazarManual, normDesde: normDesde, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });
