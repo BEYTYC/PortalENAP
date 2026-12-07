@@ -845,7 +845,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     var op = obsPend(S.est, S.res);
-    S.est.info = { motivo: S.res.invalido ? 'balance por corregir' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + ((S.res.repetidas && S.res.repetidas.length) || 0) + ((S.res.sinTipo && S.res.sinTipo.length) || 0) + ((S.res.sinUni && S.res.sinUni.length) || 0) + ((S.res.propBaja && S.res.propBaja.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
+    S.est.info = { motivo: S.res.invalido ? 'balance por corregir' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + ((S.res.repetidas && S.res.repetidas.length) || 0) + ((S.res.sinTipo && S.res.sinTipo.length) || 0) + ((S.res.sinUni && S.res.sinUni.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
@@ -897,7 +897,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       var op = obsPend(est, res);
-      est.info = { motivo: res.invalido ? 'balance por corregir' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + ((res.repetidas && res.repetidas.length) || 0) + ((res.sinTipo && res.sinTipo.length) || 0) + ((res.sinUni && res.sinUni.length) || 0) + ((res.propBaja && res.propBaja.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
+      est.info = { motivo: res.invalido ? 'balance por corregir' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + ((res.repetidas && res.repetidas.length) || 0) + ((res.sinTipo && res.sinTipo.length) || 0) + ((res.sinUni && res.sinUni.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length && !op) }; });
     });
@@ -2004,7 +2004,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var r = S.res, lock = bloqueado(), filas = '', areaPrev = null;
     var items = r.lineas;
     var ver = S.ver;
-    var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || l.homBaja || (l.bajaNota && !l.cienciasExenta) || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
+    var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || l.homBaja || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
     var pendientes = r.faltantes.length + r.avisosNombre + items.filter(function (l) { return conNovedad(l) && !l.nombreTruncado; }).length;
     var ultimaDeBloque = {};
     items.forEach(function (l) { if (l.bloque) ultimaDeBloque[l.bloque] = l.id; });
@@ -2041,7 +2041,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       /* Un solo «Editar» por fila (autora, 06/12/2026): el de la homologación agregada a mano abre todo; el de una del SMA solo dice el origen y, si además hay que completar el nombre, se llama «Origen» */
       var homManual = l.tipoMan === 'homologada' && l.midMan && !lock, homSMA = !homManual && (l.pendTipo || l.homOverride || (l.hom && l.regKey)) && !lock, conNombre = !lock && (l.nombreTruncado || l.credEditable);
       if (homManual) acc += ' <button class="btn sm" data-act="hom-editar" data-id="' + h(l.midMan) + '" title="Indicar de dónde viene la homologación (tipo de homologación)">Editar</button>';
-      else if (homSMA) acc += ' <button class="btn sm" data-act="hom-editar-fila" data-id="' + h(l.id) + '" title="Falta indicar de dónde viene la homologación: hasta entonces el balance queda por corregir">' + (conNombre ? 'Origen' : 'Editar') + '</button>';
+      else if (homSMA) acc += ' <button class="btn sm" data-act="hom-editar-fila" data-id="' + h(l.id) + '" title="Falta indicar de dónde viene la homologación: hasta entonces el balance queda por corregir">' + (conNombre ? 'Origen' : 'Editar') + '</button> <button class="btn sm" data-act="hom-quitar-fila" data-id="' + h(l.id) + '" title="Quitar esta asignatura homologada del balance">Quitar</button>';
       if (((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) && !homManual) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && (l.nota < r.minimo) ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
@@ -3617,6 +3617,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (dsh.indexOf(EXT_ENAP) === 0) { var rh = dsh.slice(EXT_ENAP.length).replace(/^:\s*/, '').split(' - '); fe2.desdeSel = EXT_ENAP; fe2.extProg = rh[0] || ''; fe2.extUni = rh.slice(1).join(' - '); }
       S.modal = { tipo: 'manual', defineRegKey: fh.regKey, info: fh.cod + ' · ' + fh.nombre + ' · ' + (fh.credVisto || fh.cred || '') + (Number(fh.credVisto || fh.cred) === 1 ? ' crédito' : ' créditos') + ' · nota ' + fe2.nota + ' · ' + fe2.periodo, fila: null, bloque: null, f: fe2, err: null }; render();
     }
+    else if (act === 'hom-quitar-fila') { var fq = S.res.lineas.filter(function (l) { return l.id === t.getAttribute('data-id'); })[0]; if (!fq || !fq.regKey) return; if (!window.confirm('¿Quitar «' + fq.nombre + '» del balance? Podrá volver a ponerla con «Equivalencia» o «Homologación».')) return; aplicarCambio(function () { M.quitarRegistro(S.est, fq.regKey, fq.cod + ' ' + fq.nombre, quien()); }); }
     else if (act === 'hom-editar') {
       var idh = t.getAttribute('data-id'), mn = (S.est.manuales || []).filter(function (x) { return x.id === idh; })[0]; if (!mn) return;
       var ds = M.normDesde(mn.desde), fe = { tipo: 'homologada', cod: mn.cod, nombre: mn.nombre, crd: String(mn.crd), nota: Number(mn.nota).toFixed(3).replace('.', ','), periodo: String(mn.periodo || '').replace(/\s+/g, ''), motivo: mn.motivo || '', desdeSel: ds };

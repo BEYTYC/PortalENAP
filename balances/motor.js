@@ -473,6 +473,8 @@
     var o = normTexto(desde || '');
     return (programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_DEST.indexOf(programaId) >= 0 && /CIENCIAS/.test(o));
   }
+  /* Facultad de Administración: en estos programas una homologada con menos de 7,500 no se rechaza ni bloquea el balance, solo se dice en observaciones; en los demás programas rige el 7,500 (autora, 07/12/2026) */
+  var PROG_ADMIN = ['administracion', 'administracion-maritima', 'esp-logistica', 'mae-logistica'];
   var NOTA_MIN_SUF = 8, NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // programas de Ciencias Navales: sin homologación, salvo estudiantes de comisión
   /* El Jefe de Programa garantiza que validó contenidos, intensidad horaria y el 80 % de la asignatura repetida: con eso el balance puede avanzar (autora, 06/12/2026) */
   function garantizarRepetidas(e, claves, quien, motivo) {
@@ -512,6 +514,7 @@
     if (d.tipo === 'suficiencia' && nota < NOTA_MIN_SUF) return { ok: false, error: 'El examen de suficiencia exige una calificación igual o superior a 8,000. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };   // Art. 42 lit. c y Art. 49 lit. d
     if (d.tipo === 'homologada') {   // condiciones de la homologación (autora, 05/12/2026)
       if (PROG_SIN_HOMOL.indexOf(e.programaId) >= 0 && !d.comision && !e.comision) return { ok: false, error: 'En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.' };
+      if (nota < NOTA_MIN_HOMOL && PROG_ADMIN.indexOf(e.programaId) < 0 && !sinMinimoHom(e.programaId, desde)) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
     }
     if (d.tipo === 'dirigida' && !desde) return { ok: false, error: 'Indique el programa en el que se vio la asignatura dirigida.' };   // autora, 05/12/2026
     if (d.tipo === 'manual' && d.exigeDesde && !desde) return { ok: false, error: 'Indique el programa o curso de origen de la asignatura.' };   // autora, 05/12/2026
@@ -599,6 +602,11 @@
   function quitarDiplomadoAct(e, fila, quien) {
     if (e.dipAct) delete e.dipAct[fila.id];
     registrar(e, quien, 'quitó «Diplomado Act.» de ' + fila.nombreVig);
+  }
+  function quitarRegistro(e, key, nombre, quien) {
+    e.excluidos = e.excluidos || {}; e.excluidos[key] = true;
+    if (e.homOrigen) delete e.homOrigen[key];
+    registrar(e, quien, 'quitó una asignatura homologada del balance', nombre || key);
   }
   function quitarEquivalencia(e, fila, quien) {
     delete e.vinculos[fila.id];
@@ -757,6 +765,7 @@
       var c = normCode(r.cod);
       return !todos.some(function (q) { return compararPeriodo(q.periodo, r.periodo) > 0 && normCode(q.cod) === c; });
     });
+    if (e.excluidos) registros = registros.filter(function (r) { return !e.excluidos[r.key]; });   /* materia quitada a mano del balance (autora, 07/12/2026) */
     // Física Mecánica / Calor y Ondas dos veces en el mismo periodo: una es la materia y la otra el laboratorio. Se le pregunta al jefe.
     var duplicadosFisica = [], labRegs = {};
     Object.keys(LAB_DE).forEach(function (P) {
@@ -1126,16 +1135,17 @@
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     /* La regla de 7,500 solo aplica cuando la homologada viene de otro programa. De la Especialización en Logística (a la Maestría en Gestión Logística) y de Ciencias (a los CCP) con menos de 7,500 el balance sigue sin problema: la nota sale en rojo y no se escribe nada en las observaciones (autora, 06/12/2026). */
     var cicloPrevio = function (l) { return sinMinimoHom(e.programaId, l.progOrigen || l.desde || ''); };
-    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5) { l.bajaNota = true; if (cicloPrevio(l)) { l.propBaja = true; if (/CIENCIAS/.test(normTexto(l.progOrigen || l.desde || ''))) l.cienciasExenta = true; } } if (l.noIdent) l.homBaja = true; });   /* menos de 7,500 en una homologada nunca bloquea: queda pendiente y se dice en observaciones (autora, 07/12/2026) */   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
-    var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = hom.filter(function (l) { return l.bajaNota; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
+    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5) { if (PROG_ADMIN.indexOf(e.programaId) >= 0 || cicloPrevio(l)) l.propBaja = true; else l.homBaja = true; } if (l.noIdent) l.homBaja = true; });   /* menos de 7,500 en una homologada nunca bloquea: queda pendiente y se dice en observaciones (autora, 07/12/2026) */   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
+    var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), bajasInf = hom.filter(function (l) { return l.propBaja && !l.homBaja; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
     var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
     var pendUniL = hom.filter(function (l) { return !l.homBaja && ((RE_EXTERNOS.test(l.desde || '') && uniVacia(l)) || (l.sinNotas && !sinMinimoHom(e.programaId, l.desde))); });   // de otra universidad sin decir cuál: por completar
     pendUniL.forEach(function (l) { l.pendTipo = true; });
     pendTipoL.forEach(function (l) { l.pendTipo = true; });   // sin decir de dónde viene: queda como pendiente de la fila (autora, 06/12/2026)
     // de otra universidad sin decir cuál: el balance queda «Por completar» (no se descarga), pero no es «no válido» (autora, 06/12/2026)
-    var obsRoja = (homBajaL.length || pendTipoL.length || bajas.length) ? [
-      bajas.length ? (plural(bajas.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajas.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajas.length, ' tiene', ' tienen') + ' una calificación inferior a 7,500.') : '',
+    var obsRoja = (homBajaL.length || pendTipoL.length || bajasInf.length) ? [
+      bajas.length ? (plural(bajas.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajas.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajas.length, ' no cumple', ' no cumplen') + ' con la calificación mínima de 7,500 exigida para homologar según el reglamento académico.') : '',
+      bajasInf.length ? (plural(bajasInf.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajasInf.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajasInf.length, ' tiene', ' tienen') + ' una calificación inferior a 7,500.') : '',
       sinId.length ? ('No se pudo identificar la homologación de ' + plural(sinId.length, 'la asignatura ', 'las asignaturas ') + sinId.map(nm).join(', ') + ': ' + plural(sinId.length, 'no aparece', 'no aparecen') + ' en las notas del programa de origen y ' + plural(sinId.length, 'no es', 'no son') + ' de un programa externo.') : '',
       pendTipoL.length ? ('No está definido el origen de la homologación ' + plural(pendTipoL.length, 'de la asignatura ', 'de las asignaturas ') + pendTipoL.map(nm).join(', ') + ' (de dónde viene y, si es de otra universidad, cuál), que debe actualizarse.') : ''
       ].filter(Boolean).join(' ') : '';  suf.forEach(function (l) { l.suf = true; }); fuera.forEach(function (l) { if (!l.hom && !l.suf) l.fuera = true; });
@@ -1228,9 +1238,9 @@
     lineas.forEach(function (l) { if (!l.absorbida && repKeys.indexOf(normCode(l.cod) + '|' + normTexto(l.nombre)) >= 0) l.repSin = true; });   // repetida sin la garantía del Jefe: pendiente de la fila
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (homBaja.length || repInv.length || pendTipoL.length) ? null : promedio, homBaja: homBaja, repetidas: repInv, repetidasClaves: repKeys, sinTipo: pendTipoL.map(nm), sinUni: pendUniL.map(nm), propBaja: hom.filter(function (l) { return l.bajaNota && !l.cienciasExenta; }).map(nm), invalido: !!(homBaja.length || repInv.length || pendTipoL.length), obsRoja: (homBaja.length || repInv.length || pendTipoL.length || bajas.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ['Por eso este balance está por corregir y no se calcula el promedio ponderado.']).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (homBaja.length || repInv.length || pendTipoL.length) ? null : promedio, homBaja: homBaja, repetidas: repInv, repetidasClaves: repKeys, sinTipo: pendTipoL.map(nm), sinUni: pendUniL.map(nm), propBaja: bajasInf.map(nm), invalido: !!(homBaja.length || repInv.length || pendTipoL.length), obsRoja: (homBaja.length || repInv.length || pendTipoL.length || bajasInf.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ['Por eso este balance está por corregir y no se calcula el promedio ponderado.']).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
-      completo: !hom.some(function (l) { return l.bajaNota && !l.cienciasExenta; }) && !homBaja.length && !repInv.length && !pendTipoL.length && !pendUniL.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
+      completo: !!homBaja.length && !repInv.length && !pendTipoL.length && !pendUniL.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
       homol: { distintoDec: hom.filter(function (l) { return l.nombre && l.nombreVig && !nombresParecidos(l.nombre, l.nombreVig); }).map(function (l) { return (l.nombreVig || l.cod) + ' (cursó «' + String(l.nombre).replace(/\.{3}$/, '') + '»)'; }), menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), hom: hom.map(nm), externas: homExt.map(nm), suf: suf.map(nm), desde: [], dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
     };
@@ -1242,7 +1252,7 @@
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nombresParecidos: nombresParecidos, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
     quitarEquivalencia: quitarEquivalencia, decidirFisica: decidirFisica, agregarOptativa: agregarOptativa, fijarNombres: fijarNombres, fijarEquivalencias: fijarEquivalencias, fijarRanuras: fijarRanuras, quitarOptativa: quitarOptativa,
-    sinMinimoHom: sinMinimoHom, garantizarRepetidas: garantizarRepetidas, rehacerHomologaciones: rehacerHomologaciones, agregarManual: agregarManual, reemplazarManual: reemplazarManual, normDesde: normDesde, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
+    sinMinimoHom: sinMinimoHom, garantizarRepetidas: garantizarRepetidas, rehacerHomologaciones: rehacerHomologaciones, agregarManual: agregarManual, reemplazarManual: reemplazarManual, normDesde: normDesde, definirOrigenHom: definirOrigenHom, registrarDiplomadoAct: registrarDiplomadoAct, marcarDiplomadoAct: marcarDiplomadoAct, quitarDiplomadoAct: quitarDiplomadoAct, vigenciaDiplomado: vigenciaDiplomado, diplomadoConNota: diplomadoConNota, quitarManual: quitarManual, quitarRegistro: quitarRegistro, marcarNoIdentificada: marcarNoIdentificada, editarOptativa: editarOptativa, huella: huella, codigoValidacion: codigoValidacion, estadoFirmas: estadoFirmas, separarHistorias: separarHistorias, estudianteDeSMA: estudianteDeSMA, editarObservaciones: editarObservaciones, editarActaDipl: editarActaDipl, editarRequisito: editarRequisito, MAX_OBSERVACIONES: MAX_OBSERVACIONES, calcular: calcular,
     minimoAprobacion: minimoAprobacion, hash: hash, fichaNombre: fichaNombre, nombresParecidos: nombresParecidos
   };
 });
