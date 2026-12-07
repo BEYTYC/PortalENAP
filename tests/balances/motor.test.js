@@ -419,7 +419,7 @@ test('homologada del SMA sin tipo (Administración): balance no válido hasta qu
   assert.match(r.notasAuto.join('\n'), /proviene de Univ X \(Gerencia Estratégica\)/);
 });
 
-test('homologada con menos de 7,5 desde un ciclo propedéutico (Especialización en Logística): sigue válido, nota en rojo y observación', () => {
+test('homologada con menos de 7,5 desde un ciclo propedéutico (Especialización en Logística): sigue válido y la nota sale en rojo, sin observación', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const lista = require('../../balances/programas.js').lista;
   const meta = lista.find(x => x.id === 'mae-logistica');
@@ -429,7 +429,7 @@ test('homologada con menos de 7,5 desde un ciclo propedéutico (Especialización
     M.agregarManual(e, { tipo: 'homologada', desde, cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', motivo: 'x', silencio: true }, 't'); e.manuales[0].nota = 7.4; return M.calcular(prog, e); };
   const a = mk('Especialización en Logística'), b = mk('Maestría en Ingeniería Naval');
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
-  assert.ok(a.notasAuto.some(t => /ciclo propedéutico/.test(t)));
+  assert.ok(!a.notasAuto.some(t => /propedéutico/i.test(t)));   // no se menciona el ciclo en las observaciones
   assert.ok((b.homBaja || []).length);
 });
 
