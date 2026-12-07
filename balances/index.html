@@ -2497,7 +2497,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var lin = [];
     if (ndi) lin.push('Los balances contienen ' + pl(ndi, 'asignatura homologada', 'asignaturas homologadas') + ' con una denominación que no se parece a la del plan de estudios.');
     if (nm) lin.push((nm === 1 ? 'Un balance tiene una asignatura homologada' : pl(nm, 'balance tiene', 'balances tienen') + ' asignaturas homologadas') + ' con un número de créditos inferior al establecido en el plan de estudios.');
-    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico o el Curso Comando a Distancia a un programa de pregrado o de posgrado, o desde pregrado, diplomados o cursos a un programa de posgrado.');
+    if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico o los Cursos de Comando a un programa de pregrado o de posgrado, o desde pregrado, diplomados o cursos a un programa de posgrado.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
     var det = '', cur = S.modal && S.modal.tipo === 'decano' ? S.modal.cur : '', oc = cur && c[cur];
     if (oc && oc.nRev > 0) {
@@ -2505,7 +2505,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (oc.inc) dl.push('Este balance está incompleto (' + oc.inc + ') y no debe firmarse: devuélvalo al Jefe de Programa para que lo cuadre.');
       if (oc.menos.length) dl.push('Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
       if ((oc.distinto || []).length) dl.push('Homologadas con una denominación que no se parece a la del plan de estudios: ' + oc.distinto.join(', ') + '.');
-      if (oc.irreg.length) dl.push('Homologadas desde el Curso Básico o el Curso Comando a Distancia a pregrado o posgrado, o desde pregrado, diplomados o cursos a posgrado: ' + oc.irreg.join(', ') + '.');
+      if (oc.irreg.length) dl.push('Homologadas desde el Curso Básico o los Cursos de Comando a pregrado o posgrado, o desde pregrado, diplomados o cursos a posgrado: ' + oc.irreg.join(', ') + '.');
       if (oc.dipl.length) dl.push('Validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante: ' + oc.dipl.join(', ') + '.');
       if (oc.extra) dl.push('Observación del Jefe de Programa: ' + oc.extra);
       det = '<div class="of-sec">Este balance · ' + h(oc.nombre) + '</div><ul class="of-res">' + dl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
@@ -3164,7 +3164,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function (e) { S.creando = false; mb.err = 'No se pudo crear el balance: ' + e.message; render(); });
   }
   /* Homologación: de qué programa viene la asignatura (programas del módulo, Curso Básico, Curso Comando u otro escrito a mano) */
-  var EXT_ENAP = 'Programa externo a la ENAP', CURSO_CMD = 'Curso Comando a Distancia', CURSO_BAS = 'Curso Básico de Comando';
+  var EXT_ENAP = 'Programa externo a la ENAP', CURSO_CMD = 'Cursos de Comando', CURSO_BAS = 'Curso Básico de Comando';
   /* Orden de «Homologada desde» (autora, 06/12/2026): Ciencias Navales, Infantería, Mercantes, Administración, Admón. Marítima, Ing. Electrónica, Ing. Naval, Oceanografía Física, especializaciones, maestrías, Curso Básico, Curso Comando y programa externo (sin CCP) */
   var ORDEN_DESDE = ['cn-navales', 'cn-infanteria', 'cn-puente', 'cn-maquinas', 'administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
   function opcionesHomologada() {
@@ -3178,8 +3178,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* Qué tipo de anotación lleva una homologación desde ese origen: 'basico', 'inferior' (pregrado a un posgrado) o '' */
   function anotacionDe(desde) {
     desde = String(desde || ''); if (!desde) return '';
-    if (/curso\s+b[aá]sico|curso\s+comando/i.test(desde)) return 'basico';   // cursos de extensión: Curso Básico y Curso Comando a Distancia (autora, 06/12/2026)
-    if (M.origenExterno(desde) || /curso\s+comando/i.test(desde)) return '';
+    if (/curso\s+b[aá]sico|cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(desde)) return 'basico';   // cursos de extensión: Curso Básico y Cursos de Comando (autora, 06/12/2026)
+    if (M.origenExterno(desde) || /cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(desde)) return '';
     var rg = function (t) { return /maestr/i.test(t) ? 3 : /especializ/i.test(t) ? 2 : 1; }, dest = S.est && PR.porId(S.est.programaId);
     return dest && rg(dest.nombre) >= 2 && rg(desde) === 1 ? 'inferior' : '';
   }
@@ -3376,7 +3376,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function preguntaAn() {
     var crd61 = Number(d.crd), cp61 = m.fila ? Number(m.fila.cred) : 0, cr61 = '';
     if (m.fila && !m.fila.editadoVig && crd61 > 0 && cp61 > 0 && crd61 < cp61) { cr61 = '\n\nAdemás, «' + String(d.nombre || '').replace(/\.{3}$/, '') + '» tiene ' + crd61 + (crd61 === 1 ? ' crédito' : ' créditos') + ' y «' + m.fila.nombreVig + '» tiene ' + cp61 + ' en el plan de estudios.'; S.creditosDichos = true; }
-    pregunta('Reglamento Académico, Artículo 61', 'Según el Artículo 61 del Reglamento Académico (Resolución 0182 de 2024), las homologaciones solo son para programas de educación superior' + (an === 'basico' ? ': ' + (/curso\s+comando/i.test(d.desde || '') ? 'el Curso Comando a Distancia' : 'el Curso Básico') + ' es un curso de extensión.' : ' del mismo nivel: aquí se homologa de pregrado a posgrado.') + cr61 + '\n\nDespués del análisis, ¿desea incluir esta materia? Quedará como anotación en el balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); else S.creditosDichos = false; });
+    pregunta('Reglamento Académico, Artículo 61', 'Según el Artículo 61 del Reglamento Académico (Resolución 0182 de 2024), las homologaciones solo son para programas de educación superior' + (an === 'basico' ? ': ' + (/cursos?\s+(?:de\s+)?comando|especializaci[oó]n\s+en\s+pol[ií]tica\s+y\s+estrategia\s+mar[ií]tima/i.test(d.desde || '') ? 'los Cursos de Comando' : 'el Curso Básico') + ' es un curso de extensión.' : ' del mismo nivel: aquí se homologa de pregrado a posgrado.') + cr61 + '\n\nDespués del análisis, ¿desea incluir esta materia? Quedará como anotación en el balance.', 'Sí, acepto incluirla', 'Cancelar').then(function (ok) { if (ok) aplicar(); else S.creditosDichos = false; });
     }
     if (!an) { aplicar(); return; }
     preguntaAn();
