@@ -804,3 +804,6 @@ El cuadro «Homologación» / «Agregar asignatura manualmente» ya no se sale d
 
 ### «Homologación» se abre en el último origen (06/12/2026)
 Al pulsar «Homologación» el cuadro se abre en el último origen elegido (por ejemplo Curso Básico) y, si ya se había pegado, con el mismo listado de asignaturas, mientras el balance esté abierto.
+
+### Excel solo con los completos (06/12/2026)
+El Excel de la lista incluye solo los balances que la lista llama «Completo» (firmados por el Decano, con cédula y sin nada por completar). Los «Por completar» no entran y el mensaje final ya no avisa de los que se dejaron fuera.
