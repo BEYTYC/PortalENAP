@@ -1584,7 +1584,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function cargaExcelJS() { return new Promise(function (ok, no) { if (window.ExcelJS) return ok(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; sc.onload = ok; sc.onerror = function () { no(new Error('No se pudo cargar el generador de Excel. Revise su conexión e intente de nuevo.')); }; document.head.appendChild(sc); }); }
   function descargarExcel() {
     /* Al Excel solo van los balances completos (firmados por el Decano y con la cédula cargada); los demás se omiten (autora, 05/12/2026) */
-    var esCompleto = function (g) { return !!(g.dec && g.dec.estado === 'firmado' && (g.ced || g.prom)); };
+    var esCompleto = function (g) { return estadoLista(g) === 'completo'; };   // lo que la lista llama «Completo»: los «Por completar» no van (autora, 06/12/2026)
     var todasSel = clavesSel(), claves = todasSel.filter(function (k) { var g = S.guardados.filter(function (z) { return z.key === k; })[0]; return g && esCompleto(g); }), omitidos = todasSel.length - claves.length;
     if (!todasSel.length) return;
     if (!claves.length) { aviso('Sin balances completos', 'Ninguno de los balances seleccionados está completo (firmado por el Decano y con la cédula cargada), así que no hay nada que poner en el Excel.'); return; }
@@ -1663,7 +1663,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).then(function (buf) {
       bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Reporte Balances y Promedios.xlsx');
       S.grupo.trabajando = false; S.avance = null;
-      S.grupo.msg = { t: 'ok', x: 'Excel descargado con ' + filas.length + (filas.length === 1 ? ' estudiante.' : ' estudiantes.') + (omitidos ? ' ' + omitidos + (omitidos === 1 ? ' balance no está completo y no se incluyó.' : ' balances no están completos y no se incluyeron.') : '') }; render();
+      S.grupo.msg = { t: 'ok', x: 'Excel descargado con ' + filas.length + (filas.length === 1 ? ' estudiante.' : ' estudiantes.') }; render();   // sin aviso de los que no entran (autora, 06/12/2026)
     }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.grupo.msg = { t: 'bad', x: 'No se pudo generar el Excel: ' + err.message }; render(); });
   }
   /* Antes de descargar se avisa quién responde por los documentos: la aplicación no guarda registro (autora, 03/12/2026). */
