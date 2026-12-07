@@ -797,3 +797,7 @@ Para los estudiantes de los Cursos de Complementación Profesional (Administraci
 
 ### Cuadro de homologación con botones siempre visibles (06/12/2026)
 El cuadro «Homologación» / «Agregar asignatura manualmente» ya no se sale de la pantalla: el cuerpo se desplaza por dentro y «Cancelar» / «Agregar» quedan fijos abajo, también con pantallas bajas.
+
+### Buscador de asignaturas y Curso Básico del SMA (06/12/2026)
+- En «Homologación», la lista de asignaturas de lo pegado tiene un buscador por código o nombre.
+- Lo que el SMA trae del Curso Básico (programa «Curso Básico…» en la historia pegada al inicio) ahora se trata como homologación desde el Curso Básico: lleva asterisco y entra en el resumen y las observaciones, como las que se agregan a mano.

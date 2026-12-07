@@ -1068,6 +1068,8 @@
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
     var notasAuto = [], gExt = [], gIrr = [], gCred = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     var discBase = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
+    /* Lo que el SMA trae del Curso Básico (programa «Curso Básico…» en la historia pegada al inicio) también es una homologación desde el Curso Básico (autora, 06/12/2026) */
+    lineas.forEach(function (l) { if (!l.absorbida && !l.dipl && l.tipoMan === undefined && /curso\s+b[aá]sico/i.test(l.progOrigen || l.progSMA || '')) { l.tipoMan = 'homologada'; l.desde = l.desde || 'Curso Básico de Comando'; } });
     var esCB = function (l) { return /curso\s+b[aá]sico|curso\s+comando/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };   // el Curso Básico y el Curso Comando a Distancia son cursos de extensión: se tratan igual (autora, 06/12/2026)
     var cbNom = function (l) { return /curso\s+comando/i.test(l.desde || '') ? 'Curso Comando a Distancia' : 'Curso Básico'; };
     var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan !== undefined && l.tipoMan !== 'dirigida' && esCB(l); });   // del Curso Básico: por «Homologada desde» o, si se agregó sin ese dato, por el nombre «Curso Básico de Comando»
