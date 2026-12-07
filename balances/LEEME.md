@@ -771,3 +771,6 @@ Botón de administradora «Rehacer certificados» (junto a «Regenerar firmados�
 
 ### Arreglo de la lista (06/12/2026)
 Las filas de la lista mostraban texto suelto («NaN…») por un «+» de más al abrir los botones de cada fila, introducido al mover «Cargar cédula». Corregido.
+
+### Etiqueta de estado más angosta (06/12/2026)
+En la lista de balances la columna del estado pasó de 158 a 128 px (letra 11 px) para que quepan los botones de cada fila.
