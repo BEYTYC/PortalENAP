@@ -89,7 +89,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus,.cell:focus{outl
 
 /* inicio */
 .inicio{height:100%;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:16px}   /* el cuadro de balances más ancho: cabe la fecha del último estado (autora, 05/12/2026) */
-.gd .est{flex:0 0 128px;display:flex;justify-content:flex-end;min-width:0}.gd .est .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;font-size:11px}
+.gd .est{flex:0 0 128px;display:flex;justify-content:flex-start;min-width:0}.gd .est .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;font-size:11px}
 .gd .fe{font-size:11px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;flex:0 0 74px;text-align:right}
 .inicio .col{display:flex;flex-direction:column;gap:12px;min-height:0}
 .inicio textarea{flex:1;min-height:120px;resize:none;font-family:ui-monospace,Consolas,monospace;font-size:11px}
@@ -851,7 +851,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function unirGrado(g, n) { g = String(g || '').trim(); n = String(n || '').trim(); if (!g) return n; var re = new RegExp('^' + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s|$)', 'i'); return re.test(n) ? n : (g + ' ' + n).trim(); }   // el grado sale una sola vez aunque el nombre ya lo traiga
   function fase() { return S.fs ? S.fs.fase : 'borrador'; }
-  function bloqueado() { return fase() !== 'borrador' && !esAdmin() && !(S.res && (S.res.invalido || (S.res.sinUni && S.res.sinUni.length))); }   // firmado pero por corregir o con homologaciones por completar: se puede corregir y hay que firmarlo de nuevo (autora, 06/12/2026)   // la administradora puede editar aunque esté firmado; las firmas se conservan (autora, 04/12/2026)
+  function bloqueado() { return fase() !== 'borrador' && !esAdmin() && !(S.res && (S.res.invalido || (S.res.sinUni && S.res.sinUni.length))); }   // firmado pero por corregir o con homologaciones por completar: se puede corregir y sus firmas se conservan (autora, 06/12/2026)   // la administradora puede editar aunque esté firmado; las firmas se conservan (autora, 04/12/2026)
   function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length && !obsPend(S.est, S.res) && !creditosDeMas(S.est, S.res); }
 
   /* Lista de reformas de pénsum: si falla se reintenta, y si sigue fallando se avisa; antes se dejaba vacía en silencio y los balances con reforma decían que «ya no existe» (autora, 05/12/2026) */
@@ -1212,7 +1212,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
-    var fs0 = esAdmin() && S.est && S.est.firmas && S.res && S.res.completo && !S.res.invalido ? M.estadoFirmas(S.est) : null;   // balance ya firmado que edita la administradora; si estaba por corregir o incompleto, las firmas NO se conservan: hay que firmarlo de nuevo (autora, 06/12/2026)
+    var fs0 = S.est && S.est.firmas ? M.estadoFirmas(S.est) : null;   // un balance firmado que se corrige conserva sus firmas (con la huella nueva): mientras esté por corregir el PDF no las muestra y al corregirlo salen solas, sin firmar de nuevo (autora, 06/12/2026)
     fn(); recalcular();
     if (fs0 && (fs0.jefe || fs0.decano)) {   // las firmas vigentes se conservan: solo se actualiza la huella del contenido
       var nh = M.huella(S.est);
@@ -3573,7 +3573,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'firmar-todos') { var nt = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (nt ? (nt === 1 ? 'el balance seleccionado' : nt + ' balances seleccionados') : 'todos los balances listos de la lista') + '. Después no se podrán editar ni reabrir. ¿Continuar?', firmarTodos); }
     else if (act === 'abrir-g') {
       var g = S.guardados[+t.getAttribute('data-i')]; if (!g) return;
-      var reabre = t.getAttribute('data-vista-a') === 'revision' && jFirmo(g) && g.completo === false && !esAdmin();   /* la administradora edita un balance firmado sin anular las firmas (autora, 04/12/2026): se conservan con la huella nueva */
+      var reabre = false;   /* ya no se anulan firmas: el balance por corregir se corrige y sus firmas salen solas (autora, 06/12/2026) */   /* la administradora edita un balance firmado sin anular las firmas (autora, 04/12/2026): se conservan con la huella nueva */
       var seguir = reabre
         ? pregunta('Editar un balance firmado', 'Para editarlo se anulan las firmas del Jefe de Programa' + (g.dec && g.dec.estado === 'firmado' ? ' y del Decano' : '') + ' y el balance vuelve a "En elaboración"; habrá que firmarlo de nuevo.' + (g.prom ? ' Este balance ya tiene certificado de promedio: el certificado ya emitido no se modifica.' : '') + ' ¿Continuar?', 'Editar y anular firmas')
         : Promise.resolve(true);
