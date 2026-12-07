@@ -53,6 +53,7 @@
     /* la frase «…revisado y validado por el Jefe de Programa de X - NOMBRE.» va SIEMPRE al final, después de lo que escribe el Jefe (autora, 06/12/2026) */
     var esVal = function (t) { return / validad[oa]s? por el Jefe de Programa/.test(t); };
     var obsTodas = notasPdf.filter(function (t) { return !esVal(t); }).concat([String(e.observaciones || '').replace(/\s+/g, ' ').trim()], notasPdf.filter(esVal)).filter(Boolean).join('\n');   // notas automáticas + texto del jefe + validación
+    var sinFirmas = !!res.invalido || res.completo === false;   // por corregir o incompleto: las firmas y el QR solo se ven cuando lo corrijan (autora, 06/12/2026)
     var invalido = !!res.invalido;   // balance por corregir: solo queda la advertencia en rojo, sin firmas ni QR (autora, 06/12/2026)
     if (invalido) obsTodas = '';
     var hayObs = !!obsTodas || !!res.obsRoja;   // sin observaciones no se dibuja el cuadro y las firmas suben
@@ -318,7 +319,7 @@
     /* firmas */
     var f = o.firmas || {};
     function bloqueFirma(rol, f1, cx, x0, x1) {
-      if (invalido && f1) f1 = Object.assign({}, f1, { img: null, soloLinea: true, fecha: '' });   // sin firma: solo la línea y el cargo
+      if (sinFirmas && f1) f1 = Object.assign({}, f1, { img: null, soloLinea: true, fecha: '' });   // sin firma: solo la línea y el cargo
       if (f1 && f1.img) {
         if (!f1.oculta) {                       // “oculta”: la vista previa la dibuja el usuario encima, con el mouse
           var g = geometriaFirma(rol, f1.w, f1.h, f1.pos);
@@ -348,7 +349,7 @@
     bloqueFirma('jefe', f.jefe, FIRMA_BASE.jefe.cx, FIRMA_BASE.jefe.cx - 80, FIRMA_BASE.jefe.cx + 80);
     bloqueFirma('decano', f.decano, FIRMA_BASE.decano.cx, FIRMA_BASE.decano.cx - 80, FIRMA_BASE.decano.cx + 80);
     /* QR de validación entre las dos firmas (autora, 05/12/2026): o.validacion = { QR: window.qrcode, enlace, codigo } */
-    var v = invalido ? null : o.validacion;
+    var v = sinFirmas ? null : o.validacion;
     if (v && v.QR && v.codigo) {
       try {
         var qr = v.QR(0, 'M'); qr.addData(v.enlace + '?balance=' + encodeURIComponent(v.codigo)); qr.make();
