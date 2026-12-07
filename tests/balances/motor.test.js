@@ -93,8 +93,7 @@ test('menos créditos: siempre va en observaciones, sin importar el nivel; y el 
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Maestría en Ingeniería Naval', cod: mats[1].cod, nombre: mats[1].nombre, crd: Math.max(1, mats[1].cred - 1), nota: '9,000', periodo: '2024 - 1' }, 't');
   M.agregarManual(e, { silencio: true, tipo: 'homologada', desde: 'Escuela X', cod: mats[2].cod, nombre: 'Tema totalmente distinto', crd: mats[2].cred, nota: '9,000', periodo: '2024 - 1' }, 't');
   const n = M.calcular(prog, e).notasAuto.join('\n');
-  assert.match(n, /De las 3 asignaturas homologadas, 1 tiene menos créditos que el plan de estudios \([^)]*\) y 1 proviene de un nivel inferior \([^)]*\)\./);   // solo las novedades (autora, 06/12/2026)
-  assert.doesNotMatch(n, /Curso Comando/);
+  assert.match(n, /De las 3 asignaturas homologadas, 1 tiene menos créditos que el plan de estudios \([^)]*\), 1 proviene de un nivel inferior \([^)]*\) y 1 proviene del Curso Comando a Distancia a un programa de posgrado \([^)]*\)\./);   // solo las novedades; el Curso Comando a Distancia es de extensión, como el Curso Básico (autora, 06/12/2026)
   assert.doesNotMatch(n, /Se homologó una asignatura, proveniente/);   // ya no se repite: queda en el resumen con la asignatura entre paréntesis (autora, 06/12/2026)
   assert.match(n, /1 tiene menos créditos que el plan de estudios \([^)]*crédito[^)]*\)/);
   assert.doesNotMatch(n, /denominación no es similar/);   // ya no es observación (autora, 05/12/2026)

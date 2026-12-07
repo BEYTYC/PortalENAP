@@ -1068,7 +1068,8 @@
     /* Notas automáticas del balance: salen siempre en el recuadro OBSERVACIONES del PDF (autora, 02/12/2026) */
     var notasAuto = [], gExt = [], gIrr = [], gCred = [], cr = function (n) { return n + (n === 1 ? ' crédito' : ' créditos'); };
     var discBase = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.credVisto > 0 && l.cred > 0 && l.credVisto < l.cred && !l.editadoVig && (/^(manual|equiv|codigo-editado)/.test(l.origen) || l.tipoMan === 'homologada'); });
-    var esCB = function (l) { return /curso\s+b[aá]sico/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };
+    var esCB = function (l) { return /curso\s+b[aá]sico|curso\s+comando/i.test(l.desde || '') || RE_CURSO_BASICO.test(l.nombre || ''); };   // el Curso Básico y el Curso Comando a Distancia son cursos de extensión: se tratan igual (autora, 06/12/2026)
+    var cbNom = function (l) { return /curso\s+comando/i.test(l.desde || '') ? 'Curso Comando a Distancia' : 'Curso Básico'; };
     var cb = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan !== undefined && l.tipoMan !== 'dirigida' && esCB(l); });   // del Curso Básico: por «Homologada desde» o, si se agregó sin ese dato, por el nombre «Curso Básico de Comando»
     var dp = lineas.filter(function (l) { return !l.absorbida && l.dipl && l.estado !== 'falta'; });
     var nomL = function (l) { return (l.codVig ? l.codVig + ' ' : '') + (l.nombreVig || l.nombre || l.cod); };
@@ -1080,15 +1081,15 @@
     var distinto = [];   // «denominación no similar» ya no es observación del balance (autora, 05/12/2026); solo va en el resumen al Decano (06/12/2026)
     var homo = lineas.filter(function (l) { return !l.absorbida && !l.dipl && l.tipoMan === 'homologada' || cb.indexOf(l) >= 0; });
     var fuera = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'manual' && !l.dipl && cb.indexOf(l) < 0; });   // agregadas a mano, fuera del SMA
-    var esCC = function (l) { return /curso\s+comando/i.test(l.desde || ''); };   // el Curso Comando es una especialización: se puede homologar a una maestría y no va en observaciones (autora, 05/12/2026)
+    var esCC = function () { return false; };   // el Curso Comando es una especialización: se puede homologar a una maestría y no va en observaciones (autora, 05/12/2026)
     var homoOk = homo.filter(function (l) { return !esCC(l); });
     var hd = homoOk.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
-    var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : /^especializaci[oó]n$/i.test(d) ? 'una especialización' : /^otra\s+maestr[ií]a$/i.test(d) ? 'otra maestría' : /^ccp$/i.test(d) ? 'el CCP' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
+    var origen = function (l) { var d = String(esCB(l) ? cbNom(l) : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando a Distancia' : /^especializaci[oó]n$/i.test(d) ? 'una especialización' : /^otra\s+maestr[ií]a$/i.test(d) ? 'otra maestría' : /^ccp$/i.test(d) ? 'el CCP' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
     /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (previos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
     var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
     var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);
-    var rangoOrigen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico/i.test(d) || RE_EXTERNOS.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
+    var rangoOrigen = function (l) { var d = String(esCB(l) ? cbNom(l) : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico|curso\s+comando/i.test(d) || RE_EXTERNOS.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
     var inferior = function (l) { var r = rangoOrigen(l); return r > 0 && r < rangoDest; };
     var disc = discBase;   // con menos créditos que el plan: siempre va en observaciones, sin importar el nivel (autora, 05/12/2026)
     var porOrigen = function (ls) { var g = [], ix = {}; ls.forEach(function (l) { var o = origen(l); if (ix[o] == null) { ix[o] = g.length; g.push({ o: o, ls: [] }); } g[ix[o]].ls.push(l); }); return g; };
@@ -1125,6 +1126,7 @@
     var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
     var pendUniL = hom.filter(function (l) { return !l.homBaja && ((RE_EXTERNOS.test(l.desde || '') && uniVacia(l)) || l.sinNotas); });   // de otra universidad sin decir cuál: por completar
     pendUniL.forEach(function (l) { l.pendTipo = true; });
+    pendTipoL.forEach(function (l) { l.pendTipo = true; });   // sin decir de dónde viene: queda como pendiente de la fila (autora, 06/12/2026)
     // de otra universidad sin decir cuál: el balance queda «Por completar» (no se descarga), pero no es «no válido» (autora, 06/12/2026)
     var obsRoja = (homBajaL.length || pendTipoL.length) ? [
       bajas.length ? (plural(bajas.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajas.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajas.length, ' no cumple', ' no cumplen') + ' con la calificación mínima de 7,500 exigida para homologar según el reglamento académico.') : '',
@@ -1149,7 +1151,10 @@
     if (nCred) nov.push(parte(nCred, 'tiene menos créditos que el plan de estudios', 'tienen menos créditos que el plan de estudios') + pr(lCred, nmCr));
     var dest = rangoDest >= 2 ? 'posgrado' : 'pregrado';
     if (nInf) nov.push(parte(nInf, 'proviene de un nivel inferior', 'provienen de un nivel inferior') + pr(lInf, function (l) { return nm(l) + (origen(l) ? ', desde ' + origen(l) : ''); }));
-    if (nCB) nov.push(parte(nCB, 'proviene del Curso Básico', 'provienen del Curso Básico') + ' a un programa de ' + dest + prY(lCB));
+    [['Curso Básico', 'del Curso Básico'], ['Curso Comando a Distancia', 'del Curso Comando a Distancia']].forEach(function (c) {
+      var ls = lCB.filter(function (l) { return cbNom(l) === c[0]; });
+      if (ls.length) nov.push(parte(ls.length, 'proviene ' + c[1], 'provienen ' + c[1]) + ' a un programa de ' + dest + prY(ls));
+    });
     /* De otra universidad: se dice cuál (la que escribió el Jefe), con las asignaturas entre paréntesis (autora, 06/12/2026) */
     var uniDe = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return (r.length > 1 ? r.slice(1).join(' - ') : '').trim(); };
     var artUni = function (u) { return !u ? 'otra universidad' : (/^(universidad|escuela|instituci[oó]n|corporaci[oó]n|fundaci[oó]n|academia)/i.test(u) ? 'la ' : /^(instituto|polit[eé]cnico|colegio|centro)/i.test(u) ? 'el ' : '') + u; };
@@ -1214,6 +1219,7 @@
     var enTitulo = function (x) { if (x && typeof x.nombre === 'string' && esMayusculas(x.nombre) && x.nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3 && !x.nombreTruncado) x.nombre = titulo(x.nombre); if (x && typeof x.nombreVig === 'string' && esMayusculas(x.nombreVig) && x.nombreVig.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3) x.nombreVig = titulo(x.nombreVig); };
     lineas.forEach(enTitulo); faltantes.forEach(enTitulo); sinUsar.forEach(enTitulo);
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
+    lineas.forEach(function (l) { if (!l.absorbida && repKeys.indexOf(normCode(l.cod) + '|' + normTexto(l.nombre)) >= 0) l.repSin = true; });   // repetida sin la garantía del Jefe: pendiente de la fila
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
       totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (homBaja.length || repInv.length || pendTipoL.length) ? null : promedio, homBaja: homBaja, repetidas: repInv, repetidasClaves: repKeys, sinTipo: pendTipoL.map(nm), sinUni: pendUniL.map(nm), invalido: !!(homBaja.length || repInv.length || pendTipoL.length), obsRoja: (homBaja.length || repInv.length || pendTipoL.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ['Por eso este balance está por corregir y no se calcula el promedio ponderado.']).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,

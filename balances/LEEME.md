@@ -789,3 +789,8 @@ Cuando la asignatura viene de la Especialización en Logística (hacia la Maestr
 
 ### Lo cursado en Ciencias Navales no es homologada (06/12/2026)
 Para los estudiantes de los Cursos de Complementación Profesional (Administración, Administración Marítima, Ing. Electrónica, Ing. Naval, Oceanografía Física), una asignatura que viene del SMA de Ciencias Navales sale como «Aprobada» normal, sin «Homologada desde…», aunque tuviera un origen indicado antes (`delCicloCiencias` en `motor.js`). Solo sale «Homologada desde Ciencias Navales» si se agregó a mano con el botón «Homologación».
+
+### Un solo «Editar», Pendientes y Curso Comando a Distancia (06/12/2026)
+- En cada fila de homologación sale un solo «Editar» (antes se repetía hasta tres veces). Si la fila además tiene el nombre cortado por el SMA, el de la homologación se llama «Origen».
+- «Pendientes» cuenta y muestra también las filas aprobadas que aún piden algo: origen de la homologación sin indicar, nota baja o asignatura repetida sin la garantía del Jefe. Las que no dicen de dónde viene ahora tienen su «Editar».
+- El **Curso Comando a Distancia** es un curso de extensión, igual que el Curso Básico: la opción se llama así, el Artículo 61 lo dice, y sale en el resumen de homologadas («proviene del Curso Comando a Distancia a un programa de …») y en las observaciones al Decano. Antes se trataba como una especialización.
