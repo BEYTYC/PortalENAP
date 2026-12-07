@@ -900,7 +900,14 @@ A.recordarNombres = async (s, json) => {
 };
 
 /* ───── Reformas de pénsum ───── */
-A.listarPensums = async () => { const { valor } = await leerJson('_pensums.json'); const o = valor || {}; return Object.keys(o).map((k) => o[k]); };
+A.listarPensums = async () => {
+  const { valor } = await leerJson('_pensums.json'); const o = Object.assign({}, valor || {});
+  /* En el modo de pruebas los balances reales copiados siguen usando las reformas reales: se leen también de la carpeta real (solo lectura) y las de pruebas tienen prioridad (autora, 06/12/2026) */
+  if (enPruebas()) {
+    try { const real = await CTX.run({ prueba: false }, async () => (await leerJson('_pensums.json')).valor || {}); Object.keys(real).forEach((k) => { if (!o[k]) o[k] = real[k]; }); } catch (e) { /* si no se puede leer la real, quedan solo las de pruebas */ }
+  }
+  return Object.keys(o).map((k) => o[k]);
+};
 function limpiarPensum(p) {
   const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
   const num = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? n : 0; };

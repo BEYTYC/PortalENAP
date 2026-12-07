@@ -733,3 +733,9 @@ La nota mínima de 7,500 para una homologada solo se exige cuando viene de otro 
 
 ### Programas de otras universidades escritos a la antigua (06/12/2026)
 Toda homologada cuyo «Homologada desde» sea un programa que no es de la ENAP (por ejemplo, «Maestría en Gestión del Talento Humano» escrito a mano antes) se lee ahora como «Programa externo a la ENAP», con ese programa como nombre y la universidad vacía. Mientras no se escriba la universidad, el balance queda «Por completar» (no se descarga), sin marca de no válido, y la fila muestra «Editar» para completarla.
+
+### Filtro de estado: una sola opción (06/12/2026)
+En la lista de balances guardados, el filtro «Estado» pasa de casillas múltiples a una lista desplegable donde se elige un solo estado.
+
+### Modo de pruebas: las reformas reales también se ven (06/12/2026)
+Los balances reales que se copian al modo de pruebas pedían su reforma de pénsum en la carpeta de pruebas, donde no existía, y salía «La reforma de pénsum de este balance ya no existe». Ahora, en el modo de pruebas, la lista de reformas incluye también las reales (solo lectura; si hay una con el mismo código en pruebas, manda la de pruebas). No se borra ni se cambia nada de lo real.
