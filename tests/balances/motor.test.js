@@ -514,3 +514,19 @@ test('lo que el SMA trae del Curso Básico (historia pegada al inicio) es una ho
   const l = M.calcular(prog, e).lineas.find(x => x.id === m.id);
   assert.ok(l && l.hom === true && /Curso Básico/.test(l.desde));
 });
+
+test('Curso Básico dentro de la historia (programa del periodo): sale homologado y con nota menor a 7,5 deja el balance por corregir', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat');
+  const f = (i, x, n) => `${i}\t${x.cod}\t${x.nombre}\t${x.cred}\t8\t8\t8\t8\t${n}\t0\t${n}`;
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  e.textos.push(['Programa\tADMINISTRACION Sem: 8', '2012 - 1 - CURSO BASICO DE COMANDO', f(1, m[3], '6,300'), f(2, m[4], '9,000'), '2013 - 1 - ADMINISTRACION', f(1, m[5], '8,000')].join('\n'));
+  const r = M.calcular(prog, e);
+  const ls = r.lineas.filter(l => l.nota);
+  assert.equal(ls.filter(l => l.hom && /Curso Básico/.test(l.desde)).length, 2);
+  assert.equal(ls.filter(l => l.hom).length, 2);
+  assert.equal(r.homBaja.length, 1);
+  assert.equal(r.invalido, true);
+});
