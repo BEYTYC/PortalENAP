@@ -137,7 +137,9 @@ test('agregarManual: condiciones de la homologación (nota mínima 7,500 y Cienc
   const base = { tipo: 'homologada', desde: 'Maestría en Gerencia', cod: 'X1', nombre: 'Y', crd: 2, nota: '7,500', periodo: '2024-1' };
   const e = M.nuevoEstado('mae-oceanografia', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
   assert.equal(M.agregarManual(e, base, 't').ok, true);
-  assert.equal(M.agregarManual(e, Object.assign({}, base, { cod: 'X2', nota: '7,499' }), 't').ok, true);   // menos de 7,500 ya no se rechaza (autora, 07/12/2026)
+  const r = M.agregarManual(e, Object.assign({}, base, { cod: 'X2', nota: '7,499' }), 't');
+  assert.equal(r.ok, false); assert.match(r.error, /7,500/);
+  assert.equal(M.agregarManual(M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't'), Object.assign({}, base, { cod: 'X2', nota: '7,499' }), 't').ok, true);   // Facultad de Administración: no se rechaza (autora, 07/12/2026)
   ['cn-navales', 'cn-infanteria'].forEach((id) => {
     const c = M.nuevoEstado(id, { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
     const q = M.agregarManual(c, base, 't'); assert.equal(q.ok, false); assert.match(q.error, /comisión/);
@@ -428,7 +430,7 @@ test('homologada con menos de 7,5 desde la Especialización en Logística: sigue
   const a = mk('Especialización en Logística'), b = mk('Maestría en Ingeniería Naval');
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
   assert.ok(!a.notasAuto.some(t => /ciclo|propedéutico/i.test(t)));   // no se menciona nada en las observaciones
-  assert.ok(!(b.homBaja || []).length); assert.ok(b.lineas.some(l => l.bajaNota && !l.propBaja)); assert.equal(b.invalido, false); assert.ok(b.promedio != null);
+  assert.ok(!(b.homBaja || []).length); assert.ok(b.lineas.some(l => l.propBaja)); assert.equal(b.invalido, false); assert.ok(b.promedio != null);   // Administración: no bloquea
   assert.ok(/inferior a 7,500/.test(String(b.obsRoja)), String(b.obsRoja));
   assert.ok(/inferior a 7,500/.test(String(a.obsRoja)));
 });
@@ -530,7 +532,6 @@ test('Curso Básico dentro de la historia (programa del periodo): sale homologad
   assert.equal(ls.filter(l => l.hom).length, 2);
   assert.equal(r.homBaja.length, 0);
   assert.equal(r.invalido, false);
-  assert.equal(r.completo, false);
   assert.equal(r.propBaja.length, 1);
 });
 
@@ -544,7 +545,6 @@ test('homologada manual desde la Especialización con menos de 7,5: el balance n
   assert.equal(M.agregarManual(e, { tipo: 'homologada', cod: m[0].cod, nombre: m[0].nombre, crd: m[0].cred, nota: '7,200', periodo: '2023-1', desde: 'Especialización en Gestión Logística', motivo: 'x' }, 't').ok, true);
   const r = M.calcular(prog, e);
   assert.equal(r.propBaja.length, 1);
-  assert.equal(r.completo, false);
   assert.equal(r.invalido, false);
   assert.ok(r.promedio != null);
 });
@@ -557,9 +557,9 @@ test('homologada desde Ciencias Navales con nota menor a 7,5: no es pendiente ni
   const ok = M.agregarManual(e, { tipo: 'homologada', cod: 'CB100', nombre: 'Fundamentos de Matemáticas', crd: 2, nota: '6,140', periodo: '2024-1', desde: 'Ciencias Navales - Oficiales Navales', motivo: 'x' }, 't');
   assert.equal(ok.ok, true);
   const r = M.calcular(prog, e);
-  assert.equal(r.propBaja.length, 0);
   assert.equal(r.homBaja.length, 0);
-  assert.equal(r.lineas.some(l => l.cienciasExenta), true);
+  assert.equal(r.lineas.some(l => l.propBaja), true);
+  assert.equal(r.invalido, false);
 });
 
 test('homologada desde la Especialización en Logística (Maestría): no pide pegar notas del origen aunque esté marcada sinNotas', () => {
@@ -573,4 +573,29 @@ test('homologada desde la Especialización en Logística (Maestría): no pide pe
   const r = M.calcular(prog, e);
   assert.equal(r.sinUni.length, 0);
   assert.equal(r.lineas.filter(l => l.pendTipo).length, 0);
+});
+
+test('fuera de la Facultad de Administración una homologada menor a 7,5 sigue bloqueando el balance', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[2];
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  assert.equal(M.agregarManual(e, { tipo: 'homologada', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', desde: 'Programa externo: Ingeniería X - Universidad Y', motivo: 'x' }, 't').ok, true);
+  e.manuales[0].nota = 7.4;
+  const r = M.calcular(prog, e);
+  assert.equal(r.homBaja.length, 1); assert.equal(r.invalido, true);
+});
+
+test('quitarRegistro: una materia del SMA quitada a mano sale del balance', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-logistica');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Maestria_Gestion_Logistica.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[0];
+  const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarNotas(e, ['Programa\tMAESTRIA GESTION LOGISTICA Sem: 1', '2024 - 1 - MAESTRIA GESTION LOGISTICA 16 COHORTE', `1\t${m.cod}\t${m.nombre}\t${m.cred}\t8\t8\t8\t8\t8,0\t0\t8,0`].join('\n'), 't');
+  const l0 = M.calcular(prog, e).lineas.find(l => l.nota && l.regKey);
+  assert.ok(l0);
+  M.quitarRegistro(e, l0.regKey, 'x', 't');
+  assert.equal(M.calcular(prog, e).lineas.filter(l => l.nota).length, 0);
 });

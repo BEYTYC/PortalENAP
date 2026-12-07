@@ -830,3 +830,7 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 
 ## Especialización en Logística → Maestría no queda pendiente (07/12/2026)
 - Las homologaciones desde la Especialización en Logística (Maestría en Gestión Logística) y desde Ciencias Navales (CCP) ya no piden pegar las notas del programa de origen: no quedan «por completar» por eso, ni al rehacer las homologaciones ni al calcular (autora, 07/12/2026). Antes la regla del 06/12 dejaba pendientes todas las homologadas desde un programa de la ENAP hasta pegar sus notas.
+
+## 7,500 solo se flexibiliza en la Facultad de Administración; «Quitar» en toda homologada (07/12/2026)
+- Programas de la Facultad de Administración (Administración, Administración Marítima, Especialización y Maestría en Logística): una homologada con menos de 7,500 se puede agregar, no bloquea el balance, **no sale en «Pendientes»** y se dice en observaciones («tiene una calificación inferior a 7,500»). En los demás programas rige el 7,500 como antes (se rechaza al agregar y bloquea), salvo lo de Ciencias Navales → CCP.
+- Toda fila «Homologada desde…» lleva «Editar» y «Quitar». «Quitar» en una materia que viene del SMA la saca del balance (`e.excluidos`, con confirmación); la materia puede volver con «Equivalencia» o «Homologación» (autora, 07/12/2026).
