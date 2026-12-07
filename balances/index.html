@@ -849,7 +849,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function unirGrado(g, n) { g = String(g || '').trim(); n = String(n || '').trim(); if (!g) return n; var re = new RegExp('^' + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s|$)', 'i'); return re.test(n) ? n : (g + ' ' + n).trim(); }   // el grado sale una sola vez aunque el nombre ya lo traiga
   function fase() { return S.fs ? S.fs.fase : 'borrador'; }
-  function bloqueado() { return fase() !== 'borrador' && !esAdmin() && !(S.res && (S.res.invalido || S.res.completo === false)); }   // firmado pero por corregir o incompleto: se puede corregir; las firmas se ven de nuevo al corregirlo (autora, 06/12/2026)   // la administradora puede editar aunque esté firmado; las firmas se conservan (autora, 04/12/2026)
+  function bloqueado() { return fase() !== 'borrador' && !esAdmin() && !(S.res && (S.res.invalido || (S.res.sinUni && S.res.sinUni.length))); }   // firmado pero por corregir o con homologaciones por completar: se puede corregir y hay que firmarlo de nuevo (autora, 06/12/2026)   // la administradora puede editar aunque esté firmado; las firmas se conservan (autora, 04/12/2026)
   function puedeEmitir() { return S.res && S.res.completo && S.ver && S.ver.ok && !bloqueos(S.est, S.res).length && !obsPend(S.est, S.res) && !creditosDeMas(S.est, S.res); }
 
   /* Lista de reformas de pénsum: si falla se reintenta, y si sigue fallando se avisa; antes se dejaba vacía en silencio y los balances con reforma decían que «ya no existe» (autora, 05/12/2026) */
@@ -1209,7 +1209,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function aplicarCambio(fn) {
     if (bloqueado()) return;
-    var fs0 = esAdmin() && S.est && S.est.firmas ? M.estadoFirmas(S.est) : null;   // balance ya firmado que edita la administradora
+    var fs0 = esAdmin() && S.est && S.est.firmas && S.res && S.res.completo && !S.res.invalido ? M.estadoFirmas(S.est) : null;   // balance ya firmado que edita la administradora; si estaba por corregir o incompleto, las firmas NO se conservan: hay que firmarlo de nuevo (autora, 06/12/2026)
     fn(); recalcular();
     if (fs0 && (fs0.jefe || fs0.decano)) {   // las firmas vigentes se conservan: solo se actualiza la huella del contenido
       var nh = M.huella(S.est);
