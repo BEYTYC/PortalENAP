@@ -459,7 +459,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return intento(false);
   }
   try { M.setProgramasEnap(PR.lista.reduce(function (a, p) { return a.concat([p.nombre], p.alias || []); }, [])); } catch (e) {}   // para saber qué homologación viene de un programa externo a la ENAP
-  var VER_RESUMEN = 23;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 24;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, nombresPend: info.nombresPend || 0, motivo: info.motivo || '', actualizado: new Date().toISOString() };
@@ -2017,7 +2017,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (l.tipoMan === 'homologada' && l.midMan && !lock) acc += ' <button class="btn sm" data-act="hom-editar" data-id="' + h(l.midMan) + '" title="Indicar de dónde viene la homologación (tipo de homologación)">Editar</button>';
       if ((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
-        '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && l.nota < r.minimo ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
+        '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && (l.nota < r.minimo || l.propBaja) ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
         '<td class="est">' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>';
     });
     // pie de cada bloque con optativas: botón para agregar más

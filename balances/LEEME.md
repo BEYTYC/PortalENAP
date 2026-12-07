@@ -727,3 +727,6 @@ Los balances creados hasta las 8:00 p. m. del 06/12/2026 conservan las equivalen
 
 ### Columna Estado más ancha (06/12/2026)
 En la revisión, la columna Estado pasa del 11 % al 17 % del ancho de la tabla y el texto largo («Aprobada - Homologada desde Curso Básico») se ve completo, en dos renglones si hace falta, en lugar de cortarse con puntos suspensivos.
+
+### La regla de 7,500 solo aplica a otros programas (06/12/2026)
+La nota mínima de 7,500 para una homologada solo se exige cuando viene de otro programa. Si viene de un ciclo propedéutico (de la Especialización en Logística a la Maestría en Gestión Logística, o de Ciencias Navales/Náuticas a los CCP: Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física), con menos de 7,500 el balance sigue válido: la nota sale en rojo y las observaciones dicen que se admite por tratarse de un ciclo propedéutico. Se subió la versión de revisión de los balances guardados (24).

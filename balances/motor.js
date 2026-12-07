@@ -1088,7 +1088,9 @@
     var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && l.tipoMan === undefined && ['codigo', 'equiv1', 'equiv2', 'optativa', 'nombre', 'repetida', 'manual'].indexOf(l.origen) >= 0 && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen || l.progSMA)); };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
-    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
+    /* La regla de 7,500 solo aplica cuando la homologada viene de otro programa. De la Especialización en Logística (a la Maestría en Gestión Logística) y de Ciencias (a los CCP) son ciclos propedéuticos: con menos de 7,500 el balance sigue válido, y la nota sale en rojo con una observación (autora, 06/12/2026). */
+    var propedeutico = function (l) { var o = normTexto(l.progOrigen || l.desde || ''); return (e.programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(o)); };
+    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5 && propedeutico(l)) l.propBaja = true; else if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
     var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
@@ -1160,6 +1162,8 @@
     });
     Array.prototype.unshift.apply(notasAuto, gExt);   // el resumen de homologadas va primero (autora, 06/12/2026)
     Array.prototype.push.apply(notasAuto, gIrr.concat(gCred));
+    var propB = hom.filter(function (l) { return l.propBaja; });   // homologadas de ciclo propedéutico con menos de 7,500: válidas, con la nota en rojo y esta observación (autora, 06/12/2026)
+    if (propB.length) notasAuto.push((propB.length === 1 ? 'La asignatura ' : 'Las asignaturas ') + propB.map(function (l) { return nm(l) + ' (' + fmtNota(l.nota) + ')'; }).join(', ') + (propB.length === 1 ? ' fue homologada' : ' fueron homologadas') + ' con nota inferior a 7,500, lo cual se admite por tratarse de un ciclo propedéutico.');
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }

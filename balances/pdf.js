@@ -227,7 +227,7 @@
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       if (marca && l.nota != null) texto(marca, XM, y, fs, true);
-      texto(l.nota != null ? fmt(l.nota) : (l.actDipl ? 'ACT' : ''), 514.4, y, fs, false, 'center', undefined, l.nota != null && (l.nota < min || l.homBaja) ? ROJO : null);   // ACT: actualizada por el Diplomado, sin nota (autora, 06/12/2026)
+      texto(l.nota != null ? fmt(l.nota) : (l.actDipl ? 'ACT' : ''), 514.4, y, fs, false, 'center', undefined, l.nota != null && (l.nota < min || l.homBaja || l.propBaja) ? ROJO : null);   // ACT: actualizada por el Diplomado, sin nota (autora, 06/12/2026)
       texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
 
