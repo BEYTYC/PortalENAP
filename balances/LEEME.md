@@ -762,3 +762,6 @@ Cuando una homologación necesita el cuadro del Artículo 61 del Reglamento (pre
 
 ### Descargar un balance por corregir (06/12/2026)
 Cuando el balance está «Por corregir», el panel de la derecha muestra el botón «Descargar con aviso «Por corregir»»: el Jefe de Programa descarga el PDF sin firmas ni QR y con la marca POR CORREGIR y el promedio «POR CORREGIR».
+
+### Ver un balance por corregir (06/12/2026)
+La vista previa del PDF (botón Abrir de la lista) también se muestra cuando el balance está «Por corregir»: sin firmas ni QR y con la marca POR CORREGIR. Un balance simplemente incompleto sigue sin vista previa.
