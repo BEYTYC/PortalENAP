@@ -2244,7 +2244,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   function pintarPrevia() {
     var cont = $('#prev'); if (!cont) return;
-    if (!S.res.completo) {
+    if (!S.res.completo && !S.res.invalido) {   // por corregir también se visualiza, sin firmas y con la marca (autora, 06/12/2026)
       var motivo = S.res.avisosNombre ? 'Hay nombres con puntos suspensivos por completar.' : 'Faltan asignaturas por completar.';
       cont.innerHTML = '<div class="card vacío" style="height:100%;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:20px">La vista previa del PDF aparece cuando el balance está completo.<br>' + motivo + '<div style="display:flex;gap:10px"><button class="btn" data-act="atras">Volver</button><button class="btn pri" data-act="ir-revision">Completar el balance</button></div></div>'; return;
     }
