@@ -1920,7 +1920,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (adm) progs.forEach(function (j) { if (opsProg.indexOf(j) < 0) opsProg.push(j); });
     if (fil && S.filtroPrograma && opsProg.indexOf(S.filtroPrograma) < 0) S.filtroPrograma = '';
     if (fil && S.filtroPrograma) guard = guard.filter(function (g) { return g.programaId === S.filtroPrograma; });   // el administrador ve todos los programas, o uno a la vez
-    var nSel = (S.filtroEstados || []).length;
     if (S.filtroEstados && S.filtroEstados.length) guard = guard.filter(function (g) { return S.filtroEstados.indexOf(estadoLista(g)) >= 0; });   // varios estados a la vez (autora, 06/12/2026)
     if (S.busca) guard = guard.filter(coincideBusca);
     var todos = guard.length && guard.every(function (g) { return S.sel[g.key] || noFirmable(g); });
