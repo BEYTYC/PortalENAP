@@ -662,6 +662,7 @@
   var nombresGuardados = {};
   /* Equivalencias recordadas por programa ({ programaId: { CÓDIGO_VIGENTE: {cod, nombre} } }): lo que se cruzó a mano en un balance se aplica solo en los demás del mismo programa (autora, 05/12/2026). */
   var equivRec = {};
+  var EQUIV_REC_HASTA = '2026-12-07T01:00:00';   // 06/12/2026, 8:00 p. m. (hora de Colombia)
   function fijarEquivalencias(o) { equivRec = o && typeof o === 'object' ? o : {}; }
   function fijarNombres(o) { nombresGuardados = o && typeof o === 'object' ? o : {}; }
   function nombreCompleto(prog, cod, nombreSMA) {
@@ -868,7 +869,7 @@
           cand.push({ c: normCode(it.cod), o: 'codigo' });
           var eq = sinEq[normCode(it.cod)] ? null : prog.equivalencias[normCode(it.cod)];
           if (eq) eq.alts.forEach(function (a, i) { cand.push({ c: normCode(a.cod), o: 'equiv' + (i + 1) }); });
-          var rec = !sinEq[normCode(it.cod)] && !(e.sinRec || {})[normCode(it.cod)] ? (equivRec[e.programaId] || {})[normCode(it.cod)] : null;
+          var rec = !sinEq[normCode(it.cod)] && !(e.sinRec || {})[normCode(it.cod)] && String(e.creado || '') < EQUIV_REC_HASTA ? (equivRec[e.programaId] || {})[normCode(it.cod)] : null;   // las equivalencias recordadas solo siguen en los balances creados antes del corte; los nuevos no las traen (autora, 06/12/2026)
           if (rec && rec.cod) cand.push({ c: normCode(rec.cod), o: 'equiv-rec' });
           for (var i = 0; i < cand.length && !reg; i++) {
             if (reservados[cand[i].c]) continue;

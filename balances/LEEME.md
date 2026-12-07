@@ -721,3 +721,6 @@ En «Editar homologación», «Homologada desde» es una lista desplegable de se
 El aviso ya no aparece al abrir el balance. Sale al pulsar «Guardar balance», más corto, y le pregunta al Jefe de Programa: «¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?». Con «Sí, validar y guardar» continúa el guardado; con «Cancelar» no se guarda.
 
 La pregunta de la «Nota importante» va arriba y en grande, con la barra del título en azul claro; la frase de la ayuda y de informar inconsistencias a Estadística va abajo, en gris más claro (06/12/2026).
+
+### Equivalencias recordadas: ya no se traen a los balances nuevos (06/12/2026)
+Los balances creados hasta las 8:00 p. m. del 06/12/2026 conservan las equivalencias que ya tenían aplicadas (las que eligieron los Jefes de Programa). Los balances creados después empiezan sin equivalencias recordadas: cada Jefe elige las suyas, y lo que elige ya no se guarda para los siguientes. Quitar una equivalencia en un balance anterior sigue funcionando.

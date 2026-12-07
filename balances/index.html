@@ -649,7 +649,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     try { var cr0 = creadorDe(S.est); if (!esAdmin() && S.firma && S.firma.grado && S.sesion && S.sesion.nombre && (!cr0 || cr0 === String(S.sesion.nombre).replace(/\s+/g, ' ').trim().toUpperCase())) S.est.jefeGrado = S.firma.grado; } catch (e) {}
     try { recordarElectivas(); } catch (e) {}
     try { recordarNombres(); } catch (e) {}
-    try { recordarEquivalencias(); } catch (e) {}
+    /* ya no se recuerdan equivalencias para los balances siguientes (autora, 06/12/2026) */
     var est = S.est;
     S.guardando = 'guardando'; pintarEstadoGuardado();
     colaGuardado = colaGuardado.then(function () { return Backend.guardar(est); }).then(function () {

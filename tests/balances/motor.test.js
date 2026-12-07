@@ -176,6 +176,21 @@ test('equivalencias recordadas por programa: se aplican solas y «quitar» no vu
   M.fijarEquivalencias({});
 });
 
+test('equivalencias recordadas: los balances creados después del corte (06/12/2026) ya no las traen', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const lista = require('../../balances/programas.js').lista;
+  const meta = lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[3];
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  M.agregarManual(e, { tipo: 'manual', exigeDesde: true, desde: 'Curso Comando', cod: 'CS119', nombre: 'Materia equivalente', crd: m.cred, nota: '8,000', periodo: '2025-1', silencio: true }, 't');
+  M.fijarEquivalencias({ administracion: { [M.normCode(m.cod)]: { cod: 'CS119', nombre: 'x' } } });
+  const fila = () => M.calcular(prog, e).lineas.find(x => x.id === m.id);
+  e.creado = '2026-12-05T10:00:00.000Z'; assert.equal(fila().origen, 'equiv-rec');   // balance anterior: conserva la equivalencia
+  e.creado = '2026-12-08T10:00:00.000Z'; assert.notEqual(fila().origen, 'equiv-rec'); assert.equal(fila().estado, 'falta');   // balance nuevo: no la trae
+  M.fijarEquivalencias({});
+});
+
 test('MOF114: los créditos se pueden editar; al dejarlos en 3 (los del SMA) ya no hay observación y el total pasa a 57', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'mae-oceanografia');
