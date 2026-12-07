@@ -827,3 +827,6 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 
 ## Homologada con menos de 7,500: no bloquea, se dice en observaciones (07/12/2026)
 - Ninguna homologada se rechaza ni deja el balance «por corregir» por tener menos de 7,500: se puede agregar, el balance conserva su promedio y se puede firmar. Sale en «Pendientes» (el balance queda «Por completar», salvo lo de Ciencias Navales → CCP) y en observaciones: «La asignatura homologada X (nota N) tiene una calificación inferior a 7,500.» Solo bloquea la homologación que no se pudo identificar (autora, 07/12/2026).
+
+## Especialización en Logística → Maestría no queda pendiente (07/12/2026)
+- Las homologaciones desde la Especialización en Logística (Maestría en Gestión Logística) y desde Ciencias Navales (CCP) ya no piden pegar las notas del programa de origen: no quedan «por completar» por eso, ni al rehacer las homologaciones ni al calcular (autora, 07/12/2026). Antes la regla del 06/12 dejaba pendientes todas las homologadas desde un programa de la ENAP hasta pegar sus notas.
