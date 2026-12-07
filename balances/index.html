@@ -3186,6 +3186,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function usadaEnBalance(cod, nota) {
     var c = M.normCode(cod); return ((S.res && S.res.lineas) || []).some(function (l) { return l.cod && M.normCode(l.cod) === c && l.nota != null && Math.abs(l.nota - nota) < 0.0005; });
   }
+  /* Lo pegado de otro programa se recuerda mientras el balance esté abierto: al abrir otra equivalencia y elegir el mismo programa salen las mismas asignaturas (autora, 06/12/2026) */
+  function claveOrigen(desde) { return String((S.est && S.est.estudiante && S.est.estudiante.documento) || '').replace(/\D+/g, '') + '|' + String(desde || ''); }
   function procesarOrigen(texto) {
     var m = S.modal; if (!m || m.tipo !== 'manual') return;
     var sma = M.parseSMA(texto), dig = function (x) { return String(x || '').replace(/\D+/g, ''); };
@@ -3195,7 +3197,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var id = sma.identidad;
     if (id.documento && dig(id.documento) !== dig(S.est.estudiante.documento)) { m.origenErr = 'Esa historia es de otra persona (documento ' + id.documento + ').'; m.origen = null; render(); return; }
     regs.sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), 'es'); });
-    m.origen = { programa: id.programa || '', regs: regs, sel: -1 }; render();
+    m.origen = { programa: id.programa || '', regs: regs, sel: -1 };
+    S.origenPeg = S.origenPeg || {}; try { S.origenPeg[claveOrigen(leerManual().desdeSel)] = { programa: m.origen.programa, regs: regs }; } catch (e) { }
+    render();
   }
   /* Nombre del programa en Title Case y con tildes (las bases lo traen en mayúscula y sin tildes) */
   function tituloProg(t) {
@@ -3208,6 +3212,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vOrigen(f) {
     var m = S.modal, o = m.origen, rojo = '#B3261E';
     var nom = f.desdeSel === CURSO_BAS ? 'Curso Básico' : f.desdeSel;
+    var guardado = !o && !m.origenQuitado && S.origenPeg && S.origenPeg[claveOrigen(f.desdeSel)];
+    if (guardado) { o = m.origen = { programa: guardado.programa, regs: guardado.regs, sel: -1 }; }
     if (!o) return '<label class="f"><span class="lbl">Notas de «' + h(nom) + '» (pegue la historia del SMA) <b style="color:#2b5f9e">*</b></span><textarea id="mm-origen-texto" rows="6" placeholder="Pegue aquí la historia académica del SMA de ese programa" style="width:100%;margin-top:4px;font:12px ui-monospace,Consolas,monospace"></textarea></label>' + (m.origenErr ? '<div class="alert bad">' + h(m.origenErr) + '</div>' : '');
     var filas = o.regs.map(function (r, i) {
       var baja = r.nota < 7.5, usada = usadaEnBalance(r.cod, r.nota), lock = baja || usada, on = o.sel === i;
@@ -3535,7 +3541,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (ds.indexOf(EXT_ENAP) === 0) { var rs = ds.slice(EXT_ENAP.length).replace(/^:\s*/, '').split(' - '); fe.desdeSel = EXT_ENAP; fe.extProg = rs[0] || ''; fe.extUni = rs.slice(1).join(' - '); }
       S.modal = { tipo: 'manual', editarId: idh, noIdent: !!mn.noIdent, fila: null, bloque: null, f: fe, err: null }; render();
     }
-    else if (act === 'origen-x') { if (S.modal) { S.modal.origen = null; S.modal.origenErr = null; S.modal.err = null; render(); } }
+    else if (act === 'origen-x') { if (S.modal) { if (S.origenPeg && S.est) delete S.origenPeg[claveOrigen(leerManual().desdeSel)]; S.modal.origen = null; S.modal.origenErr = null; S.modal.err = null; render(); } }
     else if (act === 'origen-sel') { if (S.modal && S.modal.origen) { S.modal.origen.sel = +t.getAttribute('data-i'); S.modal.err = null; render(); } }
     else if (act === 'manual-quitar') { var idm = t.getAttribute('data-id'); aplicarCambio(function () { M.quitarManual(S.est, idm, quien()); }); }
     else if (act === 'elegir') {
