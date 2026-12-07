@@ -794,3 +794,6 @@ Para los estudiantes de los Cursos de Complementación Profesional (Administraci
 - En cada fila de homologación sale un solo «Editar» (antes se repetía hasta tres veces). Si la fila además tiene el nombre cortado por el SMA, el de la homologación se llama «Origen».
 - «Pendientes» cuenta y muestra también las filas aprobadas que aún piden algo: origen de la homologación sin indicar, nota baja o asignatura repetida sin la garantía del Jefe. Las que no dicen de dónde viene ahora tienen su «Editar».
 - El **Curso Comando a Distancia** es un curso de extensión, igual que el Curso Básico: la opción se llama así, el Artículo 61 lo dice, y sale en el resumen de homologadas («proviene del Curso Comando a Distancia a un programa de …») y en las observaciones al Decano. Antes se trataba como una especialización.
+
+### Cuadro de homologación con botones siempre visibles (06/12/2026)
+El cuadro «Homologación» / «Agregar asignatura manualmente» ya no se sale de la pantalla: el cuerpo se desplaza por dentro y «Cancelar» / «Agregar» quedan fijos abajo, también con pantallas bajas.
