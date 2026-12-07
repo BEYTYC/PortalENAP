@@ -467,6 +467,30 @@ module.exports = async function handler(req, res) {
       res.status(200).json({ ok: true, copia }); return;
     }
 
+    if (a === 'reemplazar-certificado') {        /* rehace un certificado ya emitido (mismo código) con el promedio y la fecha del balance vigente; reemplaza, no borra (autora, 06/12/2026) */
+      soloEst();
+      const { codigo, pdf } = body; if (!/^PA-\d{4}-\d{6}$/.test(codigo || '') || typeof pdf !== 'string') throw error('Datos incompletos.', 400);
+      const buf = Buffer.from(pdf, 'base64'); if (buf.length < 1000 || buf.length > 3.5 * 1024 * 1024 || buf.slice(0, 4).toString() !== '%PDF') throw error('PDF inválido.', 400);
+      if (pdfTieneTexto(buf)) throw error(ERR_PDF_TEXTO, 409);
+      const o = datosRegistro(body.datos || {}, false);
+      let reg = null;
+      await mutar('registros.json', () => [], (rs) => {
+        const r = rs.find((x) => x.codigo === codigo); if (!r || r.estado !== 'emitido') throw error('El promedio de ese código no está emitido.', 409);
+        if (o.cedula !== r.cedula || o.programaId !== r.programaId) throw error('Los datos no corresponden al certificado de ese código.', 409);
+        r.promedio = o.promedio; r.fechaBalance = o.fechaBalance; r.periodoTerminacion = o.periodoTerminacion; r.estadoVigencia = o.estadoVigencia; r.rehecho = ahora();
+        reg = Object.assign({}, r);
+      });
+      await escribirBin(`Certificados/${codigo}.pdf`, buf, 'application/pdf');
+      let copia = false;
+      if (reg.copia) {
+        const nombre = String(`${reg.apellidos || ''} ${reg.nombres || ''}`).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'SIN NOMBRE';
+        const r2 = await g(`/users/${encodeURIComponent(DUENO_COPIA)}/drive/root:/${encRuta(reg.copia + '/PROMEDIO - ' + nombre + '.pdf')}:/content?@microsoft.graph.conflictBehavior=replace`, { method: 'PUT', body: buf, headers: { 'Content-Type': 'application/pdf' } });
+        copia = r2.ok;
+        await espejoPortal(reg.copia, 'PROMEDIO - ' + nombre + '.pdf', buf, 'application/pdf').catch((e) => { console.error('Espejo:', e.message); });
+      }
+      res.status(200).json({ ok: true, copia }); return;
+    }
+
     if (a === 'emitir') {                        /* sube el PDF y deja el certificado emitido */
       const { codigo, pdf } = body; if (!/^PA-\d{4}-\d{6}$/.test(codigo || '') || typeof pdf !== 'string') throw error('Datos incompletos.', 400);
       const buf = Buffer.from(pdf, 'base64'); if (buf.length < 1000 || buf.length > 3.5 * 1024 * 1024 || buf.slice(0, 4).toString() !== '%PDF') throw error('PDF inválido.', 400);
