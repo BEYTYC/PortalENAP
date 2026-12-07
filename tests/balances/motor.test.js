@@ -599,3 +599,9 @@ test('quitarRegistro: una materia del SMA quitada a mano sale del balance', () =
   M.quitarRegistro(e, l0.regKey, 'x', 't');
   assert.equal(M.calcular(prog, e).lineas.filter(l => l.nota).length, 0);
 });
+
+test('«completo» no depende de que haya homologaciones malas (condición no invertida)', () => {
+  const src = require('fs').readFileSync(__dirname + '/../../balances/motor.js', 'utf8');
+  assert.ok(/completo: !homBaja\.length && /.test(src));
+  assert.ok(!/!!homBaja/.test(src));
+});
