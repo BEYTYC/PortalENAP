@@ -2039,7 +2039,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
       /* Un solo «Editar» por fila (autora, 06/12/2026): el de la homologación agregada a mano abre todo; el de una del SMA solo dice el origen y, si además hay que completar el nombre, se llama «Origen» */
-      var homManual = l.tipoMan === 'homologada' && l.midMan && !lock, homSMA = !homManual && (l.pendTipo || l.homOverride) && !lock, conNombre = !lock && (l.nombreTruncado || l.credEditable);
+      var homManual = l.tipoMan === 'homologada' && l.midMan && !lock, homSMA = !homManual && (l.pendTipo || l.homOverride || (l.hom && l.regKey)) && !lock, conNombre = !lock && (l.nombreTruncado || l.credEditable);
       if (homManual) acc += ' <button class="btn sm" data-act="hom-editar" data-id="' + h(l.midMan) + '" title="Indicar de dónde viene la homologación (tipo de homologación)">Editar</button>';
       else if (homSMA) acc += ' <button class="btn sm" data-act="hom-editar-fila" data-id="' + h(l.id) + '" title="Falta indicar de dónde viene la homologación: hasta entonces el balance queda por corregir">' + (conNombre ? 'Origen' : 'Editar') + '</button>';
       if (((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) && !homManual) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
