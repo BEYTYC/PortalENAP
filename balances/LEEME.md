@@ -814,3 +814,6 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 
 ## «Editar» en toda homologada (07/12/2026)
 - Toda fila «Homologada desde…» del balance (la del SMA, la agregada a mano, la del Curso Básico, la de otro programa) lleva el botón «Editar» mientras el balance no esté bloqueado. Antes algunas homologadas del SMA, que no tenían nada pendiente, no lo traían (autora, 07/12/2026).
+
+## Homologadas con nota menor a 7,500 siempre son pendientes (07/12/2026)
+- Toda homologada con menos de 7,500 cuenta en «Pendientes» y aparece al filtrar por ellos, también las que no exigen el mínimo (Especialización en Logística → Maestría, Ciencias Navales → CCP): en esas el balance no queda por corregir, solo se muestran como pendientes (autora, 07/12/2026).
