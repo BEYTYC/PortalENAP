@@ -2004,7 +2004,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (l.area !== areaPrev) { areaPrev = l.area; filas += '<tr class="area' + (esBloqueOpt ? ' elec' : '') + '"><td colspan="9">' + h(l.area || (esBloqueOpt ? 'Electivas' : '')) + '</td></tr>'; }
       if (l.kind === 'optvacia') {
         var b = r.bloques.filter(function (x) { return x.id === l.bloque; })[0];
-        filas += '<tr class="sinfranja" style="height:34px">' + celdaAnadir(l) + '<td colspan="8"></td></tr>';
+        filas += '<tr class="sinfranja" style="height:34px">' + celdaAnadir(l) + '<td colspan="7"></td></tr>';
         return;
       }
       var esOpt = l.kind === 'opt';
