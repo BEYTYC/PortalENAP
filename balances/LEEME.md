@@ -759,3 +759,6 @@ Cada facultad guarda en el servidor (`_ajustes.json` → `decanos`) los datos de
 
 ### Un solo cuadro: Artículo 61 y créditos menores (06/12/2026)
 Cuando una homologación necesita el cuadro del Artículo 61 del Reglamento (pregrado a posgrado o Curso Básico) y además la asignatura tiene menos créditos que el plan, el aviso de créditos va dentro de ese mismo cuadro y no sale un segundo cuadro. El aviso de créditos ya no dice que quedará en las observaciones (igual queda en las notas automáticas del PDF).
+
+### Descargar un balance por corregir (06/12/2026)
+Cuando el balance está «Por corregir», el panel de la derecha muestra el botón «Descargar con aviso «Por corregir»»: el Jefe de Programa descarga el PDF sin firmas ni QR y con la marca POR CORREGIR y el promedio «POR CORREGIR».
