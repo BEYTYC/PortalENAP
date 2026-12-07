@@ -733,3 +733,6 @@ La nota mínima de 7,500 para una homologada solo se exige cuando viene de otro 
 
 ### Programas de otras universidades escritos a la antigua (06/12/2026)
 Toda homologada cuyo «Homologada desde» sea un programa que no es de la ENAP (por ejemplo, «Maestría en Gestión del Talento Humano» escrito a mano antes) se lee ahora como «Programa externo a la ENAP», con ese programa como nombre y la universidad vacía. Mientras no se escriba la universidad, el balance queda «Por completar» (no se descarga), sin marca de no válido, y la fila muestra «Editar» para completarla.
+
+### Filtro de estado: una sola opción (06/12/2026)
+En la lista de balances guardados, el filtro «Estado» pasa de casillas múltiples a una lista desplegable donde se elige un solo estado.
