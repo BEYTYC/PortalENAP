@@ -765,3 +765,6 @@ Cuando el balance está «Por corregir», el panel de la derecha muestra el bot�
 
 ### Ver un balance por corregir (06/12/2026)
 La vista previa del PDF (botón Abrir de la lista) también se muestra cuando el balance está «Por corregir»: sin firmas ni QR y con la marca POR CORREGIR. Un balance simplemente incompleto sigue sin vista previa.
+
+### Rehacer certificados (06/12/2026)
+Botón de administradora «Rehacer certificados» (junto a «Regenerar firmados»): para cada balance firmado con certificado emitido, regenera el PDF del balance y rehace el certificado de promedio con el promedio actual y la **misma fecha** en los dos (la del día en que se rehacen, que es la que imprime el balance). Reemplaza los archivos (`reemplazar-balance` y `reemplazar-certificado` en `api/promedios.js`, mismo código del certificado, también la copia de OneDrive); no borra nada antes. Se omiten, con aviso, los balances por corregir, incompletos o sin cédula. Todavía no se rehace solo cuando el promedio de un balance cambia después de emitido: hay que pulsar el botón.
