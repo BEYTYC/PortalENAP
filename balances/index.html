@@ -459,7 +459,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return intento(false);
   }
   try { M.setProgramasEnap(PR.lista.reduce(function (a, p) { return a.concat([p.nombre], p.alias || []); }, [])); } catch (e) {}   // para saber qué homologación viene de un programa externo a la ENAP
-  var VER_RESUMEN = 24;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 25;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, nombresPend: info.nombresPend || 0, motivo: info.motivo || '', actualizado: new Date().toISOString() };
@@ -907,7 +907,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function obsPend(est, res) { if (!est || !est.obsReq) return false; var t = obsTexto(est, res); return !!t && obsOrd(est.obsAprob) !== obsOrd(t); }
   function razonIncompleto(est, x) {   // por qué no está listo: se dice en el aviso, para no tener que adivinar
     var bl = bloqueos(est, x.res);
-    if (x.res.repetidas && x.res.repetidas.length && !(x.res.homBaja && x.res.homBaja.length)) return 'hay asignaturas repetidas (' + x.res.repetidas.slice(0, 3).join(', ') + (x.res.repetidas.length > 3 ? '…' : '') + '): corríjalas para poder descargar';
+    if (x.res.repetidas && x.res.repetidas.length && !(x.res.homBaja && x.res.homBaja.length)) return 'hay asignaturas repetidas (' + x.res.repetidas.slice(0, 3).join(', ') + (x.res.repetidas.length > 3 ? '…' : '') + '): al guardar, el Jefe de Programa debe garantizar que las validó, o corregirlas para poder descargar';
     if (x.res.sinUni && x.res.sinUni.length && !(x.res.homBaja && x.res.homBaja.length) && !(x.res.sinTipo && x.res.sinTipo.length)) return 'falta indicar la universidad de la homologación (' + x.res.sinUni.slice(0, 3).join(', ') + (x.res.sinUni.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.sinTipo && x.res.sinTipo.length && !(x.res.homBaja && x.res.homBaja.length)) return 'falta indicar de dónde viene la homologación (' + x.res.sinTipo.slice(0, 3).join(', ') + (x.res.sinTipo.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance no válido: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
@@ -1143,6 +1143,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function guardarVolver() {
     if (!S.est) return;
+    if (S.res && S.res.repetidasClaves && S.res.repetidasClaves.length && !bloqueado()) {   // asignatura repetida: no avanza sin la garantía del Jefe de Programa (autora, 06/12/2026)
+      pregunta('Asignatura repetida', S.res.repetidas.join(', ') + (S.res.repetidas.length === 1 ? ' se encuentra' : ' se encuentran') + ' más de una vez en el balance.\n\nPara continuar, el Jefe de Programa debe garantizar que validó los contenidos, la intensidad horaria y que la asignatura corresponde al 80 % de la materia.\n\n¿Lo garantiza?', 'Sí, lo garantizo', 'Cancelar', true).then(function (si) { if (si) { M.garantizarRepetidas(S.est, S.res.repetidasClaves, quien()); recalcular(); guardarVolver(); } });
+      return;
+    }
     var e = S.est, ver = false;
     try { ver = !!e.revisarPlan && !bloqueado(); } catch (x) {}
     if (ver && S.vistoReforma !== e) {   // al guardar, el Jefe de Programa confirma que validó las asignaturas (autora, 06/12/2026)
