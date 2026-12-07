@@ -1393,6 +1393,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }).catch(function () { throw new Error('No se pudo generar el balance como imagen no editable. Recargue el Portal (Ctrl+F5) e intente de nuevo.'); });
   }
   function faltaImagenFirmada() { return aviso('Falta la imagen de su firma', 'Cargue la imagen de su firma en «Mi firma» para descargar el PDF con su firma.'); }
+  /* El Jefe de Programa puede descargar un balance por corregir: sale sin firmas ni QR y con la marca POR CORREGIR (autora, 06/12/2026) */
+  function descargarPorCorregir() {
+    if (!S.res || !S.res.invalido) return;
+    var estD = S.est;
+    try {
+      balancePlano(construirPDF(), 'Balance académico').then(function (pl) {
+        bajar(pl.output('blob'), nombreArchivo(estD, null, 'BAL POR CORREGIR'));
+        M.registrar(estD, quien(), 'descargó el PDF', 'por corregir, sin firmas'); guardar();
+      }).catch(function (e) { S.msg = { t: 'bad', x: e.message }; render(); });
+    } catch (e) { S.msg = { t: 'bad', x: e.message }; render(); }
+  }
   function descargarPDF() {
     if (!S.fs || !S.fs.jefe) { S.msg = { t: 'bad', x: 'Firme el balance antes de descargar el PDF.' }; render(); return; }
     if (!puedeEmitir()) return;
@@ -2047,6 +2058,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     // sin avisos: solo el botón para guardar el balance
     var alertas = '<button class="btn pri" data-act="guardar-volver" style="font-size:14px;padding:9px 20px;width:100%"' + (S.guardandoBal ? ' disabled' : '') + '>Guardar balance</button>' +
       (!bloqueado() && S.est.info && !S.est.info.completo && S.est.info.motivo ? '<div style="margin-top:8px;font-size:12px;color:var(--mute);text-align:center">Incompleto: ' + h(S.est.info.motivo) + '</div>' : '') +
+      (S.res && S.res.invalido ? '<button class="btn" data-act="pdf-corregir" style="width:100%;margin-top:8px" title="El PDF sale sin firmas y con la marca POR CORREGIR">Descargar con aviso «Por corregir»</button>' : '') +
       (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
@@ -3653,6 +3665,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'descargar-fila') { var kdf = t.getAttribute('data-k'); avisoDescarga(function () { descargarEnZip(kdf); }); }
     else if (act === 'certificado') avisoDescarga(descargarCertificado);
     else if (act === 'pdf') avisoDescarga(descargarPDF);
+    else if (act === 'pdf-corregir') avisoDescarga(descargarPorCorregir);
     else if (act === 'aviso-desc-ok') { var fnd = DESC_PEND; DESC_PEND = null; S.modal = null; render(); if (fnd) fnd(); }
     else if (act === 'dec-editar') { S.editDecano = true; render(); var i = $('#dec-nombre'); if (i) { i.focus(); i.select(); } }
     else if (act === 'dec-cancelar') { S.editDecano = false; render(); }
