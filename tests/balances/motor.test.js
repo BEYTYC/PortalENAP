@@ -463,3 +463,20 @@ test('asignatura repetida: no es válida hasta que el Jefe garantice; idiomas y 
   assert.equal(M.calcular(prog, mk('Idiomas 2')).invalido, false);
   assert.equal(M.calcular(prog, mk('Investigación Formativa II')).invalido, false);
 });
+
+test('homologaciones viejas: las del Curso Básico se quitan y las de un programa de la ENAP quedan por completar, una sola vez', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'administracion');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Administracion.xlsm'), { type: 'buffer' }), meta);
+  M.setProgramasEnap(require('../../balances/programas.js').lista.reduce((a, p) => a.concat([p.nombre], p.alias || []), []));
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  e.creado = '2026-12-05T10:00:00.000Z';
+  M.agregarManual(e, { tipo: 'homologada', desde: 'Curso Básico', cod: 'ZZ901', nombre: 'Materia Uno', crd: 1, nota: '9,000', periodo: '2024-1', motivo: 'x', silencio: true }, 't');
+  M.agregarManual(e, { tipo: 'homologada', desde: 'Especialización', cod: 'ZZ902', nombre: 'Materia Dos', crd: 1, nota: '9,000', periodo: '2024-1', motivo: 'x', silencio: true }, 't');
+  const r = M.rehacerHomologaciones(e, 'Jefe');
+  assert.equal(r.quitadas.length, 1); assert.equal(r.pendientes.length, 1);
+  assert.equal(e.manuales.length, 1); assert.equal(e.manuales[0].sinNotas, true);
+  assert.equal(M.calcular(prog, e).completo, false);
+  const r2 = M.rehacerHomologaciones(e, 'Jefe'); assert.equal(r2.quitadas.length + r2.pendientes.length, 0);   // una sola vez
+  M.setProgramasEnap([]);
+});

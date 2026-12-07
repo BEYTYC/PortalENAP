@@ -909,7 +909,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function razonIncompleto(est, x) {   // por qué no está listo: se dice en el aviso, para no tener que adivinar
     var bl = bloqueos(est, x.res);
     if (x.res.repetidas && x.res.repetidas.length && !(x.res.homBaja && x.res.homBaja.length)) return 'hay asignaturas repetidas (' + x.res.repetidas.slice(0, 3).join(', ') + (x.res.repetidas.length > 3 ? '…' : '') + '): al guardar, el Jefe de Programa debe garantizar que las validó, o corregirlas para poder descargar';
-    if (x.res.sinUni && x.res.sinUni.length && !(x.res.homBaja && x.res.homBaja.length) && !(x.res.sinTipo && x.res.sinTipo.length)) return 'falta indicar la universidad de la homologación (' + x.res.sinUni.slice(0, 3).join(', ') + (x.res.sinUni.length > 3 ? '…' : '') + '): use «Editar»';
+    if (x.res.sinUni && x.res.sinUni.length && !(x.res.homBaja && x.res.homBaja.length) && !(x.res.sinTipo && x.res.sinTipo.length)) return 'falta completar el origen de la homologación (' + x.res.sinUni.slice(0, 3).join(', ') + (x.res.sinUni.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.sinTipo && x.res.sinTipo.length && !(x.res.homBaja && x.res.homBaja.length)) return 'falta indicar de dónde viene la homologación (' + x.res.sinTipo.slice(0, 3).join(', ') + (x.res.sinTipo.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance por corregir: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
     if (!x.res.faltantes.length && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)
@@ -933,8 +933,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.cargando = true; render();
     return progDe(estado).then(function (prog) { return traerFirmas(estado).then(function () { return prog; }); }).then(function (prog) {   // la firma guardada del Jefe/Decano se trae antes de mostrar el PDF
       S.prog = prog; S.est = estado; S.cargando = false;
+      var rh = M.rehacerHomologaciones(estado, quien());   // homologaciones viejas: se rehacen pegando la historia de origen (autora, 06/12/2026)
       if (estado.firmas && estado.firmas.jefe) S.firmaForm.jefe = { grado: estado.firmas.jefe.grado, nombre: estado.firmas.jefe.nombre, cargo: estado.firmas.jefe.cargo };
       recalcular(); S.vista = irA || 'revision'; S.msg = null; render();
+      if (rh && (rh.quitadas.length || rh.pendientes.length)) aviso('Homologaciones por rehacer', (rh.quitadas.length ? 'Se quitaron ' + rh.quitadas.length + (rh.quitadas.length === 1 ? ' homologación' : ' homologaciones') + ' del Curso Básico: ' + rh.quitadas.slice(0, 6).join(', ') + (rh.quitadas.length > 6 ? '…' : '') + '. Hay que hacerlas de nuevo pegando la historia del SMA.' : '') + (rh.pendientes.length ? (rh.quitadas.length ? '\n\n' : '') + (rh.pendientes.length === 1 ? 'Una homologación de otro programa de la ENAP queda' : rh.pendientes.length + ' homologaciones de otro programa de la ENAP quedan') + ' por completar hasta pegar las notas del programa de origen (botón Editar).' : '') + '\n\nEl balance queda por completar. Los cambios se guardan al pulsar «Guardar balance».');
     }).catch(function (err) { S.cargando = false; S.formErr = [String(err.message || err)]; S.vista = 'inicio'; render(); });
   }
 
