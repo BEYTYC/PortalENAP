@@ -3608,7 +3608,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'optativa') { var bl = S.res.bloques.filter(function (b) { return b.id === t.getAttribute('data-b'); })[0]; S.modal = { tipo: 'optativa', bloque: bl, q: '' }; render(); }
     else if (act === 'manual-rec') { rellenarManual(t.getAttribute('data-c'), true); }
     else if (act === 'manual-abrir') { var mp = S.modal; S.modal = { tipo: 'manual', fila: mp && mp.tipo !== 'optativa' ? mp.fila : null, bloque: mp && mp.tipo === 'optativa' ? mp.bloque : null, f: { tipo: 'manual' }, err: null }; render(); }
-    else if (act === 'hom-abrir') { var mh = S.modal; S.modal = { tipo: 'manual', fila: mh && mh.tipo !== 'optativa' ? mh.fila : null, bloque: mh && mh.tipo === 'optativa' ? mh.bloque : null, f: { tipo: 'homologada' }, soloHom: true, err: null }; render(); }
+    else if (act === 'hom-abrir') { var mh = S.modal, ud = S.ultimoDesde && eligeDeOrigen({ tipo: 'homologada', desdeSel: S.ultimoDesde }) ? S.ultimoDesde : ''; S.modal = { tipo: 'manual', fila: mh && mh.tipo !== 'optativa' ? mh.fila : null, bloque: mh && mh.tipo === 'optativa' ? mh.bloque : null, f: ud ? { tipo: 'homologada', desdeSel: ud, desde: ud } : { tipo: 'homologada' }, soloHom: true, err: null }; render(); }   /* se abre en el último origen elegido (p. ej. Curso Básico), con lo pegado que se recuerda (autora, 06/12/2026) */
     else if (act === 'manual-cerrar') { S.modal = null; render(); }
     else if (act === 'manual-guardar') { guardarManual(); }
     else if (act === 'hom-editar-fila') {   // homologada que viene del SMA: se dice de dónde viene (autora, 06/12/2026)
@@ -3791,7 +3791,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'fe-fondo') { S.firmaEd.fondo = t.checked; procesarFirmaEd(); render(); return; }
     if (t.id === 'mm-nombre' || t.id === 'ef-nombre') { t.value = M.limpiarNombre(t.value); if (t.id === 'mm-nombre' && S.modal && S.modal.tipo === 'manual') S.modal.f = leerManual(); return; }   // sin mayúscula sostenida y con tildes (autora, 05/12/2026)
     if (t.id === 'mm-desde' && t.tagName === 'INPUT') { if (S.modal && S.modal.tipo === 'manual') S.modal.f = leerManual(); return; }   // «Programa en el que se vio» (asignatura dirigida) es texto: no se redibuja al salir del campo, para que el clic en «Guardar» no se pierda
-    if (t.id === 'mm-tipo' || t.id === 'mm-desde') { if (S.modal && S.modal.tipo === 'manual') { S.modal.origen = null; S.modal.origenErr = null; S.modal.f = leerManual(); render(); } return; }
+    if (t.id === 'mm-tipo' || t.id === 'mm-desde') { if (S.modal && S.modal.tipo === 'manual') { S.modal.origen = null; S.modal.origenErr = null; S.modal.f = leerManual(); if (t.id === 'mm-desde' && S.modal.f.desdeSel) S.ultimoDesde = S.modal.f.desdeSel; render(); } return; }
     if (t.id === 'mm-cod') { rellenarManual(t.value, false); return; }
     if (t.getAttribute && t.getAttribute('data-mb') && S.mb) {
       var kmb = t.getAttribute('data-mb'), fmb = t.getAttribute('data-r') ? mbFila(t.getAttribute('data-r')) : null;
