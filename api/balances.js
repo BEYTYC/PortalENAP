@@ -612,26 +612,53 @@ const listaPorPrograma = (grupos) => {
     `<p style="margin:14px 0 4px;font-size:14.5px;color:#0b3d66;font-weight:600">${esc(p)} (${por[p].length})</p><ul style="font-size:14.5px;color:#334155;margin:0 0 6px;padding-left:22px">` +
     por[p].sort((a, b) => a.localeCompare(b, 'es')).map((n) => `<li style="margin:2px 0">${esc(n)}</li>`).join('') + '</ul>').join('');
 };
+/* Decano de cada facultad (autora, 06/12/2026): un Decano siempre está asociado a su correo y el balance no se puede enviar a otro. El Decano encargado (E) es otra persona, con su propio correo.
+   Se guarda en _ajustes.json → decanos[facultad] = { titular: {grado, nombre, correo}, encargado: {...} }. Se registra solo la primera vez que se envía; después solo la administradora lo cambia. En pruebas se puede enviar a cualquiera. */
+const facultadDeProg = (id) => { try { return require('../balances/programas.js').facultadDe(id) || ''; } catch (e) { return ''; } };
+A.decanos = async (s) => { const { valor } = await leerJson('_ajustes.json'); return (valor && valor.decanos) || {}; };
+A.guardarDecanoFac = async (s, facultad, rol, d) => {
+  if (!s.admin) throw error('Solo la administradora puede cambiar los datos del Decano.', 403);
+  const fac = String(facultad || '').trim().slice(0, 60), r = rol === 'encargado' ? 'encargado' : 'titular';
+  const correo = String((d && d.correo) || '').trim().toLowerCase();
+  if (!fac) throw error('Falta la facultad.', 400);
+  if (!correoValido(correo)) throw error('Escriba un correo válido para el Decano.', 400);
+  const dato = { grado: String((d && d.grado) || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 12), nombre: String((d && d.nombre) || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80), correo };
+  if (!dato.nombre) throw error('Escriba el nombre del Decano.', 400);
+  await asegurarCarpeta();
+  await mutar('_ajustes.json', () => ({}), (o) => { o.decanos = o.decanos || {}; o.decanos[fac] = o.decanos[fac] || {}; o.decanos[fac][r] = dato; });
+  return dato;
+};
 A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
   correoDecano = String(correoDecano || '').trim().toLowerCase();
   if (!correoValido(correoDecano)) throw error('Escriba un correo válido para el Decano.', 400);
   if (enPruebas()) correoDecano = s.email;   /* en pruebas la administradora hace de Decano: ve el balance pendiente y lo firma con su cuenta */
   const nom = String(nombreDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
-  const enviados = [], omitidos = [], enviadosKeys = [], grupos = [];
+  const enviados = [], omitidos = [], enviadosKeys = [], grupos = [], nuevos = {};
+  const registro = enPruebas() ? {} : await A.decanos(s);
   await mutar('_indice.json', () => ({}), (idx) => {
-    enviados.length = 0; omitidos.length = 0; enviadosKeys.length = 0; grupos.length = 0;   /* si hay que reintentar por una escritura simultánea, se vuelve a calcular */
+    enviados.length = 0; omitidos.length = 0; enviadosKeys.length = 0; Object.keys(nuevos).forEach((k) => delete nuevos[k]); grupos.length = 0;   /* si hay que reintentar por una escritura simultánea, se vuelve a calcular */
     keys.forEach((k) => {
       const e = idx[k];
       if (!e || !puedeEditar(s, e)) return;
       const nombre = nombreEst(e);
       if (e.fase !== 'firmado') { omitidos.push(`${nombre} (aún no está firmado por el Jefe de Programa)`); return; }
       if (e.dec && e.dec.estado === 'firmado') { omitidos.push(`${nombre} (ya lo firmó el Decano)`); return; }
-      e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nom, enviado: ahora() };
-      if (encargado === true) e.dec.encargado = true;   /* Decano encargado (E): el cargo del balance sale con «(E)» */
+      let nomE = nom, encE = encargado === true;
+      if (!enPruebas()) {
+        const fac = facultadDeProg(e.programaId), reg = registro[fac] || {};
+        if (reg.titular || reg.encargado) {   /* ya hay Decano registrado: solo se envía a su correo */
+          const reg1 = reg.titular && reg.titular.correo === correoDecano ? reg.titular : (reg.encargado && reg.encargado.correo === correoDecano ? reg.encargado : null);
+          if (!reg1) { omitidos.push(`${nombre} (el correo ${correoDecano} no es el del Decano registrado de la Facultad de ${fac}; solo la administradora puede cambiarlo)`); return; }
+          encE = reg1 === reg.encargado; nomE = String(((reg1.grado ? reg1.grado + ' ' : '') + reg1.nombre)).replace(/\s+/g, ' ').trim().toUpperCase();
+        } else if (fac) { nuevos[fac] = nuevos[fac] || {}; nuevos[fac][encE ? 'encargado' : 'titular'] = { grado: '', nombre: nom, correo: correoDecano }; }
+      }
+      e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nomE, enviado: ahora() };
+      if (encE) e.dec.encargado = true;   /* Decano encargado (E): el cargo del balance sale con «(E)» */
       enviados.push(nombre); enviadosKeys.push(k); grupos.push({ prog: NOMBRES_PROGRAMA[e.programaId] || e.programaId || 'Sin programa', nombre });
     });
   });
+  if (Object.keys(nuevos).length) await mutar('_ajustes.json', () => ({}), (o) => { o.decanos = o.decanos || {}; Object.keys(nuevos).forEach((f) => { o.decanos[f] = o.decanos[f] || {}; Object.keys(nuevos[f]).forEach((r) => { if (!o.decanos[f][r]) o.decanos[f][r] = nuevos[f][r]; }); }); });   /* la primera vez se recuerdan los datos del Decano */
   let aviso = '';
   if (enviados.length) {
     const extra = listaPorPrograma(grupos);
