@@ -768,3 +768,6 @@ La vista previa del PDF (botón Abrir de la lista) también se muestra cuando el
 
 ### Rehacer certificados (06/12/2026)
 Botón de administradora «Rehacer certificados» (junto a «Regenerar firmados»): para cada balance firmado con certificado emitido, regenera el PDF del balance y rehace el certificado de promedio con el promedio actual y la **misma fecha** en los dos (la del día en que se rehacen, que es la que imprime el balance). Reemplaza los archivos (`reemplazar-balance` y `reemplazar-certificado` en `api/promedios.js`, mismo código del certificado, también la copia de OneDrive); no borra nada antes. Se omiten, con aviso, los balances por corregir, incompletos o sin cédula. Todavía no se rehace solo cuando el promedio de un balance cambia después de emitido: hay que pulsar el botón.
+
+### Arreglo de la lista (06/12/2026)
+Las filas de la lista mostraban texto suelto («NaN…») por un «+» de más al abrir los botones de cada fila, introducido al mover «Cargar cédula». Corregido.
