@@ -467,9 +467,9 @@
   }
   var NOTA_MIN_SUF = 8, NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // programas de Ciencias Navales: sin homologación, salvo estudiantes de comisión
   /* El Jefe de Programa garantiza que validó contenidos, intensidad horaria y el 80 % de la asignatura repetida: con eso el balance puede avanzar (autora, 06/12/2026) */
-  function garantizarRepetidas(e, claves, quien) {
+  function garantizarRepetidas(e, claves, quien, motivo) {
     e.repGar = e.repGar || {};
-    (claves || []).forEach(function (k) { e.repGar[k] = { t: new Date().toISOString(), quien: quien || '' }; });
+    (claves || []).forEach(function (k) { e.repGar[k] = { t: new Date().toISOString(), quien: quien || '', motivo: String(motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300) }; });
     registrar(e, quien, 'garantizó la validación de asignaturas repetidas', (claves || []).join(', '));
   }
   function agregarManual(e, d, quien) {
@@ -1062,7 +1062,7 @@
     var hd = homoOk.concat(dp.filter(function (l) { return homo.indexOf(l) < 0; }));
     /* Origen de cada asignatura: una frase por origen (autora, 05/12/2026, opción A). El resumen genérico es solo para el Decano. */
     var origen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); if (!d) return ''; return RE_EXTERNOS.test(d) ? 'programas externos a la ENAP' : /curso\s+b[aá]sico/i.test(d) ? 'el Curso Básico' : /curso\s+comando/i.test(d) ? 'el Curso Comando' : /^especializaci[oó]n$/i.test(d) ? 'una especialización' : /^otra\s+maestr[ií]a$/i.test(d) ? 'otra maestría' : /^ccp$/i.test(d) ? 'el CCP' : /^(diplomado|curso)\b/i.test(d) ? 'el ' + d : 'el programa de ' + d; };
-    /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (propedéuticos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
+    /* Grado académico: pregrado 1, especialización 2, maestría 3. El Curso Comando equivale a una especialización. «Menos créditos» y «grado inferior» solo aplican si el origen es de un grado inferior al del programa (previos, p. ej. Especialización → Maestría en Gestión Logística) (autora, 05/12/2026) */
     var rangoDe = function (t) { t = String(t || ''); return /maestr/i.test(t) ? 3 : /especializ|curso\s+comando/i.test(t) ? 2 : 1; };
     var rangoDest = rangoDe(prog && prog.meta && prog.meta.nombre);
     var rangoOrigen = function (l) { var d = String(esCB(l) ? 'Curso Básico' : (l.desde || '')).trim(); return !d || /curso\s+b[aá]sico/i.test(d) || RE_EXTERNOS.test(d) ? 0 : rangoDe(d); };   // sin origen o Curso Básico: no se afirma grado
@@ -1094,9 +1094,9 @@
     var desdeEsp = function (l) { return e.programaId === 'mae-logistica' && l.tipoMan === undefined && ['codigo', 'equiv1', 'equiv2', 'optativa', 'nombre', 'repetida', 'manual'].indexOf(l.origen) >= 0 && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen || l.progSMA)); };
     var hom = lineas.filter(function (l) { return !l.absorbida && !l.dipl && !ccpCiencias(l) && (l.tipoMan === 'homologada' || cb.indexOf(l) >= 0 || desdeEsp(l) || (l.tipoMan === undefined && l.origen === 'manual' && !mismoNombre(l))); });
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
-    /* La regla de 7,500 solo aplica cuando la homologada viene de otro programa. De la Especialización en Logística (a la Maestría en Gestión Logística) y de Ciencias (a los CCP) son ciclos propedéuticos: con menos de 7,500 el balance sigue válido, y la nota sale en rojo con una observación (autora, 06/12/2026). */
-    var propedeutico = function (l) { var o = normTexto(l.progOrigen || l.desde || ''); return (e.programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(o)); };
-    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5 && propedeutico(l)) l.propBaja = true; else if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
+    /* La regla de 7,500 solo aplica cuando la homologada viene de otro programa. De la Especialización en Logística (a la Maestría en Gestión Logística) y de Ciencias (a los CCP) con menos de 7,500 el balance sigue sin problema: la nota sale en rojo y no se escribe nada en las observaciones (autora, 06/12/2026). */
+    var cicloPrevio = function (l) { var o = normTexto(l.progOrigen || l.desde || ''); return (e.programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(o)); };
+    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5 && cicloPrevio(l)) l.propBaja = true; else if ((l.nota != null && l.nota < 7.5) || l.noIdent) l.homBaja = true; });   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
     var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
@@ -1159,7 +1159,8 @@
       var k = normCode(cod) + '|' + normTexto(nombre); if (dicha[k]) return; dicha[k] = true; if (enSerie(nombre)) return;
       var gar = !permitida && !!(e.repGar && e.repGar[k]);   // el Jefe garantizó que validó contenidos, intensidad y 80 % (autora, 06/12/2026)
       if (!permitida && !gar) { repInv.push(nombre); repKeys.push(k); }
-      notasAuto.push('La asignatura ' + (cod ? cod + ' ' : '') + nombre + ' se encuentra ' + (n === 2 ? 'dos veces' : n + ' veces') + ' en el balance' + (gar ? '; el Jefe de Programa garantiza que validó los contenidos, la intensidad horaria y que corresponde al 80 % de la asignatura.' : '.'));
+      var jus = gar ? String((e.repGar[k] || {}).motivo || '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '') : ''; if (jus) jus = jus.charAt(0).toLowerCase() + jus.slice(1);
+      notasAuto.push('La asignatura ' + (cod ? cod + ' ' : '') + nombre + ' se encuentra ' + (n === 2 ? 'dos veces' : n + ' veces') + ' en el balance' + (gar ? '; el Jefe de Programa garantiza que validó los contenidos, la intensidad horaria y que corresponde al 80 % de la asignatura' + (jus ? '; justificación: ' + jus : '') + '.' : '.'));
     };
     var porCod = {};
     vis.forEach(function (l) { var k = normCode(l.cod || ''); if (k) (porCod[k] = porCod[k] || []).push(l); });
@@ -1192,7 +1193,7 @@
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
-      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (homBaja.length || repInv.length || pendTipoL.length) ? null : promedio, homBaja: homBaja, repetidas: repInv, repetidasClaves: repKeys, sinTipo: pendTipoL.map(nm), sinUni: pendUniL.map(nm), invalido: !!(homBaja.length || repInv.length || pendTipoL.length), obsRoja: (homBaja.length || repInv.length || pendTipoL.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ['Por eso este balance no es válido y no se calcula el promedio ponderado.']).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
+      totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (homBaja.length || repInv.length || pendTipoL.length) ? null : promedio, homBaja: homBaja, repetidas: repInv, repetidasClaves: repKeys, sinTipo: pendTipoL.map(nm), sinUni: pendUniL.map(nm), invalido: !!(homBaja.length || repInv.length || pendTipoL.length), obsRoja: (homBaja.length || repInv.length || pendTipoL.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ['Por eso este balance está por corregir y no se calcula el promedio ponderado.']).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: !homBaja.length && !repInv.length && !pendTipoL.length && !pendUniL.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,

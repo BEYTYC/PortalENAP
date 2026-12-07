@@ -307,7 +307,7 @@ test('una materia agregada a mano que sale dos veces en el balance queda dicha e
   assert.equal(r2.invalido, true);          // asignatura repetida: balance no válido, sin promedio y sin descarga (autora, 06/12/2026)
   assert.equal(r2.completo, false);
   assert.equal(r2.promedio, null);
-  assert.match(r2.obsRoja, /se encuentra dos veces en el balance\. Por eso este balance no es válido/);
+  assert.match(r2.obsRoja, /se encuentra dos veces en el balance\. Por eso este balance está por corregir/);
 });
 
 test('homologada desde el mismo programa o desde Ciencias Navales: el motivo va en observaciones, antes de la constancia', () => {
@@ -419,7 +419,7 @@ test('homologada del SMA sin tipo (Administración): balance no válido hasta qu
   assert.match(r.notasAuto.join('\n'), /proviene de Univ X \(Gerencia Estratégica\)/);
 });
 
-test('homologada con menos de 7,5 desde un ciclo propedéutico (Especialización en Logística): sigue válido y la nota sale en rojo, sin observación', () => {
+test('homologada con menos de 7,5 desde la Especialización en Logística: sigue válido y la nota sale en rojo, sin observación', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const lista = require('../../balances/programas.js').lista;
   const meta = lista.find(x => x.id === 'mae-logistica');
@@ -429,7 +429,7 @@ test('homologada con menos de 7,5 desde un ciclo propedéutico (Especialización
     M.agregarManual(e, { tipo: 'homologada', desde, cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', motivo: 'x', silencio: true }, 't'); e.manuales[0].nota = 7.4; return M.calcular(prog, e); };
   const a = mk('Especialización en Logística'), b = mk('Maestría en Ingeniería Naval');
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
-  assert.ok(!a.notasAuto.some(t => /propedéutico/i.test(t)));   // no se menciona el ciclo en las observaciones
+  assert.ok(!a.notasAuto.some(t => /ciclo|propedéutico/i.test(t)));   // no se menciona nada en las observaciones
   assert.ok((b.homBaja || []).length);
 });
 
@@ -458,8 +458,8 @@ test('asignatura repetida: no es válida hasta que el Jefe garantice; idiomas y 
     e.optativas.push({ bloque: bl.id, reg: k1 }); e.optativas.push({ bloque: bl.id, reg: k2 }); return e; };
   const e = mk('Electiva de Prueba'); let r = M.calcular(prog, e);
   assert.equal(r.invalido, true); assert.ok(r.repetidasClaves.length);
-  M.garantizarRepetidas(e, r.repetidasClaves, 'Jefe'); r = M.calcular(prog, e);
-  assert.equal(r.invalido, false); assert.match(r.notasAuto.join('\n'), /garantiza que validó los contenidos, la intensidad horaria y que corresponde al 80 %/);
+  M.garantizarRepetidas(e, r.repetidasClaves, 'Jefe', 'La vio en dos programas con contenidos distintos.'); r = M.calcular(prog, e);
+  assert.equal(r.invalido, false); assert.match(r.notasAuto.join('\n'), /garantiza que validó los contenidos, la intensidad horaria y que corresponde al 80 % de la asignatura; justificación: la vio en dos programas/);
   assert.equal(M.calcular(prog, mk('Idiomas 2')).invalido, false);
   assert.equal(M.calcular(prog, mk('Investigación Formativa II')).invalido, false);
 });

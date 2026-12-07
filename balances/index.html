@@ -259,7 +259,7 @@ table.revtab td.nomv,table.revtab td.nomc{min-width:0!important}
 table.revtab th{white-space:normal;line-height:1.15}
 table.revtab .cell{text-overflow:ellipsis;min-width:0}
 /* por clase y no por posición: en las filas de electivas la celda «Añadir» ocupa dos columnas y la posición cambia (autora, 05/12/2026) */
-table.revtab td.est{white-space:normal}table.revtab td.est,table.revtab th.est{text-align:left!important}table.revtab td.est .chip{display:inline-block;max-width:100%;overflow:visible;text-overflow:clip;vertical-align:middle;white-space:normal;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
+table.revtab td.est{white-space:normal}table.revtab td.est,table.revtab th.est{text-align:left!important}table.revtab td.est .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
 table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
 table.revtab td.acc{white-space:nowrap!important}.chkdipl{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--navy);cursor:pointer;margin-left:6px;vertical-align:middle}.chkdipl input{margin:0}table.revtab td.acc .btn{white-space:nowrap;padding-left:7px;padding-right:7px;margin-left:3px}   /* todo en una sola línea: los botones no bajan y el estado se recorta con puntos suspensivos */
 table.revtab tr.area td{text-align:center!important}
@@ -459,7 +459,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return intento(false);
   }
   try { M.setProgramasEnap(PR.lista.reduce(function (a, p) { return a.concat([p.nombre], p.alias || []); }, [])); } catch (e) {}   // para saber qué homologación viene de un programa externo a la ENAP
-  var VER_RESUMEN = 25;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
+  var VER_RESUMEN = 26;   // si cambian las reglas, sube este número: los balances guardados con otra versión se revisan solos
   function resumen(e) {
     var fs = M.estadoFirmas(e), info = e.info || {};
     return { v: VER_RESUMEN, key: claveEstado(e), programaId: e.programaId, pensumId: e.pensumId || '', estudiante: e.estudiante, fase: fs.fase, firmadoJefe: (e.firmas && e.firmas.jefe && fs.fase === 'firmado') ? e.firmas.jefe.fecha : '', completo: info.completo, pendientes: info.pendientes, nombresPend: info.nombresPend || 0, motivo: info.motivo || '', actualizado: new Date().toISOString() };
@@ -770,7 +770,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function vDialogo() {
     var d = S.dialogo;
-    return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd"' + (d.importante ? ' style="background:#dbe8f7;border-bottom:1px solid #bfd3ec"' : '') + '><b' + (d.importante ? ' style="color:#0f3a6b"' : '') + '>' + h(d.titulo) + '</b></div>' +
+    return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd" style="background:#dbe8f7;border-bottom:1px solid #bfd3ec"><b style="color:#0f3a6b">' + h(d.titulo) + '</b></div>' +
       (d.importante ? '<div style="padding:18px 18px 6px;font-size:16px;font-weight:700;line-height:1.4;color:#0f2b4d">' + h(d.importante.pregunta) + '</div><div style="padding:6px 18px 16px;font-size:12px;line-height:1.45;color:#8a96a6">' + h(d.importante.ayuda) + '</div>' :
       '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div>') +
       (d.campo ? '<div style="padding:0 18px 12px"><input id="dialogo-campo" inputmode="numeric" autocomplete="off" value="' + h(d.campo.valor || '') + '" placeholder="' + h(d.campo.ph || '') + '" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;letter-spacing:.5px">' + (d.campo.error ? '<div style="color:var(--bad,#b3261e);font-size:11.5px;margin-top:4px">' + h(d.campo.error) + '</div>' : '') + '</div>' : '') +
@@ -842,7 +842,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.fs = M.estadoFirmas(S.est);
     var bl = bloqueos(S.est, S.res);
     var op = obsPend(S.est, S.res);
-    S.est.info = { motivo: S.res.invalido ? 'balance no válido' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + ((S.res.repetidas && S.res.repetidas.length) || 0) + ((S.res.sinTipo && S.res.sinTipo.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
+    S.est.info = { motivo: S.res.invalido ? 'balance por corregir' : undefined, completo: !!(S.res.completo && S.ver.ok && !bl.length && !op && !creditosDeMas(S.est, S.res)), obsPend: op || undefined, pendientes: S.res.faltantes.length + ((S.res.homBaja && S.res.homBaja.length) || 0) + ((S.res.repetidas && S.res.repetidas.length) || 0) + ((S.res.sinTipo && S.res.sinTipo.length) || 0) + (S.res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(S.est, S.res) ? 1 : 0), nombresPend: S.res.avisosNombre || 0 };
     S.est.info.motivo = S.est.info.completo ? '' : razonIncompleto(S.est, { res: S.res, ver: S.ver });
     if (S.res.duplicadosFisica && S.res.duplicadosFisica.length && !bloqueado() && !S.modal) S.modal = { tipo: 'fisica', d: S.res.duplicadosFisica[0] };   // Física repetida en el mismo periodo: se le pregunta al jefe
   }
@@ -894,7 +894,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var res = M.calcular(prog, est), ver = M.verificarEstudiante(res.sma, est.estudiante), fs = M.estadoFirmas(est);
       var bl = bloqueos(est, res);
       var op = obsPend(est, res);
-      est.info = { motivo: res.invalido ? 'balance no válido' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + ((res.repetidas && res.repetidas.length) || 0) + ((res.sinTipo && res.sinTipo.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
+      est.info = { motivo: res.invalido ? 'balance por corregir' : undefined, completo: !!(res.completo && ver.ok && !bl.length && !op && !creditosDeMas(est, res)), obsPend: op || undefined, pendientes: res.faltantes.length + ((res.homBaja && res.homBaja.length) || 0) + ((res.repetidas && res.repetidas.length) || 0) + ((res.sinTipo && res.sinTipo.length) || 0) + (res.avisosNombre || 0) + bl.length + (op ? 1 : 0) + (creditosDeMas(est, res) ? 1 : 0), nombresPend: res.avisosNombre || 0 };
       est.info.motivo = est.info.completo ? '' : razonIncompleto(est, { res: res, ver: ver });
       return traerFirmas(est).then(function () { return { est: est, prog: prog, res: res, ver: ver, fs: fs, ok: !!(res.completo && ver.ok && !bl.length && !op) }; });
     });
@@ -910,7 +910,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (x.res.repetidas && x.res.repetidas.length && !(x.res.homBaja && x.res.homBaja.length)) return 'hay asignaturas repetidas (' + x.res.repetidas.slice(0, 3).join(', ') + (x.res.repetidas.length > 3 ? '…' : '') + '): al guardar, el Jefe de Programa debe garantizar que las validó, o corregirlas para poder descargar';
     if (x.res.sinUni && x.res.sinUni.length && !(x.res.homBaja && x.res.homBaja.length) && !(x.res.sinTipo && x.res.sinTipo.length)) return 'falta indicar la universidad de la homologación (' + x.res.sinUni.slice(0, 3).join(', ') + (x.res.sinUni.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.sinTipo && x.res.sinTipo.length && !(x.res.homBaja && x.res.homBaja.length)) return 'falta indicar de dónde viene la homologación (' + x.res.sinTipo.slice(0, 3).join(', ') + (x.res.sinTipo.length > 3 ? '…' : '') + '): use «Editar»';
-    if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance no válido: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
+    if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance por corregir: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
     if (!x.res.faltantes.length && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)
       var cortados = x.res.lineas.filter(function (l) { return l.nombreTruncado; }).slice(0, 3).map(function (l) { return l.nombreVig || l.nombre; }).join(', ');
       return 'deben completarse ' + x.res.avisosNombre + (x.res.avisosNombre === 1 ? ' nombre cortado' : ' nombres cortados') + ' por el SMA' + (cortados ? ' (' + cortados + (x.res.avisosNombre > 3 ? '…' : '') + ')' : '') + ': use «Editar» en esas materias';
@@ -1144,7 +1144,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function guardarVolver() {
     if (!S.est) return;
     if (S.res && S.res.repetidasClaves && S.res.repetidasClaves.length && !bloqueado()) {   // asignatura repetida: no avanza sin la garantía del Jefe de Programa (autora, 06/12/2026)
-      pregunta('Asignatura repetida', S.res.repetidas.join(', ') + (S.res.repetidas.length === 1 ? ' se encuentra' : ' se encuentran') + ' más de una vez en el balance.\n\nPara continuar, el Jefe de Programa debe garantizar que validó los contenidos, la intensidad horaria y que la asignatura corresponde al 80 % de la materia.\n\n¿Lo garantiza?', 'Sí, lo garantizo', 'Cancelar', true).then(function (si) { if (si) { M.garantizarRepetidas(S.est, S.res.repetidasClaves, quien()); recalcular(); guardarVolver(); } });
+      var pr2 = pregunta('Asignatura repetida', S.res.repetidas.join(', ') + (S.res.repetidas.length === 1 ? ' se encuentra' : ' se encuentran') + ' más de una vez en el balance.\n\nPara continuar, el Jefe de Programa debe garantizar que validó los contenidos, la intensidad horaria y que la asignatura corresponde al 80 % de la materia, y justificar la repetición.', 'Sí, lo garantizo', 'Cancelar', true);
+      S.dialogo.form = { campos: [{ k: 'just', etq: 'Justificación de la repetición', ph: 'Ej.: el estudiante la vio en dos programas con contenidos distintos' }], vals: {}, error: '' }; render();
+      pr2.then(function (v) { if (!v) return; var jt = String(v.just || '').trim(); if (jt.length < 10) { aviso('Falta la justificación', 'Escriba por qué se repite la asignatura (mínimo una frase corta) para poder guardar.'); return; } M.garantizarRepetidas(S.est, S.res.repetidasClaves, quien(), jt); recalcular(); guardarVolver(); });
       return;
     }
     var e = S.est, ver = false;
@@ -1946,10 +1948,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function origenCorto(l) {
     var d = String(l.desde || l.progOrigen || '').replace(/\s+/g, ' ').trim();
     if (!d) return '';
-    if (/curso\s+b[aá]sico/i.test(d)) return 'Básico';
-    if (/programas?\s+externos?/i.test(d)) return 'Programa externo';
-    if (/^especializaci[oó]n\b/i.test(d)) return 'Especialización';
-    return d.charAt(0).toUpperCase() + d.slice(1);
+    if (/curso\s+b[aá]sico/i.test(d)) d = 'Curso Básico';
+    else if (/programas?\s+externos?\s+a\s+la\s+enap/i.test(d)) { var pr = d.replace(/^[^:]*:\s*/, '').split(' - ')[0].trim(); d = /:/.test(d) && pr ? pr : 'Programa externo a la ENAP'; }
+    var art = /^(de|del|la|las|los|el|en|y|a|al|para|por|con|e|o|u)$/i;   // Título con mayúscula inicial, salvo los artículos y conectores (autora, 06/12/2026)
+    return d.split(' ').map(function (w, k) { if (/^[A-ZÁÉÍÓÚÑ]{2,5}$/.test(w)) return w; var m = w.toLowerCase(); return k > 0 && art.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1); }).join(' ');
   }
   function chipEstado(l) {
     if (l.absorbida) return '<span class="chip mute">Incluido en la materia anterior</span>';
@@ -2018,7 +2020,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equiv.</button>' + chkDipl(l);
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
-      if ((l.pendTipo || l.homOverride) && !lock) acc += ' <button class="btn sm" data-act="hom-editar-fila" data-id="' + h(l.id) + '" title="Falta indicar de dónde viene la homologación: hasta entonces el balance no es válido">Editar</button>';
+      if ((l.pendTipo || l.homOverride) && !lock) acc += ' <button class="btn sm" data-act="hom-editar-fila" data-id="' + h(l.id) + '" title="Falta indicar de dónde viene la homologación: hasta entonces el balance queda por corregir">Editar</button>';
       if (l.tipoMan === 'homologada' && l.midMan && !lock) acc += ' <button class="btn sm" data-act="hom-editar" data-id="' + h(l.midMan) + '" title="Indicar de dónde viene la homologación (tipo de homologación)">Editar</button>';
       if ((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
@@ -2044,7 +2046,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col style="width:17.5%"><col style="width:6.5%"><col style="width:17.5%"><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:17%"><col style="width:21%"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:7%"><col style="width:17%"><col style="width:7%"><col style="width:17%"><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:26%"><col style="width:12%"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +

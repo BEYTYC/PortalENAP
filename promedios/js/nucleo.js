@@ -194,7 +194,7 @@
     }
     var cr = /TOTAL\s+CR[ÉE]DITOS\s+APROBADOS[^\d]{0,12}(\d{1,3})\b/i.exec(t); r.creditosImpresos = cr ? parseInt(cr[1], 10) : null;
     var pm = /PROMEDIO\s+PONDERADO\s+ACUMULADO[^\d]{0,12}(\d{1,2}[.,]\d{1,3})/i.exec(t); r.promedioImpreso = pm ? parseFloat(pm[1].replace(',', '.')) : null;
-    r.noValido = /PROMEDIO\s+PONDERADO\s+ACUMULADO[\s\S]{0,25}NO\s+V[ÁA]LIDO/i.test(t);   // el balance salió «NO VÁLIDO» (repetida, homologada que no cumple, sin tipo de homologación): no hay promedio que certificar (autora, 06/12/2026)
+    r.noValido = /PROMEDIO\s+PONDERADO\s+ACUMULADO[\s\S]{0,25}(?:NO\s+V[ÁA]LIDO|POR\s+CORREGIR)/i.test(t);   // el balance salió «POR CORREGIR» (repetida, homologada que no cumple, sin tipo de homologación): no hay promedio que certificar (autora, 06/12/2026)
     r.filas = filasDelBalance(t);
     var calc = promedioPonderado(r.filas); r.promedioCalculado = calc ? calc.promedio : null; r.creditosCalculados = calc ? calc.creditos : null;
     return r;
