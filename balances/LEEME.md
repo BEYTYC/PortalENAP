@@ -753,3 +753,6 @@ Al abrir un balance creado antes del despliegue del 06/12/2026 (una sola vez por
 
 ### Balance firmado que queda por corregir (06/12/2026)
 Si un balance ya firmado queda «Por corregir» o con homologaciones por completar (por ejemplo, al rehacer homologaciones), se puede editar aunque esté firmado, y al corregirlo hay que **firmarlo de nuevo**: las firmas anteriores no se conservan, ni siquiera cuando edita la administradora. Mientras esté incompleto, el PDF sale sin firmas ni QR.
+
+### Decano asociado a su correo (06/12/2026)
+Cada facultad guarda en el servidor (`_ajustes.json` → `decanos`) los datos de su Decano titular y, aparte, del Decano encargado (E), cada uno con su correo. La primera vez que se envía un balance, el Portal recuerda esos datos; después **el balance solo se envía al correo registrado**: si se escribe otro, el servidor no lo envía y lo dice. Los campos del cuadro «Enviar al Decano» salen bloqueados para el Jefe de Programa; solo la administradora los cambia (botón de datos del Decano). Si el Decano es un encargado se marca la casilla «Es Decano encargado (E)» y se usan sus propios datos y correo. En el modo de pruebas se puede enviar a cualquiera (llega a la cuenta de la administradora, como antes).

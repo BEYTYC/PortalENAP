@@ -473,6 +473,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (GAS) return srvAuth('obtenerDecano');
       try { return Promise.resolve(localStorage.getItem('balance.decano') || ''); } catch (e) { return Promise.resolve(''); }
     },
+    decanos: function () { return GAS ? srvAuth('decanos') : Promise.resolve({}); },
+    guardarDecanoFac: function (fac, rol, d) { return GAS ? srvAuth('guardarDecanoFac', fac, rol, d) : Promise.resolve(d); },
     guardarDecano: function (nombre) {
       if (GAS) return srvAuth('guardarDecano', nombre);
       try { localStorage.setItem('balance.decano', nombre); } catch (e) {}
@@ -2214,7 +2216,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     document.addEventListener('contextmenu', function (ev) { if (enPrev(ev)) ev.preventDefault(); });
     document.addEventListener('dragstart', function (ev) { if (enPrev(ev)) ev.preventDefault(); });
     document.addEventListener('copy', function (ev) { if (enPrev(ev)) { ev.preventDefault(); try { ev.clipboardData.setData('text/plain', ''); } catch (e) {} } });
-    document.addEventListener('keydown', function (ev) {
+    document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.id === 'ed-enc' && S.modal && S.modal.tipo === 'enviarDecano') { var m = S.modal; m.encargado = !!ev.target.checked; aplicarRegDecano(m); render(); }
+  });
+  document.addEventListener('keydown', function (ev) {
       if (!enPrev(ev)) return;
       var k = String(ev.key || '').toLowerCase();
       if ((ev.ctrlKey || ev.metaKey) && (k === 'p' || k === 's' || k === 'c' || k === 'u')) { ev.preventDefault(); ev.stopPropagation(); }
@@ -2313,16 +2318,26 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line)"><span style="font-size:12px;color:var(--mute)">' + (m.cargando ? '' : (m.filas || []).length + (m.filas.length === 1 ? ' persona' : ' personas') + ' · los cambios valen desde su próximo ingreso (hasta 5 minutos)') + '</span><span style="display:flex;gap:8px"><button class="btn pri" data-act="cuentas-cancelar" style="' + bt + '">Cancelar</button><button class="btn pri" data-act="cuentas-guardar" style="' + bt + '"' + (m.cargando || m.guardando ? ' disabled' : '') + '>' + (m.guardando ? 'Guardando…' : 'Guardar cambios') + '</button></span></div></div></div>' + ed;
   }
   function vEnviarDecano() {
-    var m = S.modal;
+    var m = S.modal, rg = regDecano(m), fijo = !esAdmin() && !!(m.encargado ? rg.encargado : rg.titular), bloq = fijo ? ' disabled' : '';
     return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(520px,96vw)"><div class="hd"><div><b>' + (m.soloGuardar ? 'Datos del Decano' : 'Enviar al Decano para su firma') + '</b><div style="color:var(--mute);font-size:11px">' + (m.soloGuardar ? 'Se guardan para los próximos balances de esta facultad; puede editarlos cuando quiera.' : m.keys.length + (m.keys.length === 1 ? ' balance' : ' balances') + '. El Decano recibe un correo y firma con su cuenta en el Portal; a usted le llega un correo cuando firme.') + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">' +
-      '<div style="display:grid;grid-template-columns:130px 1fr;gap:10px"><label class="f"><span class="lbl" style="white-space:nowrap">Grado</span><input id="ed-grado" list="lista-grados" autocomplete="off" value="' + h(m.grado) + '" placeholder="Opcional" title="Opcional: CN, CC, DO…" style="margin-top:4px"></label>' +
-      '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre" value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
-      '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo" type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
+      '<div style="display:grid;grid-template-columns:130px 1fr;gap:10px"><label class="f"><span class="lbl" style="white-space:nowrap">Grado</span><input id="ed-grado"' + bloq + ' list="lista-grados" autocomplete="off" value="' + h(m.grado) + '" placeholder="Opcional" title="Opcional: CN, CC, DO…" style="margin-top:4px"></label>' +
+      '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre"' + bloq + ' value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
+      '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo"' + bloq + ' type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
       '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer"><input id="ed-enc" type="checkbox"' + (m.encargado ? ' checked' : '') + '> Es Decano encargado (E)</label>' +
-      '<div style="font-size:11px;color:var(--mute)">El grado y el nombre salen en el balance bajo la firma del Decano.' + (m.encargado ? ' El cargo saldrá como «Decano Facultad de ' + h(PR.facultadDe(m.prog) || 'la Facultad') + ' (E)».' : '') + '</div>' +
+      '<div style="font-size:11px;color:var(--mute)">' + (fijo ? 'Estos son los datos registrados del ' + (m.encargado ? 'Decano encargado' : 'Decano') + ' de la facultad: el balance solo se envía a su correo. Solo la administradora puede cambiarlos.' : (rg.titular || rg.encargado ? 'Si el Decano es otra persona (encargado), marque la casilla y escriba sus datos.' : 'La primera vez que se envía, el Portal recuerda los datos del Decano de esta facultad.')) + ' El grado y el nombre salen en el balance bajo la firma del Decano.' + (m.encargado ? ' El cargo saldrá como «Decano Facultad de ' + h(PR.facultadDe(m.prog) || 'la Facultad') + ' (E)».' : '') + '</div>' +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="ed-cancelar">Cancelar</button>' + (m.todosPend && !m.soloGuardar ? '<button class="btn" data-act="ed-marcar"' + (m.enviando ? ' disabled' : '') + ' title="Solo cambia el cargo; el Decano no recibe otro correo">Solo actualizar el cargo (sin correo)</button>' : '') + '<button class="btn pri" data-act="ed-enviar"' + (m.enviando || m.hayFirmados ? ' disabled' : '') + '>' + (m.enviando ? 'Enviando…' : (m.soloGuardar ? 'Guardar' : 'Enviar')) + '</button></div></div></div>';
+  }
+  /* Datos del Decano guardados en el servidor, por facultad: titular y encargado, cada uno con su correo (autora, 06/12/2026) */
+  function regDecano(m) { var r = (S.decanosReg || {})[PR.facultadDe(m.prog) || ''] || {}; return { titular: r.titular || null, encargado: r.encargado || null }; }
+  function aplicarRegDecano(m) {
+    var r = regDecano(m), d = m.encargado ? r.encargado : r.titular;
+    if (d) { m.nombre = d.nombre || ''; m.grado = d.grado || ''; m.correo = d.correo || ''; }
+    else if (r.titular || r.encargado) { m.nombre = ''; m.grado = ''; m.correo = ''; }
+  }
+  function cargarRegistroDecanos() {
+    Backend.decanos().then(function (r) { S.decanosReg = r || {}; var m = S.modal; if (m && m.tipo === 'enviarDecano') { aplicarRegDecano(m); render(); } }).catch(function () { });
   }
   function enviarDecano() {
     var m = S.modal, correo = ($('#ed-correo') || {}).value || '', nombre = ($('#ed-nombre') || {}).value || '', grado = ($('#ed-grado') || {}).value || '';
@@ -2331,7 +2346,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!m.nombre) { m.err = 'Escriba el nombre del Decano.'; render(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.correo)) { m.err = 'Escriba un correo válido.'; render(); return; }
     guardarDecInfo(m.prog, { grado: m.grado.toUpperCase(), nombre: m.nombre.toUpperCase(), correo: m.correo, encargado: m.encargado });
-    if (m.soloGuardar) { S.modal = null; render(); return; }
+    if (m.soloGuardar) {
+      if (esAdmin() && PR.facultadDe(m.prog)) { m.enviando = true; render(); Backend.guardarDecanoFac(PR.facultadDe(m.prog), m.encargado ? 'encargado' : 'titular', { grado: m.grado, nombre: m.nombre, correo: m.correo }).then(function () { S.decanosReg = S.decanosReg || {}; var f = PR.facultadDe(m.prog); S.decanosReg[f] = S.decanosReg[f] || {}; S.decanosReg[f][m.encargado ? 'encargado' : 'titular'] = { grado: m.grado.toUpperCase(), nombre: m.nombre.toUpperCase(), correo: m.correo }; S.modal = null; render(); }).catch(function (err) { m.enviando = false; m.err = err.message; render(); }); return; }
+      S.modal = null; render(); return;
+    }
     m.err = null; m.enviando = true; render();
     var completo = unirGrado(m.grado, m.nombre).replace(/\s+/g, ' ').toUpperCase();
     Backend.enviarADecano(m.keys, m.correo, completo, m.encargado).then(function (r) {
@@ -3361,9 +3379,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var g0 = S.guardados.filter(function (z) { return z.key === ks[0]; })[0], dd = decInfo(g0 && g0.programaId) || {};
       var todosPend = ks.every(function (k) { var z = S.guardados.filter(function (y) { return y.key === k; })[0]; return z && z.dec && (z.dec.estado === 'pendiente' || (esAdmin() && z.dec.estado === 'firmado')); });
       var hayFirmados = ks.some(function (k) { var z = S.guardados.filter(function (y) { return y.key === k; })[0]; return z && z.dec && z.dec.estado === 'firmado'; });
-      S.modal = { tipo: 'enviarDecano', hayFirmados: hayFirmados, todosPend: todosPend, keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', encargado: !!dd.encargado, err: null, enviando: false }; render(); return;
+      S.modal = { tipo: 'enviarDecano', hayFirmados: hayFirmados, todosPend: todosPend, keys: ks, prog: g0 && g0.programaId, correo: dd.correo || '', nombre: dd.nombre || '', grado: dd.grado || '', encargado: !!dd.encargado, err: null, enviando: false }; render(); cargarRegistroDecanos(); return;
     }
-    if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', encargado: !!di0.encargado, err: null, enviando: false }; render(); return; }
+    if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', encargado: !!di0.encargado, err: null, enviando: false }; render(); cargarRegistroDecanos(); return; }
     if (act === 'pruebas-copiar') { copiarReales(); return; }
     if (act === 'quitar-firmas-admin') { quitarFirmasAdmin(); return; }
     if (act === 'pruebas-borrar') { eliminarTodos(); return; }
