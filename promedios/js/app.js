@@ -136,7 +136,7 @@
     var pb = N.parseBalance(bal.texto), pc = N.parseCedula(ced.texto), escaneado = !!(ced.escaneado || bal.escaneado);
     var motivos = [], motCed = [], lp = listaProgramas(), fac = facultadDelJefe(), prog = (fac && N.programaEnFacultad(pb.programaTexto, lp, fac)) || N.programaDe(pb.programaTexto, lp);
     var d = { cedula: pc.numero || pc.numeroLinea || '', lugar: '', programaId: prog ? prog.id : '', programa: prog ? prog.nombre : N.limpiarPrograma(pb.programaTexto), sigla: prog ? prog.sigla : '', nivel: prog ? prog.nivel : 'pregrado', facultad: prog ? prog.facultad : '',
-      promedio: pb.promedioImpreso != null ? pb.promedioImpreso : pb.promedioCalculado, periodoTerminacion: pb.periodoTerminacion, diplomado: pb.diplomado, fechaBalance: pb.fechaElaboracion ? aISO(pb.fechaElaboracion) : '', apellidos: '', nombres: '' };
+      promedio: pb.noValido ? null : (pb.promedioImpreso != null ? pb.promedioImpreso : pb.promedioCalculado), periodoTerminacion: pb.periodoTerminacion, diplomado: pb.diplomado, fechaBalance: pb.fechaElaboracion ? aISO(pb.fechaElaboracion) : '', apellidos: '', nombres: '' };
     var rep = pb.nombreCompleto ? N.repartirNombre(pb.nombreCompleto, pc.apellidos, pc.nombres) : null;
     if (rep) { d.apellidos = rep.apellidos; d.nombres = rep.nombres; }
     var nombre = (d.apellidos + ' ' + d.nombres).trim() || N.mayus(pb.nombreCompleto) || '(sin nombre leído)';
@@ -156,6 +156,7 @@
     var faltan = [];
     if (!d.cedula) faltan.push('cédula'); if (!d.apellidos) faltan.push('nombre'); if (d.promedio == null) faltan.push('promedio'); if (!d.periodoTerminacion) faltan.push('periodo de terminación'); if (!d.fechaBalance) faltan.push('fecha de elaboración');
     if (!prog) faltan.push('programa'); else { if (!prog.facultad) faltan.push('facultad de ' + prog.sigla + ' (complétela en Ajustes)'); }
+    if (pb.noValido) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Balance no válido'; salida.nota = ''; salida.motivo = 'El balance está marcado NO VÁLIDO: el Jefe de Programa debe corregirlo en el Portal de Balances y generarlo de nuevo antes de certificar el promedio.'; return salida; }
     var faltanBal = faltan.filter(function (x) { return x !== 'cédula'; });   /* sin número de cédula, solo la persona que carga lo puede completar; lo demás es del balance */
     if (faltanBal.length) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Estadística validará'; salida.nota = ''; salida.motivo = 'No se identificó: ' + faltan.join(', ') + '.'; return salida; }
 

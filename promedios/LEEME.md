@@ -25,3 +25,6 @@ Carpeta Promedios Académicos (05/12/2026): los tres archivos de cada estudiante
 Carpeta Promedios Académicos (05/12/2026): las carpetas de 2026-2 ya copiadas se movieron a su carpeta de programa y el certificado pasó a llamarse PROMEDIO - …; «Regenerar firmados» corrige la ruta guardada de esas copias.
 
 Espejo en B.D Grados (05/12/2026): además de Promedios Académicos, cada archivo copiado (certificado, cédula, balance y balances regenerados) se escribe desde el servidor en `<OneDrive de Estadística>/Estadística/Bases de Datos/B.D Grados - Balances Académicos/<año>/<año-periodo> Portal/<programa>/<estudiante>/`, con el computador apagado. Usuario y ruta se pueden cambiar con `BALANCES_ESPEJO_USUARIO` y `BALANCES_ESPEJO_RUTA` en Vercel; si falla se guarda `espejoError` en el registro y no se detiene nada.
+
+### Balance «NO VÁLIDO» no se certifica (06/12/2026)
+Si el balance cargado trae el promedio como «NO VÁLIDO» (asignatura repetida, homologada que no cumple, o sin tipo de homologación), el Portal no toma ningún promedio: la solicitud pasa a revisión con el motivo «El balance está marcado NO VÁLIDO: el Jefe de Programa debe corregirlo en el Portal de Balances y generarlo de nuevo antes de certificar el promedio», y el certificado no se emite.
