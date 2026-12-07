@@ -332,13 +332,13 @@
       }
       negro(x0, TS + 96.2, x1, TS + 96.9);
       texto(((f1 && f1.nombre) || '').toUpperCase(), cx, TS + 106.5, 7.6, true, 'center', x1 - x0 + 20);
-      var cg = (f1 && f1.cargo) || '', prg = (f1 && f1.programa) || '', ancho = x1 - x0 + 40;
+      var cg = (f1 && f1.cargo) || '', prg = String((f1 && f1.programa) || '').replace(/\s+de\s+Infanter[ií]a\s+de\s+Marina$/i, ' de IM'), ancho = x1 - x0 + 40;   // «…para Oficiales de IM»: más corto (autora, 06/12/2026)
       if (prg) {                                  // “Jefe de Programa Oceanografía Física”: en una línea si cabe, si no en dos
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7.6);
-        if (doc.getTextWidth(cg + ' ' + prg) <= ancho) texto(cg + ' ' + prg, cx, TS + 115.7, 7.6, false, 'center', ancho);
+        if (doc.getTextWidth(cg + ' ' + prg) <= x1 - x0) texto(cg + ' ' + prg, cx, TS + 115.7, 7.6, false, 'center', ancho);
         else { texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho); texto(prg, cx, TS + 123.9, 7.6, false, 'center', ancho); }
       } else texto(cg, cx, TS + 115.7, 7.6, false, 'center', ancho);
-      var yFin = (prg && doc.getTextWidth(cg + ' ' + prg) > ancho) ? TS + 123.9 : TS + 115.7;
+      var yFin = (prg && doc.getTextWidth(cg + ' ' + prg) > x1 - x0) ? TS + 123.9 : TS + 115.7;
       if (f1 && f1.img && f1.fecha) {             // fecha y hora de la firma digital, debajo del cargo
         var fd = new Date(f1.fecha), ft = '';
         try { ft = fd.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); } catch (err) { ft = String(f1.fecha); }
@@ -386,7 +386,7 @@
 
   /* Lugar de la firma: centro horizontal (cx), borde superior (top, desde el inicio del cuadro de firmas) y ancho (w), en puntos.
      Sin posición guardada va donde la plantilla la pone: abajo y centrada sobre la línea de firma. */
-  var QR_DER = 574.9, QR_CX = (LEFT + RIGHT) / 2, FIRMA_BASE = { jefe: { cx: 190.0, bw: 137.1 }, decano: { cx: 422.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 65.8;   // la cola de la “g” baja hasta el nombre
+  var QR_DER = 574.9, QR_CX = (LEFT + RIGHT) / 2, FIRMA_BASE = { jefe: { cx: 190.0, bw: 137.1 }, decano: { cx: 422.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 54.6;   // la firma termina sobre la línea y no pisa el nombre (autora, 06/12/2026)
   function geometriaFirma(rol, w0, h0, pos) {
     var b = FIRMA_BASE[rol], ratio = w0 && h0 ? h0 / w0 : null, w, h;
     if (ratio) { var k = Math.min(b.bw / w0, FIRMA_ALTO / h0); w = w0 * k; h = h0 * k; } else { w = b.bw; h = FIRMA_ALTO; ratio = h / w; }
