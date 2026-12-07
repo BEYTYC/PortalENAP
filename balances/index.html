@@ -770,8 +770,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function vDialogo() {
     var d = S.dialogo;
-    return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd"><b>' + h(d.titulo) + '</b></div>' +
-      '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div>' +
+    return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd"' + (d.importante ? ' style="background:#dbe8f7;border-bottom:1px solid #bfd3ec"' : '') + '><b' + (d.importante ? ' style="color:#0f3a6b"' : '') + '>' + h(d.titulo) + '</b></div>' +
+      (d.importante ? '<div style="padding:18px 18px 6px;font-size:16px;font-weight:700;line-height:1.4;color:#0f2b4d">' + h(d.importante.pregunta) + '</div><div style="padding:6px 18px 16px;font-size:12px;line-height:1.45;color:#8a96a6">' + h(d.importante.ayuda) + '</div>' :
+      '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div>') +
       (d.campo ? '<div style="padding:0 18px 12px"><input id="dialogo-campo" inputmode="numeric" autocomplete="off" value="' + h(d.campo.valor || '') + '" placeholder="' + h(d.campo.ph || '') + '" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;letter-spacing:.5px">' + (d.campo.error ? '<div style="color:var(--bad,#b3261e);font-size:11.5px;margin-top:4px">' + h(d.campo.error) + '</div>' : '') + '</div>' : '') +
       (d.form ? '<div style="padding:0 18px 12px;display:flex;flex-direction:column;gap:10px">' + d.form.campos.map(function (c) { return '<label class="f"><span class="lbl">' + h(c.etq) + ' <b style="color:#2b5f9e">*</b></span><input class="dlg-f" data-k="' + c.k + '" autocomplete="off" value="' + h((d.form.vals || {})[c.k] || '') + '" placeholder="' + h(c.ph || '') + '" style="margin-top:4px;width:100%"></label>'; }).join('') + '<div style="font-size:11px;color:var(--mute)">* Campo obligatorio</div>' + (d.form.error ? '<div class="alert bad" style="margin:0">' + h(d.form.error) + '</div>' : '') + '</div>' : '') +
       '<div style="padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end">' +
@@ -1144,7 +1145,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var e = S.est, ver = false;
     try { ver = !!e.revisarPlan && !bloqueado(); } catch (x) {}
     if (ver && S.vistoReforma !== e) {   // al guardar, el Jefe de Programa confirma que validó las asignaturas (autora, 06/12/2026)
-      pregunta('Nota importante', 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.\n\n¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?', 'Sí, validar y guardar', 'Cancelar', true).then(function (si) { if (si) { S.vistoReforma = e; guardarVolver(); } });
+      var pv = pregunta('Nota importante', '', 'Sí, validar y guardar', 'Cancelar', true); S.dialogo.importante = { pregunta: '¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?', ayuda: 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.' }; render();
+      pv.then(function (si) { if (si) { S.vistoReforma = e; guardarVolver(); } });
       return;
     }
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)

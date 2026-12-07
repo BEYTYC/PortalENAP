@@ -719,3 +719,5 @@ En «Editar homologación», «Homologada desde» es una lista desplegable de se
 
 ### La «Nota importante» sale al guardar (06/12/2026)
 El aviso ya no aparece al abrir el balance. Sale al pulsar «Guardar balance», más corto, y le pregunta al Jefe de Programa: «¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?». Con «Sí, validar y guardar» continúa el guardado; con «Cancelar» no se guarda.
+
+La pregunta de la «Nota importante» va arriba y en grande, con la barra del título en azul claro; la frase de la ayuda y de informar inconsistencias a Estadística va abajo, en gris más claro (06/12/2026).
