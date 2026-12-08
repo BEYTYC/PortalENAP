@@ -940,7 +940,7 @@ function limpiarPensum(p) {
   const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
   const num = (v) => { const n = Number(v); return isFinite(n) && n >= 0 ? n : 0; };
   if (!/^[a-z0-9-]{3,80}$/.test(String(p.id))) throw error('Identificador de pénsum no válido.', 400);
-  if (!txt(p.programaId, 60) || !txt(p.nombre, 80)) throw error('Faltan el programa o el nombre de la reforma.', 400);
+  if (!txt(p.programaId, 60) || !txt(p.nombre, 80)) throw error('Faltan el programa o el nombre del plan de estudios.', 400);
   if (!Array.isArray(p.items) || !p.items.length || p.items.length > 250) throw error('El pénsum debe tener entre 1 y 250 filas.', 400);
   return {
     id: String(p.id), programaId: txt(p.programaId, 60), nombre: txt(p.nombre, 80),

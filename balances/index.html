@@ -591,7 +591,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function fin() { enCurso = Math.max(0, enCurso - 1); if (largo) { nSinSalir = Math.max(0, nSinSalir - 1); if (!nSinSalir) window.onbeforeunload = null; } if (!enCurso) indicador().classList.remove('on'); }
     return Promise.resolve(p).then(function (v) { fin(); return v; }, function (e) { fin(); throw e; });
   }
-  var TEXTO_BACKEND = { pendientesDecano: 'Buscando balances por firmar', enviarADecano: 'Enviando al Decano', firmarDecano: 'Firmando como Decano', miFirma: 'Cargando su firma', guardarCedula: 'Guardando la cédula', cedulaDe: 'Cargando la cédula', quitarCedula: 'Quitando la cédula', marcarPromedio: 'Registrando el promedio', guardarFirma: 'Guardando su firma', borrarFirma: 'Quitando su firma', firmasDe: 'Cargando firmas', guardar: 'Guardando balance', guardarDecano: 'Guardando nombre del Decano', decano: 'Cargando', borrar: 'Eliminando balance', listar: 'Cargando balances', cargar: 'Abriendo balance', excel: 'Leyendo el pénsum', sesion: 'Cargando', pensums: 'Cargando', guardarPensum: 'Guardando la reforma del pénsum', eliminarPensum: 'Eliminando la reforma del pénsum' };
+  var TEXTO_BACKEND = { pendientesDecano: 'Buscando balances por firmar', enviarADecano: 'Enviando al Decano', firmarDecano: 'Firmando como Decano', miFirma: 'Cargando su firma', guardarCedula: 'Guardando la cédula', cedulaDe: 'Cargando la cédula', quitarCedula: 'Quitando la cédula', marcarPromedio: 'Registrando el promedio', guardarFirma: 'Guardando su firma', borrarFirma: 'Quitando su firma', firmasDe: 'Cargando firmas', guardar: 'Guardando balance', guardarDecano: 'Guardando nombre del Decano', decano: 'Cargando', borrar: 'Eliminando balance', listar: 'Cargando balances', cargar: 'Abriendo balance', excel: 'Leyendo el pénsum', sesion: 'Cargando', pensums: 'Cargando', guardarPensum: 'Guardando el plan de estudios', eliminarPensum: 'Eliminando el plan de estudios' };
   Object.keys(Backend).forEach(function (k) { var f = Backend[k]; Backend[k] = function () { return ocupar(TEXTO_BACKEND[k], f.apply(Backend, arguments)); }; });
 
   /* ───── utilidades ───── */
@@ -860,7 +860,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function cargarPensums() {
     S.pensumsFallo = false;
     return Backend.pensums().catch(function () { return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return Backend.pensums(); }); })
-      .then(function (l) { S.pensums = l || []; })
+      .then(function (l) { S.pensums = (l || []).map(function (p) { p.nombre = String(p.nombre || '').replace(/^reforma(\s+p[eé]nsum)?\b/i, 'Plan de Estudios'); return p; }); })
       .catch(function () { S.pensums = S.pensums || []; S.pensumsFallo = true; });
   }
   /* Pénsum de un balance: el vigente (Excel del programa) o una reforma creada por el Jefe de Programa. */
@@ -878,7 +878,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return LE.cargarPrograma(meta, './', null).then(function (base) {
       if (!est.pensumId) { var ov = vigenteEd(est.programaId); if (ov) return derivarPrograma(base, ov); if (meta.vigenteNombre) base.pensumNombre = meta.vigenteNombre; return base; }
       var rf = reformaPorId(est.pensumId);
-      if (!rf) throw new Error(S.pensumsFallo ? 'No se pudieron cargar las reformas de pénsum. Recargue la página (Ctrl + F5) e intente de nuevo.' : 'La reforma de pénsum de este balance («' + est.pensumId + '», ' + M.titulo(String((est.estudiante && (est.estudiante.apellidos + ' ' + est.estudiante.nombres)) || '').trim()) + ') ya no existe.');
+      if (!rf) throw new Error(S.pensumsFallo ? 'No se pudieron cargar los planes de estudios. Recargue la página (Ctrl + F5) e intente de nuevo.' : 'El plan de estudios de este balance («' + est.pensumId + '», ' + M.titulo(String((est.estudiante && (est.estudiante.apellidos + ' ' + est.estudiante.nombres)) || '').trim()) + ') ya no existe.');
       return derivarPrograma(base, rf);
     });
   }
@@ -1412,7 +1412,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.ajusteSucio = {};
     return Promise.all(ks.map(function (k) { return Backend.guardarAjusteFirmas(s[k].pid, s[k].rol, s[k].a); })).catch(function (err) { S.ajusteSucio = s; throw new Error('No se guardó el ajuste de las firmas: ' + err.message); });
   }
-  function tituloPensumTabla() { var n = String((S.prog && S.prog.pensumNombre) || '').replace(/\b(reforma|p[eé]nsum)\b/gi, ' ').replace(/\s+/g, ' ').trim(); return !n || /^vigente$/i.test(n) ? 'Pénsum vigente' : 'Pénsum ' + n; }
+  function tituloPensumTabla() { var n = String((S.prog && S.prog.pensumNombre) || '').replace(/\b(reforma|plan de estudios|p[eé]nsum)\b/gi, ' ').replace(/\s+/g, ' ').trim(); return !n || /^vigente$/i.test(n) ? 'Pénsum vigente' : 'Pénsum ' + n; }
   function selloFirma(iso) {                      // 08/10/2026 05:55 p. m. (hora de Colombia)
     var d = new Date(iso); if (isNaN(d)) return null;
     var p = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
@@ -1877,11 +1877,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vSelPensum() {   // pénsum + botones, en la misma fila que el programa (la fila la arma vInicio)
     var f = S.form;
     var lblP = '<label class="f" style="flex:1 1 170px;min-width:150px"><span class="lbl">Pénsum</span>';
-    if (!f.programaId || !PR.porId(f.programaId)) return lblP + '<select disabled style="margin-top:4px"><option>Elija primero el programa…</option></select></label><button class="btn sm" disabled title="Elija primero el programa">+ Nueva reforma</button>';
+    if (!f.programaId || !PR.porId(f.programaId)) return lblP + '<select disabled style="margin-top:4px"><option>Elija primero el programa…</option></select></label><button class="btn sm" disabled title="Elija primero el programa">+ Nuevo plan de estudios</button>';
     var rs = reformasDe(f.programaId), act = f.pensumId && reformaPorId(f.pensumId);
     return lblP + '<select id="f-pensumId" style="margin-top:4px"><option value="">' + h(nombreVigente(f.programaId)) + '</option>' +
       rs.map(function (r) { return '<option value="' + h(r.id) + '"' + (f.pensumId === r.id ? ' selected' : '') + '>' + h(r.nombre) + '</option>'; }).join('') + '</select></label>' +
-      '<button class="btn sm" data-act="pensum-nuevo" title="Crear otra versión del pénsum para estudiantes antiguos">+ Nueva reforma</button>' +
+      '<button class="btn sm" data-act="pensum-nuevo" title="Crear otra versión del pénsum para estudiantes antiguos">+ Nuevo plan de estudios</button>' +
       (act ? '<button class="btn sm" data-act="pensum-editar">Editar</button><button class="btn sm" data-act="pensum-eliminar">Eliminar</button>'
         : '<button class="btn sm" data-act="pensum-editar-vigente" title="Corregir códigos, nombres y créditos del pénsum vigente">Editar vigente</button>' + (vigenteEd(f.programaId) ? '<button class="btn sm" data-act="pensum-restablecer" title="Volver al pénsum original del Excel">Restablecer</button>' : ''));
   }
@@ -1889,7 +1889,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* ───── editor de reformas de pénsum ───── */
   var NPE = 0;
   function nuevoIdPe(pref) { NPE++; return pref + Date.now().toString(36) + NPE; }
-  function slug(t) { return M.normTexto(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'reforma'; }
+  function slug(t) { return M.normTexto(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'plan-de-estudios'; }
   function abrirEditorPensum(rf, vigente) {
     var meta = PR.porId(S.form.programaId);
     S.modal = { tipo: 'pensum', programaId: meta.id, err: null, cargando: !rf, id: rf ? rf.id : null, nombre: rf ? rf.nombre : '', items: rf ? JSON.parse(JSON.stringify(rf.items)) : [] };
@@ -1909,13 +1909,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (it.kind === 'slot') return '<tr style="background:#F6F1E0"><td>' + ce(i, 'area', it.area, 'Área') + '</td><td><span class="chip mute">Electiva fija</span></td><td>' + ce(i, 'nombre', it.nombre, 'Nombre de la electiva') + '</td><td>' + ce(i, 'cred', it.cred, 'Créd.', true) + '</td><td>' + x + '</td></tr>';
       return '<tr><td>' + ce(i, 'area', it.area, 'Área') + '</td><td>' + ce(i, 'cod', it.cod, 'Código') + '</td><td>' + ce(i, 'nombre', it.nombre, 'Nombre de la asignatura') + '</td><td>' + ce(i, 'cred', it.cred, 'Créd.', true) + '</td><td>' + x + '</td></tr>';
     }).join('');
-    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(1020px,96vw)"><div class="hd"><div><b>' + (m.vigente ? 'Editar el pénsum vigente' : m.id ? 'Editar reforma del pénsum' : 'Agregar nueva reforma del pénsum') + '</b><div style="color:var(--mute);font-size:11px">' + h(meta.nombre) + ' · ' + (m.vigente ? 'los cambios aplican a todos los balances nuevos de este programa; «Restablecer» devuelve el pénsum del Excel.' : m.id ? 'los cambios aplican a los balances que usen esta reforma.' : 'se parte del pénsum vigente: agregue, quite o cambie las asignaturas que haga falta.') + '</div></div></div>' +
-      '<div style="padding:12px 18px 0"><label class="f" style="max-width:420px"><span class="lbl">Nombre de la reforma</span><input id="pe-nombre" value="' + h(m.nombre) + '"' + (m.vigente ? ' readonly' : '') + ' placeholder="Ej.: Reforma Pénsum 2023" style="margin-top:4px"></label></div>' +
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(1020px,96vw)"><div class="hd"><div><b>' + (m.vigente ? 'Editar el pénsum vigente' : m.id ? 'Editar plan de estudios' : 'Agregar nuevo plan de estudios') + '</b><div style="color:var(--mute);font-size:11px">' + h(meta.nombre) + ' · ' + (m.vigente ? 'los cambios aplican a todos los balances nuevos de este programa; «Restablecer» devuelve el pénsum del Excel.' : m.id ? 'los cambios aplican a los balances que usen este plan de estudios.' : 'se parte del pénsum vigente: agregue, quite o cambie las asignaturas que haga falta.') + '</div></div></div>' +
+      '<div style="padding:12px 18px 0"><label class="f" style="max-width:420px"><span class="lbl">Nombre del plan de estudios</span><input id="pe-nombre" value="' + h(m.nombre) + '"' + (m.vigente ? ' readonly' : '') + ' placeholder="Ej.: Plan de Estudios 2023-1" style="margin-top:4px"></label></div>' +
       '<div class="bd" style="padding:10px 18px">' + (m.cargando ? '<div class="vacío">Leyendo el pénsum vigente…</div>' :
         '<table style="width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed"><colgroup><col style="width:17%"><col style="width:15%"><col><col style="width:9%"><col style="width:52px"></colgroup><thead><tr style="text-align:left;font-size:11px;color:var(--mute)"><th>Área</th><th>Código</th><th>Asignatura</th><th>Créd.</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" data-act="pe-add-mat">+ Asignatura</button><button class="btn sm" data-act="pe-add-slot">+ Electiva fija</button><button class="btn sm" data-act="pe-add-bloque">+ Bloque de optativas / electivas</button></div>') + '</div>' +
       (m.err ? '<div class="alert bad" style="margin:0 18px">' + m.err.map(h).join('<br>') + '</div>' : '') +
-      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><span id="pe-total" style="margin-right:auto;align-self:center;font-size:12px;color:var(--mute)">' + (m.cargando ? '' : '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(m.items)) + '</span><button class="btn" data-act="pe-cancelar">Cancelar</button><button class="btn pri" data-act="pe-guardar"' + (m.cargando ? ' disabled' : '') + '>Guardar reforma</button></div></div></div>';
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><span id="pe-total" style="margin-right:auto;align-self:center;font-size:12px;color:var(--mute)">' + (m.cargando ? '' : '<b style="color:var(--navy)">Total del plan de estudios:</b> ' + textoTotalPensum(m.items)) + '</span><button class="btn" data-act="pe-cancelar">Cancelar</button><button class="btn pri" data-act="pe-guardar"' + (m.cargando ? ' disabled' : '') + '>Guardar reforma</button></div></div></div>';
   }
   function totalCredPensum(items) {
     var t = 0, n = 0;
@@ -1934,7 +1934,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function validarPensum(m) {
     var err = [], nom = String(m.nombre || '').replace(/\s+/g, ' ').trim(), cods = {}, hay = false;
-    if (!nom) err.push('Escriba el nombre de la reforma.');
+    if (!nom) err.push('Escriba el nombre del plan de estudios.');
     else if (!m.vigente && /^vigente$/i.test(nom) || reformasDe(m.programaId).some(function (r) { return r.id !== m.id && r.nombre.toLowerCase() === nom.toLowerCase(); })) err.push('Ya existe un pénsum con ese nombre en este programa.');
     m.items.forEach(function (it, i) {
       var n = i + 1;
@@ -1966,7 +1966,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     Backend.guardarPensum(rf).then(function (g) {
       S.pensums = (S.pensums || []).filter(function (p) { return p.id !== rf.id; }).concat([g || rf]);
       if (!esVigenteEd(rf)) S.form.pensumId = rf.id; S.modal = null; render();
-    }).catch(function (e) { if (S.modal) { S.modal.err = ['No se pudo guardar la reforma: ' + e.message]; renderPensum(false); } });
+    }).catch(function (e) { if (S.modal) { S.modal.err = ['No se pudo guardar el plan de estudios: ' + e.message]; renderPensum(false); } });
   }
 
 
@@ -3677,8 +3677,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'pensum-eliminar') {
       var rf1 = reformaPorId(S.form.pensumId); if (!rf1) return;
       var enUso = S.guardados.filter(function (g) { return g.pensumId === rf1.id; }).length;
-      if (enUso) { aviso('No se puede eliminar', 'Hay ' + enUso + (enUso === 1 ? ' balance guardado' : ' balances guardados') + ' con la reforma “' + rf1.nombre + '”. Elimínelos primero.'); return; }
-      pregunta('Eliminar reforma', 'Se eliminará la reforma “' + rf1.nombre + '”. No se puede deshacer.', 'Eliminar').then(function (si) {
+      if (enUso) { aviso('No se puede eliminar', 'Hay ' + enUso + (enUso === 1 ? ' balance guardado' : ' balances guardados') + ' con el plan de estudios “' + rf1.nombre + '”. Elimínelos primero.'); return; }
+      pregunta('Eliminar plan de estudios', 'Se eliminará el plan de estudios “' + rf1.nombre + '”. No se puede deshacer.', 'Eliminar').then(function (si) {
         if (!si) return;
         Backend.eliminarPensum(rf1.id).then(function () { S.pensums = S.pensums.filter(function (p) { return p.id !== rf1.id; }); S.form.pensumId = ''; render(); }).catch(function (e) { aviso('No se pudo eliminar', e.message); });
       });
@@ -3970,7 +3970,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   });
   document.addEventListener('input', function (ev) {
     var t = ev.target;
-    if (t.hasAttribute && t.hasAttribute('data-pe')) { S.modal.items[+t.getAttribute('data-i')][t.getAttribute('data-pe')] = t.value; var tt = document.getElementById('pe-total'); if (tt) tt.innerHTML = '<b style="color:var(--navy)">Total de la reforma:</b> ' + textoTotalPensum(S.modal.items); return; }
+    if (t.hasAttribute && t.hasAttribute('data-pe')) { S.modal.items[+t.getAttribute('data-i')][t.getAttribute('data-pe')] = t.value; var tt = document.getElementById('pe-total'); if (tt) tt.innerHTML = '<b style="color:var(--navy)">Total del plan de estudios:</b> ' + textoTotalPensum(S.modal.items); return; }
     if (t.id === 'cuentas-q') { S.modal.q = t.value; var pq = t.selectionStart; render(); var qq = $('#cuentas-q'); if (qq) { qq.focus(); qq.setSelectionRange(pq, pq); } return; }
     if (t.hasAttribute && t.hasAttribute('data-ce')) { S.modal.filas[+t.getAttribute('data-ce')].email = t.value; return; }
     if (t.id === 'fe-grado') { S.firmaEd.grado = t.value.toUpperCase(); var nm = document.querySelector('.fenom b'); if (nm) nm.textContent = unirGrado(S.firmaEd.grado, datosFirmante().nombre).toUpperCase(); return; }
