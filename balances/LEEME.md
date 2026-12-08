@@ -839,3 +839,9 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 
 ## Cursos de Comando (07/12/2026)
 - En «Homologada desde», el origen «Curso Comando a Distancia» (y todo lo que diga «Curso Comando», «Curso de Comando» o «Especialización en Política y Estrategia Marítima») se llama ahora **Cursos de Comando**; los balances ya guardados con el nombre anterior lo muestran con el nuevo. El **Curso Básico de Comando** no cambia. Sigue tratándose como curso de extensión, igual que el Curso Básico.
+
+### Nota mínima 7,500 en homologadas (08/12/2026)
+Rige en todos los programas, incluida la Facultad de Administración. No se exige solo en dos casos de ciclo previo: Ciencias Navales → complementaciones (Administración, Administración Marítima, Electrónica, Naval, Oceanografía Física) y Especialización en Logística → Maestría en Gestión Logística. Cualquier otro origen (Cursos de Comando, otro pregrado, otra especialización o maestría, programa externo) con menos de 7,500 se rechaza al agregar y, si ya está, bloquea el balance.
+
+### Acceso (08/12/2026)
+«Generación de Balances y Promedios» y «Generación de Promedios Académicos» quedan abiertos a toda cuenta @enap.edu.co (menú, `api/balances.js` y `api/promedios.js`).

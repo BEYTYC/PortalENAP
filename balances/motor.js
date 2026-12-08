@@ -474,8 +474,6 @@
     var o = normTexto(desde || '');
     return (programaId === 'mae-logistica' && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(o)) || (CCP_DEST.indexOf(programaId) >= 0 && /CIENCIAS/.test(o));
   }
-  /* Facultad de Administración: en estos programas una homologada con menos de 7,500 no se rechaza ni bloquea el balance, solo se dice en observaciones; en los demás programas rige el 7,500 (autora, 07/12/2026) */
-  var PROG_ADMIN = ['administracion', 'administracion-maritima', 'esp-logistica', 'mae-logistica'];
   var NOTA_MIN_SUF = 8, NOTA_MIN_HOMOL = 7.5, PROG_SIN_HOMOL = ['cn-navales', 'cn-infanteria'];   // programas de Ciencias Navales: sin homologación, salvo estudiantes de comisión
   /* El Jefe de Programa garantiza que validó contenidos, intensidad horaria y el 80 % de la asignatura repetida: con eso el balance puede avanzar (autora, 06/12/2026) */
   function garantizarRepetidas(e, claves, quien, motivo) {
@@ -515,7 +513,7 @@
     if (d.tipo === 'suficiencia' && nota < NOTA_MIN_SUF) return { ok: false, error: 'El examen de suficiencia exige una calificación igual o superior a 8,000. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };   // Art. 42 lit. c y Art. 49 lit. d
     if (d.tipo === 'homologada') {   // condiciones de la homologación (autora, 05/12/2026)
       if (PROG_SIN_HOMOL.indexOf(e.programaId) >= 0 && !d.comision && !e.comision) return { ok: false, error: 'En los programas de Ciencias Navales no se aceptan homologaciones, salvo para estudiantes que vienen de comisión.' };
-      if (nota < NOTA_MIN_HOMOL && PROG_ADMIN.indexOf(e.programaId) < 0 && !sinMinimoHom(e.programaId, desde)) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
+      if (nota < NOTA_MIN_HOMOL && !sinMinimoHom(e.programaId, desde)) return { ok: false, error: 'Solo se admite homologar asignaturas con calificación igual o superior a 7,500. Esta tiene ' + String(d.nota).trim().replace('.', ',') + '.' };
     }
     if (d.tipo === 'dirigida' && !desde) return { ok: false, error: 'Indique el programa en el que se vio la asignatura dirigida.' };   // autora, 05/12/2026
     if (d.tipo === 'manual' && d.exigeDesde && !desde) return { ok: false, error: 'Indique el programa o curso de origen de la asignatura.' };   // autora, 05/12/2026
@@ -1137,7 +1135,7 @@
     var suf = lineas.filter(function (l) { return !l.absorbida && l.tipoMan === 'suficiencia'; });
     /* La regla de 7,500 solo aplica cuando la homologada viene de otro programa. De la Especialización en Logística (a la Maestría en Gestión Logística) y de Ciencias (a los CCP) con menos de 7,500 el balance sigue sin problema: la nota sale en rojo y no se escribe nada en las observaciones (autora, 06/12/2026). */
     var cicloPrevio = function (l) { return sinMinimoHom(e.programaId, l.progOrigen || l.desde || ''); };
-    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5) { if (PROG_ADMIN.indexOf(e.programaId) >= 0 || cicloPrevio(l)) l.propBaja = true; else l.homBaja = true; } if (l.noIdent) l.homBaja = true; });   /* menos de 7,500 en una homologada nunca bloquea: queda pendiente y se dice en observaciones (autora, 07/12/2026) */   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
+    hom.forEach(function (l) { l.hom = true; l.ext = !!origenExterno(l.desde); if (l.nota != null && l.nota < 7.5) { if (cicloPrevio(l)) l.propBaja = true; else l.homBaja = true; } if (l.noIdent) l.homBaja = true; });   /* menos de 7,500 en una homologada nunca bloquea: queda pendiente y se dice en observaciones (autora, 07/12/2026) */   // homologada con menos de 7,5: no es válida; sale en rojo y el balance queda sin promedio (autora, 06/12/2026)
     var homBajaL = hom.filter(function (l) { return l.homBaja; }), homBaja = homBajaL.map(nm), bajas = homBajaL.filter(function (l) { return !l.noIdent; }), bajasInf = hom.filter(function (l) { return l.propBaja && !l.homBaja; }), sinId = homBajaL.filter(function (l) { return l.noIdent; }), plural = function (n, a, b) { return n === 1 ? a : b; };
     var pendTipoL = PROG_ORIGEN_OBLIGATORIO.indexOf(e.programaId) >= 0 ? hom.filter(function (l) { return !String(l.desde || '').trim() && l.tipoMan === undefined && !esCB(l) && !desdeEsp(l) && !l.homBaja; }) : [];
     var uniVacia = function (l) { var r = String(l.desde || '').replace(/^[^:]*:\s*/, '').split(' - '); return !(r.length > 1 && r.slice(1).join(' - ').trim()); };
