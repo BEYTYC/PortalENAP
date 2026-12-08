@@ -386,7 +386,7 @@
 
   /* Lugar de la firma: centro horizontal (cx), borde superior (top, desde el inicio del cuadro de firmas) y ancho (w), en puntos.
      Sin posición guardada va donde la plantilla la pone: abajo y centrada sobre la línea de firma. */
-  var QR_DER = 574.9, QR_CX = (LEFT + RIGHT) / 2, FIRMA_BASE = { jefe: { cx: 190.0, bw: 137.1 }, decano: { cx: 422.0, bw: 137.1 } }, FIRMA_ALTO = 40, FIRMA_ARRIBA = 49.5;   // la firma termina sobre la línea y no pisa el nombre (autora, 06/12/2026)
+  var QR_DER = 574.9, QR_CX = (LEFT + RIGHT) / 2, FIRMA_BASE = { jefe: { cx: 190.0, bw: 137.1 }, decano: { cx: 422.0, bw: 137.1 } }, FIRMA_ALTO = 34, FIRMA_ARRIBA = 58.5;   // la firma termina sobre la línea, no pisa el nombre ni sube sobre el cuadro de observaciones: su borde superior queda por debajo de TOPE_FIRMA (57,6) (autora, 06/12/2026 y 08/12/2026)
   function geometriaFirma(rol, w0, h0, pos) {
     var b = FIRMA_BASE[rol], ratio = w0 && h0 ? h0 / w0 : null, w, h;
     if (ratio) { var k = Math.min(b.bw / w0, FIRMA_ALTO / h0); w = w0 * k; h = h0 * k; } else { w = b.bw; h = FIRMA_ALTO; ratio = h / w; }
