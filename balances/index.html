@@ -978,7 +978,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!enPruebas()) return;
     var fallos = [], creados = 0;
     var fuentes = (S.guardados || []).filter(function (g) { return g && g.key; });
-    if (!fuentes.length) { aviso('Sin balances para copiar', 'Primero hace falta algún balance ya generado en la lista de pruebas (por ejemplo, copiando los reales).'); return; }
     var CASOS = [
       { nom: 'Por completar', quitar: 1, dipl: 0 },
       { nom: 'Por incluir Diplomado de Actualización', quitar: 2, dipl: 0 },
@@ -992,11 +991,30 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return cargarEstado(g.key).then(function (e) { return e && homologadas(e).length >= min ? { g: g, e: e } : buscar(min, usados, i + 1); }, function () { return buscar(min, usados, i + 1); });
     }
     var usados = [];
+    function desdeCero(c) {
+      var meta = alAzar(PR.activos());
+      var d = { apellidos: c.nom.toUpperCase(), nombres: 'PRUEBA', documento: String(990000000 + Math.floor(Math.random() * 9000000)), codigo: String(2100000 + Math.floor(Math.random() * 900000)), saltar: c.quitar };
+      var est = M.nuevoEstado(meta.id, { nombres: d.nombres, apellidos: d.apellidos, tipoDoc: 'CC', documento: d.documento, nivel: meta.nivel }, quien());
+      return progDe(est).then(function (prog) {
+        M.agregarNotas(est, smaPrueba(prog, meta, d), quien());
+        var res = M.calcular(prog, est), libres = (res.sinUsar || []).slice();
+        prog.items.filter(function (it) { return it.kind === 'slot' || it.kind === 'bloque'; }).forEach(function (it) {
+          if (it.kind === 'slot') { var rs = libres.shift(); if (rs) est.vinculos[it.id] = rs.key; return; }
+          var falta = Math.max(it.req || 0, 3), puestos = 0;
+          while (libres.length && puestos < falta) { var r = libres.shift(); est.optativas.push({ bloque: it.id, reg: r.key }); puestos += (r.crd || 3); }
+        });
+        if (c.dipl) {
+          M.registrarDiplomadoAct(est, { periodo: '2024-1', acta: 'PRUEBA-001', nota: '8,000' }, quien());
+          M.marcarDiplomadoAct(est, (M.calcular(prog, est).lineas || []).filter(function (l) { return l.estado === 'falta' && l.kind === 'mat'; }).slice(0, 1), quien());
+        }
+        return Backend.guardar(est);
+      }).then(function () { creados++; });
+    }
     function caso(k) {
       if (k >= CASOS.length) return Promise.resolve();
       var c = CASOS[k], txt = document.getElementById('ocupado-t'); if (txt) txt.textContent = 'Copiando balance de prueba ' + (k + 1) + ' de ' + CASOS.length;
       return buscar(c.quitar, usados, 0).then(function (f) {
-        if (!f) { fallos.push(c.nom + ': no hay un balance con ' + c.quitar + ' homologación(es) para copiar'); return; }
+        if (!f) return desdeCero(c);   // no hay uno que copiar: se inventa uno con todo el pénsum menos las asignaturas que faltan
         usados.push(f.g.key);
         var est = JSON.parse(JSON.stringify(f.e)), doc = String(990000000 + Math.floor(Math.random() * 9000000));
         est.estudiante.apellidos = c.nom.toUpperCase(); est.estudiante.nombres = 'PRUEBA'; est.estudiante.documento = doc;
