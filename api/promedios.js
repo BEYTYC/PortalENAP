@@ -575,7 +575,7 @@ ${rev.length ? `<p style="font-size:14.5px;color:#334155;margin:10px 0 4px"><b>P
         Object.assign(r, o, { estado: 'emitido', emitido: ahora(), revisadoPor: yo.correo, archivo: archivoDe(o) }); delete r.motivoRevision; loteId = r.lote && r.lote.id;
       });
       await escribirBin(`Certificados/${codigo}.pdf`, buf, 'application/pdf');
-      await copiarAOneDrive(codigo, { apellidos: o.apellidos, nombres: o.nombres, archivo: archivoDe(o) }, buf);
+      await copiarAOneDrive(codigo, { apellidos: o.apellidos, nombres: o.nombres, programa: o.programa, archivo: archivoDe(o) }, buf);   /* faltaba el programa y la copia caía en «Sin programa» (autora, 08/12/2026) */
       for (let i = 1; i <= 8; i++) await borrar(`Revision/${codigo}/${i}.jpg`).catch(() => {});
       /* si ya no queda nada en revisión en el lote, sale el segundo correo con todos los aprobados juntos */
       let envio = null, avisoError = '', enRevision = 0;

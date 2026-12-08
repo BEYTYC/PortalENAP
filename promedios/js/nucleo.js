@@ -176,8 +176,8 @@
     var t = String(texto || '').replace(/ /g, ' ');
     var r = { campos: {}, avisos: [] };
     r.nombreCompleto = nombreDelBalance(t);
-    r.programaTexto = valorDespues(t, 'PROGRAMA\\s+ACAD[ÉE]MICO', 'Periodo\\s+de\\s+terminaci[oó]n');
-    var f = /Fecha\s+elaboraci[oó]n\s*:?\s*(\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{4})/i.exec(t); r.fechaElaboracion = f ? parseFecha(f[1]) : null;
+    r.programaTexto = valorDespues(t, 'PROGRAMA\\s+ACAD[ÉE]MICO', 'Periodo\\s+de\\s+terminaci[oó]n|Fecha\\s+de\\s+Terminaci[oó]n').replace(/^\d{1,4}\s+(?=[A-ZÁÉÍÓÚÑ])/, '');   // el balance del SMA antepone el código del programa (p. ej. «111 ESPECIALIZACIÓN…»)
+    var f = /Fecha\s+(?:de\s+)?elaboraci[oó]n\s*:?\s*(\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{4})/i.exec(t); r.fechaElaboracion = f ? parseFecha(f[1]) : null;
     var p = /Periodo\s+de\s+terminaci[oó]n\s*:?\s*[^\d]{0,6}(\d{4}\s*[-–]\s*[12])(?!\s*\d)/i.exec(t); r.periodoTerminacion = p ? p[1].replace(/\s+/g, '').replace('–', '-') : '';
     /* Si el balance trae una fecha (dd/mm/aaaa) en vez del periodo: de agosto en adelante es periodo 2; hasta julio, periodo 1. */
     if (!r.periodoTerminacion) {
@@ -186,14 +186,20 @@
       if (anio && mes >= 1 && mes <= 12) { r.periodoTerminacion = anio + '-' + (mes > 7 ? 2 : 1); r.periodoDesdeFecha = true; }
     }
     var d = /Diplomado\s+de\s+Actualizaci[oó]n\s*(?:del?\s+)?(?:periodo\s+)?(\d{4}\s*[-–]\s*[12])/i.exec(t) || /Diplomado[^\n]{0,60}?(\d{4}\s*[-–:.]\s*[12])\b/i.exec(t); r.diplomado = d ? d[1].replace(/\s+/g, '').replace(/[–:.]/, '-') : '';
+    /* Balance del SMA: «Fecha de Terminación de Estudio: 2026-12-04» (o dd/mm/aaaa). De agosto en adelante es periodo 2; hasta julio, periodo 1. */
+    if (!r.periodoTerminacion) {
+      var ft = /Fecha\s+de\s+Terminaci[oó]n(?:\s+de\s+Estudios?)?\s*:?\s*(\d{4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})/i.exec(t), ft2 = ft ? null : /Fecha\s+de\s+Terminaci[oó]n(?:\s+de\s+Estudios?)?\s*:?\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/i.exec(t);
+      var a2 = ft ? +ft[1] : ft2 ? +ft2[3] : 0, m2 = ft ? +ft[2] : ft2 ? +ft2[2] : 0;
+      if (a2 && m2 >= 1 && m2 <= 12) { r.periodoTerminacion = a2 + '-' + (m2 > 7 ? 2 : 1); r.periodoDesdeFecha = true; }
+    }
     /* Respaldo si el OCR deformó la etiqueta: primer periodo (AAAA-1/2) que aparece antes de la tabla de materias */
     if (!r.periodoTerminacion) {
       var antes = t.split(/\r?\n/); var corte = antes.findIndex(function (l) { return /\b[A-Z]{1,3}\s?\d{3}\b.*\d[.,]?\d*\s*$/.test(l) && !/PERIODO|DIPLOMADO/i.test(l); });
       var cab = (corte > 0 ? antes.slice(0, corte) : antes.slice(0, 14)).filter(function (l) { return !/DIPLOMADO/i.test(l); }).join('\n').replace(/Fecha\s+elaboraci[oó]n[^\n]*/ig, '');
       var pp = /\b(20\d{2})\s*[-–]\s*([12])\b/.exec(cab); if (pp) { r.periodoTerminacion = pp[1] + '-' + pp[2]; r.periodoPorRespaldo = true; }
     }
-    var cr = /TOTAL\s+CR[ÉE]DITOS\s+APROBADOS[^\d]{0,12}(\d{1,3})\b/i.exec(t); r.creditosImpresos = cr ? parseInt(cr[1], 10) : null;
-    var pm = /PROMEDIO\s+PONDERADO\s+ACUMULADO[^\d]{0,12}(\d{1,2}[.,]\d{1,3})/i.exec(t); r.promedioImpreso = pm ? parseFloat(pm[1].replace(',', '.')) : null;
+    var cr = /TOTAL\s+(?:DE\s+)?CR[ÉE]DITOS\s+APROBADOS[^\d]{0,12}(\d{1,3})\b/i.exec(t); r.creditosImpresos = cr ? parseInt(cr[1], 10) : null;
+    var pm = /PROMEDIO\s+(?:PONDERADO\s+|CONDENADO\s+)?ACUMULADO[^\d]{0,12}(\d{1,2}[.,]\d{1,3})/i.exec(t); r.promedioImpreso = pm ? parseFloat(pm[1].replace(',', '.')) : null;
     r.noValido = /PROMEDIO\s+PONDERADO\s+ACUMULADO[\s\S]{0,25}(?:NO\s+V[ÁA]LIDO|POR\s+CORREGIR)/i.test(t);   // el balance salió «POR CORREGIR» (repetida, homologada que no cumple, sin tipo de homologación): no hay promedio que certificar (autora, 06/12/2026)
     r.filas = filasDelBalance(t);
     var calc = promedioPonderado(r.filas); r.promedioCalculado = calc ? calc.promedio : null; r.creditosCalculados = calc ? calc.creditos : null;
