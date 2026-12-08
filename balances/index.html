@@ -1336,7 +1336,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
       jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ajusteFirma(est, 'jefe') || (ij && ij.pos), fecha: firmado ? f.fecha : '',
-              nombre: unirGrado(usar.grado, usar.nombre), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre },
+              nombre: unirGrado(usar.grado, usar.nombre).replace(/\s*\(\s*e\s*\)\s*$/i, ''), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre + (/\(\s*e\s*\)\s*$/i.test(String(usar.nombre || '')) ? ' (E)' : '') },   /* Jefe encargado: su nombre de login termina en (E); sale en el cargo y programa, en mayúscula, no en el nombre (autora, 08/12/2026) */
       decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: ajusteFirma(est, 'decano') || (idc && idc.pos), fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
                 nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && (fd.encargado || decanoEncargadoFijo(fd.nombre))) || (!decFirmado && extra && (extra.decanoEncargado || decanoEncargadoFijo(extra.decanoNombre)))) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };

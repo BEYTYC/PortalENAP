@@ -851,3 +851,6 @@ En las filas sin nota, la casilla «Diplomado Act.» va a la izquierda del botó
 
 ### Equivalencia entre ciclos propedéuticos (08/12/2026)
 En un balance de Ciencias Navales, lo elegido con «Equivalencia» desde Ingeniería, Administración u Oceanografía (ciclo propedéutico) es equivalencia, no homologación: sin «Homologada desde», sin asterisco y sin la regla de 7,5. La homologación solo se registra con el botón «Homologación».
+
+### Jefe de Programa encargado (08/12/2026)
+Si el nombre de la cuenta del Jefe termina en «(E)», en el PDF se quita del nombre y la «(E)» va en mayúscula al final del cargo y programa: «Jefe de Programa Administración (E)». El Decano encargado sigue con la casilla y «(E)» al final de «Decano Facultad de …».
