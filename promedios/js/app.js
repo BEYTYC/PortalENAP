@@ -139,6 +139,8 @@
       promedio: pb.noValido ? null : (pb.promedioImpreso != null ? pb.promedioImpreso : pb.promedioCalculado), periodoTerminacion: pb.periodoTerminacion, diplomado: pb.diplomado, fechaBalance: pb.fechaElaboracion ? aISO(pb.fechaElaboracion) : '', apellidos: '', nombres: '' };
     var rep = pb.nombreCompleto ? N.repartirNombre(pb.nombreCompleto, pc.apellidos, pc.nombres) : null;
     if (rep) { d.apellidos = rep.apellidos; d.nombres = rep.nombres; }
+    var nombreDeCedula = false;
+    if (!d.apellidos && pc.apellidos && pc.nombres) { d.apellidos = pc.apellidos; d.nombres = pc.nombres; nombreDeCedula = true; motCed.push('No se alcanzó a leer el nombre del balance; se tomó el de la cédula. Verifíquelo.'); }   /* sobre todo en escaneados de Esp. Política (autora, 08/12/2026) */
     var nombre = (d.apellidos + ' ' + d.nombres).trim() || N.mayus(pb.nombreCompleto) || '(sin nombre leído)';
     var salida = { datos: d, nombre: nombre, escaneado: escaneado, caras: pc.cara, cedNombre: { apellidos: pc.apellidos || '', nombres: pc.nombres || '' }, balNombre: pb.nombreCompleto ? N.mayus(pb.nombreCompleto) : '' };
 
@@ -178,7 +180,7 @@
     else if (!lin && !N.cedulaValida(num)) { motCed.push('El número de la cédula no tiene el formato de una cédula colombiana (6 a 8 cifras, o 10 que empiezan por 1).'); }
     else if (!lin && escaneado) { motCed.push('No se pudo contrastar el número con la línea de lectura de la cédula.'); }
     /* El nombre sale del balance. La cédula solo sirve para detectar un documento de otra persona: si se leyó su apellido y es claramente distinto, va a revisión. */
-    if (!rep) { motivos.push('No se pudo separar el nombre del balance.'); ok = false; }
+    if (!rep) { if (!nombreDeCedula) { motivos.push('No se pudo separar el nombre del balance.'); ok = false; } }
     else if (pc.apellidos && N.norm(rep.apellidos) !== N.norm(pc.apellidos) && N.similitud(rep.apellidos, pc.apellidos) >= 0.6) { motCed.push('El nombre del balance difiere del de la cédula en los apellidos (' + N.mayus(rep.apellidos) + ' ≠ ' + N.mayus(pc.apellidos) + '). Confirme los apellidos, los nombres y el número de identificación; prevalece la cédula.'); salida.usarCedula = true; }
     else if ((pc.apellidos && N.similitud(rep.apellidos, pc.apellidos) < 0.6) || (pc.nombres && !/APELL|NOMBR|FECHA|NUMERO|CEDULA|REPUBL/i.test(pc.nombres) && N.similitud(rep.nombres, pc.nombres) < 0.4)) { motCed.push('El nombre del balance difiere del de la cédula.'); }
     /* Novedades del balance → Estadística valida. Solo novedades de la cédula → la misma persona que carga revisa, corrige y confirma. */
