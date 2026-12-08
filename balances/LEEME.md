@@ -505,7 +505,7 @@ El contador «Asignaturas con nota» ya no cuenta más electivas que las que tra
 En la descarga en ZIP, el balance y el certificado de cada estudiante se generan al mismo tiempo (antes uno tras otro). Para la administradora siempre se generan de nuevo con las reglas vigentes, por eso tarda más que para los demás usuarios, que reciben el PDF guardado.
 
 ### Lista de balances por facultad, estado y alfabético (05/12/2026)
-La lista de balances guardados se ordena primero por facultad (las que no tienen facultad definida, al final), luego por estado (Por completar, Incompleto, Listo para firmar, Firmado Jefe, Pendiente del Decano, Firmado Decano, Completo) y dentro de cada estado alfabéticamente por apellidos y nombres.
+La lista de balances guardados se ordena primero por facultad (las que no tienen facultad definida, al final), luego por estado (Por completar, Incompleto, Listo para firmar, Firmado Jefe, Enviado a Decano, Firmado Decano, Completo) y dentro de cada estado alfabéticamente por apellidos y nombres.
 
 ### Lista por secciones de facultad con orden por título (05/12/2026)
 La lista de balances guardados se agrupa en secciones por facultad (título con el total de balances; «Sin facultad definida» al final). Arriba de la lista están los títulos Estudiante, Programa, Estado y Fecha: al pulsar uno se ordena cada sección por ese criterio, y otro clic invierte el orden (▲/▼). Por defecto, por estado y luego alfabético. Reemplaza el orden fijo anterior.
@@ -782,7 +782,7 @@ Un balance ya firmado que queda «Por corregir» **no se firma de nuevo**: mient
 En la lista, la etiqueta de estado va alineada a la derecha (junto a los botones) y «Cargar cédula» queda pegado a ella; reemplaza lo dicho arriba sobre alinearla a la izquierda.
 
 ### «Cargar cédula» alineado (06/12/2026)
-La columna del estado mide 116 px (lo que ocupa «Pendiente del Decano») y «Cargar cédula» se corre 29 px hacia ella, de modo que queda siempre en la misma posición, pegado a «Firmado Decano», sin importar el estado de la fila.
+La columna del estado mide 116 px (lo que ocupa «Enviado a Decano») y «Cargar cédula» se corre 29 px hacia ella, de modo que queda siempre en la misma posición, pegado a «Firmado Decano», sin importar el estado de la fila.
 
 ### Sin nota mínima de 7,500 en el ciclo previo (06/12/2026)
 Cuando la asignatura viene de la Especialización en Logística (hacia la Maestría en Gestión Logística) o de Ciencias Navales, Oficiales Navales o Infantería de Marina (hacia los Cursos de Complementación Profesional), no se exige el 7,500: se puede agregar con cualquier nota aprobatoria, el cuadro ya no habla del 7,500 y en la lista de lo pegado no se bloquean las de menos de 7,500. La nota sigue saliendo en rojo si es menor que el mínimo, sin escribir nada en las observaciones. De otro programa el 7,500 se sigue exigiendo. Regla en `sinMinimoHom` (`motor.js`).
