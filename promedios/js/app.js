@@ -157,14 +157,16 @@
     if (!d.cedula) faltan.push('cédula'); if (!d.apellidos) faltan.push('nombre'); if (d.promedio == null) faltan.push('promedio'); if (!d.periodoTerminacion) faltan.push('periodo de terminación'); if (!d.fechaBalance) faltan.push('fecha de elaboración');
     if (!prog) faltan.push('programa'); else { if (!prog.facultad) faltan.push('facultad de ' + prog.sigla + ' (complétela en Ajustes)'); }
     if (pb.noValido) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Promedio por corregir'; salida.nota = ''; salida.motivo = 'El balance está POR CORREGIR y, por eso, el promedio académico también está POR CORREGIR: el Jefe de Programa debe corregirlo en el Portal de Balances y generarlo de nuevo antes de certificar el promedio.'; return salida; }
-    var faltanBal = faltan.filter(function (x) { return x !== 'cédula'; });   /* sin número de cédula, solo la persona que carga lo puede completar; lo demás es del balance */
+    /* Lo que no se alcanza a leer del balance (sobre todo en escaneados girados o borrosos): la persona que carga lo escribe viendo su documento, en vez de mandarlo a Estadística (autora, 08/12/2026). */
+    var PEDIBLES = ['promedio', 'periodo de terminación', 'fecha de elaboración'], pedir = faltan.filter(function (x) { return PEDIBLES.indexOf(x) >= 0; });
+    var faltanBal = faltan.filter(function (x) { return x !== 'cédula' && PEDIBLES.indexOf(x) < 0; });   /* sin número de cédula, solo la persona que carga lo puede completar; lo demás es del balance */
     if (faltanBal.length) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Estadística validará'; salida.nota = ''; salida.motivo = 'No se identificó: ' + faltan.join(', ') + '.'; return salida; }
 
     /* Controles cruzados: solo si todos pasan se emite sin revisión humana */
     var ok = true;
     var calcOk = pb.promedioCalculado != null && Math.abs(pb.promedioCalculado - pb.promedioImpreso) < 0.0005 && (pb.creditosImpresos == null || pb.creditosImpresos === pb.creditosCalculados);
-    if (pb.promedioImpreso == null) { motivos.push('No se leyó el promedio impreso.'); ok = false; }
-    else if (pb.promedioCalculado == null) { if (escaneado) { motivos.push('No se pudo recalcular el promedio con las materias.'); ok = false; } }
+    if (pb.promedioImpreso == null) { if (pedir.indexOf('promedio') < 0) pedir.push('promedio'); d.promedio = null; if (pb.promedioCalculado != null) salida.hintPromedio = pb.promedioCalculado.toFixed(3).replace('.', ','); }
+    else if (pb.promedioCalculado == null) { if (escaneado) { if (pedir.indexOf('promedio') < 0) pedir.push('promedio'); d.promedio = null; } }
     else if (!calcOk) { motivos.push('El promedio recalculado (' + pb.promedioCalculado.toFixed(3) + ') no coincide con el impreso (' + pb.promedioImpreso.toFixed(3) + ').'); ok = false; }
     /* El número sale de la cédula (lo más importante); si el número impreso no se lee pero la línea de lectura sí, se usa esa. */
     var num = /^\d{6,11}$/.test(pc.numero || '') ? pc.numero.replace(/^0+/, '') : '', lin = /^\d{6,11}$/.test(pc.numeroLinea || '') ? pc.numeroLinea.replace(/^0+/, '') : '';
@@ -175,9 +177,11 @@
     else if (!lin && escaneado) { motCed.push('No se pudo contrastar el número con la línea de lectura de la cédula.'); }
     /* El nombre sale del balance. La cédula solo sirve para detectar un documento de otra persona: si se leyó su apellido y es claramente distinto, va a revisión. */
     if (!rep) { motivos.push('No se pudo separar el nombre del balance.'); ok = false; }
+    else if (pc.apellidos && N.norm(rep.apellidos) !== N.norm(pc.apellidos) && N.similitud(rep.apellidos, pc.apellidos) >= 0.6) { motCed.push('El nombre del balance difiere del de la cédula en los apellidos (' + N.mayus(rep.apellidos) + ' ≠ ' + N.mayus(pc.apellidos) + '). Confirme los apellidos, los nombres y el número de identificación; prevalece la cédula.'); salida.usarCedula = true; }
     else if ((pc.apellidos && N.similitud(rep.apellidos, pc.apellidos) < 0.6) || (pc.nombres && !/APELL|NOMBR|FECHA|NUMERO|CEDULA|REPUBL/i.test(pc.nombres) && N.similitud(rep.nombres, pc.nombres) < 0.4)) { motCed.push('El nombre del balance difiere del de la cédula.'); }
     /* Novedades del balance → Estadística valida. Solo novedades de la cédula → la misma persona que carga revisa, corrige y confirma. */
     if (!ok) { salida.tipo = 'revision'; salida.motivo = motivos.concat(motCed).join(' '); salida.chip = 'En revisión de Estadística'; salida.nota = 'Estadística lo revisa antes de firmar y enviar.'; return salida; }
+    if (pedir.length) { salida.pedir = pedir; motCed.unshift('No se pudo leer del balance: ' + pedir.join(', ') + '. Escríbalo mirando el documento.'); }
     if (motCed.length) { salida.tipo = 'confirmar'; salida.motivo = motCed.join(' '); salida.chip = 'Revise la cédula'; salida.nota = 'Verifique el número y el nombre; al confirmar, el certificado se genera de una vez.'; salida.imagenes = null; return salida; }
     salida.tipo = 'emitir'; salida.motivo = ''; salida.chip = ''; salida.nota = '';
     return salida;
@@ -288,8 +292,11 @@
       '<div style="font-size:13px;color:#566370">' + esc(c.a.motivo) + ' Corrija lo que haga falta.</div>' +
       (imgs.length ? '<div style="display:flex;gap:8px;margin-top:10px;overflow:auto">' + imgs.map(function (u) { return '<img src="' + u + '" style="height:150px;border-radius:8px;border:1px solid #e3eaf1;flex:none">'; }).join('') + '</div>' : '') +
       campo('cfCed', 'Número de cédula', N.cedulaPuntos(d.cedula || ''), c.a.cedHint || 'Escríbalo tal como aparece en la cédula; los puntos se ponen solos.') +
-      campo('cfAp', 'Apellidos', d.apellidos || '', dif && c.a.cedNombre.apellidos ? 'Balance: ' + c.a.balNombre + ' · Cédula: ' + c.a.cedNombre.apellidos + ' ' + c.a.cedNombre.nombres : '') +
-      campo('cfNo', 'Nombres', d.nombres || '', '') +
+      campo('cfAp', 'Apellidos', (c.a.usarCedula && c.a.cedNombre.apellidos) ? c.a.cedNombre.apellidos : (d.apellidos || ''), dif && c.a.cedNombre.apellidos ? 'Balance: ' + c.a.balNombre + ' · Cédula: ' + c.a.cedNombre.apellidos + ' ' + c.a.cedNombre.nombres : '') +
+      campo('cfNo', 'Nombres', (c.a.usarCedula && c.a.cedNombre.nombres) ? c.a.cedNombre.nombres : (d.nombres || ''), c.a.usarCedula ? 'Balance: ' + c.a.balNombre : '') +
+      ((c.a.pedir || []).indexOf('promedio') >= 0 ? campo('cfPr', 'Promedio del balance (3 decimales)', '', c.a.hintPromedio ? 'Recalculado con las materias: ' + c.a.hintPromedio + '. Escriba el que dice el balance.' : 'Escríbalo como aparece en el balance, por ejemplo 9,334.') : '') +
+      ((c.a.pedir || []).indexOf('periodo de terminación') >= 0 ? '<label style="display:block;margin-top:10px;font-size:12px;color:#566370;font-weight:600">Fecha de terminación de estudio<input class="inp" type="date" id="cfTe" style="margin-top:4px"></label>' : '') +
+      ((c.a.pedir || []).indexOf('fecha de elaboración') >= 0 ? '<label style="display:block;margin-top:10px;font-size:12px;color:#566370;font-weight:600">Fecha de elaboración del balance<input class="inp" type="date" id="cfEl" style="margin-top:4px"></label>' : '') +
       '<div id="cfErr" style="color:#b42318;font-size:12.5px;margin-top:8px;min-height:16px"></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px"><button type="button" class="btn sec" id="cfNo2">Cancelar</button><button type="button" class="btn" id="cfOk">Está bien, generar</button></div></div>';
     document.body.appendChild(fondo);
@@ -301,6 +308,11 @@
       var ced = fondo.querySelector('#cfCed').value.replace(/\D/g, '').replace(/^0+/, ''), ap = N.mayus(fondo.querySelector('#cfAp').value).trim(), no = N.mayus(fondo.querySelector('#cfNo').value).trim();
       if (!N.cedulaValida(ced)) { fondo.querySelector('#cfErr').textContent = 'El número no es válido: la cédula tiene de 6 a 8 cifras (las antiguas) o 10 cifras que empiezan por 1. Revise la cédula.'; return; }
       if (ap.length < 2 || no.length < 2) { fondo.querySelector('#cfErr').textContent = 'Escriba los apellidos y los nombres.'; return; }
+      var errF = function (m) { fondo.querySelector('#cfErr').textContent = m; };
+      var ePr = fondo.querySelector('#cfPr'), eTe = fondo.querySelector('#cfTe'), eEl = fondo.querySelector('#cfEl');
+      if (ePr) { var pv = ePr.value.trim().replace('.', ','); if (!/^\d{1,2},\d{3}$/.test(pv) || parseFloat(pv.replace(',', '.')) > 10) return errF('El promedio se escribe con 3 decimales, por ejemplo 9,334.'); d.promedio = parseFloat(pv.replace(',', '.')); }
+      if (eTe) { if (!eTe.value) return errF('Escriba la fecha de terminación de estudio.'); var te = eTe.value.split('-'); d.periodoTerminacion = te[0] + '-' + (+te[1] > 7 ? 2 : 1); var vg = N.vigencia({ nivel: d.nivel, terminacion: d.periodoTerminacion, diplomado: d.diplomado, hoy: new Date() }); if (vg.estado === 'vencido') return errF('Con esa fecha el balance está desactualizado (venció en ' + vg.limite + '). No se genera.'); d.estadoVigencia = vg.estado === 'actualizado' ? 'actualizado' : 'vigente'; }
+      if (eEl) { if (!eEl.value) return errF('Escriba la fecha de elaboración del balance.'); d.fechaBalance = eEl.value; }
       cerrar(); d.cedula = ced; d.apellidos = ap; d.nombres = no; r.nombre = (ap + ' ' + no).trim(); r.apellidos = ap; r.nombres = no; r.cedula = ced;
       gate(true, 'Generando el certificado…');
       api('reservar', { datos: d, loteId: LOTE, correo: CORREO, revision: false }).then(function (res) {

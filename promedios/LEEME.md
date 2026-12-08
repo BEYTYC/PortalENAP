@@ -28,3 +28,8 @@ Espejo en B.D Grados (05/12/2026): además de Promedios Académicos, cada archiv
 
 ### Balance «POR CORREGIR» no se certifica (06/12/2026)
 Si el balance cargado trae el promedio como «POR CORREGIR» (asignatura repetida, homologada que no cumple, o sin tipo de homologación), el Portal no toma ningún promedio: la solicitud pasa a revisión con el motivo «El balance está marcado POR CORREGIR: el Jefe de Programa debe corregirlo en el Portal de Balances y generarlo de nuevo antes de certificar el promedio», y el certificado no se emite.
+
+### Balances del SMA y datos que no se alcanzan a leer (08/12/2026)
+- El lector entiende el balance impreso por el SMA (Especialización en Política y Estrategia Marítima, Cursos de Comando): «Fecha de Elaboración», «Fecha de Terminación de Estudio» (de agosto en adelante es periodo 2), «Total de Créditos Aprobados», «Promedio … Acumulado» y el código que antecede al programa.
+- Si en un escaneado no se alcanza a leer el promedio, la fecha de terminación o la de elaboración, ya no pasa a Estadística: la persona que carga ve el cuadro «Revisión de la cédula» y los escribe mirando el documento. Con la fecha de terminación se vuelve a revisar la vigencia.
+- Si los apellidos del balance y los de la cédula no son idénticos (p. ej. VASQUEZ ≠ VÁSQUEZ), se muestra la diferencia, se pide confirmar apellidos, nombres y número, y prevalece la cédula. Lo corregido sale en el certificado; los balances ya generados no se reescriben solos.

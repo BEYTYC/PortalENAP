@@ -528,7 +528,7 @@ aj();window.addEventListener('resize',aj);window.addEventListener('orientationch
     box-shadow:var(--shadow-lg); transition:opacity .2s ease, transform .2s ease; pointer-events:none; z-index:60;
     max-width:min(90vw,440px); text-align:center;
   }
-  .toast{ position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:20px; background:rgba(7,28,60,.45); }
+  .toast{ position:fixed; inset:0; z-index:400; display:grid; place-items:center; padding:20px; background:rgba(7,28,60,.45); }
   .toast[hidden]{ display:none; }
   .toast-box{ background:var(--surface); color:var(--navy-900); border-radius:14px; padding:22px 22px 16px; max-width:min(92vw,400px); text-align:center; box-shadow:var(--shadow-lg); border-top:3px solid var(--gold-500); }
   .toast-box p{ margin:0 0 16px; font-size:14.5px; font-weight:600; line-height:1.4; }
@@ -3401,9 +3401,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         { nombre: 'Aprobación de Grados', status: 'ok' },
         // Solo la cuenta de Posgrados Facultad de Administración (login del Portal).
         // Entra según la cuenta del login: debe estar asignada a una facultad (lista de permisos del Portal). Si no, sale «Sin acceso» con «Solicitar acceso».
-        { nombre: 'Generación de Balances Académicos', etiqueta: 'Generación de Balances y Promedios', status: 'ok', porFacultad: true, quien: 'Tu cuenta no está asignada a ninguna facultad, por eso no tiene acceso a este módulo. Si crees que debería tenerlo, puedes solicitarlo.' },
+        { nombre: 'Generación de Balances Académicos', etiqueta: 'Generación de Balances y Promedios', status: 'ok' },
         // Certificado de promedio desde cédula + balance. Estadística; /api/promedios valida además a los usuarios autorizados en Ajustes.
-        { nombre: 'Generación de Promedios Académicos', status: 'ok', rolesPermitidos: ['ADMIN'], quien: 'Este módulo es solo para administradores del Portal.' },
+        { nombre: 'Generación de Promedios Académicos', status: 'ok', soloParaPermitidos: true, correosORoles: { correos: ['coordcc@enap.edu.co', 'coordc@enap.edu.co', 'cadoctoradocm@enap.edu.co'], roles: ['ADMIN'] }, quien: 'Este módulo es solo para las cuentas autorizadas.' },
         // Seguimiento y entrega de plantillas SNIES; cada responsable ve solo las suyas (lo verifica /api/snies).
         { nombre: 'Plantillas SNIES', status: 'ok' },
         { nombre: 'Registro Cursos de Extensión', status: 'ok' },
@@ -3460,6 +3460,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   /* Jefes de Programa que entran siempre a Generación de Balances Académicos (misma lista que api/balances.js). */
   const CUENTAS_BALANCES = ['posfam@enap.edu.co', 'cpadm@enap.edu.co', 'jpfof@enap.edu.co', 'maestriaoceanografia@enap.edu.co', 'maestriaingnaval@enap.edu.co', 'jdiv.electronica@enap.edu.co', 'jdivmecanica@enap.edu.co', 'jpcn@enap.edu.co', 'cpmim@enap.edu.co', 'jpfim@enap.edu.co', 'cadoctoradocm@enap.edu.co', 'jpcna@enap.edu.co', 'jcley@enap.edu.co'];
+  /* Generación de Promedios Académicos: solo estas cuentas, la administradora y quien tenga el módulo concedido (autora, 08/12/2026). El servidor lo vuelve a verificar. */
+  const CUENTAS_PROMEDIOS = ['coordcc@enap.edu.co', 'coordc@enap.edu.co', 'cadoctoradocm@enap.edu.co'];
+  function puedePromedios() { const se = (window.PortalENAP && window.PortalENAP.sesion) || {}; return CUENTAS_PROMEDIOS.includes(correoSesion()) || CUENTAS_TODO_ACCESO.includes(correoSesion()) || (se.roles || []).includes('ADMIN') || (se.modulos || []).includes('Generación de Promedios Académicos'); }
   function tieneFacultad() { const se = (window.PortalENAP && window.PortalENAP.sesion) || {}; return !!se.facultad || (se.roles || []).includes('ADMIN') || CUENTAS_BALANCES.includes(correoSesion()); }
   function modConcedido(nombre) { const m = (window.PortalENAP && window.PortalENAP.sesion && window.PortalENAP.sesion.modulos) || []; return m.indexOf(nombre) >= 0; }
   function correoSesion() {
@@ -3590,7 +3593,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
             abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances();
           }
           else if (item.status === 'ok' && item.nombre === 'Antigüedades ENAP') { abrirSubsistema('viewAntiguedades', 'Antigüedades ENAP'); cargarAntiguedades(); }
-          else if (item.status === 'ok' && item.nombre === 'Generación de Promedios Académicos') { if (rolesSesion.indexOf('ADMIN') === -1 && CUENTAS_TODO_ACCESO.indexOf(correoSesion()) === -1) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); } catch (er) {} window.PortalENAP.ventanaAcceso(item.nombre, 'Este módulo es solo para administradores del Portal.'); closeAllNav(); } else { abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); } }
+          else if (item.status === 'ok' && item.nombre === 'Generación de Promedios Académicos') { { if (!puedePromedios()) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); } catch (er) {} window.PortalENAP.ventanaAcceso(item.nombre, 'Este módulo es solo para las cuentas autorizadas.'); closeAllNav(); } else { abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); } } }
           else if (item.status === 'ok' && item.nombre === 'Plantillas SNIES') { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }
           else if (item.status === 'ok' && item.nombre === 'Registro de bajas') {
             if (item.correosPermitidos.indexOf(correoSesion()) === -1 && !modConcedido(item.nombre)) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); window.PortalENAP.ventanaAcceso(item.nombre, 'Este módulo es solo para la Oficina de Estadística.'); } catch (e) { showToast('Este módulo es solo para la Oficina de Estadística.'); } }
@@ -3795,7 +3798,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     const m = window.location.pathname.match(/^\/(snies|promedios|firmar-balances|ver-balances|balances)\/?$/i);
     if (m) { try { sessionStorage.setItem('PortalENAP_destino', m[1].toLowerCase()); } catch (_) {} }
     let destino = ''; try { destino = sessionStorage.getItem('PortalENAP_destino') || ''; } catch (_) {}
-    const abrir = { snies: function () { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }, promedios: function () { var rs = (window.PortalENAP && window.PortalENAP.sesion && window.PortalENAP.sesion.roles) || []; if (rs.indexOf('ADMIN') === -1 && CUENTAS_TODO_ACCESO.indexOf(correoSesion()) === -1) return; try { sessionStorage.setItem('PortalENAP_vistaPromedios', 'consulta'); } catch (_) {} abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); },
+    const abrir = { snies: function () { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }, promedios: function () { if (!puedePromedios()) return; try { sessionStorage.setItem('PortalENAP_vistaPromedios', 'consulta'); } catch (_) {} abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); },
       /* Enlace del correo al Decano: abre Generación de Balances Académicos directo en su lista de balances por firmar. */
       'balances': function () { abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); },
       'ver-balances': function () { abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); },   /* enlace del correo al Jefe de Programa: «/balances» coincide con la carpeta del módulo y Vercel serviría el módulo suelto, sin el Portal */

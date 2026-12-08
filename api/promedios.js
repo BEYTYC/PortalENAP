@@ -400,8 +400,8 @@ module.exports = async function handler(req, res) {
     /* Abierto a todas las cuentas institucionales con sesión válida (pedido de la autora, 2026-11-18). */
     if (!puede && (await require('./accesos-modulos.js').puedeEntrar(yo.correo))) puede = true;
     if (!puede) throw error('No tiene acceso a Generación de Promedios Académicos.', 403);
-    /* El módulo «Generación de Promedios Académicos» es solo para administradores (la autora, 02/12/2026). Balances usa esta misma API para el certificado de promedio y no manda origen «modulo». */
-    if (body.origen === 'modulo' && !esEst && !(await require('./accesos-modulos.js').esAdmin(yo.correo).catch(() => false))) throw error('Este módulo es solo para administradores del Portal.', 403);
+    /* El módulo «Generación de Promedios Académicos» es solo para Estadística, administradores, quien tenga el módulo concedido y estas cuentas (autora, 08/12/2026). Balances usa esta misma API para el certificado de promedio y no manda origen «modulo». */
+    if (body.origen === 'modulo' && !esEst && !['coordcc@enap.edu.co', 'coordc@enap.edu.co', 'cadoctoradocm@enap.edu.co'].includes(yo.correo) && !(await require('./accesos-modulos.js').esAdmin(yo.correo).catch(() => false)) && !(await require('./accesos-modulos.js').tieneModulo(yo.correo, 'Generación de Promedios Académicos').catch(() => false))) throw error('Este módulo es solo para las cuentas autorizadas.', 403);
     const soloEst = () => { if (!esEst) throw error('Esta acción es solo de la Oficina de Estadística.', 403); };
     const a = body.accion;
 
@@ -576,7 +576,7 @@ ${rev.length ? `<p style="font-size:14.5px;color:#334155;margin:10px 0 4px"><b>P
         Object.assign(r, o, { estado: 'emitido', emitido: ahora(), revisadoPor: yo.correo, archivo: archivoDe(o) }); delete r.motivoRevision; loteId = r.lote && r.lote.id;
       });
       await escribirBin(`Certificados/${codigo}.pdf`, buf, 'application/pdf');
-      await copiarAOneDrive(codigo, { apellidos: o.apellidos, nombres: o.nombres, archivo: archivoDe(o) }, buf);
+      await copiarAOneDrive(codigo, { apellidos: o.apellidos, nombres: o.nombres, programa: o.programa, archivo: archivoDe(o) }, buf);   /* faltaba el programa y la copia caía en «Sin programa» (autora, 08/12/2026) */
       for (let i = 1; i <= 8; i++) await borrar(`Revision/${codigo}/${i}.jpg`).catch(() => {});
       /* si ya no queda nada en revisión en el lote, sale el segundo correo con todos los aprobados juntos */
       let envio = null, avisoError = '', enRevision = 0;

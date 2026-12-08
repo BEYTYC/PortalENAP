@@ -254,7 +254,7 @@ async function sesionDe(token) {
   const admin = ADMINS.includes(email) || rls.includes('ADMIN');
   /* Si la lista de permisos no se pudo leer, la sesión sigue (el Decano solo necesita su identidad para firmar lo que le enviaron), pero sin acceso de Jefe: eso lo corta `exigir`. */
   const noVerificado = !!fallo && !admin && !siempre && !modulos.includes(MODULO);
-  const acceso = admin || siempre || !!facultad || modulos.includes(MODULO);
+  const acceso = true;   /* abierto a toda cuenta institucional @enap.edu.co (autora, 08/12/2026); cada quien ve solo los programas de su facultad o de su cuenta */
   const programas = admin ? null : (cta && cta.programas && cta.programas.length ? cta.programas : programasDeFacultad(facultad || (cta && cta.facultad) || ''));
   const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false, noVerificado };
   if (!admin && acceso && nombre) await registrarJefe(email, nombre);
