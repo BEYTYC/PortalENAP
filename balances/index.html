@@ -815,7 +815,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<span class="puntos" aria-hidden="true"><i></i><i></i><i></i></span>' +
       '<b style="font-size:17px;font-weight:600;color:var(--navy,#12284C);letter-spacing:.1px">Guardando balance</b><p class="sub-aviso">Esto toma unos segundos</p></div></div></div>';
   }
-  function avanzar(a, hecho, actual, linea) { a.hecho = hecho; a.actual = actual; if (linea) a.lineas.push(linea); render(); return new Promise(function (ok) { setTimeout(ok, 40); }); }
+  /* Cede el turno al navegador sin depender de setTimeout: con la pestaña en segundo plano los temporizadores se frenan (hasta 1 por minuto) y la generación casi se detiene; MessageChannel no se frena (autora, 08/12/2026) */
+  function ceder() { return new Promise(function (ok) { try { var c = new MessageChannel(); c.port1.onmessage = function () { c.port1.close(); ok(); }; c.port2.postMessage(0); } catch (e) { setTimeout(ok, 0); } }); }
+  function avanzar(a, hecho, actual, linea) { a.hecho = hecho; a.actual = actual; if (linea) a.lineas.push(linea); render(); return ceder(); }
 
   /* ───── flujo ───── */
   /* Balance vencido: el estudiante terminó hace más de 3 años (el periodo 1 termina el 30 de junio; el 2, el 31 de diciembre). */
@@ -2904,7 +2906,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.segundoPlano++; S.genFondo = { hecho: 0, total: sel.length, actual: '' };
       sel.reduce(function (p, g, n) {
         var nom = M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos);
-        return p.then(function () { S.genFondo.hecho = n; S.genFondo.actual = nom; render(); return new Promise(function (r) { setTimeout(r, 40); }); })
+        return p.then(function () { S.genFondo.hecho = n; S.genFondo.actual = nom; render(); return ceder(); })
           .then(function () { return cargarEstado(g.key).then(function (est) { return evaluar(est); }); })
           .then(function (x) { return balancePlano(pdfDe(x.est, x.prog, x.res, x.fs, false), 'Balance académico'); })
           .then(function (pl) { return apiProm('reemplazar-balance', { codigo: g.prom.codigo, archivo: pl.output('datauristring').split(',')[1] }); })
@@ -2932,7 +2934,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       ajustesProm().then(function (x) { aj = x; }).then(function () {
         return sel.reduce(function (p, g, n) {
           var nom = M.titulo(g.estudiante.nombres + ' ' + g.estudiante.apellidos);
-          return p.then(function () { S.genFondo.hecho = n; S.genFondo.actual = nom; render(); return new Promise(function (r) { setTimeout(r, 40); }); })
+          return p.then(function () { S.genFondo.hecho = n; S.genFondo.actual = nom; render(); return ceder(); })
             .then(function () { return Promise.all([cargarEstado(g.key).then(function (est) { return evaluar(est); }), Backend.cedulaDe(g.key)]); })
             .then(function (z) {
               var x = z[0], ced = z[1];
@@ -2973,7 +2975,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     window.onbeforeunload = function () { return 'Se están generando certificados de promedio. Si cierra la pestaña ahora, los que faltan no se generan.'; };
     var a = { titulo: 'Generando promedio académico', hecho: 0, total: sel.length, actual: '', lineas: [], fin: false };   /* en segundo plano: sin cuadro que bloquee; avisa el recuadro de abajo y la fila */
     S.segundoPlano++; S.genFondo = { hecho: 0, total: sel.length, actual: '' };
-    function paso(n, nom) { a.hecho = n; a.actual = nom; S.genFondo.hecho = n; S.filaBusy = {}; if (sel[n]) S.filaBusy[sel[n].key] = 'Generando certificado…'; render(); return new Promise(function (ok) { setTimeout(ok, 40); }); }
+    function paso(n, nom) { a.hecho = n; a.actual = nom; S.genFondo.hecho = n; S.filaBusy = {}; if (sel[n]) S.filaBusy[sel[n].key] = 'Generando certificado…'; render(); return ceder(); }
     function finGen() { S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null; S.filaBusy = {}; }
     var loteId = 'L' + Date.now().toString(36), hechos = 0, aj = null;
     S.grupo.msg = null; S.grupo.trabajando = 'Generando…';
