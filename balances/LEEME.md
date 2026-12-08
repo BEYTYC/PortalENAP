@@ -857,3 +857,6 @@ Si el nombre de la cuenta del Jefe termina en «(E)», en el PDF se quita del no
 
 ### «(E)» del Decano solo con la casilla (08/12/2026)
 El Decano lleva «(E)» al final de «Decano Facultad de …» solo si se marca «Es Decano encargado (E)»; el nombre sale como se escribió. Ya no hay regla por persona (se quitó la de RICO GRANADOS). El Jefe de Programa con «(E)» en el nombre lo lleva al final del programa.
+
+### «Rehacer» y generar con la pestaña en segundo plano (08/12/2026)
+Los procesos largos (rehacer certificados, regenerar balances firmados, generar promedios, ZIP) cedían el turno con `setTimeout`, que el navegador frena en pestañas ocultas. Ahora usan `ceder()` (MessageChannel), que no se frena: se puede cambiar de pestaña y el proceso sigue. La pestaña del Portal debe seguir abierta (no cerrada ni recargada) y el computador sin suspenderse.
