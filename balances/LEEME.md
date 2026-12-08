@@ -869,3 +869,7 @@ Si la firma del Jefe deja de ser vigente (se corrigió el balance después de fi
 
 ### Botones de firma (08/12/2026)
 Se probó juntar «Firmar como Jefe de Programa» y «Enviar al Decano» en un solo botón y la autora pidió deshacerlo: siguen siendo dos botones, como antes. La vista previa de la firma (`abrirFirmaEd(n)`, modo `paraFirmar`) quedó en el código sin usarse.
+
+### Tabla de revisión y firmas (08/12/2026)
+- La columna de botones de la tabla (Diplomado Act., Equivalencia, Quitar) mide 222 px fijos y va pegada al borde derecho; el Estado ocupa lo que sobra y es lo que se reduce (puntos suspensivos).
+- Las firmas tienen un alto base de 34 pt y su borde superior queda en 58,5 pt, por debajo de `TOPE_FIRMA` (57,6): ya no suben sobre el cuadro de observaciones. Los ajustes manuales (`pos.k`, `dx`, `dy`) se aplican sobre esa base.
