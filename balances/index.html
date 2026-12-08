@@ -973,6 +973,50 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     extra.forEach(function (b) { for (var cr = 0; cr < Math.max(b.req || 0, 3); cr += 3) { var n = nota().toFixed(1).replace('.', ','); t.push([100 + c, 'OB' + (++c), 'Optativa de Prueba ' + c, 3, n, n, n, n, n, '', n].join('\t')); } });
     return t.join('\n');
   }
+  /* Pruebas con copias (autora, 08/12/2026): solo 3 balances, copiados de otros ya generados (cambian el nombre, la cédula y se quitan firmas): 1) «Por completar»: falta una homologación; 2) «Por incluir Diplomado»: faltan 2 asignaturas y el Diplomado de Actualización aún no se registra; 3) «Con Diplomado»: el Diplomado ya se registró para una y falta otra. */
+  function generarPruebasCopia() {
+    if (!enPruebas()) return;
+    var fallos = [], creados = 0;
+    var fuentes = (S.guardados || []).filter(function (g) { return g && g.key; });
+    if (!fuentes.length) { aviso('Sin balances para copiar', 'Primero hace falta algún balance ya generado en la lista de pruebas (por ejemplo, copiando los reales).'); return; }
+    var CASOS = [
+      { nom: 'Por completar', quitar: 1, dipl: 0 },
+      { nom: 'Por incluir Diplomado de Actualización', quitar: 2, dipl: 0 },
+      { nom: 'Con Diplomado de Actualización', quitar: 2, dipl: 1 }
+    ];
+    function homologadas(e) { return (e.manuales || []).filter(function (m) { return m.tipo === 'homologada'; }); }
+    /* busca, de a uno, un balance con homologaciones suficientes (cada caso usa uno distinto si hay) */
+    function buscar(min, usados, i) {
+      if (i >= fuentes.length || i > 40) return Promise.resolve(null);
+      var g = fuentes[i]; if (usados.indexOf(g.key) >= 0) return buscar(min, usados, i + 1);
+      return cargarEstado(g.key).then(function (e) { return e && homologadas(e).length >= min ? { g: g, e: e } : buscar(min, usados, i + 1); }, function () { return buscar(min, usados, i + 1); });
+    }
+    var usados = [];
+    function caso(k) {
+      if (k >= CASOS.length) return Promise.resolve();
+      var c = CASOS[k], txt = document.getElementById('ocupado-t'); if (txt) txt.textContent = 'Copiando balance de prueba ' + (k + 1) + ' de ' + CASOS.length;
+      return buscar(c.quitar, usados, 0).then(function (f) {
+        if (!f) { fallos.push(c.nom + ': no hay un balance con ' + c.quitar + ' homologación(es) para copiar'); return; }
+        usados.push(f.g.key);
+        var est = JSON.parse(JSON.stringify(f.e)), doc = String(990000000 + Math.floor(Math.random() * 9000000));
+        est.estudiante.apellidos = c.nom.toUpperCase(); est.estudiante.nombres = 'PRUEBA'; est.estudiante.documento = doc;
+        est.firmas = {}; delete est.dec; delete est.ced; delete est.prom; delete est.firmasAjuste; delete est.diplomadoAct; delete est.dipAct;
+        est.requisitos = est.requisitos ? Object.assign({}, est.requisitos, { diplomado: false }) : est.requisitos;
+        var hom = homologadas(est), quitar = hom.slice(0, c.quitar).map(function (m) { return m.id; });
+        est.manuales = (est.manuales || []).filter(function (m) { return quitar.indexOf(m.id) < 0; });
+        return progDe(est).then(function (prog) {
+          if (c.dipl) {
+            M.registrarDiplomadoAct(est, { periodo: '2024-1', acta: 'PRUEBA-001', nota: '8,000' }, quien());
+            M.marcarDiplomadoAct(est, (M.calcular(prog, est).lineas || []).filter(function (l) { return l.estado === 'falta' && l.kind === 'mat'; }).slice(0, 1), quien());   // una queda por el Diplomado; la otra sigue faltando
+          }
+          return Backend.guardar(est);
+        }).then(function () { creados++; });
+      }).catch(function (err) { fallos.push(c.nom + ': ' + (err && err.message || err)); }).then(function () { return caso(k + 1); });
+    }
+    return ocupar('Copiando balances de prueba', caso(0)).then(refrescarGuardados).then(function () {
+      S.msg = { t: fallos.length ? 'warn' : 'ok', x: creados + ' balances de prueba creados.' + (fallos.length ? ' ' + fallos.join(' · ') : '') }; render();
+    });
+  }
   function generarPruebas(n) {
     if (!enPruebas() && !(location.search || '').match(/local=1/)) return;
     var progs = PR.activos(), listos = 0, creados = 0, fallos = [], txt = document.getElementById('ocupado-t');
@@ -1980,7 +2024,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       ((S.form.notas || '').trim() ? vNotasPegadas() : '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.pend || '') + '</textarea>') +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
-      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (esAdmin() ? '<button class="btn" data-act="quitar-firmas-admin" title="Quita las firmas puestas con la cuenta de la administradora">Quitar mis firmas</button>' : '') + (enPruebas() ? '<button class="btn" data-act="pruebas-generar" title="Crea los balances de prueba: uno por cada estado, con Diplomado de Actualización, por incluir el Diplomado y Administración incompleto"' + (S.creando ? ' disabled' : '') + '>Generar balances de prueba</button><button class="btn" data-act="pruebas-copiar" title="Copia los balances reales a la carpeta de pruebas, sin firmas; los reales no se tocan"' + (S.creando ? ' disabled' : '') + '>Copiar balances reales a pruebas</button>' : '') + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (esAdmin() ? '<button class="btn" data-act="quitar-firmas-admin" title="Quita las firmas puestas con la cuenta de la administradora">Quitar mis firmas</button>' : '') + (enPruebas() ? '<button class="btn" data-act="pruebas-generar" title="Crea 3 balances de prueba copiados de otros ya generados: Por completar, Por incluir Diplomado de Actualización y Con Diplomado de Actualización"' + (S.creando ? ' disabled' : '') + '>Generar balances de prueba</button><button class="btn" data-act="pruebas-copiar" title="Copia los balances reales a la carpeta de pruebas, sin firmas; los reales no se tocan"' + (S.creando ? ' disabled' : '') + '>Copiar balances reales a pruebas</button>' : '') + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
       '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f6f9fd">' + bloqueFirmantes(false) + '</div>' +
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px 6px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:11px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
@@ -3496,7 +3540,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (act === 'cerrar-modal') { if (ev.target === t || t.tagName === 'BUTTON') { S.modal = null; render(); } return; }
     if (act === 'enviar-decano') { abrirEnviarDecano(clavesSel()); return; }
     if (act === 'dec-info') { var di0 = decInfo() || {}; S.modal = { tipo: 'enviarDecano', soloGuardar: true, keys: [], prog: (S.prog && S.prog.id) || (S.est && S.est.programaId) || '', correo: di0.correo || '', nombre: di0.nombre || '', grado: di0.grado || '', encargado: !!di0.encargado, err: null, enviando: false }; render(); cargarRegistroDecanos(); return; }
-    if (act === 'pruebas-generar') { generarPruebas(9); return; }
+    if (act === 'pruebas-generar') { generarPruebasCopia(); return; }
     if (act === 'pruebas-copiar') { copiarReales(); return; }
     if (act === 'quitar-firmas-admin') { quitarFirmasAdmin(); return; }
     if (act === 'pruebas-borrar') { eliminarTodos(); return; }
