@@ -337,9 +337,9 @@
   function registrarDiplomadoAct(e, d, quien) {
     var v = vigenciaDiplomado(d.periodo), acta = String(d.acta || '').trim().slice(0, 30), nota = String(d.nota == null ? '' : d.nota).trim().replace(',', '.');
     var r = { periodo: v.formato ? v.periodo : String(d.periodo || '').trim(), acta: acta };
-    if (diplomadoConNota(e.programaId) && nota !== '' && isFinite(+nota)) r.nota = +nota;
+    /* El Diplomado de Actualización no lleva nota: no se pide, no se imprime y no entra al promedio (autora, 08/12/2026) */
     e.diplomadoAct = r; e.requisitos = e.requisitos || { pago: false, cumple: false }; e.requisitos.diplomado = true;
-    registrar(e, quien, 'registró el Diplomado de Actualización', 'periodo ' + r.periodo + ', acta de cierre ' + (acta || 'sin número') + (r.nota != null ? ', nota ' + fmtNota(r.nota) : ''));
+    registrar(e, quien, 'registró el Diplomado de Actualización', 'periodo ' + r.periodo + ', acta de cierre ' + (acta || 'sin número'));
     return r;
   }
 
@@ -1225,7 +1225,7 @@
     var reqs = e.requisitos || {}, termObs = periodoTerminacion(todos), mv = /(\d{4})\D+([12])/.exec(termObs || '');
     var vencidoObs = false;
     if (mv) { var yv = +mv[1], finv = mv[2] === '1' ? new Date(yv, 5, 30) : new Date(yv, 11, 31); vencidoObs = new Date() > new Date(finv.getFullYear() + 3, finv.getMonth(), finv.getDate(), 23, 59, 59); }
-    var da = e.diplomadoAct, detDipl = da ? ' (periodo ' + da.periodo + (da.acta ? ', acta de cierre ' + da.acta : '') + (da.nota != null ? ', nota ' + fmtNota(da.nota) : '') + ')' : '';   // periodo, acta y nota (solo Navales e Infantería) del Diplomado (autora, 06/12/2026)
+    var da = e.diplomadoAct, detDipl = da ? ' (periodo ' + da.periodo + (da.acta ? ', acta de cierre ' + da.acta : '') + ')' : '';   // periodo, acta y nota (solo Navales e Infantería) del Diplomado (autora, 06/12/2026)
     if (vencidoObs && reqs.pago && reqs.cumple) {   // vencido pero con todo confirmado: queda dicho en observaciones (autora, 04/12/2026)
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización' + detDipl + ' y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización' + detDipl + '.');
