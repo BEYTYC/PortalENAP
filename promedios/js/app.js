@@ -165,7 +165,9 @@
     /* Controles cruzados: solo si todos pasan se emite sin revisión humana */
     var ok = true;
     var calcOk = pb.promedioCalculado != null && Math.abs(pb.promedioCalculado - pb.promedioImpreso) < 0.0005 && (pb.creditosImpresos == null || pb.creditosImpresos === pb.creditosCalculados);
+    var soloImpreso = !!(prog && prog.id === 'esp-politica');   /* en ese programa el «Promedio Condenado Acumulado» del SMA es el promedio ponderado: no se recalcula (autora, 08/12/2026) */
     if (pb.promedioImpreso == null) { if (pedir.indexOf('promedio') < 0) pedir.push('promedio'); d.promedio = null; if (pb.promedioCalculado != null) salida.hintPromedio = pb.promedioCalculado.toFixed(3).replace('.', ','); }
+    else if (soloImpreso) { /* se toma el impreso tal cual */ }
     else if (pb.promedioCalculado == null) { if (escaneado) { if (pedir.indexOf('promedio') < 0) pedir.push('promedio'); d.promedio = null; } }
     else if (!calcOk) { motivos.push('El promedio recalculado (' + pb.promedioCalculado.toFixed(3) + ') no coincide con el impreso (' + pb.promedioImpreso.toFixed(3) + ').'); ok = false; }
     /* El número sale de la cédula (lo más importante); si el número impreso no se lee pero la línea de lectura sí, se usa esa. */
