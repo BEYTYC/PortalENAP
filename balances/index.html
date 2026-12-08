@@ -1324,6 +1324,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function firmaEditable() { return false; }     // la firma va siempre en su sitio, sobre la línea del Jefe de Programa
   function posJefe(est) { return null; }
   /* Tamaño y posición de las firmas ya puestas: solo la administradora los cambia, aun con el balance firmado; no tocan la huella ni anulan firmas (autora, 05/12/2026) */
+  /* La ubicación de «Cargar firma» manda sobre el ajuste por programa, para que el PDF salga igual que la vista previa (autora, 08/12/2026) */
+  function posFirmaPdf(im, aj) { var p = im && im.pos; return (p && (p.w > 0 || (p.k > 0 && (p.dx || p.dy || p.k !== 1)))) ? p : (aj || p || null); }
   function ajusteFirma(est, rol) { var a = (est && est.firmasAjuste && est.firmasAjuste[rol]) || (est && S.ajusteProg && S.ajusteProg[est.programaId] && S.ajusteProg[est.programaId][rol]); return a ? { dx: a.dx || 0, dy: a.dy || 0, k: a.k > 0 ? a.k : 1 } : null; }
   /* El ajuste de una firma vale para todos los balances del programa. Se puede mover y cambiar de tamaño cuantas veces se quiera: solo se guarda al pulsar «Atrás» (autora, 05/12/2026). */
   function fijarAjusteProg(rol, a) {
@@ -1353,9 +1355,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
-      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ajusteFirma(est, 'jefe') || (ij && ij.pos), fecha: firmado ? f.fecha : '',
+      jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: posFirmaPdf(ij, ajusteFirma(est, 'jefe')), fecha: firmado ? f.fecha : '',
               nombre: unirGrado(usar.grado, usar.nombre).replace(/\s*\(\s*e\s*\)\s*$/i, ''), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre + (/\(\s*e\s*\)\s*$/i.test(String(usar.nombre || '')) ? ' (E)' : '') },   /* Jefe encargado: su nombre de login termina en (E); sale en el cargo y programa, en mayúscula, no en el nombre (autora, 08/12/2026) */
-      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: ajusteFirma(est, 'decano') || (idc && idc.pos), fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
+      decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: posFirmaPdf(idc, ajusteFirma(est, 'decano')), fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
                 nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && (fd.encargado || decanoEncargadoFijo(fd.nombre))) || (!decFirmado && extra && (extra.decanoEncargado || decanoEncargadoFijo(extra.decanoNombre)))) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };
     if (extra && extra.ocultarFirmas) { firmas.jefe.oculta = true; firmas.decano.oculta = true; }   // la vista previa las dibuja encima para poder moverlas con el mouse
