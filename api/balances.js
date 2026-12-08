@@ -466,6 +466,7 @@ A.guardarBalance = async (s, key, json, resumen) => {
     const ant = idx[key];
     if (!puedeEditar(s, ant)) throw error(`Este balance lo generó otro usuario (${ant.por || ''}); no se puede modificar.`, 403);
     if (!ant && !s.admin && s.programas && s.programas.length && res.programaId && s.programas.indexOf(res.programaId) < 0) throw error('Su cuenta no lleva ese programa; no puede crear balances de él.', 403);
+    if (ant && ant.dec && ant.fase !== 'firmado' && ant.fase !== 'cerrado_jefe') delete ant.dec;   /* la firma del Jefe ya no era vigente: el envío o la firma del Decano que quedaron en el índice no cuentan y no impiden volver a firmar (autora, 08/12/2026) */
     res.por = ant && ant.por ? ant.por : s.email;
     res.deAdmin = ant ? (ant.deAdmin || deAdmin(ant)) : !!s.admin;
     res.creado = (ant && (ant.creado || ant.actualizado)) || res.actualizado;

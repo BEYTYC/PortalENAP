@@ -863,3 +863,6 @@ Los procesos largos (rehacer certificados, regenerar balances firmados, generar 
 
 ### Fecha de elaboración al rehacer (08/12/2026)
 «Rehacer certificados» conserva la fecha de elaboración inicial de cada balance: la del día en que el Jefe de Programa lo subió (`creado`, en hora de Colombia; si no consta, la de la firma del Jefe; si tampoco, la de hoy). El balance y el certificado de promedio salen con esa misma fecha (`fechaElaboracionInicial` y `window.__FECHA_ELAB`, que se fija por balance y se limpia al terminar). No se pregunta nada. Los balances que se generen fuera de «Rehacer» llevan la fecha del día.
+
+### Balances que vuelven a borrador con envío al Decano vencido (08/12/2026)
+Si la firma del Jefe deja de ser vigente (se corrigió el balance después de firmarlo, `fase: 'borrador'`), el envío o la firma del Decano que quedaron en `_indice.json` ya no cuentan. La lista los muestra «Listo para firmar» (`sinDecanoVencido` en `index.html`, y `promVencido` para que el certificado viejo no los marque «Completo») y el servidor, al guardar, descarta ese `dec` (`api/balances.js`) para que el Jefe pueda volver a firmar y enviarlos. El certificado de promedio anterior se conserva para rehacerlo cuando el balance vuelva a firmarse.

@@ -686,7 +686,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function refrescarGuardados() {
     return Backend.listar(S.filtroPeriodo || '').then(function (l) {
       S.errLista = '';
-      S.guardados = ordenAlfabetico(l || []);
+      S.guardados = ordenAlfabetico(sinDecanoVencido(l || []));
       revisarResumenes();
       precalentarLector();
     }).catch(function (err) {
@@ -706,7 +706,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         return cargarEstado(g.key).then(function (est) { return est ? evaluar(est).then(function () { return Backend.guardar(est); }) : null; }).catch(function () {});
       });
     }, Promise.resolve()).then(function () { revisando = false; return Backend.listar(); }).then(function (l) {
-      S.guardados = ordenAlfabetico(l || []);
+      S.guardados = ordenAlfabetico(sinDecanoVencido(l || []));
       if (S.vista === 'inicio') render();
     }).catch(function () { revisando = false; });
   }
@@ -1422,6 +1422,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
 
   /* ───── en grupo: varios balances con una sola firma ───── */
+  /* Si la firma del Jefe ya no es vigente (el balance volvió a borrador), el envío o la firma del Decano que quedaron en el índice no cuentan: el balance sale «Listo para firmar» y se puede volver a firmar y enviar (autora, 08/12/2026). */
+  function sinDecanoVencido(l) {
+    l.forEach(function (g) { if (g && g.dec && g.fase !== 'firmado' && g.fase !== 'cerrado_jefe') { g.promVencido = !!g.prom; delete g.dec; } });
+    return l;
+  }
   function noFirmable(g) { return g.completo === false && !(g.dec && g.dec.estado === 'firmado') && g.fase !== 'firmado' && g.fase !== 'cerrado_jefe'; }   // incompleto: no se puede seleccionar para firmar (autora, 03/12/2026)
   function clavesSel() { return S.guardados.filter(function (g) { return S.sel[g.key] && !noFirmable(g); }).map(function (g) { return g.key; }); }
   function conTildes(est) {                       // los balances guardados antes también muestran nombres y apellidos con tilde
@@ -1735,7 +1740,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function chipLista(g) {
     if (esPorCompletar(g)) return '<span class="chip warn" title="' + h(g.motivo ? 'Incompleto: ' + g.motivo + '. ' : '') + 'Ya está firmado, pero hay que cuadrar el balance: ábralo, complételo y luego podrá descargarlo">Por completar</span>';
     if (g.dec && g.dec.estado === 'firmado' && (g.ced || g.prom)) return '<span class="chip ok" title="Firmado por el Jefe y el Decano, con la cédula cargada">Completo</span>';
-    if (g.prom) return '';
+    if (g.prom && !g.promVencido) return '';
     if (g.dec && g.dec.estado === 'firmado') return '<span class="chip ok" title="' + (g.ced ? 'Listo para generar el promedio' : 'Falta cargar la cédula para generar el promedio') + '">Firmado Decano</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Enviado a Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado Jefe</span>';
