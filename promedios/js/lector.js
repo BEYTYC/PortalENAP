@@ -212,10 +212,10 @@
     var esPdf = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name);
     var res = { texto: '', escaneado: false, imagenes: [], avisos: [] };
     function ocrLienzos(lienzos) {
-      res.escaneado = true; var textos = [], politica = false;   /* Esp. Política y Estrategia Marítima (balance del SMA): solo se leen la página 1 (programa, nombre y fechas) y la 3 (promedio) (autora, 08/12/2026) */
+      res.escaneado = true; var textos = [], politica = false, hallado = false;   /* Esp. Política y Estrategia Marítima (balance del SMA): solo se leen la página 1 (programa, nombre y fechas) y la 3 (promedio) (autora, 08/12/2026) */
       return lienzos.reduce(function (p, c, i) {
         return p.then(function () {
-          if (politica && i !== 2) return;
+          if (politica && (i === 1 || (i >= 2 && hallado))) return;   /* la 2 no se lee; de la 3 en adelante se lee hasta encontrar el promedio */
           progreso('Leyendo página ' + (i + 1) + ' de ' + lienzos.length + '…');
           if (tipo === 'cedula') c = recortarContenido(c, 2800);
           return mejorGiro(c, tipo).then(function (g) {
@@ -229,8 +229,11 @@
               if (tipo !== 'balance') { textos.push(t); return; }
               if (i === 0 && /POL[IÍ]TICA\s+Y\s+ESTRATEGIA/i.test(t)) politica = true;
               if (politica) {
-                if (i === 0 || /PROMEDIO\s+\w*\s*ACUMULADO\D{0,25}\d{1,2}[.,]\d{1,3}/i.test(t)) { textos.push(t); return; }
-                return reconocer(realzar(r)).then(function (o2) { textos.push(t + '\n' + o2.data.text); });
+                var conProm = function (x) { return /PROMEDIO\s+\w*\s*ACUMULADO\D{0,25}\d{1,2}[.,]\d{1,3}/i.test(x); };
+                if (i === 0) { textos.push(t); return; }
+                if (conProm(t)) { hallado = true; textos.push(t); return; }
+                if (!/ACUMULADO/i.test(t)) { return; }   /* esta página no es la del promedio: se sigue con la siguiente */
+                return reconocer(realzar(r)).then(function (o2) { textos.push(t + '\n' + o2.data.text); if (conProm(o2.data.text)) hallado = true; });
               }
               return leerTotales(r, palabrasDe(o.data)).then(function (extra) {
                 var todo = t + '\n' + extra, hayPeriodo = /terminaci[oó]n\D{0,12}\d{4}\s*[-–]\s*[12]/i.test(todo), hayProm = /PROMEDIO\s+PONDERADO\D{0,25}\d{1,2}[.,]\d{1,3}/i.test(todo);

@@ -36,3 +36,4 @@ Si el balance cargado trae el promedio como «POR CORREGIR» (asignatura repetid
 
 ### Especialización en Política y Estrategia Marítima: solo páginas 1 y 3 (08/12/2026)
 En el balance escaneado de ese programa (6 páginas) solo se leen la página 1 (programa, nombre, fecha de elaboración y fecha de terminación) y la 3 (el «Promedio Condenado Acumulado» del SMA, que es el promedio ponderado). Las demás se omiten. El promedio se toma tal como está impreso, sin recalcularlo con las materias. Si no se alcanza a leer, el jefe lo escribe en el cuadro de revisión.
+Si el balance trae otro número de páginas: la 1 siempre se lee; la 2 no; de la 3 en adelante (hasta 8 páginas) se lee cada una hasta encontrar el «Promedio … Acumulado», y ahí se detiene. Si no aparece en ninguna, el jefe escribe el promedio.
