@@ -180,6 +180,7 @@
     var lp0 = /PROGRAMA\s+ACAD[ÉE]MICO[^\n]*?(\d{4})\s*[-\/]\s*(\d{1,2})\s*[-\/]\s*(\d{1,2})/i.exec(t);   /* en el balance del SMA la fecha de terminación comparte renglón con el programa */
     r.programaTexto = valorDespues(t, 'PROGRAMA\\s+ACAD[ÉE]MICO', 'Periodo\\s+de\\s+terminaci[oó]n|Fecha\\s+de\\s+Terminaci[oó]n').replace(/^\d{1,4}\s+(?=[A-ZÁÉÍÓÚÑ])/, '').replace(/\s+(?:[a-záéíóúñ|\[\]]{1,4}\s+)*[\[|]?\d{4}\s*[-\/].*$/, '').trim();   // el balance del SMA antepone el código del programa (p. ej. «111 ESPECIALIZACIÓN…»)
     var f = /Fecha\s+(?:de\s+)?elaboraci[oó]n\s*:?\s*(\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{4})/i.exec(t); r.fechaElaboracion = f ? parseFecha(f[1]) : null;
+    if (!r.fechaElaboracion) { var fe2 = /Fecha\s+de\s+Terminaci[oó]n(?:\s+de\s+Estudios?)?\s*:?\s*(\d{4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})/i.exec(t); if (fe2) r.fechaElaboracion = parseFecha(fe2[3] + '/' + fe2[2] + '/' + fe2[1]); }   /* si no se alcanza a leer, vale la fecha de terminación del balance del SMA (autora, 08/12/2026: con una fecha identificada basta) */
     var p = /Periodo\s+de\s+terminaci[oó]n\s*:?\s*[^\d]{0,6}(\d{4}\s*[-–]\s*[12])(?!\s*\d)/i.exec(t); r.periodoTerminacion = p ? p[1].replace(/\s+/g, '').replace('–', '-') : '';
     /* Si el balance trae una fecha (dd/mm/aaaa) en vez del periodo: de agosto en adelante es periodo 2; hasta julio, periodo 1. */
     if (!r.periodoTerminacion) {
