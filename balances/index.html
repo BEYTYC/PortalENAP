@@ -974,20 +974,36 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function generarPruebas(n) {
     if (!enPruebas() && !(location.search || '').match(/local=1/)) return;
     var progs = PR.activos(), listos = 0, creados = 0, fallos = [], txt = document.getElementById('ocupado-t');
+    /* Pruebas de la administradora (08/12/2026): un balance por cada estado de la lista, con el estado como nombre del estudiante. */
+    var ESTS = ['Por completar', 'Listo para firmar', 'Firmado Jefe', 'Enviado a Decano', 'Firmado Decano', 'Completo'];
+    if (enPruebas()) n = ESTS.length;
     function uno(i) {
       if (i >= n) return Promise.resolve();
       var meta = alAzar(progs), d = { apellidos: alAzar(PR_AP) + ' ' + alAzar(PR_AP), nombres: alAzar(PR_NO), documento: String(990000000 + Math.floor(Math.random() * 9000000)), codigo: String(2100000 + Math.floor(Math.random() * 900000)) };
+      if (enPruebas()) { d.apellidos = ESTS[i].toUpperCase(); d.nombres = 'PRUEBA'; }
       var est = M.nuevoEstado(meta.id, { nombres: d.nombres.toUpperCase(), apellidos: d.apellidos.toUpperCase(), tipoDoc: 'CC', documento: d.documento, nivel: meta.nivel }, quien());
       if (txt) txt.textContent = 'Creando balance de prueba ' + (i + 1) + ' de ' + n;
       return progDe(est).then(function (prog) {
         M.agregarNotas(est, smaPrueba(prog, meta, d), quien());
-        var res = M.calcular(prog, est), libres = (res.sinUsar || []).slice();
-        prog.items.filter(function (it) { return it.kind === 'slot' || it.kind === 'bloque'; }).forEach(function (it) {   // se asignan las optativas de relleno a sus ranuras
+        var res = M.calcular(prog, est), libres = (res.sinUsar || []).slice(), ei = enPruebas() ? i : 1;
+        if (ei > 0) prog.items.filter(function (it) { return it.kind === 'slot' || it.kind === 'bloque'; }).forEach(function (it) {   // se asignan las optativas de relleno a sus ranuras
           if (it.kind === 'slot') { var rs = libres.shift(); if (rs) est.vinculos[it.id] = rs.key; return; }   // una electiva suelta se vincula a su fila
           var falta = Math.max(it.req || 0, 3), puestos = 0;
           while (libres.length && puestos < falta) { var r = libres.shift(); est.optativas.push({ bloque: it.id, reg: r.key }); puestos += (r.crd || 3); }
         });
-        return evaluar(est).then(function (x) { if (x.ok) listos++; return Backend.guardar(est); }).then(function () { creados++; });
+        return evaluar(est).then(function (x) {
+          if (x.ok) listos++;
+          if (ei >= 2 && x.ok) {   // estados firmados: se sellan las firmas directamente (sin correo ni imagen)
+            var hu = M.estadoFirmas(est).huella, ya = new Date().toISOString();
+            est.firmas = est.firmas || {};
+            est.firmas.jefe = { grado: 'CC', nombre: 'JEFE DE PRUEBA', cargo: 'Jefe de Programa', correo: (S.sesion && S.sesion.email) || '', fecha: ya, huella: hu };
+            if (ei >= 4) est.firmas.decano = { grado: 'CN', nombre: 'DECANO DE PRUEBA', cargo: 'Decano Académico', fecha: ya, huella: hu };
+          }
+          return Backend.guardar(est);
+        }).then(function () {
+          if (ei === 5 && est.firmas && est.firmas.decano) return Backend.marcarPromedio(claveEstado(est), 'PRUEBA-0001').catch(function () {});
+          if (ei === 3 && est.firmas && est.firmas.jefe && S.sesion && S.sesion.email) return Backend.enviarADecano([claveEstado(est)], S.sesion.email, 'DECANO DE PRUEBA', false).catch(function () {});   // el aviso llega a la propia administradora
+        }).then(function () { creados++; });
       }).catch(function (err) { fallos.push(meta.nombre + ': ' + (err && err.message || err)); }).then(function () { return uno(i + 1); });
     }
     return ocupar('Creando balances de prueba', uno(0)).then(refrescarGuardados).then(function () {
@@ -1729,6 +1745,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* fecha y hora de la firma digital de cada documento firmado */
   function esAdmin() { return !!(S.sesion && S.sesion.admin); }
+  function cerradoDec(g) { return !!(g.dec && g.dec.estado === 'firmado'); }   /* firmado por el Decano o completo: Editar queda gris (autora, 08/12/2026) */
   function jFirmo(g) { return !!(g.firmadoJefe || g.fase === 'firmado' || g.fase === 'cerrado_jefe' || (g.dec && g.dec.estado === 'firmado')); }
   function firmasLista(g) {
     var jf = g.firmadoJefe || (g.fase === 'firmado' && !(g.dec && g.dec.estado === 'firmado') ? g.actualizado : ''), df = g.dec && g.dec.estado === 'firmado' ? g.dec.firmado : '';
@@ -1753,7 +1770,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function chipLista(g) {
     if (esPorCompletar(g)) return '<span class="chip warn" title="' + h(g.motivo ? 'Incompleto: ' + g.motivo + '. ' : '') + 'Ya está firmado, pero hay que cuadrar el balance: ábralo, complételo y luego podrá descargarlo">Por completar</span>';
     if (g.dec && g.dec.estado === 'firmado' && (g.ced || g.prom)) return '<span class="chip ok" title="Firmado por el Jefe y el Decano, con la cédula cargada">Completo</span>';
-    if (g.prom && !g.promVencido) return '';
+    if (g.prom && (g.fase === 'firmado' || g.fase === 'cerrado_jefe')) return '';   // con el balance otra vez en borrador, el certificado anterior no oculta su estado (autora, 08/12/2026)
     if (g.dec && g.dec.estado === 'firmado') return '<span class="chip ok" title="' + (g.ced ? 'Listo para generar el promedio' : 'Falta cargar la cédula para generar el promedio') + '">Firmado Decano</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Enviado a Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado Jefe</span>';
@@ -1970,7 +1987,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var bor = S.borrando && S.borrando[g.key];
         var ocu = S.filaBusy[g.key];
         return '<div class="gd' + (bor ? ' borrando' : '') + (ocu ? ' ocupada' : '') + '"><input type="checkbox" class="chk" data-sel="' + h(g.key) + '" aria-label="Seleccionar"' + (noFirmable(g) ? ' disabled title="Incompleto: complételo para poder firmarlo"' : (S.sel[g.key] ? ' checked' : '')) + '><div class="t"><b>' + h(nomListaTxt(g)) + '</b>' + (fil ? '<span>' + h(m ? m.nombre : g.programaId) + '</span>' : '') + '</div>' + (!g.prom && g.dec && g.dec.estado === 'firmado' && estadoLista(g) !== 'completo' ? '<label class="btn sm" title="Cargue la cédula (ambas caras) para generar el promedio" style="cursor:pointer;margin-right:-29px">' + 'Cargar cédula' + '<input type="file" data-ced="' + h(g.key) + '" accept="application/pdf,image/png,image/jpeg" multiple style="display:none"></label>' : '') + (bor ? '<span style="display:flex;gap:6px;align-items:center;font-size:11.5px"><span class="spin"></span>Eliminando…</span>' : ocu ? '<span class="ocup-t"><span class="spin"></span>' + h(ocu) + '</span>' : '<span class="ef"><span class="est">' + chipLista(g) + '</span>' + fechaEstado(g) + '</span>') +
- '<span class="ics"><button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (listoDescarga(g) ? 'Descargar ZIP con el balance y el certificado' : (g.dec && g.dec.estado === 'firmado' && g.completo === false ? 'Complete los nombres cortados por el SMA para poder descargarlo' : 'Se habilita cuando el Decano firma el balance y se carga la cédula')) + '" aria-label="Descargar ZIP"' + (listoDescarga(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + ('<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="' + (jFirmo(g) ? (g.completo === false ? 'Editar: el balance está incompleto; se anulan las firmas' : g.nombresPend > 0 ? 'Completar los nombres incompletos (las firmas se conservan)' : esAdmin() ? 'Editar: las firmas se conservan' : 'No se puede editar: el balance ya lo firmó el Jefe de Programa') : 'Editar') + '" aria-label="Editar"' + (jFirmo(g) && !esAdmin() && !(g.nombresPend > 0) && g.completo !== false ? ' disabled' : '') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar" title="Eliminar"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>';
+ '<span class="ics"><button class="btn sm" data-act="descargar-fila" data-k="' + h(g.key) + '" title="' + (listoDescarga(g) ? 'Descargar ZIP con el balance y el certificado' : (g.dec && g.dec.estado === 'firmado' && g.completo === false ? 'Complete los nombres cortados por el SMA para poder descargarlo' : 'Se habilita cuando el Decano firma el balance y se carga la cédula')) + '" aria-label="Descargar ZIP"' + (listoDescarga(g) && !S.grupo.trabajando ? '' : ' disabled') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></button>' + '<button class="btn sm" data-act="abrir-g" data-i="' + i + '" title="Visualizar" aria-label="Visualizar" style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>' + ('<button class="btn sm" data-act="abrir-g" data-vista-a="revision" data-i="' + i + '" title="' + (jFirmo(g) ? (g.completo === false ? 'Editar: el balance está incompleto; se anulan las firmas' : g.nombresPend > 0 ? 'Completar los nombres incompletos (las firmas se conservan)' : cerradoDec(g) ? 'No se puede editar: el balance ya está firmado por el Decano' : esAdmin() ? 'Editar: las firmas se conservan' : 'No se puede editar: el balance ya lo firmó el Jefe de Programa') : 'Editar') + '" aria-label="Editar"' + ((jFirmo(g) && !esAdmin() && !(g.nombresPend > 0) && g.completo !== false) || (cerradoDec(g) && !(g.nombresPend > 0) && g.completo !== false) ? ' disabled' : '') + ' style="padding:4px 10px;display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>') + '<button class="btn sm" data-act="borrar-g" data-i="' + i + '" aria-label="Eliminar" title="Eliminar"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>';
       }).join('') : '<div class="vacío">Aún no hay balances. Pegue un historial del SMA y pulse “Crear balance”.</div>') + '</div>' +
       panelFirmaGrupo(nSel) +
       '</div></div></div>';
@@ -2086,7 +2103,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
     return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col style="width:17%"><col style="width:6.5%"><col style="width:17%"><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col><col style="width:222px"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col><col style="width:6.5%"><col><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:11%"><col style="width:222px"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = pasa ? r.creditosBrutos : r.creditosCargados; return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
@@ -2945,7 +2962,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var sel = S.guardados.filter(function (g) { return g.dec && g.dec.estado === 'firmado' && g.prom && g.prom.codigo; });
     if (!sel.length) { aviso('Nada por rehacer', 'No hay balances firmados con certificado de promedio emitido.'); return; }
     if (!window.Lector) { aviso('Falta cargar el lector', 'Abra un balance una vez y vuelva a intentarlo.'); return; }
-    pregunta('Rehacer certificados de promedio', 'Se rehará el balance y el certificado de promedio de ' + sel.length + (sel.length === 1 ? ' estudiante' : ' estudiantes') + ', con el promedio actual del balance y la misma fecha en los dos (la inicial, en que el Jefe de Programa subió el balance). Cada archivo se reemplaza por el nuevo: no se borra nada antes. Los balances por corregir o con la cédula sin cargar se omiten y se avisan. Puede tardar unos minutos. ¿Continuar?', 'Rehacer', 'Cancelar').then(function (ok) {
+    pregunta('Rehacer certificados de promedio', 'Se rehará el balance y el certificado de promedio de ' + sel.length + (sel.length === 1 ? ' estudiante' : ' estudiantes') + ', con el promedio actual del balance y la misma fecha en los dos (la del día en que el Decano firmó cada balance). Cada archivo se reemplaza por el nuevo: no se borra nada antes. Los balances por corregir o con la cédula sin cargar se omiten y se avisan. Puede tardar unos minutos. ¿Continuar?', 'Rehacer', 'Cancelar').then(function (ok) {
       if (!ok) return;
       window.onbeforeunload = function () { return 'Se están rehaciendo certificados. Si cierra la pestaña, los que faltan no se rehacen.'; };
       var hechos = 0, omitidos = [], aj = null;
@@ -2959,7 +2976,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var x = z[0], ced = z[1];
               if (x.res.invalido || !x.res.completo) { omitidos.push(nom + ': el balance está por corregir o incompleto'); return; }
               if (!ced || !(ced.texto || (ced.imagenes && ced.imagenes.length))) { omitidos.push(nom + ': falta la cédula'); return; }
-              window.__FECHA_ELAB = fechaElaboracionInicial(x.est);   // la fecha en que el Jefe de Programa subió el balance (autora, 08/12/2026)
+              window.__FECHA_ELAB = fechaElaboracionInicial(x.est);   // la fecha en que firmó el Decano (autora, 08/12/2026)
               var d = datosPromedio(x, ced, aj).datos;
               if (!d) { omitidos.push(nom + ': sin datos'); return; }
               d.fechaBalance = aISOp(window.__FECHA_ELAB ? new Date(window.__FECHA_ELAB) : new Date());   // la misma fecha que imprime el balance al generarse
@@ -2975,14 +2992,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         window.onbeforeunload = null; S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null;
         if (window.Lector && window.Lector.terminar) window.Lector.terminar();
         render();
-        aviso('Certificados rehechos', hechos + ' de ' + sel.length + ' rehechos con el promedio actual y la fecha inicial de cada balance.' + (omitidos.length ? '\n\nNo se rehicieron: ' + omitidos.slice(0, 8).join(' · ') + (omitidos.length > 8 ? '… (' + omitidos.length + ' en total)' : '') : ''));
+        aviso('Certificados rehechos', hechos + ' de ' + sel.length + ' rehechos con el promedio actual y la fecha en que firmó el Decano.' + (omitidos.length ? '\n\nNo se rehicieron: ' + omitidos.slice(0, 8).join(' · ') + (omitidos.length > 8 ? '… (' + omitidos.length + ' en total)' : '') : ''));
       }).catch(function (e) { window.onbeforeunload = null; S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null; render(); aviso('No se pudo rehacer', e.message); })
         .then(function () { window.__FECHA_ELAB = null; });
     });
   }
-  /* Fecha de elaboración al rehacer (autora, 08/12/2026): se conserva la inicial, la del día en que el Jefe de Programa subió el balance (hora de Colombia). Si no consta, la de la firma del Jefe; si tampoco, la de hoy. Devuelve milisegundos o null. */
+  /* Fecha de elaboración al rehacer (autora, 08/12/2026): la del día en que el Decano firmó el balance (hora de Colombia). Si todavía no lo firma, null: se usa la de hoy. Devuelve milisegundos o null. */
   function fechaElaboracionInicial(est) {
-    var f = est && (est.creado || (est.firmas && est.firmas.jefe && est.firmas.jefe.fecha));
+    var f = est && est.firmas && est.firmas.decano && est.firmas.decano.fecha;
     var t = f ? new Date(f).getTime() : NaN;
     if (isNaN(t)) return null;
     var c = new Date(t - 5 * 3600 * 1000);
