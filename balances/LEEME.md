@@ -867,5 +867,5 @@ Los procesos largos (rehacer certificados, regenerar balances firmados, generar 
 ### Balances que vuelven a borrador con envío al Decano vencido (08/12/2026)
 Si la firma del Jefe deja de ser vigente (se corrigió el balance después de firmarlo, `fase: 'borrador'`), el envío o la firma del Decano que quedaron en `_indice.json` ya no cuentan. La lista los muestra «Listo para firmar» (`sinDecanoVencido` en `index.html`, y `promVencido` para que el certificado viejo no los marque «Completo») y el servidor, al guardar, descarta ese `dec` (`api/balances.js`) para que el Jefe pueda volver a firmar y enviarlos. El certificado de promedio anterior se conserva para rehacerlo cuando el balance vuelva a firmarse.
 
-### Botón «Firmar y Enviar al Decano» (08/12/2026)
-En la barra de acciones del Jefe de Programa, «Firmar como Jefe de Programa» y «Enviar al Decano» son un solo botón: «Firmar y Enviar al Decano (n)» (`firmar-enviar`). Pide confirmar, firma los seleccionados (`firmarGrupo(true)`) y al terminar abre el envío al Decano (`abrirEnviarDecano`) con los que quedaron firmados por el Jefe y sin firma del Decano. La administradora ve el mismo botón, pero como no firma documentos reales solo envía al Decano (o corrige el (E)); se habilita con balances firmados por el Jefe.
+### Botones de firma (08/12/2026)
+Se probó juntar «Firmar como Jefe de Programa» y «Enviar al Decano» en un solo botón y la autora pidió deshacerlo: siguen siendo dos botones, como antes. La vista previa de la firma (`abrirFirmaEd(n)`, modo `paraFirmar`) quedó en el código sin usarse.
