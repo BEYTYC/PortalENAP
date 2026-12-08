@@ -956,6 +956,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function smaPrueba(prog, meta, d) {
     var mats = prog.items.filter(function (it) { return it.kind === 'mat' || it.kind === 'slot'; }), nPer = meta.nivel === 'posgrado' ? 4 : 8, pers = [], a = 2026, q = 1;
     for (var i = 0; i < nPer; i++) { pers.unshift(a + ' - ' + q); if (q === 1) { q = 2; a--; } else q = 1; }
+    if (d.saltar) mats = mats.slice(0, Math.max(1, mats.length - d.saltar));   // pruebas: las últimas asignaturas no se cargan (Diplomado de Actualización o balance incompleto)
     var porPer = Math.ceil(mats.length / nPer), nota = function () { return (meta.nivel === 'posgrado' ? 8 : 7.2) + Math.round(Math.random() * 18) / 10; };
     var t = ['Historia Academica', 'Código\t' + d.codigo + ' N° Ident. ' + d.documento + ' Sexo M', 'Apellidos\t' + d.apellidos.toUpperCase(), 'Nombre\t' + d.nombres.toUpperCase(), 'Programa\t' + meta.nombre + ' Sem: ' + nPer];
     pers.forEach(function (pe, k) {
@@ -976,17 +977,24 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!enPruebas() && !(location.search || '').match(/local=1/)) return;
     var progs = PR.activos(), listos = 0, creados = 0, fallos = [], txt = document.getElementById('ocupado-t');
     /* Pruebas de la administradora (08/12/2026): un balance por cada estado de la lista, con el estado como nombre del estudiante. */
-    var ESTS = ['Por completar', 'Listo para firmar', 'Firmado Jefe', 'Enviado a Decano', 'Firmado Decano', 'Completo'];
+    var ESTS = ['Por completar', 'Listo para firmar', 'Firmado Jefe', 'Enviado a Decano', 'Firmado Decano', 'Completo', 'Con Diplomado de Actualización', 'Administración incompleto', 'Por incluir Diplomado de Actualización'];
     if (enPruebas()) n = ESTS.length;
     function uno(i) {
       if (i >= n) return Promise.resolve();
-      var meta = alAzar(progs), d = { apellidos: alAzar(PR_AP) + ' ' + alAzar(PR_AP), nombres: alAzar(PR_NO), documento: String(990000000 + Math.floor(Math.random() * 9000000)), codigo: String(2100000 + Math.floor(Math.random() * 900000)) };
+      var meta = (enPruebas() && i === 7 && progs.filter(function (x) { return x.id === 'administracion'; })[0]) || alAzar(progs), d = { apellidos: alAzar(PR_AP) + ' ' + alAzar(PR_AP), nombres: alAzar(PR_NO), documento: String(990000000 + Math.floor(Math.random() * 9000000)), codigo: String(2100000 + Math.floor(Math.random() * 900000)) };
       if (enPruebas()) { d.apellidos = ESTS[i].toUpperCase(); d.nombres = 'PRUEBA'; }
+      if (enPruebas() && i >= 6) d.saltar = 2;   // el último queda con 2 asignaturas sin cargar y sin Diplomado: se está por incluir
       var est = M.nuevoEstado(meta.id, { nombres: d.nombres.toUpperCase(), apellidos: d.apellidos.toUpperCase(), tipoDoc: 'CC', documento: d.documento, nivel: meta.nivel }, quien());
       if (txt) txt.textContent = 'Creando balance de prueba ' + (i + 1) + ' de ' + n;
       return progDe(est).then(function (prog) {
         M.agregarNotas(est, smaPrueba(prog, meta, d), quien());
-        var res = M.calcular(prog, est), libres = (res.sinUsar || []).slice(), ei = enPruebas() ? i : 1;
+        var res = M.calcular(prog, est), libres = (res.sinUsar || []).slice(), ei = enPruebas() ? (i <= 5 ? i : 1) : 1;
+        if (enPruebas() && i === 6) {   // Diplomado de Actualización: las 2 asignaturas sin cargar quedan «Diplomado Act.» y el balance se completa
+          M.registrarDiplomadoAct(est, { periodo: '2024-1', acta: 'PRUEBA-001', nota: '8,000' }, quien());
+          M.marcarDiplomadoAct(est, (M.calcular(prog, est).lineas || []).filter(function (l) { return l.estado === 'falta' && l.kind === 'mat'; }), quien());
+          res = M.calcular(prog, est);
+        }
+        if (enPruebas() && i === 7) ei = -1;   // incompleto a propósito: no se completan optativas
         if (ei > 0) prog.items.filter(function (it) { return it.kind === 'slot' || it.kind === 'bloque'; }).forEach(function (it) {   // se asignan las optativas de relleno a sus ranuras
           if (it.kind === 'slot') { var rs = libres.shift(); if (rs) est.vinculos[it.id] = rs.key; return; }   // una electiva suelta se vincula a su fila
           var falta = Math.max(it.req || 0, 3), puestos = 0;
