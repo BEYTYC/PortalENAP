@@ -282,14 +282,12 @@ test('Diplomado de Actualización: vigente si se hizo hace menos de 3 años', ()
   assert.equal(M.vigenciaDiplomado('abc', hoy).formato, false);
 });
 
-test('Diplomado de Actualización: la nota solo la guardan Ciencias Navales e Infantería', () => {
+test('Diplomado de Actualización: no lleva nota (ni se guarda ni se imprime)', () => {
   const nav = { programaId: 'cn-navales', requisitos: { pago: false, cumple: false }, bitacora: [] };
-  const adm = { programaId: 'administracion', requisitos: { pago: false, cumple: false }, bitacora: [] };
   const a = M.registrarDiplomadoAct(nav, { periodo: '2025-1', acta: '045', nota: '8,5' }, 'x');
-  const b = M.registrarDiplomadoAct(adm, { periodo: '2025-1', acta: '045', nota: '9' }, 'x');
-  assert.equal(a.nota, 8.5); assert.equal(b.nota, undefined);
+  assert.equal(a.nota, undefined);
+  assert.equal(a.periodo, '2025-1'); assert.equal(a.acta, '045');
   assert.equal(nav.requisitos.diplomado, true);
-  assert.equal(M.diplomadoConNota('cn-infanteria'), true); assert.equal(M.diplomadoConNota('mae-logistica'), false);
 });
 
 test('una materia agregada a mano que sale dos veces en el balance queda dicha en las observaciones', () => {

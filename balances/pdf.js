@@ -224,9 +224,9 @@
         texto(l.codVig, 72.9, y, fs, false, 'center', 42);   // columnas de código más anchas: los códigos largos (POS500360…) caben con su tamaño normal (autora, 05/12/2026)
         textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
-      texto(l.cod, 269.7, y, fs, false, 'center', 40);
+      texto(l.actDipl ? '—' : l.cod, 269.7, y, fs, false, 'center', 40);   // Diplomado Act.: una raya en código y nombre en vez de «Diplomado de Actualización» (autora, 08/12/2026)
       var marca = l.suf ? '**' : l.hom ? (l.ext ? '\u00a4' : '*') : l.fuera ? '+' : l.dirigida ? '#' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
-      textoEl(l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
+      textoEl(l.actDipl ? '—' : l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       if (marca && l.nota != null) texto(marca, XM, y, fs, true);
