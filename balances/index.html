@@ -2600,16 +2600,16 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* ───── Mi firma: cada persona carga la imagen de su firma y la ubica sobre la línea ───── */
   var ED = { W: 220, Y0: 28, H: 96 };           // región del PDF que se muestra (puntos): ancho, y inicial y alto
-  function abrirFirmaEd() {
+  function abrirFirmaEd(paraFirmar) {   // paraFirmar = cantidad de balances: el mismo editor sirve de vista previa antes de «Firmar y Enviar al Decano» (autora, 08/12/2026)
     var f = S.firma;
-    S.firmaEd = { uri: f ? f.uri : null, w: f ? f.w : 0, h: f ? f.h : 0, pos: f && f.pos ? { dx: f.pos.dx || 0, dy: f.pos.dy || 0, k: f.pos.k || 1 } : { dx: 0, dy: 0, k: 1 }, fondo: true, orig: null, msg: null, guardando: false, grado: (f && f.grado) || '' };
+    S.firmaEd = { uri: f ? f.uri : null, w: f ? f.w : 0, h: f ? f.h : 0, pos: f && f.pos ? { dx: f.pos.dx || 0, dy: f.pos.dy || 0, k: f.pos.k || 1 } : { dx: 0, dy: 0, k: 1 }, fondo: true, orig: null, msg: null, guardando: false, grado: (f && f.grado) || '', paraFirmar: paraFirmar > 0 ? paraFirmar : 0 };
     render();
   }
   function escalaEd() { return Math.max(1.2, Math.min(3, (Math.min(window.innerWidth * 0.96, 760) - 44) / ED.W)); }
   function nombreFirmante() { var d = datosFirmante(); return unirGrado(d.grado, d.nombre); }
   function vMiFirma() {
     var e = S.firmaEd, sc = escalaEd(), W = ED.W * sc, Hh = ED.H * sc;
-    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>Cargar firma</b><div style="color:var(--mute);font-size:11px">Cargue su firma en <b>PNG sin fondo</b>, arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.</div></div></div>' +
+    return '<div class="modal" style="z-index:70"><div class="box" role="dialog" aria-modal="true" style="width:min(760px,96vw)"><div class="hd"><div><b>' + (e.paraFirmar ? 'Revise su firma antes de firmar' : 'Cargar firma') + '</b><div style="color:var(--mute);font-size:11px">' + (e.paraFirmar ? 'Así saldrá su firma en ' + (e.paraFirmar === 1 ? 'el balance seleccionado' : 'los ' + e.paraFirmar + ' balances seleccionados') + '. Arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Después de firmar podrá abrir los balances para verlos, pero no editarlos.' : 'Cargue su firma en <b>PNG sin fondo</b>, arrástrela hasta dejarla sobre la línea y cambie su tamaño con la esquina superior derecha. Así saldrá en todos los balances que usted firme.') + '</div></div></div>' +
       '<div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto">' +
       '<div id="fe-box" class="febox" style="width:' + W + 'px;height:' + Hh + 'px;max-width:100%">' +
         '<div class="fetope" style="top:' + ((PDF.TOPE_FIRMA - ED.Y0) * sc) + 'px"></div><div class="fetxt" style="top:' + ((PDF.TOPE_FIRMA - ED.Y0) * sc + 3) + 'px;font-size:' + (5.6 * sc) + 'px">Borde del cuadro de arriba · este es el espacio para firmar</div>' +
@@ -2617,11 +2617,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         '<div class="fenom" style="top:' + ((101.5 - ED.Y0) * sc) + 'px;font-size:' + (7.6 * sc) + 'px"><b>' + h(unirGrado(e.grado, datosFirmante().nombre).toUpperCase()) + '</b><br>' + h(datosFirmante().cargo || '') + '</div>' +
         (e.uri ? '<img id="fe-img" class="feimg" alt="Su firma" draggable="false" src="' + e.uri + '">' : '<div class="vacío" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px">Aún no hay imagen. Pulse «Cargar imagen».</div>') +
       '</div>' +
-      '<label class="f" style="max-width:200px"><span class="lbl" style="white-space:nowrap">Grado</span><input id="fe-grado" list="lista-grados" autocomplete="off" value="' + h(e.grado || '') + '" maxlength="12" placeholder="Opcional" title="Opcional: CN, CC, DO…" style="margin-top:4px;text-transform:uppercase"></label>' +
+      (e.paraFirmar ? '' : '<label class="f" style="max-width:200px"><span class="lbl" style="white-space:nowrap">Grado</span><input id="fe-grado" list="lista-grados" autocomplete="off" value="' + h(e.grado || '') + '" maxlength="12" placeholder="Opcional" title="Opcional: CN, CC, DO…" style="margin-top:4px;text-transform:uppercase"></label>') +
       (e.msg ? '<div class="alert ' + e.msg.t + '">' + h(e.msg.x) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)">' +
-        '<label class="btn pri" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px">Cargar imagen<input id="fe-file" type="file" accept="image/png,image/jpeg" style="display:none"></label>' + (S.firma ? '<button class="btn" data-act="fe-quitar" style="margin-right:auto">Quitar mi firma</button>' : '<span style="margin-right:auto"></span>') +
-        '<button class="btn" data-act="fe-cerrar">Cancelar</button><button class="btn pri" data-act="fe-guardar"' + (e.uri && !e.guardando ? '' : ' disabled') + '>' + (e.guardando ? 'Guardando…' : 'Guardar firma') + '</button></div></div></div>';
+        (e.paraFirmar ? '<button class="btn" data-act="fe-centrar" style="margin-right:auto" title="Devolver la firma a su lugar de plantilla">Restablecer</button>' : '<label class="btn pri" style="cursor:pointer;display:inline-flex;align-items:center;gap:7px">Cargar imagen<input id="fe-file" type="file" accept="image/png,image/jpeg" style="display:none"></label>' + (S.firma ? '<button class="btn" data-act="fe-quitar" style="margin-right:auto">Quitar mi firma</button>' : '<span style="margin-right:auto"></span>')) +
+        '<button class="btn" data-act="fe-cerrar">Cancelar</button><button class="btn pri" data-act="fe-guardar"' + (e.uri && !e.guardando ? '' : ' disabled') + '>' + (e.guardando ? (e.paraFirmar ? 'Firmando…' : 'Guardando…') : (e.paraFirmar ? 'Firmar y Enviar al Decano (' + e.paraFirmar + ')' : 'Guardar firma')) + '</button></div></div></div>';
   }
   function posEd() {
     var e = S.firmaEd, sc = escalaEd(), g = PDF.geometriaFirma('jefe', e.w, e.h, e.pos), g0 = PDF.geometriaFirma('jefe', e.w, e.h, null);
@@ -2704,11 +2704,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     S.firma = f || null; S.imgs.jefe = f ? f.uri : null; S.dims.jefe = f ? { w: f.w, h: f.h } : null;
     S.firmasBal = {}; activarFirmaPropia();
   }
-  function guardarFirmaEd() {
+  function guardarFirmaEd(luego) {
     var e = S.firmaEd; if (!e || !e.uri) return;
     e.guardando = true; e.msg = null; render();
     Backend.guardarFirma(e.uri, e.w, e.h, { dx: +e.pos.dx.toFixed(2), dy: +e.pos.dy.toFixed(2), k: +e.pos.k.toFixed(3) }, e.grado.trim()).then(function (f) {
-      aplicarFirma(f); S.firmaEd = null; S.msg = { t: 'ok', x: 'Su firma quedó guardada. Saldrá en los balances que firme.' }; render();
+      aplicarFirma(f); S.firmaEd = null; if (!luego) S.msg = { t: 'ok', x: 'Su firma quedó guardada. Saldrá en los balances que firme.' }; render();
+      if (luego) { luego(); return; }
       if (S.modal && S.modal.tipo === 'decano' && S.modal.cur) decanoElegir(S.modal.cur);   // la vista previa ya lleva su firma
     }).catch(function (err) { e.guardando = false; e.msg = { t: 'bad', x: 'No se pudo guardar: ' + err.message }; render(); });
   }
@@ -3554,7 +3555,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     if (act === 'fe-cerrar') { S.firmaEd = null; render(); return; }
     if (act === 'fe-centrar') { S.firmaEd.pos = { dx: 0, dy: 0, k: 1 }; render(); return; }
-    if (act === 'fe-guardar') { guardarFirmaEd(); return; }
+    if (act === 'fe-guardar') { guardarFirmaEd(S.firmaEd && S.firmaEd.paraFirmar ? function () { firmarTodos(true); } : null); return; }
     if (act === 'fe-quitar') { pregunta('Quitar mi firma', 'Los balances que firme después saldrán sin imagen hasta que cargue otra. ¿Continuar?', 'Quitar').then(function (si) { if (!si) return; Backend.borrarFirma().then(function () { aplicarFirma(null); S.firmaEd = null; render(); }).catch(function (err) { aviso('No se pudo quitar la firma', err.message); }); }); return; }
     if (act === 'solicitar-acceso') { try { window.top.postMessage({ type: 'balances:solicitar-acceso' }, '*'); } catch (e) {} t.disabled = true; t.textContent = 'Solicitud enviada'; return; }
     if (act === 'pensum-nuevo') { if (S.form.programaId) abrirEditorPensum(null); return; }
@@ -3598,8 +3599,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'ir-revision') { S.vista = 'revision'; render(); }
     else if (act === 'reiniciar') reiniciar();
     else if (act === 'firmar-enviar' && esAdmin()) { abrirEnviarDecano(clavesSel()); }   // la administradora no firma documentos reales: aquí solo envía (o corrige el (E) del Decano)
-    else if (act === 'firmar-enviar') { var ne = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (ne ? (ne === 1 ? 'el balance seleccionado' : ne + ' balances seleccionados') : 'todos los balances listos de la lista') + ' y a enviarlo' + (ne === 1 ? '' : 's') + ' al Decano. Después no se podrán editar ni reabrir. ¿Continuar?', function () { firmarTodos(true); }); }
-    else if (act === 'firmar-todos') { var nt = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (nt ? (nt === 1 ? 'el balance seleccionado' : nt + ' balances seleccionados') : 'todos los balances listos de la lista') + '. Después no se podrán editar ni reabrir. ¿Continuar?', firmarTodos); }
+    else if (act === 'firmar-enviar') { if (adminSinFirma() || sinFirmaCargada()) return; var ne = clavesSel().length || propios().length; if (!ne) return; abrirFirmaEd(ne); }   // vista previa de la firma antes de firmar y enviar
+    else if (act === 'firmar-todos') { var nt = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (nt ? (nt === 1 ? 'el balance seleccionado' : nt + ' balances seleccionados') : 'todos los balances listos de la lista') + '. Después de firmar se podrán abrir para verlos, pero no editar. ¿Continuar?', firmarTodos); }
     else if (act === 'abrir-g') {
       var g = S.guardados[+t.getAttribute('data-i')]; if (!g) return;
       var reabre = false;   /* ya no se anulan firmas: el balance por corregir se corrige y sus firmas salen solas (autora, 06/12/2026) */   /* la administradora edita un balance firmado sin anular las firmas (autora, 04/12/2026): se conservan con la huella nueva */
@@ -3729,9 +3730,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (r.omitidos && r.omitidos.length) aviso('Curso Básico no permitido', 'No se cargó: ' + r.omitidos.join(', ') + '.\n\n' + M.MSG_CURSO_BASICO);
       });
     }
-    else if (act === 'firmar') confirmarFirma('Va a firmar este balance como Jefe de Programa. Después no se podrá editar ni reabrir. ¿Continuar?', firmar);
+    else if (act === 'firmar') confirmarFirma('Va a firmar este balance como Jefe de Programa. Después de firmar se podrá abrir para verlo, pero no editar. ¿Continuar?', firmar);
     else if (act === 'avance-cerrar') { S.avance = null; render(); }
-    else if (act === 'firmar-grupo') { var ng = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (ng === 1 ? 'el balance seleccionado' : ng + ' balances seleccionados') + '. Después no se podrán editar ni reabrir. ¿Continuar?', firmarGrupo); }
+    else if (act === 'firmar-grupo') { var ng = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (ng === 1 ? 'el balance seleccionado' : ng + ' balances seleccionados') + '. Después de firmar se podrán abrir para verlos, pero no editar. ¿Continuar?', firmarGrupo); }
     else if (act === 'descargar-excel') avisoDescarga(descargarExcel);
     else if (act === 'descargar-grupo') avisoDescarga(descargarGrupo);
     else if (act === 'descargar-fila') { var kdf = t.getAttribute('data-k'); avisoDescarga(function () { descargarEnZip(kdf); }); }
