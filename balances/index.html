@@ -2926,11 +2926,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var sel = S.guardados.filter(function (g) { return g.dec && g.dec.estado === 'firmado' && g.prom && g.prom.codigo; });
     if (!sel.length) { aviso('Nada por rehacer', 'No hay balances firmados con certificado de promedio emitido.'); return; }
     if (!window.Lector) { aviso('Falta cargar el lector', 'Abra un balance una vez y vuelva a intentarlo.'); return; }
-    pregunta('Rehacer certificados de promedio', 'Se rehará el balance y el certificado de promedio de ' + sel.length + (sel.length === 1 ? ' estudiante' : ' estudiantes') + ', con el promedio actual del balance y la misma fecha en los dos (la de hoy). Cada archivo se reemplaza por el nuevo: no se borra nada antes. Los balances por corregir o con la cédula sin cargar se omiten y se avisan. Puede tardar unos minutos. ¿Continuar?', 'Rehacer', 'Cancelar').then(function (ok) {
+    pregunta('Rehacer certificados de promedio', 'Se rehará el balance y el certificado de promedio de ' + sel.length + (sel.length === 1 ? ' estudiante' : ' estudiantes') + ', con el promedio actual del balance y la misma fecha en los dos (la inicial, en que el Jefe de Programa subió el balance). Cada archivo se reemplaza por el nuevo: no se borra nada antes. Los balances por corregir o con la cédula sin cargar se omiten y se avisan. Puede tardar unos minutos. ¿Continuar?', 'Rehacer', 'Cancelar').then(function (ok) {
       if (!ok) return;
-      return pedirFechaElaboracion().then(function (fe) {
-      if (fe === false) return;
-      window.__FECHA_ELAB = fe ? fe.getTime() : null;   // solo durante este «Rehacer»: se limpia al terminar
       window.onbeforeunload = function () { return 'Se están rehaciendo certificados. Si cierra la pestaña, los que faltan no se rehacen.'; };
       var hechos = 0, omitidos = [], aj = null;
       S.segundoPlano++; S.genFondo = { hecho: 0, total: sel.length, actual: '' };
@@ -2943,6 +2940,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var x = z[0], ced = z[1];
               if (x.res.invalido || !x.res.completo) { omitidos.push(nom + ': el balance está por corregir o incompleto'); return; }
               if (!ced || !(ced.texto || (ced.imagenes && ced.imagenes.length))) { omitidos.push(nom + ': falta la cédula'); return; }
+              window.__FECHA_ELAB = fechaElaboracionInicial(x.est);   // la fecha en que el Jefe de Programa subió el balance (autora, 08/12/2026)
               var d = datosPromedio(x, ced, aj).datos;
               if (!d) { omitidos.push(nom + ': sin datos'); return; }
               d.fechaBalance = aISOp(window.__FECHA_ELAB ? new Date(window.__FECHA_ELAB) : new Date());   // la misma fecha que imprime el balance al generarse
@@ -2958,24 +2956,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         window.onbeforeunload = null; S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null;
         if (window.Lector && window.Lector.terminar) window.Lector.terminar();
         render();
-        aviso('Certificados rehechos', hechos + ' de ' + sel.length + ' rehechos con el promedio actual y la fecha de hoy.' + (omitidos.length ? '\n\nNo se rehicieron: ' + omitidos.slice(0, 8).join(' · ') + (omitidos.length > 8 ? '… (' + omitidos.length + ' en total)' : '') : ''));
+        aviso('Certificados rehechos', hechos + ' de ' + sel.length + ' rehechos con el promedio actual y la fecha inicial de cada balance.' + (omitidos.length ? '\n\nNo se rehicieron: ' + omitidos.slice(0, 8).join(' · ') + (omitidos.length > 8 ? '… (' + omitidos.length + ' en total)' : '') : ''));
       }).catch(function (e) { window.onbeforeunload = null; S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null; render(); aviso('No se pudo rehacer', e.message); })
         .then(function () { window.__FECHA_ELAB = null; });
-      });
     });
   }
-  /* Fecha de elaboración para este «Rehacer» (autora, 08/12/2026): vacía = la de hoy; si se escribe dd/mm/aaaa, el balance y el certificado salen con esa fecha. Devuelve Date, null (hoy) o false (cancelado). */
-  function pedirFechaElaboracion(error) {
-    return new Promise(function (res) {
-      S.dialogo = { titulo: 'Fecha de elaboración', texto: 'Escriba la fecha de elaboración que llevarán el balance y el certificado de esta vez (dd/mm/aaaa, por ejemplo 07/12/2026). Déjela vacía para usar la de hoy. Solo vale para este «Rehacer».', ok: 'Continuar', cancelar: 'Cancelar', fijo: true, campo: { valor: '', ph: 'dd/mm/aaaa', error: error || '' }, res: res }; render();
-      setTimeout(function () { var i = document.getElementById('dialogo-campo'); if (i) i.focus(); }, 50);
-    }).then(function (v) {
-      if (v == null) return false;
-      var t = String(v).trim(); if (!t) return null;
-      var m = /^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})$/.exec(t), f = m ? new Date(+m[3], +m[2] - 1, +m[1], 12, 0, 0) : null;
-      if (!f || f.getMonth() !== +m[2] - 1 || f > new Date()) return pedirFechaElaboracion('Escriba una fecha válida (dd/mm/aaaa) que no sea futura.');
-      return f;
-    });
+  /* Fecha de elaboración al rehacer (autora, 08/12/2026): se conserva la inicial, la del día en que el Jefe de Programa subió el balance (hora de Colombia). Si no consta, la de la firma del Jefe; si tampoco, la de hoy. Devuelve milisegundos o null. */
+  function fechaElaboracionInicial(est) {
+    var f = est && (est.creado || (est.firmas && est.firmas.jefe && est.firmas.jefe.fecha));
+    var t = f ? new Date(f).getTime() : NaN;
+    if (isNaN(t)) return null;
+    var c = new Date(t - 5 * 3600 * 1000);
+    return new Date(c.getUTCFullYear(), c.getUTCMonth(), c.getUTCDate(), 12, 0, 0).getTime();
   }
   function generarPromedios(lista) {
     var sel = lista || S.guardados.filter(function (g) { return S.sel[g.key] && g.dec && g.dec.estado === 'firmado' && g.ced && !g.prom; }); if (!sel.length) return;
