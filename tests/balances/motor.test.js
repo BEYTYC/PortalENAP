@@ -613,3 +613,21 @@ test('Cursos de Comando: los nombres anteriores se unifican y el Curso Básico d
   assert.notEqual(M.normDesde('Curso Básico de Comando'), 'Cursos de Comando');
   assert.equal(M.origenExterno('Cursos de Comando'), false);
 });
+
+test('Diplomado Act.: suma los créditos de su asignatura del pénsum y no entra al promedio', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const antes = M.calcular(prog, e);
+  const falta = antes.lineas.find(l => l.kind === 'mat' && l.estado === 'falta' && l.cred > 0);
+  e.dipAct = { [falta.id]: true };
+  const des = M.calcular(prog, e), l = des.lineas.find(x => x.id === falta.id);
+  assert.equal(l.actDipl, true); assert.equal(l.nota == null, true);
+  assert.equal(des.totalCreditos, antes.totalCreditos + falta.cred);
+  assert.equal(des.promedio, antes.promedio);
+});
+
+test('los planes de estudios se llaman «Plan de Estudios», no «Reforma»', () => {
+  require('../../balances/programas.js').lista.forEach(p => assert.doesNotMatch(p.vigenteNombre || '', /reforma/i));
+});

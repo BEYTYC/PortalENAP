@@ -887,3 +887,7 @@ Se probó juntar «Firmar como Jefe de Programa» y «Enviar al Decano» en un s
 - **Firma:** al pulsar «Firmar como Jefe» se abre la vista previa de la firma (arrastrar y cambiar tamaño) y al confirmar firma (no envía). Se quitó la línea «Borde del cuadro de arriba». Al cargar una imagen, el fondo claro dominante (blanco, beige o gris) sale transparente; las firmas ya cargadas con fondo hay que subirlas de nuevo.
 - **Vista del Decano:** con zoom (rueda o +/−) el cursor es una manito y se arrastra para mover la hoja.
 - **Cédula con una sola cara (08/12/2026):** se rechaza (si se pudo leer texto del documento); debe cargarse por ambas caras. El pasaporte no aplica.
+- **Balance manual (08/12/2026):** el Diplomado de Actualización tampoco pide nota ahí: las filas marcadas quedan «Diplomado Act.» (suman créditos, sin nota) y se registran periodo y acta.
+
+### «Plan de Estudios» en lugar de «Reforma» (08/12/2026)
+Todo texto que decía «Reforma» (programas, selector del pénsum, editor, avisos, PDF) ahora dice «Plan de Estudios»; los planes ya guardados como «Reforma …» se muestran como «Plan de Estudios …». Las asignaturas con Diplomado de Actualización suman los créditos de su fila en el plan de estudios elegido, sin nota y sin entrar al promedio (hay prueba).

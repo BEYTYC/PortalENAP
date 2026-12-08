@@ -35,7 +35,7 @@
 
   /* Título de la columna del pénsum: «PÉNSUM 2025-2» (el año de la reforma, sin las palabras «reforma» ni «vigente»); solo si el programa no tiene reforma escrita dice «PÉNSUM VIGENTE» (autora, 05/12/2026) */
   function tituloPensum(prog) {
-    var n = String((prog && prog.pensumNombre) || '').replace(/\b(reforma|p[eé]nsum)\b/gi, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    var n = String((prog && prog.pensumNombre) || '').replace(/\b(reforma|plan de estudios|p[eé]nsum)\b/gi, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
     return !n || n === 'VIGENTE' ? 'PÉNSUM VIGENTE' : 'PÉNSUM ' + n;
   }
   function generar(JsPDF, o) {
