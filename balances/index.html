@@ -2852,6 +2852,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return cargarEstado(key).then(function (est) {
         var v = verificarCedula(est, pc, c, NP, parsePasaporte(c.texto));   // comprueba que el documento sea una cédula (o un pasaporte) y de ESTA persona
         if (v.rechazo) { var e = new Error(v.rechazo); e.rechazo = true; throw e; }
+        if (!v.pasaporte && String(c.texto || '').trim() && !(pc.cara.frente && pc.cara.reverso)) { var e2 = new Error('Solo se ve ' + (pc.cara.frente ? 'la cara de adelante' : pc.cara.reverso ? 'la cara de atrás' : 'una parte') + ' de la cédula. Cárguela por ambas caras (puede ser en un solo archivo o en dos).'); e2.rechazo = true; throw e2; }   // con una sola cara se rechaza (autora, 08/12/2026)
         var reg = { texto: c.texto, escaneado: c.escaneado, imagenes: c.imagenes };
         if (v.pasaporte) { reg.tipo = 'pasaporte'; if (v.numero) reg.numero = v.numero; }
         if (v.numeroPorEscribir) {

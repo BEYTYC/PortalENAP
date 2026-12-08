@@ -886,3 +886,4 @@ Se probó juntar «Firmar como Jefe de Programa» y «Enviar al Decano» en un s
 - **Contadores:** «Firmar como Jefe» cuenta solo los que no tienen firma del Jefe; «Enviar al Decano», los firmados por el Jefe sin enviar. Firmar en grupo omite los ya firmados.
 - **Firma:** al pulsar «Firmar como Jefe» se abre la vista previa de la firma (arrastrar y cambiar tamaño) y al confirmar firma (no envía). Se quitó la línea «Borde del cuadro de arriba». Al cargar una imagen, el fondo claro dominante (blanco, beige o gris) sale transparente; las firmas ya cargadas con fondo hay que subirlas de nuevo.
 - **Vista del Decano:** con zoom (rueda o +/−) el cursor es una manito y se arrastra para mover la hoja.
+- **Cédula con una sola cara (08/12/2026):** se rechaza (si se pudo leer texto del documento); debe cargarse por ambas caras. El pasaporte no aplica.
