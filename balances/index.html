@@ -3212,7 +3212,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function mbResumen() {   // créditos que cubre el Diplomado (se ponderan con la nota del Diplomado)
     var el = document.getElementById('mb-resumen'); if (!el || !S.mb) return;
     var n = 0, cr = 0; S.mb.filas.forEach(function (f) { if (f.dipl) { n++; cr += parseFloat(String(f.crd).replace(',', '.')) || 0; } });
-    el.textContent = n ? n + (n === 1 ? ' asignatura' : ' asignaturas') + ' · ' + cr + ' créditos con la nota del Diplomado' : 'Ninguna asignatura marcada como Diplomado de Actualización.';
+    el.textContent = n ? n + (n === 1 ? ' asignatura' : ' asignaturas') + ' · ' + cr + ' créditos por el Diplomado, sin nota' : 'Ninguna asignatura marcada como Diplomado de Actualización.';
   }
   function vMB() {
     var mb = S.mb, ops = mbOpciones(), dn = String(mb.dNota || '').trim();
@@ -3224,7 +3224,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var bl = !f.itemId && mb.bloques.length > 1 ? '<select data-mb="bloque" data-r="' + h(f.id) + '" aria-label="Bloque">' + mb.bloques.map(function (b) { return '<option value="' + h(b.id) + '"' + (f.bloqueId === b.id ? ' selected' : '') + '>' + h(b.label) + '</option>'; }).join('') + '</select>' : '';
       return '<div class="mb-fila' + (f.itemId ? '' : ' extra') + '"><span class="n">' + n + '</span><div class="a">' + sel + libre + bl + '</div>' +
         '<span class="c">' + (f.crd !== '' && !f.libre ? h(f.crd) : '') + '</span>' +
-        '<input data-mb="nota" data-r="' + h(f.id) + '" value="' + h(f.dipl ? mb.dNota : f.nota) + '" placeholder="Nota"' + (f.dipl ? ' disabled title="Lleva la nota del Diplomado"' : '') + ' aria-label="Nota" inputmode="decimal">' +
+        '<input data-mb="nota" data-r="' + h(f.id) + '" value="' + h(f.dipl ? '' : f.nota) + '" placeholder="' + (f.dipl ? 'Sin nota' : 'Nota') + '"' + (f.dipl ? ' disabled title="La cubre el Diplomado de Actualización: no lleva nota"' : '') + ' aria-label="Nota" inputmode="decimal">' +
         '<input data-mb="periodo" data-r="' + h(f.id) + '" value="' + h(f.dipl ? mb.dPeriodo : f.periodo) + '" placeholder="2023-1"' + (f.dipl ? ' disabled' : '') + ' aria-label="Periodo">' +
         (conDipl(mb.meta.id) && mb.usaDipl ? '<label class="dp" title="La cubre el Diplomado de Actualización: toma la nota y el periodo del Diplomado de Actualización"><input type="checkbox" data-mb="dipl" data-r="' + h(f.id) + '"' + (f.dipl ? ' checked' : '') + '>Diplomado de Actualización</label>' : '<span></span>') +
         (f.itemId ? '<span></span>' : '<button class="btn sm" data-act="mb-del" data-r="' + h(f.id) + '" aria-label="Quitar" style="padding:2px 8px">×</button>') + '</div>';
@@ -3235,8 +3235,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(1020px,98vw);max-height:94vh;display:flex;flex-direction:column"><div class="hd"><div><b>Balance manual · ' + h(mb.meta.nombre) + '</b><div style="color:var(--mute);font-size:11px">Para estudiantes con las notas cargadas a mano. Elija cada asignatura de la lista o escríbala; toda fila lleva nota y periodo, o se marca como cubierta por el Diplomado de Actualización.</div></div></div>' +
       '<div style="padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="flex:0 1 90px"><span class="lbl">Tipo</span><select id="mb-tipoDoc" data-mb="tipoDoc" style="margin-top:4px"><option>CC</option><option>TI</option><option>CE</option><option>PA</option></select></label>' +
       c('mb-documento', 'Documento', mb.documento, 'Número', 1) + c('mb-apellidos', 'Apellidos', mb.apellidos, 'Apellidos', 1.4) + c('mb-nombres', 'Nombres', mb.nombres, 'Nombres', 1.4) + '</div>' +
-      (conDipl(mb.meta.id) ? '<div style="margin:0 14px 10px;padding:10px 12px;border:1px solid #c9d9ee;border-radius:12px;background:#eef4fc;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 220px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600;font-size:12px"><input type="checkbox" data-mb="usaDipl"' + (mb.usaDipl ? ' checked' : '') + '>Este estudiante hizo Diplomado de Actualización</label>' + (mb.usaDipl ? '<div id="mb-resumen" style="color:var(--mute);font-size:11.5px;margin-top:6px">' + (nD ? nD + (nD === 1 ? ' asignatura' : ' asignaturas') + ' · ' + cD + ' créditos con la nota del Diplomado de Actualización' : 'Marque en la lista las asignaturas que cubre.') + '</div>' : '') + '</div>' +
-      (mb.usaDipl ? c('mb-dNota', 'Nota del Diplomado de Actualización', mb.dNota, 'Ej.: 8,500', 0.5) + c('mb-dPeriodo', 'Periodo del Diplomado de Actualización', mb.dPeriodo, 'Ej.: 2025-1', 0.5) + c('mb-dActaNum', 'N.° del acta del Diplomado de Actualización', mb.dActaNum, 'Ej.: 045', 0.5) + c('mb-dActaFec', 'Fecha de aprobación del Diplomado', mb.dActaFec, 'DD/MM/AAAA', 0.5) : '') + '</div>' : '<div style="margin:0 14px 10px;font-size:11.5px;color:var(--mute)">Las asignaturas que queden sin nota quedan pendientes: el balance sale incompleto y el promedio se calcula con las que sí tienen nota.</div>') +
+      (conDipl(mb.meta.id) ? '<div style="margin:0 14px 10px;padding:10px 12px;border:1px solid #c9d9ee;border-radius:12px;background:#eef4fc;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 220px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600;font-size:12px"><input type="checkbox" data-mb="usaDipl"' + (mb.usaDipl ? ' checked' : '') + '>Este estudiante hizo Diplomado de Actualización</label>' + (mb.usaDipl ? '<div id="mb-resumen" style="color:var(--mute);font-size:11.5px;margin-top:6px">' + (nD ? nD + (nD === 1 ? ' asignatura' : ' asignaturas') + ' · ' + cD + ' créditos por el Diplomado de Actualización, sin nota' : 'Marque en la lista las asignaturas que cubre.') + '</div>' : '') + '</div>' +
+      (mb.usaDipl ? c('mb-dPeriodo', 'Periodo del Diplomado de Actualización', mb.dPeriodo, 'Ej.: 2025-1', 0.5) + c('mb-dActaNum', 'N.° del acta del Diplomado de Actualización', mb.dActaNum, 'Ej.: 045', 0.5) + c('mb-dActaFec', 'Fecha de aprobación del Diplomado', mb.dActaFec, 'DD/MM/AAAA', 0.5) : '') + '</div>' : '<div style="margin:0 14px 10px;font-size:11.5px;color:var(--mute)">Las asignaturas que queden sin nota quedan pendientes: el balance sale incompleto y el promedio se calcula con las que sí tienen nota.</div>') +
       '<div class="mb-cab"><span>#</span><span>ASIGNATURA</span><span style="text-align:center">CRÉD.</span><span>NOTA</span><span>PERIODO</span><span></span><span></span></div>' +
       '<div style="overflow:auto;flex:1;min-height:120px">' + mb.filas.map(function (f, i) { return fila(f, i + 1); }).join('') +
       '<div style="padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="mb-add">+ Añadir electiva u otra asignatura</button></div></div>' +
@@ -3259,15 +3259,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (doc.length < 5) return err('Escriba el número de documento del estudiante.');
     if (!ap || !no) return err('Escriba los apellidos y los nombres del estudiante.');
     var dipOk = conDipl(mb.meta.id), hayDipl = dipOk && mb.filas.some(function (f) { return f.dipl; });
-    if (hayDipl && !String(mb.dNota).trim()) return err('Escriba la nota del Diplomado: las asignaturas marcadas como Diplomado se ponderan con esa nota.');
-    if (hayDipl && !/^\d{1,2}[.,]\d{3}$/.test(String(mb.dNota).trim())) return err('La nota del Diplomado se escribe con 3 decimales, por ejemplo 8,500.');
     if (hayDipl && !String(mb.dPeriodo).trim()) return err('Escriba el periodo del Diplomado (por ejemplo 2025-1).');
     var est = M.nuevoEstado(mb.meta.id, { nombres: no, apellidos: ap, tipoDoc: mb.tipoDoc || 'CC', documento: doc, nivel: mb.meta.nivel }, quien());
     if (mb.est0.pensumId) est.pensumId = mb.est0.pensumId;
-    var usados = {}, altas = [];
+    var usados = {}, altas = [], dipFilas = [];   // el Diplomado de Actualización no lleva nota: sus filas quedan «Diplomado Act.» (autora, 08/12/2026)
     for (var i = 0; i < mb.filas.length; i++) {
       if (dipOk === false && mb.filas[i].dipl) mb.filas[i].dipl = false;
       var f = mb.filas[i], n = i + 1, nom = f.nombre || f.cod || 'sin asignatura';
+      if (f.dipl && dipOk) { if (!f.itemId) return err('Fila ' + n + ': el Diplomado de Actualización solo se aplica a asignaturas del pénsum.'); dipFilas.push(f.itemId); continue; }
       if (!dipOk && !(f.dipl && dipOk) && String(f.nota).trim() === '') continue;   // sin nota: queda pendiente, el balance sale incompleto
       if (!String(f.cod || '').trim() || !String(f.nombre || '').trim()) return err('Fila ' + n + ' (' + nom + '): elija la asignatura de la lista o escríbala.');
       if (!(parseFloat(String(f.crd).replace(',', '.')) > 0)) return err('Fila ' + n + ' (' + nom + '): falta el número de créditos.');
@@ -3280,13 +3279,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (!r.ok) return err('Fila ' + n + ' (' + nom + '): ' + r.error);
       altas.push({ f: f, key: r.key });
     }
-    if (!altas.length) return err('Escriba al menos una asignatura con su nota.');
+    if (!altas.length && !dipFilas.length) return err('Escriba al menos una asignatura con su nota.');
     altas.forEach(function (a) {
       if (a.f.itemId) est.vinculos[a.f.itemId] = a.key;
       else { var bq = mb.bloques.filter(function (b) { return b.id === a.f.bloqueId; })[0] || mb.bloques[0]; if (bq) M.agregarOptativa(est, bq, { key: a.key, cod: a.f.cod, nombre: a.f.nombre }, quien()); }
     });
+    if (hayDipl) { M.registrarDiplomadoAct(est, { periodo: mb.dPeriodo, acta: mb.dActaNum }, quien()); est.dipAct = est.dipAct || {}; dipFilas.forEach(function (id) { est.dipAct[id] = true; }); }
     if (hayDipl) { var fm = String(mb.dActaFec || '').trim(), mm = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(fm), iso = mm ? mm[3] + '-' + ('0' + mm[2]).slice(-2) + '-' + ('0' + mm[1]).slice(-2) : (/^\d{4}-\d{2}-\d{2}$/.test(fm) ? fm : ''); M.editarActaDipl(est, mb.dActaNum, iso, quien()); }
-    M.registrar(est, quien(), 'creó el balance manual', altas.length + ' asignaturas cargadas a mano' + (hayDipl ? ' (' + altas.filter(function (a) { return a.f.dipl; }).length + ' por Diplomado, nota ' + String(mb.dNota).trim() + ')' : ''));
+    M.registrar(est, quien(), 'creó el balance manual', altas.length + ' asignaturas cargadas a mano' + (hayDipl ? ' y ' + dipFilas.length + ' por Diplomado de Actualización, sin nota' : ''));
     var existe = S.guardados.some(function (g) { return g.key === claveEstado(est); });
     var seguir = existe ? pregunta('Ya existe un balance', 'Ya hay un balance guardado de ' + M.titulo(no + ' ' + ap) + '. ¿Reemplazarlo con este? Se pierde el registro de cambios del anterior.', 'Reemplazar', 'Cancelar', true) : Promise.resolve(true);
     seguir.then(function (si) {
