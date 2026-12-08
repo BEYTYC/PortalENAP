@@ -860,3 +860,6 @@ El Decano lleva «(E)» al final de «Decano Facultad de …» solo si se marca 
 
 ### «Rehacer» y generar con la pestaña en segundo plano (08/12/2026)
 Los procesos largos (rehacer certificados, regenerar balances firmados, generar promedios, ZIP) cedían el turno con `setTimeout`, que el navegador frena en pestañas ocultas. Ahora usan `ceder()` (MessageChannel), que no se frena: se puede cambiar de pestaña y el proceso sigue. La pestaña del Portal debe seguir abierta (no cerrada ni recargada) y el computador sin suspenderse.
+
+### Fecha de elaboración al rehacer (08/12/2026)
+«Rehacer certificados» pregunta antes de empezar la fecha de elaboración (dd/mm/aaaa). Vacía usa la de hoy; con una fecha (p. ej. 07/12/2026) el balance y el certificado de promedio salen con esa fecha. Solo vale para esa ejecución (`window.__FECHA_ELAB`, que se limpia al terminar); no puede ser futura. Los balances que se generen después vuelven a llevar la fecha del día.
