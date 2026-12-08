@@ -845,3 +845,9 @@ Rige en todos los programas, incluida la Facultad de Administración. No se exig
 
 ### Acceso (08/12/2026)
 «Generación de Balances y Promedios» queda abierto a toda cuenta @enap.edu.co (menú y `api/balances.js`). «Generación de Promedios Académicos» solo lo ven coordcc@, coordc@ y cadoctoradocm@ (más la administradora y quien tenga el módulo concedido): el menú lo oculta a los demás y `api/promedios.js` lo verifica con el token.
+
+### «Diplomado Act.» a la izquierda de Equivalencia (08/12/2026)
+En las filas sin nota, la casilla «Diplomado Act.» va a la izquierda del botón «Equivalencia» y con su mismo tamaño de letra.
+
+### Equivalencia entre ciclos propedéuticos (08/12/2026)
+En un balance de Ciencias Navales, lo elegido con «Equivalencia» desde Ingeniería, Administración u Oceanografía (ciclo propedéutico) es equivalencia, no homologación: sin «Homologada desde», sin asterisco y sin la regla de 7,5. La homologación solo se registra con el botón «Homologación».

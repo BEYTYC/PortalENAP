@@ -262,7 +262,7 @@ table.revtab .cell{text-overflow:ellipsis;min-width:0}
 /* por clase y no por posición: en las filas de electivas la celda «Añadir» ocupa dos columnas y la posición cambia (autora, 05/12/2026) */
 table.revtab td.est{white-space:normal}table.revtab td.est,table.revtab th.est{text-align:left!important}table.revtab td.est .chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap;text-align:left;justify-content:flex-start;line-height:1.25;border-radius:12px;padding:3px 10px}
 table.revtab tr:not(.area) td:last-child{white-space:normal;text-align:right}
-table.revtab td.acc{white-space:nowrap!important}.chkdipl{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--navy);cursor:pointer;margin-left:6px;vertical-align:middle}.chkdipl input{margin:0}table.revtab td.acc .btn{white-space:nowrap;padding-left:7px;padding-right:7px;margin-left:3px}   /* todo en una sola línea: los botones no bajan y el estado se recorta con puntos suspensivos */
+table.revtab td.acc{white-space:nowrap!important}.chkdipl{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--navy);cursor:pointer;margin-right:8px;vertical-align:middle}.chkdipl input{margin:0}table.revtab td.acc .btn{white-space:nowrap;padding-left:7px;padding-right:7px;margin-left:3px}   /* todo en una sola línea: los botones no bajan y el estado se recorta con puntos suspensivos */
 table.revtab tr.area td{text-align:center!important}
 table.revtab tr.sinfranja td{background:transparent!important;border-bottom:1px solid var(--line2)}
 
@@ -1979,7 +1979,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   /* Casilla «Diplomado Act.» (por fuera del botón Equiv.): marcarla deja la asignatura como actualizada por el Diplomado de Actualización (autora, 06/12/2026) */
   function chkDipl(l) {
     if (l.actDipl || !(S.est.requisitos && S.est.requisitos.diplomado)) return '';   // marcada: la casilla desaparece y queda «Equiv.» (autora, 06/12/2026)
-    return ' <label class="chkdipl" title="Marcar esta asignatura como actualizada por el Diplomado de Actualización (suma créditos, sin nota)"><input type="checkbox" class="chk" data-act="dipl-act" data-id="' + h(l.id) + '"' + (l.actDipl ? ' checked' : '') + '> Diplomado Act.</label>';
+    return '<label class="chkdipl" title="Marcar esta asignatura como actualizada por el Diplomado de Actualización (suma créditos, sin nota)"><input type="checkbox" class="chk" data-act="dipl-act" data-id="' + h(l.id) + '"' + (l.actDipl ? ' checked' : '') + '> Diplomado Act.</label>';
   }
   function chipOrigen(l) {
     var m = { 'codigo': '', 'codigo-editado': 'código editado', 'equiv1': '', 'equiv2': '', 'equiv-rec': '', 'manual': '', 'optativa': '' };
@@ -2034,7 +2034,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         else if (esOpt) acc = '<button class="btn sm" data-act="cambiar-opt" data-id="' + h(l.regKey) + '" data-b="' + h(l.bloque) + '" title="Cambiar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' por otra">Cambiar</button>' + ' <button class="btn sm" data-act="quitar-opt" data-id="' + h(l.regKey) + '" title="Quitar esta ' + (esBloqueObl(r.bloques.filter(function (x) { return x.id === l.bloque; })[0]) ? 'asignatura' : 'electiva') + ' del balance">Quitar</button>';
         else if (esElectiva(l)) acc = '<button class="btn sm' + (l.estado === 'ok' ? '' : ' gold') + '" data-act="equiv" data-id="' + h(l.id) + '">' + (l.origen === 'manual' ? 'Cambiar' : 'Elegir') + '</button>' + (l.origen === 'manual' ? ' <button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>' : '');
         else if (l.origen === 'manual' || l.origen === 'equiv-rec') acc = '<button class="btn sm" data-act="quitar-eq" data-id="' + h(l.id) + '">Quitar</button>';
-        else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equivalencia</button>' + chkDipl(l);
+        else if (l.estado !== 'ok' && l.nota == null && l.hab == null) acc = chkDipl(l) + '<button class="btn sm gold" data-act="equiv" data-id="' + h(l.id) + '" title="Equivalencia">Equivalencia</button>';   /* «Diplomado Act.» a la izquierda de Equivalencia y con su mismo tamaño de letra (autora, 08/12/2026) */
         else if (/obligatori/i.test(l.area || '') && l.estado === 'ok') acc = '<button class="btn sm" data-act="equiv" data-id="' + h(l.id) + '" title="Cambiar por otra asignatura cursada">Cambiar</button>';
       }
       /* Un solo «Editar» por fila (autora, 06/12/2026): el de la homologación agregada a mano abre todo; el de una del SMA solo dice el origen y, si además hay que completar el nombre, se llama «Origen» */

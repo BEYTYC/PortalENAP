@@ -56,6 +56,7 @@
     lista = lista || PROGRAMAS;
     var x = norm(limpiarPrograma(texto)); if (!x) return null;
     var i, j;
+    if (/POLITICA Y ESTRATEGIA/.test(x)) { var ep = lista.filter(function (q) { return q.id === 'esp-politica'; })[0]; if (ep) return ep; }
     for (i = 0; i < lista.length; i++) {
       if (norm(lista[i].nombre) === x) return lista[i];
       var al = lista[i].alias || [];
@@ -164,11 +165,11 @@
     function limpiar(v) { return String(v || '').replace(/[|_—–:;,.()\[\]{}0-9]+/g, ' ').replace(/\s+/g, ' ').trim(); }
     for (var i = 0; i < ETIQUETAS.length; i++) {
       var v = limpiar(valorDespues(t, '(?:^|\\n|\\s)' + ETIQUETAS[i], PARAR));
-      if (v.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && v.length >= 5 && v.length <= 80) return v;
+      if (v.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && v.length >= 5 && v.length <= 80 && !/ARMADA|NACIONAL|REP[ÚU]BLICA|COLOMBIA|BALANCE|ACAD[ÉE]MICO/i.test(v)) return v;   /* no tomar el membrete del formato como nombre */
     }
     /* Respaldo: la línea de texto en mayúscula justo antes de "PROGRAMA ACADÉMICO" */
     var L = String(t).split(/\r?\n/), j = L.findIndex(function (l) { return /PROGRAMA\s+ACAD/i.test(l); });
-    for (var q = j - 1; q >= 0 && q >= j - 3; q--) { var c = limpiar(L[q].replace(/(Fecha|Periodo).*$/i, '')); if (/^[A-ZÁÉÍÓÚÑÜ ]{6,80}$/.test(c) && c.split(' ').length >= 2 && !/BALANCE|PROCESO|AUTORIDAD/.test(c)) return c; }
+    for (var q = j - 1; q >= 0 && q >= j - 3; q--) { var c = limpiar(L[q].replace(/(Fecha|Periodo).*$/i, '')); if (/^[A-ZÁÉÍÓÚÑÜ ]{6,80}$/.test(c) && c.split(' ').length >= 2 && !/BALANCE|PROCESO|AUTORIDAD|ARMADA|NACIONAL|REP[ÚU]BLICA|COLOMBIA|ESTUDIANTE/.test(c)) return c; }
     return '';
   }
   function parseBalance(texto, opciones) {
@@ -176,7 +177,8 @@
     var t = String(texto || '').replace(/ /g, ' ');
     var r = { campos: {}, avisos: [] };
     r.nombreCompleto = nombreDelBalance(t);
-    r.programaTexto = valorDespues(t, 'PROGRAMA\\s+ACAD[ÉE]MICO', 'Periodo\\s+de\\s+terminaci[oó]n|Fecha\\s+de\\s+Terminaci[oó]n').replace(/^\d{1,4}\s+(?=[A-ZÁÉÍÓÚÑ])/, '');   // el balance del SMA antepone el código del programa (p. ej. «111 ESPECIALIZACIÓN…»)
+    var lp0 = /PROGRAMA\s+ACAD[ÉE]MICO[^\n]*?(\d{4})\s*[-\/]\s*(\d{1,2})\s*[-\/]\s*(\d{1,2})/i.exec(t);   /* en el balance del SMA la fecha de terminación comparte renglón con el programa */
+    r.programaTexto = valorDespues(t, 'PROGRAMA\\s+ACAD[ÉE]MICO', 'Periodo\\s+de\\s+terminaci[oó]n|Fecha\\s+de\\s+Terminaci[oó]n').replace(/^\d{1,4}\s+(?=[A-ZÁÉÍÓÚÑ])/, '').replace(/\s+(?:[a-záéíóúñ|\[\]]{1,4}\s+)*[\[|]?\d{4}\s*[-\/].*$/, '').trim();   // el balance del SMA antepone el código del programa (p. ej. «111 ESPECIALIZACIÓN…»)
     var f = /Fecha\s+(?:de\s+)?elaboraci[oó]n\s*:?\s*(\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{4})/i.exec(t); r.fechaElaboracion = f ? parseFecha(f[1]) : null;
     var p = /Periodo\s+de\s+terminaci[oó]n\s*:?\s*[^\d]{0,6}(\d{4}\s*[-–]\s*[12])(?!\s*\d)/i.exec(t); r.periodoTerminacion = p ? p[1].replace(/\s+/g, '').replace('–', '-') : '';
     /* Si el balance trae una fecha (dd/mm/aaaa) en vez del periodo: de agosto en adelante es periodo 2; hasta julio, periodo 1. */
@@ -192,6 +194,7 @@
       var a2 = ft ? +ft[1] : ft2 ? +ft2[3] : 0, m2 = ft ? +ft[2] : ft2 ? +ft2[2] : 0;
       if (a2 && m2 >= 1 && m2 <= 12) { r.periodoTerminacion = a2 + '-' + (m2 > 7 ? 2 : 1); r.periodoDesdeFecha = true; }
     }
+    if (!r.periodoTerminacion && lp0 && +lp0[2] >= 1 && +lp0[2] <= 12) { r.periodoTerminacion = lp0[1] + '-' + (+lp0[2] > 7 ? 2 : 1); r.periodoDesdeFecha = true; }
     /* Respaldo si el OCR deformó la etiqueta: primer periodo (AAAA-1/2) que aparece antes de la tabla de materias */
     if (!r.periodoTerminacion) {
       var antes = t.split(/\r?\n/); var corte = antes.findIndex(function (l) { return /\b[A-Z]{1,3}\s?\d{3}\b.*\d[.,]?\d*\s*$/.test(l) && !/PERIODO|DIPLOMADO/i.test(l); });
