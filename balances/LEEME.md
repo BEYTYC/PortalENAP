@@ -872,3 +872,7 @@ Se probó juntar «Firmar como Jefe de Programa» y «Enviar al Decano» en un s
 ### Tabla de revisión y firmas (08/12/2026)
 - La columna de botones de la tabla (Diplomado Act., Equivalencia, Quitar) mide 222 px fijos y va pegada al borde derecho; el Estado mide el 11 % de la tabla y las dos columnas de nombres se reparten lo que sobra, así no queda un hueco entre el Estado y los botones (puntos suspensivos si no cabe).
 - Las firmas tienen un alto base de 34 pt y su borde superior queda en 58,5 pt, por debajo de `TOPE_FIRMA` (57,6): ya no suben sobre el cuadro de observaciones. Los ajustes manuales (`pos.k`, `dx`, `dy`) se aplican sobre esa base.
+
+### Botón Editar y pruebas (08/12/2026)
+- En la lista, **Editar** queda gris cuando el Decano ya firmó o el balance está completo (`cerradoDec`). Solo se habilita si faltan nombres por completar o el balance está incompleto.
+- En modo de pruebas, `generarPruebas` crea un balance por cada estado de la lista (Por completar, Listo para firmar, Firmado Jefe, Enviado a Decano, Firmado Decano, Completo) y el estado va como apellido del estudiante. «Enviado a Decano» manda el aviso al correo de la propia administradora.
