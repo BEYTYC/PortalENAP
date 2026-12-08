@@ -194,7 +194,7 @@
     texto(String(prog.nombre || '').toUpperCase(), xIzq('PROGRAMA ACADÉMICO:'), Y2, 6.5, false, 'left', 400);
     function xValor(etq) { doc.setFont('helvetica', 'bold'); doc.setFontSize(6.1); return 458.5 + doc.getTextWidth(etq) + 3.2; }   // el valor va pegado a los dos puntos de su etiqueta, con un espacio
     texto('Fecha elaboración:', 458.5, Y1, 6.1, true);
-    var hoy = (typeof window !== 'undefined' && window.__FECHA_ELAB) ? new Date(window.__FECHA_ELAB) : new Date();   // la fecha de elaboración es la del día en que se genera el PDF; solo al rehacer se puede fijar otra, una vez (autora, 08/12/2026)
+    var hoy = (typeof window !== 'undefined' && window.__FECHA_ELAB) ? new Date(window.__FECHA_ELAB) : new Date();   // la fecha de elaboración es la del día en que se genera el PDF; al rehacer se usa la inicial de cada balance (autora, 08/12/2026)
     texto(hoy.getDate() + '/' + (hoy.getMonth() + 1) + '/' + hoy.getFullYear(), xValor('Fecha elaboración:'), Y1, 6.1, false);
     texto('Periodo de terminación:', 458.5, Y2, 6.1, true);
     texto(res.periodoTerm, xValor('Periodo de terminación:'), Y2, 6.1, false);
