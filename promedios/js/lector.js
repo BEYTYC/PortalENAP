@@ -98,6 +98,42 @@
     for (i = 0; i < n; i++) { out[i] = g[i] - f[i]; if (out[i] < lo) lo = out[i]; if (out[i] > hi) hi = out[i]; }
     return aLienzo(out, r.w, r.h, function (v) { return binario ? (v < -18 ? 0 : 255) : Math.round(255 * (v - lo) / ((hi - lo) || 1)); });
   }
+  /* Umbral adaptativo (media local con imagen integral): quita el sombreado gris de las celdas del balance del SMA y deja el texto en negro (autora, 08/12/2026). */
+  function umbralAdaptativo(c, radio, resta) {
+    var w = c.width, h = c.height, px = c.getContext('2d').getImageData(0, 0, w, h).data, W = w + 1, ii = new Float64Array(W * (h + 1)), g = new Float32Array(w * h), x, y, fila;
+    for (y = 0; y < h; y++) { fila = 0; for (x = 0; x < w; x++) { var i = y * w + x; g[i] = px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114; fila += g[i]; ii[(y + 1) * W + x + 1] = ii[y * W + x + 1] + fila; } }
+    var out = new Float32Array(w * h);
+    for (y = 0; y < h; y++) { var y0 = Math.max(0, y - radio), y1 = Math.min(h, y + radio + 1);
+      for (x = 0; x < w; x++) { var x0 = Math.max(0, x - radio), x1 = Math.min(w, x + radio + 1), n = (x1 - x0) * (y1 - y0), m = (ii[y1 * W + x1] - ii[y0 * W + x1] - ii[y1 * W + x0] + ii[y0 * W + x0]) / n; out[y * w + x] = g[y * w + x] < m - resta ? 0 : 255; } }
+    return aLienzo(out, w, h, function (v) { return v; });
+  }
+  /* Lee una celda del balance (las sombreadas del SMA): recorte ampliado, versión suavizada y en blanco y negro para quitar la trama, y la que más caracteres trae. Las lecturas van una detrás de otra: comparten el mismo trabajador de OCR (autora, 08/12/2026). */
+  function leerCelda(r, bb, x0, x1, ancho, psm, lista) {
+    var y0 = Math.max(0, bb.y0 - 10), y1 = Math.min(r.height, bb.y1 + 10), a = Math.max(0, Math.round(x0)), b = Math.min(r.width, Math.round(x1)); if (b - a < 40) return Promise.resolve('');
+    var f = Math.max(1, Math.min(3, ancho / (b - a))), mg = 140, base = lienzo((b - a) * f + 2 * mg, (y1 - y0) * f + 2 * mg), g = base.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, base.width, base.height); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(r, a, y0, b - a, y1 - y0, mg, mg, base.width - 2 * mg, base.height - 2 * mg);
+    var gb = grisBorroso(base, 1), suave = aLienzo(gb.g, gb.w, gb.h, function (v) { return v < 120 ? 0 : 255; });
+    var mitad = lienzo(Math.round(base.width / 2), Math.round(base.height / 2)); mitad.getContext('2d').drawImage(base, 0, 0, mitad.width, mitad.height);
+    var mejor = ''; 
+    return [[suave, '7'], [base, '7']].reduce(function (p, vp) { var v = vp[0];
+      return p.then(function () { return reconocer(v, { tessedit_pageseg_mode: vp[1], tessedit_char_whitelist: lista }).then(function (o) { var tx = String(o.data.text || '').replace(/\s+/g, ' ').trim(); if (tx.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/g, '').length > mejor.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/g, '').length) mejor = tx; }); });
+    }, Promise.resolve()).then(function () { return mejor; });
+  }
+
+  /* Esp. Política (balance del SMA), página 1: lectura con el sombreado quitado y relectura de la celda del nombre (la línea del código del estudiante) y de la fecha de elaboración. */
+  function leerPrimeraPagina(r, t) {
+    var ub = umbralAdaptativo(r, 20, 15), extra = [t];
+    return reconocer(ub, { tessedit_pageseg_mode: '6' }).then(function (o) {
+      extra.push(o.data.text);
+      var ws = palabrasDe(o.data).filter(function (w) { return w.bbox; }); var cod = ws.filter(function (w) { return /^\d{9,10}$/.test(String(w.text).trim()); })[0];
+      var etiqFecha = ws.filter(function (w) { return /^Elaboraci/i.test(String(w.text).trim()) && w.bbox.y0 < r.height * 0.3; })[0];
+      var pn = !cod ? Promise.resolve('') : leerCelda(r, cod.bbox, cod.bbox.x1 + r.width * 0.0145, Math.min(r.width * 0.62, cod.bbox.x1 + 1150), 1200, '7', '').then(function (n) { if (n.replace(/[^A-ZÁÉÍÓÚÑ]/g, '').length >= 6) extra.unshift('Nombre del Alumno ' + cod.text + ' ' + n.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ ]/g, ' ').replace(/\s+/g, ' ').trim()); });
+      var pf = function () { return !etiqFecha ? Promise.resolve('') : leerCelda(r, etiqFecha.bbox, etiqFecha.bbox.x1 - 12, r.width, 900, '7', '0123456789/-. ').then(function (f) { var mf = /(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(20\d\d)/.exec(f); if (mf && +mf[1] >= 1 && +mf[1] <= 31 && +mf[2] >= 1 && +mf[2] <= 12) extra.unshift('Fecha de Elaboración: ' + mf[1] + '/' + mf[2] + '/' + mf[3]); }); };
+      return pn.then(function () { return pf(); });
+    }).then(function () {
+      /* A menor tamaño la trama del sombreado se funde y la letra se lee mejor: se prueban varios anchos y se juntan los textos. */
+      return [2200, 1600, 1200].reduce(function (p, ancho) { return p.then(function () { return reconocer(escalar(realzar(r), ancho), { tessedit_pageseg_mode: '6' }).then(function (o3) { extra.push(o3.data.text); }); }); }, Promise.resolve()).then(function () { return extra.join('\n'); });
+    });
+  }
   /* Separa el frente y el reverso de la cédula cuando vienen en la misma hoja (franja en blanco entre ambos). */
   function tarjetas(c) {
     var w = c.width, h = c.height, im = c.getContext('2d').getImageData(0, 0, w, h).data, fil = [], y, x, n, segs = [], ini = -1, vacio = 0;
@@ -230,10 +266,24 @@
               if (i === 0 && /POL[IÍ]TICA\s+Y\s+ESTRATEGIA/i.test(t)) politica = true;
               if (politica) {
                 var conProm = function (x) { return /PROMEDIO\s+\w*\s*ACUMULADO\D{0,25}\d{1,2}[.,]\d{1,3}/i.test(x); };
-                if (i === 0) { textos.push(t); return; }
+                if (i === 0) {
+                  /* Página 1: el nombre y las fechas van en celdas sombreadas y el OCR directo suele perderlos. Si falta alguno, se relee con el fondo quitado y se lee aparte la celda del nombre y la de la fecha (autora, 08/12/2026). */
+                  var hayNombre = /\b\d{8,10}\s+[A-ZÁÉÍÓÚÑ]{3,}\s+[A-ZÁÉÍÓÚÑ]{3,}\s+[A-ZÁÉÍÓÚÑ]{3,}/.test(t), hayFecha = /\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*20(?:2[3-9]|[3-9]\d)(?!\d)/.test(t);
+                  if (hayNombre && hayFecha) { textos.push(t); return; }
+                  progreso('Mejorando la lectura de la primera página…');
+                  return leerPrimeraPagina(r, t).then(function (x) { textos.push(x); });
+                }
                 if (conProm(t)) { hallado = true; textos.push(t); return; }
                 if (!/ACUMULADO/i.test(t)) { return; }   /* esta página no es la del promedio: se sigue con la siguiente */
-                return reconocer(realzar(r)).then(function (o2) { textos.push(t + '\n' + o2.data.text); if (conProm(o2.data.text)) hallado = true; });
+                return reconocer(realzar(r)).then(function (o2) {
+                  textos.push(t + '\n' + o2.data.text); if (conProm(o2.data.text)) { hallado = true; return; }
+                  /* El número va en una celda sombreada a la derecha de la etiqueta: se lee solo esa celda (autora, 08/12/2026). */
+                  var ac = palabrasDe(o.data).filter(function (w) { return w.bbox && /^Acumulado/i.test(String(w.text).trim()); }).sort(function (a, b) { return b.bbox.y0 - a.bbox.y0; })[0];
+                  if (!ac) return;
+                  return leerCelda(r, ac.bbox, ac.bbox.x1 + 10, Math.min(r.width, ac.bbox.x1 + r.width * 0.3), 700, '7', '0123456789.,').then(function (v) {
+                    var m = /(\d{1,2})\s*[.,]\s*(\d{3})/.exec(v || ''); if (m) { textos.push('Promedio Condenado Acumulado ' + m[1] + '.' + m[2]); hallado = true; }
+                  });
+                });
               }
               return leerTotales(r, palabrasDe(o.data)).then(function (extra) {
                 var todo = t + '\n' + extra, hayPeriodo = /terminaci[oó]n\D{0,12}\d{4}\s*[-–]\s*[12]/i.test(todo), hayProm = /PROMEDIO\s+PONDERADO\D{0,25}\d{1,2}[.,]\d{1,3}/i.test(todo);
