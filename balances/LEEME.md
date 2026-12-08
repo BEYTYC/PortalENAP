@@ -861,9 +861,8 @@ El Decano lleva «(E)» al final de «Decano Facultad de …» solo si se marca 
 ### «Rehacer» y generar con la pestaña en segundo plano (08/12/2026)
 Los procesos largos (rehacer certificados, regenerar balances firmados, generar promedios, ZIP) cedían el turno con `setTimeout`, que el navegador frena en pestañas ocultas. Ahora usan `ceder()` (MessageChannel), que no se frena: se puede cambiar de pestaña y el proceso sigue. La pestaña del Portal debe seguir abierta (no cerrada ni recargada) y el computador sin suspenderse.
 
-### Fecha de elaboración al rehacer (08/12/2026)
-«Rehacer certificados» conserva la fecha de elaboración inicial de cada balance: la del día en que el Jefe de Programa lo subió (`creado`, en hora de Colombia; si no consta, la de la firma del Jefe; si tampoco, la de hoy). El balance y el certificado de promedio salen con esa misma fecha (`fechaElaboracionInicial` y `window.__FECHA_ELAB`, que se fija por balance y se limpia al terminar). No se pregunta nada. Los balances que se generen fuera de «Rehacer» llevan la fecha del día.
-
+### Fecha de elaboración (08/12/2026)
+La «Fecha elaboración» del balance (y la del certificado de promedio) es la del día en que el Decano firmó el balance, en hora de Colombia; mientras no lo firme, la de hoy. En `pdf.js` sale de `o.firmas.decano.fecha`; «Rehacer certificados» la fija por balance con `fechaElaboracionInicial` y `window.__FECHA_ELAB` (se limpia al terminar). No se pregunta nada.
 ### Balances que vuelven a borrador con envío al Decano vencido (08/12/2026)
 Si la firma del Jefe deja de ser vigente (se corrigió el balance después de firmarlo, `fase: 'borrador'`), el envío o la firma del Decano que quedaron en `_indice.json` ya no cuentan. La lista los muestra «Listo para firmar» (`sinDecanoVencido` en `index.html`, y `promVencido` para que el certificado viejo no los marque «Completo») y el servidor, al guardar, descarta ese `dec` (`api/balances.js`) para que el Jefe pueda volver a firmar y enviarlos. El certificado de promedio anterior se conserva para rehacerlo cuando el balance vuelva a firmarse.
 

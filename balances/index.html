@@ -2945,7 +2945,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var sel = S.guardados.filter(function (g) { return g.dec && g.dec.estado === 'firmado' && g.prom && g.prom.codigo; });
     if (!sel.length) { aviso('Nada por rehacer', 'No hay balances firmados con certificado de promedio emitido.'); return; }
     if (!window.Lector) { aviso('Falta cargar el lector', 'Abra un balance una vez y vuelva a intentarlo.'); return; }
-    pregunta('Rehacer certificados de promedio', 'Se rehará el balance y el certificado de promedio de ' + sel.length + (sel.length === 1 ? ' estudiante' : ' estudiantes') + ', con el promedio actual del balance y la misma fecha en los dos (la inicial, en que el Jefe de Programa subió el balance). Cada archivo se reemplaza por el nuevo: no se borra nada antes. Los balances por corregir o con la cédula sin cargar se omiten y se avisan. Puede tardar unos minutos. ¿Continuar?', 'Rehacer', 'Cancelar').then(function (ok) {
+    pregunta('Rehacer certificados de promedio', 'Se rehará el balance y el certificado de promedio de ' + sel.length + (sel.length === 1 ? ' estudiante' : ' estudiantes') + ', con el promedio actual del balance y la misma fecha en los dos (la del día en que el Decano firmó cada balance). Cada archivo se reemplaza por el nuevo: no se borra nada antes. Los balances por corregir o con la cédula sin cargar se omiten y se avisan. Puede tardar unos minutos. ¿Continuar?', 'Rehacer', 'Cancelar').then(function (ok) {
       if (!ok) return;
       window.onbeforeunload = function () { return 'Se están rehaciendo certificados. Si cierra la pestaña, los que faltan no se rehacen.'; };
       var hechos = 0, omitidos = [], aj = null;
@@ -2959,7 +2959,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
               var x = z[0], ced = z[1];
               if (x.res.invalido || !x.res.completo) { omitidos.push(nom + ': el balance está por corregir o incompleto'); return; }
               if (!ced || !(ced.texto || (ced.imagenes && ced.imagenes.length))) { omitidos.push(nom + ': falta la cédula'); return; }
-              window.__FECHA_ELAB = fechaElaboracionInicial(x.est);   // la fecha en que el Jefe de Programa subió el balance (autora, 08/12/2026)
+              window.__FECHA_ELAB = fechaElaboracionInicial(x.est);   // la fecha en que firmó el Decano (autora, 08/12/2026)
               var d = datosPromedio(x, ced, aj).datos;
               if (!d) { omitidos.push(nom + ': sin datos'); return; }
               d.fechaBalance = aISOp(window.__FECHA_ELAB ? new Date(window.__FECHA_ELAB) : new Date());   // la misma fecha que imprime el balance al generarse
@@ -2975,14 +2975,14 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         window.onbeforeunload = null; S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null;
         if (window.Lector && window.Lector.terminar) window.Lector.terminar();
         render();
-        aviso('Certificados rehechos', hechos + ' de ' + sel.length + ' rehechos con el promedio actual y la fecha inicial de cada balance.' + (omitidos.length ? '\n\nNo se rehicieron: ' + omitidos.slice(0, 8).join(' · ') + (omitidos.length > 8 ? '… (' + omitidos.length + ' en total)' : '') : ''));
+        aviso('Certificados rehechos', hechos + ' de ' + sel.length + ' rehechos con el promedio actual y la fecha en que firmó el Decano.' + (omitidos.length ? '\n\nNo se rehicieron: ' + omitidos.slice(0, 8).join(' · ') + (omitidos.length > 8 ? '… (' + omitidos.length + ' en total)' : '') : ''));
       }).catch(function (e) { window.onbeforeunload = null; S.segundoPlano = Math.max(0, S.segundoPlano - 1); S.genFondo = null; render(); aviso('No se pudo rehacer', e.message); })
         .then(function () { window.__FECHA_ELAB = null; });
     });
   }
-  /* Fecha de elaboración al rehacer (autora, 08/12/2026): se conserva la inicial, la del día en que el Jefe de Programa subió el balance (hora de Colombia). Si no consta, la de la firma del Jefe; si tampoco, la de hoy. Devuelve milisegundos o null. */
+  /* Fecha de elaboración al rehacer (autora, 08/12/2026): la del día en que el Decano firmó el balance (hora de Colombia). Si todavía no lo firma, null: se usa la de hoy. Devuelve milisegundos o null. */
   function fechaElaboracionInicial(est) {
-    var f = est && (est.creado || (est.firmas && est.firmas.jefe && est.firmas.jefe.fecha));
+    var f = est && est.firmas && est.firmas.decano && est.firmas.decano.fecha;
     var t = f ? new Date(f).getTime() : NaN;
     if (isNaN(t)) return null;
     var c = new Date(t - 5 * 3600 * 1000);
