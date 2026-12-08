@@ -854,3 +854,6 @@ En un balance de Ciencias Navales, lo elegido con «Equivalencia» desde Ingenie
 
 ### Jefe de Programa encargado (08/12/2026)
 Si el nombre de la cuenta del Jefe termina en «(E)», en el PDF se quita del nombre y la «(E)» va en mayúscula al final del cargo y programa: «Jefe de Programa Administración (E)». El Decano encargado sigue con la casilla y «(E)» al final de «Decano Facultad de …».
+
+### «(E)» del Decano solo con la casilla (08/12/2026)
+El Decano lleva «(E)» al final de «Decano Facultad de …» solo si se marca «Es Decano encargado (E)»; el nombre sale como se escribió. Ya no hay regla por persona (se quitó la de RICO GRANADOS). El Jefe de Programa con «(E)» en el nombre lo lleva al final del programa.

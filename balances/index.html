@@ -1328,8 +1328,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var p = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
     return p.replace(/\s+/g, ' ').replace(/([ap])\.?\s?m\.?/i, function (m, x) { return x.toLowerCase() + '. m.'; }).replace(',', '');
   }
-  /* Los balances de la Facultad de Administración firmados por el CF Yecson Omar Rico Granados llevan «Decano Facultad de Administración (E)»; en Ingeniería es titular y no lleva (E) (autora, 05/12 y 08/12/2026) */
-  function decanoEncargadoFijo(nombre, fac) { return /ADMINISTRACI/i.test(String(fac || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && /YECSON\s+OMAR\s+RICO\s+GRANADOS/.test(String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')); }
+  /* «(E)»: lo lleva quien tenga (E) al final del nombre o la casilla de Decano encargado; sale al final del cargo y la facultad, no en el nombre (autora, 08/12/2026) */
+  function decanoEncargadoFijo() { return false; }   /* el Decano lleva «(E)» solo si se marcó la casilla de encargado; sale al final de la facultad y el nombre es el que se escribió (autora, 08/12/2026) */
   function pdfDe(est, prog, res, fs, vista, extra) {
     var f = est.firmas.jefe, firmado = !!(f && fs.jefe), d = datosJefeBalance(est), usar = firmado ? f : d, ij = firmado ? firmaDe(est, 'jefe') : null;
     var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
@@ -1338,7 +1338,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: ajusteFirma(est, 'jefe') || (ij && ij.pos), fecha: firmado ? f.fecha : '',
               nombre: unirGrado(usar.grado, usar.nombre).replace(/\s*\(\s*e\s*\)\s*$/i, ''), cargo: usar.cargo || prog.firmantes.jefe, programa: prog.nombre + (/\(\s*e\s*\)\s*$/i.test(String(usar.nombre || '')) ? ' (E)' : '') },   /* Jefe encargado: su nombre de login termina en (E); sale en el cargo y programa, en mayúscula, no en el nombre (autora, 08/12/2026) */
       decano: { img: idc ? idc.uri : null, w: idc && idc.w, h: idc && idc.h, tipo: tipoImg(idc), pos: ajusteFirma(est, 'decano') || (idc && idc.pos), fecha: decFirmado ? fd.fecha : '', soloLinea: !decFirmado,
-                nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && (fd.encargado || decanoEncargadoFijo(fd.nombre, PR.facultadDe(est.programaId)))) || (!decFirmado && extra && (extra.decanoEncargado || decanoEncargadoFijo(extra.decanoNombre, PR.facultadDe(est.programaId))))) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
+                nombre: decFirmado ? fd.nombre : (extra && extra.decanoNombre) || decanoNombre(est), cargo: PR.facultadDe(est.programaId) ? 'Decano Facultad de' : prog.firmantes.decano, programa: (PR.facultadDe(est.programaId) || '') + (PR.facultadDe(est.programaId) && ((decFirmado && (fd.encargado || decanoEncargadoFijo(fd.nombre))) || (!decFirmado && extra && (extra.decanoEncargado || decanoEncargadoFijo(extra.decanoNombre)))) ? ' (E)' : '') }   // «Decano Facultad de Administración (E)» si es encargado
     };
     if (extra && extra.ocultarFirmas) { firmas.jefe.oculta = true; firmas.decano.oculta = true; }   // la vista previa las dibuja encima para poder moverlas con el mouse
     var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
