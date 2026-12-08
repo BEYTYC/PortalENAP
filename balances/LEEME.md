@@ -844,4 +844,4 @@ El Excel de la lista incluye solo los balances que la lista llama «Completo» (
 Rige en todos los programas, incluida la Facultad de Administración. No se exige solo en dos casos de ciclo previo: Ciencias Navales → complementaciones (Administración, Administración Marítima, Electrónica, Naval, Oceanografía Física) y Especialización en Logística → Maestría en Gestión Logística. Cualquier otro origen (Cursos de Comando, otro pregrado, otra especialización o maestría, programa externo) con menos de 7,500 se rechaza al agregar y, si ya está, bloquea el balance.
 
 ### Acceso (08/12/2026)
-«Generación de Balances y Promedios» y «Generación de Promedios Académicos» quedan abiertos a toda cuenta @enap.edu.co (menú, `api/balances.js` y `api/promedios.js`).
+«Generación de Balances y Promedios» queda abierto a toda cuenta @enap.edu.co (menú y `api/balances.js`). «Generación de Promedios Académicos» solo lo ven coordcc@, coordc@ y cadoctoradocm@ (más la administradora y quien tenga el módulo concedido): el menú lo oculta a los demás y `api/promedios.js` lo verifica con el token.

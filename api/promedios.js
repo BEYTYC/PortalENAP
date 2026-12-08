@@ -400,7 +400,8 @@ module.exports = async function handler(req, res) {
     /* Abierto a todas las cuentas institucionales con sesión válida (pedido de la autora, 2026-11-18). */
     if (!puede && (await require('./accesos-modulos.js').puedeEntrar(yo.correo))) puede = true;
     if (!puede) throw error('No tiene acceso a Generación de Promedios Académicos.', 403);
-    /* Abierto a toda cuenta institucional (autora, 08/12/2026; antes solo administradores). */
+    /* El módulo «Generación de Promedios Académicos» es solo para Estadística, administradores, quien tenga el módulo concedido y estas cuentas (autora, 08/12/2026). Balances usa esta misma API para el certificado de promedio y no manda origen «modulo». */
+    if (body.origen === 'modulo' && !esEst && !['coordcc@enap.edu.co', 'coordc@enap.edu.co', 'cadoctoradocm@enap.edu.co'].includes(yo.correo) && !(await require('./accesos-modulos.js').esAdmin(yo.correo).catch(() => false))) throw error('Este módulo es solo para las cuentas autorizadas.', 403);
     const soloEst = () => { if (!esEst) throw error('Esta acción es solo de la Oficina de Estadística.', 403); };
     const a = body.accion;
 
