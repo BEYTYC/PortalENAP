@@ -164,9 +164,16 @@
     var PARAR = 'Fecha\\s+(?:de\\s+)?elaboraci[oó]n|Fecha\\b|PROGRAMA\\b|Periodo\\b|C[ÉE]DULA\\b|Documento\\b|Identificaci[oó]n\\b';
     var ETIQUETAS = ['N[O0]MBRES?\\s*(?:Y|/|E)\\s*APELL?IDOS', 'APELL?IDOS\\s*(?:Y|/|E)\\s*N[O0]MBRES?', 'N[O0]MBRE\\s+(?:DEL|DE\\s+LA)\\s+(?:ESTUDIANTE|ALUMNO|CADETE)', '(?:ESTUDIANTE|ALUMNO|CADETE)', 'N[O0]MBRES?'];
     function limpiar(v) { return String(v || '').replace(/[|_—–:;,.()\[\]{}0-9]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+    /* Balance del SMA: el nombre va justo después del código del estudiante (9 o 10 cifras), en la línea de «Nombre del Alumno» (autora, 09/12/2026) */
+    var lineasN = String(t).split(/\r?\n/);
+    for (var ln = 0; ln < lineasN.length; ln++) {
+      if (!/N[O0]MBRE|ALUMN|ESTUDIANT/i.test(lineasN[ln])) continue;
+      var mc = /\b\d{9,10}\b[\s|:_.\-]*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{6,79})/.exec(lineasN[ln]);
+      if (mc) { var vc = limpiar(mc[1].split(/\s{2,}/)[0]).replace(/\s+[A-ZÁÉÍÓÚÑÜ]$/, '');   /* sin la inicial suelta de «Fecha» que sigue al nombre */ if (vc.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && !/ARMADA|NACIONAL|BALANCE|ACAD[ÉE]MICO|ALUMNO|ESTUDIANTE/i.test(vc)) return vc; }
+    }
     for (var i = 0; i < ETIQUETAS.length; i++) {
       var v = limpiar(valorDespues(t, '(?:^|\\n|\\s)' + ETIQUETAS[i], PARAR));
-      if (v.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && v.length >= 5 && v.length <= 80 && !/ARMADA|NACIONAL|REP[ÚU]BLICA|COLOMBIA|BALANCE|ACAD[ÉE]MICO/i.test(v)) return v;   /* no tomar el membrete del formato como nombre */
+      if (v.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && v.length >= 5 && v.length <= 80 && !/ARMADA|NACIONAL|REP[ÚU]BLICA|COLOMBIA|BALANCE|ACAD[ÉE]MICO/i.test(v) && !/^(DEL|DE LA)\b|\b(ALUMNO|ESTUDIANTE|CADETE)\b/i.test(v)) return v;   /* no tomar el membrete del formato como nombre */
     }
     /* Respaldo: la línea de texto en mayúscula justo antes de "PROGRAMA ACADÉMICO" */
     var L = String(t).split(/\r?\n/), j = L.findIndex(function (l) { return /PROGRAMA\s+ACAD/i.test(l); });
