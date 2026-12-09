@@ -248,7 +248,7 @@
     var esPdf = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name);
     var res = { texto: '', escaneado: false, imagenes: [], avisos: [] };
     function ocrLienzos(lienzos) {
-      res.escaneado = true; var textos = [], politica = false, hallado = false;   /* Esp. Política y Estrategia Marítima (balance del SMA): solo se leen la página 1 (programa, nombre y fechas) y la 3 (promedio) (autora, 08/12/2026) */
+      res.escaneado = true; res.paginas = lienzos.length; var textos = [], politica = tipo === 'balance' && lienzos.length >= 3, hallado = false;   /* un balance de 3 páginas o más es siempre el de Esp. Política (autora, 09/12/2026) */   /* Esp. Política y Estrategia Marítima (balance del SMA): solo se leen la página 1 (programa, nombre y fechas) y la 3 (promedio) (autora, 08/12/2026) */
       return lienzos.reduce(function (p, c, i) {
         return p.then(function () {
           if (politica && (i === 1 || (i >= 2 && hallado))) return;   /* la 2 no se lee; de la 3 en adelante se lee hasta encontrar el promedio */
@@ -303,7 +303,7 @@
         return idx.reduce(function (p, i) { return p.then(function () { return pdf.getPage(i).then(function (pg) { pags.push(pg); return pdfTexto(pg).then(function (t) { textos.push(t); }); }); }); }, Promise.resolve()).then(function () {
           var t = textos.join('\n'), util = t.replace(/\s+/g, '').length;
           if (util >= 120 && (tipo !== 'cedula' || /NUMERO|N[ÚU]MERO|APELLIDOS/i.test(t))) {
-            res.texto = t;                                  /* PDF digital: se lee directo, sin OCR */
+            res.texto = t; res.paginas = pdf.numPages;     /* PDF digital: se lee directo, sin OCR */
             /* Se guardan también las imágenes de las páginas para que Estadística pueda ver el documento si hay que revisarlo. */
             return pags.slice(0, 3).reduce(function (p, pg) { return p.then(function () { return pdfLienzo(pg, 2.5).then(function (c) { res.imagenes.push(jpeg(c, 1600, 0.72)); }); }); }, Promise.resolve()).catch(function () {}).then(function () { return res; });
           }
