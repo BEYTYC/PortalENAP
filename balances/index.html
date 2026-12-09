@@ -1395,7 +1395,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function posJefe(est) { return null; }
   /* Tamaño y posición de las firmas ya puestas: solo la administradora los cambia, aun con el balance firmado; no tocan la huella ni anulan firmas (autora, 05/12/2026) */
   /* La ubicación de «Cargar firma» manda sobre el ajuste por programa, para que el PDF salga igual que la vista previa (autora, 08/12/2026) */
-  function posFirmaPdf(im, aj) { var p = im && im.pos; return (p && (p.w > 0 || (p.k > 0 && (p.dx || p.dy || p.k !== 1)))) ? p : (aj || p || null); }
+  function posFirmaPdf(im, aj) { return aj || (im && im.pos) || null; }   /* el ajuste que la administradora hace sobre la vista previa manda; sin él, vale la ubicación de «Cargar firma» */
+  /* Lugar efectivo de la firma como {dx, dy, k}: el mismo que dibuja el PDF y que muestra la vista previa, para que abrir y descargar coincidan (autora, 09/12/2026) */
+  function ajusteEfectivo(est, rol) {
+    var fi = firmaDe(est, rol); if (!fi || !fi.uri) return ajusteFirma(est, rol) || { dx: 0, dy: 0, k: 1 };
+    var g = PDF.geometriaFirma(rol, fi.w, fi.h, posFirmaPdf(fi, ajusteFirma(est, rol))), g0 = PDF.geometriaFirma(rol, fi.w, fi.h, null);
+    return { dx: g.cx - g0.cx, dy: g.top - (g0.top + g0.h - g.h), k: g.w / g0.w };
+  }
   function ajusteFirma(est, rol) { var a = (est && est.firmasAjuste && est.firmasAjuste[rol]) || (est && S.ajusteProg && S.ajusteProg[est.programaId] && S.ajusteProg[est.programaId][rol]); return a ? { dx: a.dx || 0, dy: a.dy || 0, k: a.k > 0 ? a.k : 1 } : null; }
   /* El ajuste de una firma vale para todos los balances del programa. Se puede mover y cambiar de tamaño cuantas veces se quiera: solo se guarda al pulsar «Atrás» (autora, 05/12/2026). */
   function fijarAjusteProg(rol, a) {
@@ -2289,7 +2295,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
      Se arrastra con el mouse y se cambia de tamaño desde las esquinas; al soltar se guarda para todos los balances del programa (autora, 05/12/2026). */
   function montarFirmaMovible(pw, k, T, PW, PH, rol) {
     var fi = firmaDe(S.est, rol); if (!fi || !fi.uri) return;
-    var g0 = PDF.geometriaFirma(rol, fi.w, fi.h, null), aj = ajusteFirma(S.est, rol) || { dx: 0, dy: 0, k: 1 };
+    var g0 = PDF.geometriaFirma(rol, fi.w, fi.h, null), aj = ajusteEfectivo(S.est, rol);   // parte del lugar donde el PDF dibuja la firma
     var ratio = g0.ratio, base = g0.top + g0.h;                               // base: borde inferior de la firma sin ajuste (relativo al cuadro de firmas)
     var w = g0.w * aj.k, cx = g0.cx + aj.dx, top = base - w * ratio + aj.dy;
     var el = document.createElement('div'); el.className = 'sigdrag'; el.tabIndex = 0;
@@ -3863,7 +3869,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'fa-k' || act === 'fa-m' || act === 'fa-reset') {
       if (!esAdmin() || !S.est) return;
       var rolA = t.getAttribute('data-rol'), dA = t.getAttribute('data-d') || '';
-      var aA = ajusteFirma(S.est, rolA) || { dx: 0, dy: 0, k: 1 };
+      var aA = ajusteEfectivo(S.est, rolA);
       if (act === 'fa-reset') aA = null;
       else if (act === 'fa-k') aA.k = Math.max(0.4, Math.min(2.5, Math.round((aA.k + parseFloat(dA)) * 10) / 10));
       else { var pm = dA.split(','); aA.dx = Math.max(-250, Math.min(250, aA.dx + parseFloat(pm[0]))); aA.dy = Math.max(-80, Math.min(80, aA.dy + parseFloat(pm[1]))); }
