@@ -869,19 +869,6 @@
     prog.items.forEach(function (i) { if (i.kind === 'mat' && i.cod) filasPorCod[normCode(i.cod)] = (filasPorCod[normCode(i.cod)] || 0) + 1; });
     function esRepetible(it) { return it.kind === 'mat' && /electiv|ingl[eé]s|idiomas/i.test(normTexto(it.nombre) + ' ' + normTexto(it.area)); }
     function repetidaSinPerdidas(lista) { return !!lista && lista.length >= 2 && lista.every(function (r) { return aprobada(r, minimo); }); }
-    /* Dos periodos que comparten dos o más materias son el mismo semestre cursado de nuevo: se toma el último. Una sola materia repetida suelta sí se muestra, porque puede ser un código mal asignado. */
-    var _repAprob = null;
-    function repAprobadas() {   // materias distintas con el mismo código dos o más veces, todas aprobadas
-      if (_repAprob == null) _repAprob = Object.keys(porCodigo).filter(function (c) { return repetidaSinPerdidas(porCodigo[c]); }).length;
-      return _repAprob;
-    }
-    function semestreRepetido(a, b) {
-      if (!a || !b || a.periodo === b.periodo) return false;
-      var ca = {}, n = 0, vis = {};
-      registros.forEach(function (x) { if (x.periodo === a.periodo) ca[normCode(x.cod)] = true; });
-      registros.forEach(function (x) { var c = normCode(x.cod); if (x.periodo === b.periodo && ca[c] && !vis[c]) { vis[c] = true; n++; } });
-      return n >= 2;
-    }
     function ordenCronologico(lista) { return lista.slice().sort(function (a, b) { return compararPeriodo(a.periodo, b.periodo) || a.item - b.item; }); }
     // Una asignatura corregida en el pénsum (programas.js › correcciones) cambia de identidad: la equivalencia que se hubiera
     // guardado antes para ese código ya no vale. Se descarta una sola vez por balance (autora, 03/12/2026).
@@ -990,21 +977,6 @@
           if (it.cod) filasPorCod[normCode(it.cod)] = (filasPorCod[normCode(it.cod)] || 1) - 1;
           if (repetidaSinPerdidas(lR) && !(filasPorCod[cR] > 0)) {     // ya no quedan filas del pénsum con ese código: se muestran las demás repetidas
             ordenCronologico(lR).filter(function (r) { return !asignadas[r.key]; }).forEach(function (r2, n2) {
-              asignadas[r2.key] = true;
-              var cl = {}; Object.keys(linea).forEach(function (k) { cl[k] = linea[k]; });
-              cl.id = it.id + '#r' + (n2 + 2); cl.origen = 'repetida'; cl.regKey = r2.key; cl.editado = false; cl.editadoVig = false;
-              cl.cod = r2.cod; cl.nombre = nombreCompleto(prog, r2.cod, r2.nombre); cl.nombreTruncado = truncado(cl.nombre);
-              cl.nota = r2.def; cl.hab = r2.hab > 0 ? r2.hab : null; cl.periodo = r2.periodo; cl.estado = 'ok'; cl.codVig = ''; cl.nombreVig = '';
-              lineas.push(cl);
-            });
-          }
-        }
-        /* Materia que no es electiva ni Inglés, con el mismo código dos veces y ambas aprobadas: la otra también se muestra, marcada como repetida, porque a veces no es repetición sino un código mal asignado y el Jefe debe poder verlo y corregirlo (autora, 09/12/2026) */
-        else if (reg && !esRepetible(it)) {
-          var lR2 = porCodigo[normCode(reg.cod)] || [];
-          if (repetidaSinPerdidas(lR2) && repAprobadas() < 2) {   // si varias materias salen repetidas a la vez, es un semestre cursado de nuevo: solo vale el último y no se muestran (autora, 09/12/2026)
-            asignadas[reg.key] = true;
-            ordenCronologico(lR2).filter(function (r) { return !asignadas[r.key] && !semestreRepetido(r, reg); }).forEach(function (r2, n2) {   // un semestre cursado dos veces (2.1A y 2.1B) es repetición del semestre: solo vale el último, no se muestran las repetidas (autora, 09/12/2026)
               asignadas[r2.key] = true;
               var cl = {}; Object.keys(linea).forEach(function (k) { cl[k] = linea[k]; });
               cl.id = it.id + '#r' + (n2 + 2); cl.origen = 'repetida'; cl.regKey = r2.key; cl.editado = false; cl.editadoVig = false;
