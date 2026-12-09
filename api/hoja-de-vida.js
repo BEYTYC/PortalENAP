@@ -29,7 +29,7 @@ const roles = require('./roles.js');
 const X = require('./_xlsx.js');
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
-const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co'];
+const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co', 'jcley@enap.edu.co', 'coordcc@enap.edu.co'];
 const DUENO = 'jestadisticaplen@enap.edu.co';
 const RUTA_BD = 'Estadística/Bases de Datos/';
 const RUTAS = {

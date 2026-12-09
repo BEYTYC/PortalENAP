@@ -31,7 +31,7 @@ const { falloGuardar, intentar } = require('./_almacenamiento.js');
 
 const GRAPH_BASE = 'https://graph.microsoft.com/v1.0';
 const DOMINIO = '@enap.edu.co';
-const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co'];
+const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co', 'jcley@enap.edu.co', 'coordcc@enap.edu.co'];
 const RUTA = 'PortalAccesos/ingresos.json';
 const RUTA_SESIONES = 'PortalAccesos/sesiones.json';
 const RUTA_MODULOS = 'PortalAccesos/modulos.json';

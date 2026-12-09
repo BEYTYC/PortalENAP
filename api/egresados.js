@@ -26,7 +26,7 @@ const roles = require('./roles.js');
 
 const GRAPH_BASE = 'https://graph.microsoft.com/v1.0';
 const DOMINIO = '@enap.edu.co';
-const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co'];
+const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co', 'jcley@enap.edu.co', 'coordcc@enap.edu.co'];
 // Cuentas autorizadas de forma permanente para descargar la lista con nombres (sin pasar por solicitud).
 const AUTORIZADOS = ['jpcna@enap.edu.co', 'dfcn@enap.edu.co'];
 const REMITENTE = 'jestadisticaplen@enap.edu.co';
