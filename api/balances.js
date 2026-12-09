@@ -41,7 +41,7 @@ const rutaDe = (nombre) => (enPruebas() && !/^(firma_|_cuentas)/.test(nombre) ? 
 let CARPETA = CARPETA_ANTERIOR;   /* se resuelve en prepararCarpeta(): junto a "Promedios Académicos" */
 const REMITENTE = process.env.CORREO_REMITENTE || 'certificaciones@enap.edu.co';
 const PORTAL_URL = (process.env.PORTAL_URL || 'https://enap.vercel.app').replace(/\/+$/, '') + '/';
-const ADMINS = String(process.env.BALANCES_CORREOS_ADMIN || 'jestadisticaplen@enap.edu.co,sea@enap.edu.co,sac@enap.edu.co,certificaciones@enap.edu.co').toLowerCase().split(/[,;\s]+/).filter(Boolean);
+const ADMINS = String(process.env.BALANCES_CORREOS_ADMIN || 'jestadisticaplen@enap.edu.co,sea@enap.edu.co,sac@enap.edu.co,certificaciones@enap.edu.co,coordcc@enap.edu.co,jcley@enap.edu.co').toLowerCase().split(/[,;\s]+/).filter(Boolean);
 /* Cuentas de los Jefes de Programa y su facultad (decisión de la autora, 01/12/2026): entran siempre al módulo y ven los programas de su facultad. */
 const FACULTAD_DE_CUENTA = {
   'posfam@enap.edu.co': 'Administración',

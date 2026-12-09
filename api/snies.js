@@ -28,7 +28,7 @@ const { abrir } = require('./_xlsx.js');
 const MAESTRO = require('./_snies-maestro.json');
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
-const ADMINS = ['jestadisticaplen@enap.edu.co', 'programacion.ditic@enap.edu.co'];
+const ADMINS = ['jestadisticaplen@enap.edu.co', 'jcley@enap.edu.co', 'coordcc@enap.edu.co', 'programacion.ditic@enap.edu.co'];
 const REMITENTE = 'jestadisticaplen@enap.edu.co';
 const PORTAL_URL = process.env.PORTAL_URL || 'https://enap.vercel.app/SNIES';
 const CARPETA = 'SNIES';

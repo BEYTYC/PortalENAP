@@ -15,7 +15,7 @@
 const roles = require('./roles.js');
 
 const GRAPH = 'https://graph.microsoft.com/v1.0', GRAPH_BETA = 'https://graph.microsoft.com/beta';
-const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co'];
+const ADMINS = ['sea@enap.edu.co', 'jestadisticaplen@enap.edu.co', 'jcley@enap.edu.co', 'coordcc@enap.edu.co'];
 const CARPETAS = (process.env.MANTENIMIENTO_CARPETAS || 'PortalAccesos,Accesos').split(',').map((s) => s.trim()).filter(Boolean);
 const VERSIONES_A_CONSERVAR = 5;
 const DIAS_PAPELERA = 7;
