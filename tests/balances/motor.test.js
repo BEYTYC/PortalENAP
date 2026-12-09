@@ -435,12 +435,12 @@ test('homologada con menos de 7,5 desde la Especialización en Logística: sigue
   const meta = lista.find(x => x.id === 'mae-logistica');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
   const m = prog.items.filter(i => i.kind === 'mat')[2];
-  const mk = desde => { const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const mk = desde => { const e = M.nuevoEstado('mae-logistica', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't'); e.creado = '2026-12-11T12:00:00.000Z';
     M.agregarManual(e, { tipo: 'homologada', desde, cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', motivo: 'x', silencio: true }, 't'); e.manuales[0].nota = 7.4; return M.calcular(prog, e); };
   const a = mk('Especialización en Logística'), b = mk('Maestría en Ingeniería Naval');
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
   assert.ok(!a.notasAuto.some(t => /ciclo|propedéutico/i.test(t)));   // no se menciona nada en las observaciones
-  assert.equal((b.homBajaObs || []).length, 1); assert.equal(b.invalido, false);   // de otra maestría rige el 7,5 pero ya no bloquea: se dice en observaciones (autora, 09/12/2026)
+  assert.equal((b.homBaja || []).length, 1); assert.equal(b.invalido, true);   // de otra maestría sí rige el 7,5 (autora, 08/12/2026)
   assert.ok(a.notasAuto.some(t => /inferior a 7,500/.test(t)));
   assert.ok(!/inferior a 7,500/.test(String(a.obsRoja)));
   assert.ok(/validadas por el Jefe/.test(a.notasAuto[a.notasAuto.length - 1]));
@@ -537,14 +537,14 @@ test('Curso Básico dentro de la historia (programa del periodo): sale homologad
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
   const m = prog.items.filter(i => i.kind === 'mat');
   const f = (i, x, n) => `${i}\t${x.cod}\t${x.nombre}\t${x.cred}\t8\t8\t8\t8\t${n}\t0\t${n}`;
-  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const e = M.nuevoEstado('administracion', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't'); e.creado = '2026-12-11T12:00:00.000Z';
   e.textos.push(['Programa\tADMINISTRACION Sem: 8', '2012 - 1 - CURSO BASICO DE COMANDO', f(1, m[3], '6,300'), f(2, m[4], '9,000'), '2013 - 1 - ADMINISTRACION', f(1, m[5], '8,000')].join('\n'));
   const r = M.calcular(prog, e);
   const ls = r.lineas.filter(l => l.nota);
   assert.equal(ls.filter(l => l.hom && /Curso Básico/.test(l.desde)).length, 2);
   assert.equal(ls.filter(l => l.hom).length, 2);
-  assert.equal(r.homBajaObs.length, 1);
-  assert.equal(r.invalido, false);
+  assert.equal(r.homBaja.length, 1);
+  assert.equal(r.invalido, true);
   assert.equal(r.propBaja.length, 0);
 });
 
@@ -593,11 +593,11 @@ test('fuera de la Facultad de Administración una homologada menor a 7,5 sigue b
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
   const m = prog.items.filter(i => i.kind === 'mat')[2];
-  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
+  const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't'); e.creado = '2026-12-11T12:00:00.000Z';
   assert.equal(M.agregarManual(e, { tipo: 'homologada', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', desde: 'Programa externo: Ingeniería X - Universidad Y', motivo: 'x' }, 't').ok, true);
   e.manuales[0].nota = 7.4;
   const r = M.calcular(prog, e);
-  assert.equal(r.homBajaObs.length, 1); assert.equal(r.invalido, false); assert.ok(/7,500/.test(String(r.obsRoja)));   // no bloquea; sale en observaciones (autora, 09/12/2026)
+  assert.equal(r.homBaja.length, 1); assert.equal(r.invalido, true);
 });
 
 test('quitarRegistro: una materia del SMA quitada a mano sale del balance', () => {
@@ -615,7 +615,7 @@ test('quitarRegistro: una materia del SMA quitada a mano sale del balance', () =
 
 test('«completo» no depende de que haya homologaciones malas (condición no invertida)', () => {
   const src = require('fs').readFileSync(__dirname + '/../../balances/motor.js', 'utf8');
-  assert.ok(/completo: !sinId\.length && /.test(src));
+  assert.ok(/completo: !bloqHom\.length && /.test(src));
   assert.ok(!/!!homBaja/.test(src));
 });
 
@@ -641,4 +641,16 @@ test('Diplomado Act.: suma los créditos de su asignatura del pénsum y no entra
 
 test('los planes de estudios se llaman «Plan de Estudios», no «Reforma»', () => {
   require('../../balances/programas.js').lista.forEach(p => assert.doesNotMatch(p.vigenteNombre || '', /reforma/i));
+});
+
+test('homologada con menos de 7,5: los balances creados antes del 10/12/2026 no se bloquean (se dice en observaciones); los nuevos sí', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[2];
+  const mk = creado => { const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't'); e.creado = creado;
+    M.agregarManual(e, { tipo: 'homologada', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', desde: 'Programa externo: Ingeniería X - Universidad Y', motivo: 'x' }, 't'); e.manuales[0].nota = 7.4; return M.calcular(prog, e); };
+  const viejo = mk('2026-12-08T12:00:00.000Z'), nuevo = mk('2026-12-11T12:00:00.000Z');
+  assert.equal(viejo.invalido, false); assert.ok(/7,500/.test(String(viejo.obsRoja)));
+  assert.equal(nuevo.invalido, true); assert.equal(nuevo.homBaja.length, 1);
 });

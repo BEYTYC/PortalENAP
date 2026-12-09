@@ -2142,7 +2142,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     function anchoAcc(x) { x = String(x || ''); if (!x.trim()) return 0; var w = 0; (x.match(/<button[^>]*>[^<]*<\/button>/g) || []).forEach(function (bt) { w += bt.replace(/<[^>]*>/g, '').length * 5.9 + 18; }); if (/chkdipl/.test(x)) w += 104; return Math.ceil(w + 12); }
     var items = r.lineas;
     var ver = S.ver;
-    var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || (l.homBaja && l.noIdent) || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
+    var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || l.bloqBaja || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
     var pendientes = r.faltantes.length + r.avisosNombre + items.filter(function (l) { return conNovedad(l) && !l.nombreTruncado; }).length;
     var ultimaDeBloque = {};
     items.forEach(function (l) { if (l.bloque) ultimaDeBloque[l.bloque] = l.id; });
