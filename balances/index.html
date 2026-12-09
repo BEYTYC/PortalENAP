@@ -2119,6 +2119,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function chipOrigen(l) {
     var m = { 'codigo': '', 'codigo-editado': 'código editado', 'equiv1': '', 'equiv2': '', 'equiv-rec': '', 'manual': '', 'optativa': '' };
+    if (l.origen === 'repetida') return '<span class="chip warn" style="margin-left:6px" title="Este código sale más de una vez en las notas. Si no es una repetición, corrija el código.">Repetida</span>';   /* se muestra aunque esté aprobada: puede ser un código mal asignado (autora, 09/12/2026) */
     var x = m[l.origen]; return x ? '<span class="chip mute" style="margin-left:6px">' + x + '</span>' : '';
   }
 
