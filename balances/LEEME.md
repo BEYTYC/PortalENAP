@@ -891,3 +891,6 @@ Se probó juntar «Firmar como Jefe de Programa» y «Enviar al Decano» en un s
 
 ### «Plan de Estudios» en lugar de «Reforma» (08/12/2026)
 Todo texto que decía «Reforma» (programas, selector del pénsum, editor, avisos, PDF) ahora dice «Plan de Estudios»; los planes ya guardados como «Reforma …» se muestran como «Plan de Estudios …». Las asignaturas con Diplomado de Actualización suman los créditos de su fila en el plan de estudios elegido, sin nota y sin entrar al promedio (hay prueba).
+
+### Firma en el mismo lugar al abrir y al descargar (09/12/2026)
+El marco que se arrastra en la vista previa partía de un lugar distinto al que el PDF dibujaba (el PDF daba prioridad a la ubicación de «Cargar firma» y el marco al ajuste por programa), y por eso la firma se veía en otro sitio al descargar. Ahora hay una sola regla (`posFirmaPdf` y `ajusteEfectivo` en `index.html`): si la administradora ajustó la firma en la vista previa, ese ajuste manda en el PDF; si no, vale la ubicación de «Cargar firma». El marco y los botones de ajuste parten siempre del lugar donde el PDF dibuja la firma.
