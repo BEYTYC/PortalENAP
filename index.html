@@ -3403,7 +3403,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         // Entra según la cuenta del login: debe estar asignada a una facultad (lista de permisos del Portal). Si no, sale «Sin acceso» con «Solicitar acceso».
         { nombre: 'Generación de Balances Académicos', etiqueta: 'Generación de Balances y Promedios', status: 'ok' },
         // Certificado de promedio desde cédula + balance. Estadística; /api/promedios valida además a los usuarios autorizados en Ajustes.
-        { nombre: 'Generación de Promedios Académicos', status: 'ok' },
+        { nombre: 'Generación de Promedios Académicos', status: 'ok', exclusivoCorreo: 'jestadisticaplen@enap.edu.co' },   // el enlace del menú solo lo ve la Oficina de Estadística (autora, 09/12/2026)
         // Seguimiento y entrega de plantillas SNIES; cada responsable ve solo las suyas (lo verifica /api/snies).
         { nombre: 'Plantillas SNIES', status: 'ok' },
         { nombre: 'Registro Cursos de Extensión', status: 'ok' },
@@ -3502,6 +3502,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           || (item.correosPermitidos && item.correosPermitidos.indexOf(correoSesion()) === -1)
           || (item.porFacultad && !tieneFacultad())
           || (item.correosORoles && item.correosORoles.correos.indexOf(correoSesion()) === -1 && !item.correosORoles.roles.some((r) => rolesSesion.includes(r))));
+        if (item.exclusivoCorreo && correoSesion() !== item.exclusivoCorreo) continue;   // enlace oculto para todas las demás cuentas
         if (item.soloParaPermitidos && bloqueado) continue;   // este módulo solo aparece en el menú de las cuentas autorizadas
 
         // Submenu anidado (p. ej. "Descarga de Balances Académicos"): se abre
