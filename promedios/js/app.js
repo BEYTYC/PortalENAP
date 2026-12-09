@@ -91,7 +91,7 @@
     vista(cab('Generar certificados de promedio', 'Cargue los documentos de cada estudiante', '') +
       '<div style="margin-top:14px;display:' + (YO.estadistica ? 'flex' : 'none') + ';align-items:center;gap:14px;padding:0;background:transparent;border:0;flex-wrap:wrap"><div class="lbl" style="margin:0">Enviar el correo a</div><input class="inp" id="correo" type="email" autocomplete="off" value="' + esc(CORREO) + '" placeholder="jefe.de.programa@enap.edu.co" style="flex:1;min-width:220px"' + ro + '>' + '' + '</div>' +
       '<div style="margin-top:10px;overflow:auto;min-height:0">' + filas + '</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:10px"><div style="display:flex;gap:10px"><button class="btn sec" id="bmas"' + (FILAS.length >= MAXLOTE ? ' disabled title="Máximo ' + MAXLOTE + ' estudiantes por lote"' : '') + '>+ Agregar estudiante</button>' + volver() + '</div><div style="display:flex;align-items:center;gap:16px"><span style="font-size:13px;color:#566370">' + completas + ' de ' + FILAS.length + ' filas completas (máximo ' + MAXLOTE + ' por lote)</span><button class="btn" id="bgen"' + (completas ? '' : ' disabled') + '>Generar certificados</button></div></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:10px"><div style="display:flex;gap:10px"><button class="btn sec" id="bmas"' + (FILAS.length >= MAXLOTE ? ' disabled title="Máximo ' + MAXLOTE + ' estudiantes por lote"' : '') + '>+ Agregar estudiante</button><button class="btn sec" id="bxl" title="Pegue las columnas copiadas de un Excel y se generan solos los certificados">Pegar desde Excel</button>' + volver() + '</div><div style="display:flex;align-items:center;gap:16px"><span style="font-size:13px;color:#566370">' + completas + ' de ' + FILAS.length + ' filas completas (máximo ' + MAXLOTE + ' por lote)</span><button class="btn" id="bgen"' + (completas ? '' : ' disabled') + '>Generar certificados</button></div></div>' +
       '<input type="file" id="fin" hidden>');
     /* autocompletado: mientras ella escribe, el correo usado antes que empieza igual se va rellenando (lo que sobra queda seleccionado: sigue escribiendo o Enter/Tab para aceptar) */
     var ce = $('correo'); if (ce && YO.estadistica) ce.addEventListener('input', function (e) {
@@ -100,6 +100,7 @@
       var m = CORREOS.filter(function (c) { return c.toLowerCase().indexOf(v.toLowerCase()) === 0 && c.length > v.length; })[0];
       if (m) { ce.value = v + m.slice(v.length); ce.setSelectionRange(v.length, m.length); }
     });
+    $('bxl').onclick = pegarExcel;
     $('bvolver').onclick = inicio; $('bmas').onclick = function () { guardarCorreo(); if (FILAS.length >= MAXLOTE) { toast('Cada lote admite máximo ' + MAXLOTE + ' estudiantes. Cargue los demás en otro lote.'); return; } FILAS.push(nuevaFila()); carga(); };
     document.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { guardarCorreo(); FILAS.splice(+b.dataset.q, 1); carga(); }; });
     document.querySelectorAll('[data-slot]').forEach(function (s) {
@@ -237,6 +238,89 @@
       p = p.then(function () { resultado(true); });
     });
     p.then(function () { return api('avisar-lote', { loteId: LOTE }).catch(function () {}); }).then(function () { window.Lector.terminar(); FILAS = []; return pendientes(); }).then(function () { resultado(); sonar(); estadoCarga(); });
+  }
+
+  /* ------------------------------ Pegar desde Excel (autora, 09/12/2026) ------------------------------ */
+  /* Se copian las filas de un Excel y se pegan: cada una trae lo que pide el certificado. Con encabezado, las columnas se reconocen por su nombre; sin él, van en este orden:
+     Cédula · Apellidos · Nombres · Programa · Promedio · Periodo de terminación · Fecha de elaboración · Diplomado (opcional). */
+  var XL_MAX = 40;
+  function fechaISO(v) {
+    v = String(v || '').trim(); var m;
+    if ((m = /^(\d{4})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})/.exec(v))) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+    if ((m = /^(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{4})/.exec(v))) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return '';
+  }
+  function analizarExcel(texto) {
+    var lp = listaProgramas(), lineas = String(texto || '').split(/\r?\n/).filter(function (l) { return l.replace(/[\t ]/g, '') !== ''; });
+    if (!lineas.length) return [];
+    var celdas = lineas.map(function (l) { return l.split('\t').map(function (c) { return c.replace(/^"|"$/g, '').trim(); }); });
+    var CLAVES = { ced: /CEDULA|DOCUMENTO|IDENTIFICACION|^ID$/, ap: /APELLIDO/, no: /NOMBRE/, pr: /PROGRAMA|SIGLA/, pm: /PROMEDIO/, pe: /PERIODO|TERMINACION/, fe: /ELABORACION|FECHA/, di: /DIPLOMADO/ };
+    var orden = ['ced', 'ap', 'no', 'pr', 'pm', 'pe', 'fe', 'di'], col = {};
+    var h = celdas[0].map(function (c) { return N.norm(c); }), esEnc = !/\d{5,}/.test(celdas[0].join('')) && h.some(function (c) { return /CEDULA|DOCUMENTO|APELLIDO|NOMBRE|PROMEDIO|PROGRAMA/.test(c); });
+    if (esEnc) {
+      h.forEach(function (c, j) { Object.keys(CLAVES).forEach(function (k) { if (col[k] == null && CLAVES[k].test(c) && !(k === 'no' && /APELLIDO/.test(c)) && !(k === 'fe' && /TERMINACION/.test(c)) && !(k === 'pe' && /ELABORACION/.test(c))) col[k] = j; }); });
+      celdas = celdas.slice(1);
+    } else orden.forEach(function (k, j) { col[k] = j; });
+    return celdas.map(function (c, n) {
+      var g = function (k) { return col[k] == null ? '' : (c[col[k]] || ''); }, errs = [];
+      var ced = g('ced').replace(/[.\s,]/g, '').toUpperCase(), ap = N.mayus(g('ap')), no = N.mayus(g('no')), prT = g('pr'), pmT = g('pm').replace(',', '.').replace(/[^\d.]/g, ''), pe = g('pe'), fe = fechaISO(g('fe')), di = g('di').replace(/\s+/g, '');
+      var pr = prT ? (lp.filter(function (q) { return N.norm(q.sigla) === N.norm(prT) || N.norm(q.nombre) === N.norm(prT); })[0] || N.programaDe(prT, lp)) : null;
+      if (!/^[0-9A-Z]{6,12}$/.test(ced)) errs.push('cédula');
+      if (!ap) errs.push('apellidos'); if (!no) errs.push('nombres');
+      if (!pr) errs.push('programa'); else if (!pr.facultad) errs.push('facultad de ' + pr.sigla + ' (complétela en Ajustes)');
+      var pm = pmT === '' ? NaN : parseFloat(pmT); if (!(pm >= 0 && pm <= 10)) errs.push('promedio'); else pm = Math.round(pm * 1000) / 1000;
+      var pol = pr && pr.id === 'esp-politica';   /* Esp. Política: terminación y elaboración fijas si no vienen (autora, 09/12/2026) */
+      var pep = /^(\d{4})\s*[-\/ ]\s*([12])$/.exec(pe.trim()), pef = pe && fechaISO(pe);
+      var periodo = pep ? pep[1] + '-' + pep[2] : (pef ? pef.slice(0, 4) + '-' + (+pef.slice(5, 7) > 7 ? 2 : 1) : (pol ? '2026-2' : ''));
+      if (!periodo) errs.push('periodo de terminación');
+      if (!fe) { if (pol) fe = '2026-12-04'; else errs.push('fecha de elaboración'); }
+      var d = { cedula: ced, apellidos: ap, nombres: no, lugar: '', programaId: pr ? pr.id : '', programa: pr ? pr.nombre : '', sigla: pr ? pr.sigla : '', nivel: pr ? pr.nivel : 'pregrado', facultad: pr ? pr.facultad : '', promedio: pm, periodoTerminacion: periodo, diplomado: /^\d{4}-[12]$/.test(di) ? di : '', fechaBalance: fe, estadoVigencia: 'vigente' };
+      var vencido = '';
+      if (!errs.length) { var vg = N.vigencia({ nivel: d.nivel, terminacion: periodo, diplomado: d.diplomado, hoy: new Date() }); if (vg.estado === 'vencido') vencido = 'Balance desactualizado (venció en ' + vg.limite + ')'; else d.estadoVigencia = vg.estado === 'actualizado' ? 'actualizado' : 'vigente'; }
+      return { n: n + 1, d: d, err: errs.length ? 'Falta o no es válido: ' + errs.join(', ') + '.' : vencido };
+    });
+  }
+  function pegarExcel() {
+    guardarCorreo();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CORREO)) { toast('Escriba el correo del jefe de programa.'); if ($('correo')) $('correo').focus(); return; }
+    var fondo = document.createElement('div'); fondo.className = 'modal-f';
+    fondo.innerHTML = '<div class="modal" role="dialog" aria-modal="true" style="max-width:860px;width:100%;max-height:92vh;overflow:auto"><div class="gold">Pegar desde Excel</div><h2 style="margin:4px 0 6px;font-size:17px">Un estudiante por fila</h2>' +
+      '<div style="font-size:12.5px;color:#566370">Copie en Excel las filas (con o sin encabezado) y péguelas aquí. Columnas, en este orden: <b>Cédula · Apellidos · Nombres · Programa · Promedio · Periodo de terminación · Fecha de elaboración</b> y, si lo tiene, <b>Diplomado</b>. En la Especialización en Política y Estrategia Marítima, el periodo (2026-2) y la fecha (04/12/2026) se completan solos si no vienen.</div>' +
+      '<textarea id="xlTxt" class="inp" rows="6" placeholder="Pegue aquí (Ctrl+V)" style="margin-top:10px;width:100%;font-family:inherit;box-sizing:border-box"></textarea><div id="xlPrev" style="margin-top:10px;overflow:auto;max-height:300px"></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px"><button type="button" class="btn sec" id="xlNo">Cancelar</button><button type="button" class="btn" id="xlOk" disabled>Generar certificados</button></div></div>';
+    document.body.appendChild(fondo);
+    var cerrar = function () { document.removeEventListener('keydown', tecla); fondo.remove(); }, tecla = function (e) { if (e.key === 'Escape') cerrar(); }, filas = [];
+    document.addEventListener('keydown', tecla);
+    fondo.querySelector('#xlNo').onclick = cerrar; fondo.querySelector('#xlTxt').focus();
+    function pintar() {
+      filas = analizarExcel(fondo.querySelector('#xlTxt').value);
+      var ok = filas.filter(function (f) { return !f.err; }), prev = fondo.querySelector('#xlPrev');
+      prev.innerHTML = !filas.length ? '' : '<div style="font-size:12.5px;margin-bottom:6px"><b>' + ok.length + '</b> ' + (ok.length === 1 ? 'listo' : 'listos') + ' para generar' + (filas.length - ok.length ? ' · <span style="color:#b42318">' + (filas.length - ok.length) + ' con novedades (no se generan)</span>' : '') + (ok.length > XL_MAX ? ' · <span style="color:#8a6d0b">máximo ' + XL_MAX + ' por vez: se generan los primeros ' + XL_MAX + '</span>' : '') + '</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="text-align:left;color:#566370"><th>#</th><th>Cédula</th><th>Estudiante</th><th>Programa</th><th>Promedio</th><th>Terminación</th><th>Elaboración</th><th>Estado</th></tr>' +
+        filas.map(function (f) { var d = f.d; return '<tr style="border-top:1px solid #e3eaf1"><td>' + f.n + '</td><td>' + esc(N.cedulaPuntos(d.cedula)) + '</td><td>' + esc((d.apellidos + ' ' + d.nombres).trim()) + '</td><td>' + esc(d.sigla || '—') + '</td><td>' + (isFinite(d.promedio) ? d.promedio.toFixed(3) : '—') + '</td><td>' + esc(d.periodoTerminacion || '—') + '</td><td>' + esc(deISO(d.fechaBalance) && d.fechaBalance ? d.fechaBalance.split('-').reverse().join('/') : '—') + '</td><td style="color:' + (f.err ? '#b42318' : '#0f7a4d') + '">' + esc(f.err || 'Listo') + '</td></tr>'; }).join('') + '</table>';
+      fondo.querySelector('#xlOk').disabled = !ok.length;
+    }
+    fondo.querySelector('#xlTxt').addEventListener('input', pintar);
+    fondo.querySelector('#xlOk').onclick = function () {
+      var ok = filas.filter(function (f) { return !f.err; }).slice(0, XL_MAX); if (!ok.length) return; cerrar();
+      prepararSonido(); if (YO.estadistica && CORREO && CORREOS.indexOf(CORREO) < 0) CORREOS.unshift(CORREO);
+      LOTE = 'L' + Date.now().toString(36); var correo = CORREO;
+      RESULT = ok.map(function (f, i) { var d = f.d; return { nombre: (d.apellidos + ' ' + d.nombres).trim(), programa: d.programa, promedio: d.promedio, sigla: d.sigla, apellidos: d.apellidos, nombres: d.nombres, cedula: d.cedula, estado: 'leyendo', nota: 'Generando…', _i: i }; }); resultado();
+      var p = Promise.resolve();
+      ok.forEach(function (f, i) {
+        var r = RESULT[i];
+        p = p.then(function () {
+          return api('reservar', { datos: f.d, loteId: LOTE, correo: correo, revision: false }).then(function (res) {
+            r.codigo = res.codigo;
+            return pdfDe(f.d, res.codigo).then(function (pdf) { return api('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true }); }).then(function () { r.estado = 'emitido'; r.nota = ''; }).catch(function (e) { api('liberar', { codigo: res.codigo }).catch(function () {}); throw e; });
+          }).catch(function (e) {
+            if (e.http === 409 && e.datos && e.datos.duplicado) { r.estado = 'error'; r.chip = 'Ya existe un promedio'; r.nota = 'Esta cédula ya tiene certificado en este programa. Solicite la corrección a Estadística.'; return; }
+            throw e;
+          });
+        }).catch(function (e) { r.estado = 'error'; r.chip = 'No se pudo generar'; r.nota = e.message; }).then(function () { resultado(true); });
+      });
+      p.then(function () { return enviarLote(); }).then(function () { return api('avisar-lote', { loteId: LOTE }).catch(function () {}); }).then(function () { return pendientes(); }).then(function () { resultado(); sonar(); estadoCarga(); });
+    };
   }
   function leerFila(f, i) {
     var progreso = function (t) { RESULT[i].nota = t; resultado(true); };
