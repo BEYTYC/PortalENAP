@@ -91,7 +91,7 @@
     vista(cab('Generar certificados de promedio', 'Cargue los documentos de cada estudiante', '') +
       '<div style="margin-top:14px;display:' + (YO.estadistica ? 'flex' : 'none') + ';align-items:center;gap:14px;padding:0;background:transparent;border:0;flex-wrap:wrap"><div class="lbl" style="margin:0">Enviar el correo a</div><input class="inp" id="correo" type="email" autocomplete="off" value="' + esc(CORREO) + '" placeholder="jefe.de.programa@enap.edu.co" style="flex:1;min-width:220px"' + ro + '>' + '' + '</div>' +
       '<div style="margin-top:10px;overflow:auto;min-height:0">' + filas + '</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:10px"><div style="display:flex;gap:10px"><button class="btn sec" id="bmas"' + (FILAS.length >= MAXLOTE ? ' disabled title="Máximo ' + MAXLOTE + ' estudiantes por lote"' : '') + '>+ Agregar estudiante</button><button class="btn sec" id="bxl" title="Pegue las columnas copiadas de un Excel y se generan solos los certificados">Pegar desde Excel</button>' + volver() + '</div><div style="display:flex;align-items:center;gap:16px"><span style="font-size:13px;color:#566370">' + completas + ' de ' + FILAS.length + ' filas completas (máximo ' + MAXLOTE + ' por lote)</span><button class="btn" id="bgen"' + (completas ? '' : ' disabled') + '>Generar certificados</button></div></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:10px"><div style="display:flex;gap:10px"><button class="btn sec" id="bmas"' + (FILAS.length >= MAXLOTE ? ' disabled title="Máximo ' + MAXLOTE + ' estudiantes por lote"' : '') + '>+ Agregar estudiante</button>' + (puedePegarExcel() ? '<button class="btn sec" id="bxl" title="Pegue las columnas copiadas de un Excel y se generan solos los certificados">Pegar desde Excel</button>' : '') + volver() + '</div><div style="display:flex;align-items:center;gap:16px"><span style="font-size:13px;color:#566370">' + completas + ' de ' + FILAS.length + ' filas completas (máximo ' + MAXLOTE + ' por lote)</span><button class="btn" id="bgen"' + (completas ? '' : ' disabled') + '>Generar certificados</button></div></div>' +
       '<input type="file" id="fin" hidden>');
     /* autocompletado: mientras ella escribe, el correo usado antes que empieza igual se va rellenando (lo que sobra queda seleccionado: sigue escribiendo o Enter/Tab para aceptar) */
     var ce = $('correo'); if (ce && YO.estadistica) ce.addEventListener('input', function (e) {
@@ -100,7 +100,7 @@
       var m = CORREOS.filter(function (c) { return c.toLowerCase().indexOf(v.toLowerCase()) === 0 && c.length > v.length; })[0];
       if (m) { ce.value = v + m.slice(v.length); ce.setSelectionRange(v.length, m.length); }
     });
-    $('bxl').onclick = pegarExcel;
+    if ($('bxl')) $('bxl').onclick = pegarExcel;
     $('bvolver').onclick = inicio; $('bmas').onclick = function () { guardarCorreo(); if (FILAS.length >= MAXLOTE) { toast('Cada lote admite máximo ' + MAXLOTE + ' estudiantes. Cargue los demás en otro lote.'); return; } FILAS.push(nuevaFila()); carga(); };
     document.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { guardarCorreo(); FILAS.splice(+b.dataset.q, 1); carga(); }; });
     document.querySelectorAll('[data-slot]').forEach(function (s) {
@@ -244,6 +244,7 @@
   /* Se copian las filas de un Excel y se pegan: cada una trae lo que pide el certificado. Con encabezado, las columnas se reconocen por su nombre; sin él, van en este orden:
      Cédula · Apellidos · Nombres · Programa · Promedio · Periodo de terminación · Fecha de elaboración · Diplomado (opcional). */
   var XL_MAX = 40;
+  function puedePegarExcel() { return !!(YO && (YO.estadistica || String(YO.correo || '').toLowerCase() === 'coordcc@enap.edu.co')); }   /* solo Estadística y coordcc, para pruebas (autora, 09/12/2026) */
   function fechaISO(v) {
     v = String(v || '').trim(); var m;
     if ((m = /^(\d{4})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})/.exec(v))) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
@@ -281,6 +282,7 @@
     });
   }
   function pegarExcel() {
+    if (!puedePegarExcel()) return;
     guardarCorreo();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(CORREO)) { toast('Escriba el correo del jefe de programa.'); if ($('correo')) $('correo').focus(); return; }
     var fondo = document.createElement('div'); fondo.className = 'modal-f';
