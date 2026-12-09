@@ -654,3 +654,15 @@ test('homologada con menos de 7,5: los balances creados antes del 09/12/2026 no 
   assert.equal(viejo.invalido, false); assert.ok(/7,500/.test(String(viejo.obsRoja)));
   assert.equal(nuevo.invalido, true); assert.equal(nuevo.homBaja.length, 1);
 });
+
+test('homologada con una asignatura no aprobada: el balance pasa y se dice en las observaciones; con nota aprobatoria pero menor a 7,5 bloquea (balances nuevos)', () => {
+  const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
+  const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
+  const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
+  const m = prog.items.filter(i => i.kind === 'mat')[2];
+  const mk = nota => { const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't'); e.creado = '2026-12-11T12:00:00.000Z';
+    M.agregarManual(e, { tipo: 'homologada', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', desde: 'Programa externo: Ingeniería X - Universidad Y', motivo: 'x' }, 't'); e.manuales[0].nota = nota; return M.calcular(prog, e); };
+  const noAprob = mk(4.2), baja = mk(6.8);
+  assert.equal(noAprob.invalido, false); assert.ok(/no está aprobada/.test(String(noAprob.obsRoja))); assert.ok(!/por corregir/.test(String(noAprob.obsRoja)));
+  assert.equal(baja.invalido, true); assert.ok(/7,500/.test(String(baja.obsRoja)));
+});
