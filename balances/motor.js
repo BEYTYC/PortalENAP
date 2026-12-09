@@ -1056,7 +1056,7 @@
     });
 
     // totales
-    var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0, credOptContados = {}, totalBruto = 0, paresProm = [];
+    var total = 0, suma = 0, aprobadas = 0, filasPensum = 0, ptos = 0, credOptContados = {}, totalBruto = 0, paresProm = [], paresLin = [];
     lineas.forEach(function (l) {
       if (l.absorbida) return;
       if (l.kind === 'mat' || l.kind === 'slot' || l.kind === 'opt') {
@@ -1072,7 +1072,7 @@
         if (l.kind === 'opt') { var bo = bloques.filter(function (b) { return b.id === l.bloque; })[0], ya = credOptContados[l.bloque] || 0, cuenta = bo && bo.req > 0 ? Math.max(0, Math.min(l.cred, bo.req - ya)) : l.cred; credOptContados[l.bloque] = ya + cuenta; total += cuenta; }
         else total += l.cred;
       }
-      if ((l.estado === 'ok' || l.estado === 'perdida') && l.cred > 0 && l.nota != null) { suma += l.cred * l.nota; ptos += l.cred; paresProm.push({ cred: l.cred, nota: l.nota }); }   // el promedio incluye también las no aprobadas
+      if ((l.estado === 'ok' || l.estado === 'perdida') && l.cred > 0 && l.nota != null) { suma += l.cred * l.nota; ptos += l.cred; paresProm.push({ cred: l.cred, nota: l.nota }); paresLin.push(l); }   // el promedio incluye también las no aprobadas
     });
     // Oceanografía Física: siempre 60 asignaturas (58 del pénsum + 2 electivas), aunque las electivas aún no estén elegidas
     if (e.programaId === 'oceanografia-fisica') {
@@ -1266,6 +1266,7 @@
     lineas.forEach(function (l) { if (!l.absorbida && repKeys.indexOf(normCode(l.cod) + '|' + normTexto(l.nombre)) >= 0) l.repSin = true; });   // repetida sin la garantía del Jefe: pendiente de la fila
     return {
       lineas: lineas, bloques: bloques, sinUsar: sinUsar, minimo: minimo,
+      paresDet: paresLin.map(function (l) { return { cod: l.cod || '', nombre: l.nombre || l.nombreVig || '', cred: l.cred, nota: l.nota, hom: !!l.hom, desde: l.desde || '' }; }),   // asignaturas que entran al promedio, para el cálculo del reporte de Primeros Puestos (autora, 09/12/2026)
       totalCreditos: totalBruto, creditosBrutos: totalBruto, creditosTolerancia: credTol, creditosPrograma: credPrograma, creditosCargados: credCargados, promedio: (bloqHom.length || repInv.length || pendTipoL.length) ? null : promedio, homBaja: bloqHom.map(nm),   /* homologada con nota baja: se deja y se dice en observaciones, ya no bloquea; solo bloquea la que no se pudo identificar (autora, 09/12/2026) */ homBajaObs: bajas.map(nm), repetidas: repInv, repetidasClaves: repKeys, sinTipo: pendTipoL.map(nm), sinUni: pendUniL.map(nm), propBaja: bajasInf.map(nm), invalido: !!(bloqHom.length || repInv.length || pendTipoL.length), obsRoja: (homBaja.length || repInv.length || pendTipoL.length) ? [obsRoja].concat(notasAuto.filter(function (t) { return / se encuentra (dos|\d+) veces en el balance\.$/.test(t); }), ((bloqHom.length || repInv.length || pendTipoL.length) ? ['Por eso este balance está por corregir y no se calcula el promedio ponderado.'] : [])).filter(Boolean).join(' ') : '', periodoTerm: periodoTerminacion(todos), periodosAnulados: periodosAnulados, duplicadosFisica: duplicadosFisica,
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: !bloqHom.length && !repInv.length && !pendTipoL.length && !pendUniL.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
