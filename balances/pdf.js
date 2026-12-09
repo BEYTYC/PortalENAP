@@ -69,7 +69,7 @@
     }
     var notasPie = [];   // notas debajo del cuadro de observaciones: qué significa cada marca
     var cuenta = function (k) { return res.lineas.filter(function (l) { return l[k]; }).length; };   // cuántas materias llevan cada marca, entre paréntesis (autora, 05/12/2026)
-    if (cuenta('actDipl')) notasPie.push('ACT Asignatura actualizada con el Diplomado de Actualización, sin nota. (' + cuenta('actDipl') + ')');
+    if (cuenta('actDipl')) notasPie.push('(ACT) Asignatura actualizada con el Diplomado de Actualización, sin nota. (' + cuenta('actDipl') + ')');
     var nHomExt = res.lineas.filter(function (l) { return l.hom && l.ext; }).length, nHomPro = cuenta('hom') - nHomExt;
     if (nHomPro) notasPie.push('* Asignatura homologada. (' + nHomPro + ')');
     if (nHomExt) notasPie.push('\u00a4 Asignatura homologada de otra universidad. (' + nHomExt + ')');   // las de otra universidad llevan otra marca (autora, 06/12/2026)
@@ -230,7 +230,7 @@
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       if (marca && l.nota != null) texto(marca, XM, y, fs, true);
-      texto(l.nota != null ? fmt(l.nota) : (l.actDipl ? 'ACT' : ''), 514.4, y, fs, false, 'center', undefined, l.nota != null && (l.nota < min || l.homBaja) ? ROJO : null);   // ACT: actualizada por el Diplomado, sin nota (autora, 06/12/2026)
+      texto(l.nota != null ? fmt(l.nota) : (l.actDipl ? '(ACT)' : ''), 514.4, y, fs, false, 'center', undefined, l.nota != null && (l.nota < min || l.homBaja) ? ROJO : null);   // ACT: actualizada por el Diplomado, sin nota (autora, 06/12/2026)
       texto(l.hab != null ? fmt(l.hab) : '', 554.5, y, fs, false, 'center', undefined, l.hab != null ? (l.hab < min ? ROJO : VERDE) : null);
     });
 
