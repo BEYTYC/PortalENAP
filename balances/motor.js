@@ -870,6 +870,11 @@
     function esRepetible(it) { return it.kind === 'mat' && /electiv|ingl[eé]s|idiomas/i.test(normTexto(it.nombre) + ' ' + normTexto(it.area)); }
     function repetidaSinPerdidas(lista) { return !!lista && lista.length >= 2 && lista.every(function (r) { return aprobada(r, minimo); }); }
     /* Dos periodos que comparten dos o más materias son el mismo semestre cursado de nuevo: se toma el último. Una sola materia repetida suelta sí se muestra, porque puede ser un código mal asignado. */
+    var _repAprob = null;
+    function repAprobadas() {   // materias distintas con el mismo código dos o más veces, todas aprobadas
+      if (_repAprob == null) _repAprob = Object.keys(porCodigo).filter(function (c) { return repetidaSinPerdidas(porCodigo[c]); }).length;
+      return _repAprob;
+    }
     function semestreRepetido(a, b) {
       if (!a || !b || a.periodo === b.periodo) return false;
       var ca = {}, n = 0, vis = {};
@@ -997,7 +1002,7 @@
         /* Materia que no es electiva ni Inglés, con el mismo código dos veces y ambas aprobadas: la otra también se muestra, marcada como repetida, porque a veces no es repetición sino un código mal asignado y el Jefe debe poder verlo y corregirlo (autora, 09/12/2026) */
         else if (reg && !esRepetible(it)) {
           var lR2 = porCodigo[normCode(reg.cod)] || [];
-          if (repetidaSinPerdidas(lR2)) {
+          if (repetidaSinPerdidas(lR2) && repAprobadas() < 2) {   // si varias materias salen repetidas a la vez, es un semestre cursado de nuevo: solo vale el último y no se muestran (autora, 09/12/2026)
             asignadas[reg.key] = true;
             ordenCronologico(lR2).filter(function (r) { return !asignadas[r.key] && !semestreRepetido(r, reg); }).forEach(function (r2, n2) {   // un semestre cursado dos veces (2.1A y 2.1B) es repetición del semestre: solo vale el último, no se muestran las repetidas (autora, 09/12/2026)
               asignadas[r2.key] = true;
