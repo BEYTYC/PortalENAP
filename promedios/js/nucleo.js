@@ -109,8 +109,9 @@
 
   /* ------------------------------ Promedio ------------------------------ */
   function promedioPonderado(filas) {
-    var c = 0, s = 0; filas.forEach(function (f) { c += f.creditos; s += f.creditos * f.nota; });
-    return c ? { promedio: Math.round(s / c * 1000) / 1000, creditos: c } : null;
+    /* Mismo redondeo exacto del balance, su PDF y su Excel (créditos × nota en milésimas, mitad hacia arriba): con el decimal de punto flotante algunos promedios salían una milésima distinta (autora, 09/12/2026) */
+    var c = 0, sp = 0, sc = 0; filas.forEach(function (f) { c += f.creditos; var k = Math.round(Number(f.creditos) * 1000), n = Math.round(Number(f.nota) * 1000); if (k > 0 && isFinite(n)) { sp += k * n; sc += k; } });
+    return c ? { promedio: sc > 0 ? Math.floor((2 * sp + sc) / (2 * sc)) / 1000 : 0, creditos: c } : null;
   }
   /* "8,13" "8.13" "9" "10" — y del OCR: "76" → 7,6 (se perdió la coma) */
   function numNota(t, reparar) {
