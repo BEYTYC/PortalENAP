@@ -140,7 +140,12 @@
     var rep = pb.nombreCompleto ? N.repartirNombre(pb.nombreCompleto, pc.apellidos, pc.nombres) : null;
     if (rep) { d.apellidos = rep.apellidos; d.nombres = rep.nombres; }
     var nombreDeCedula = false;
-    if (!d.apellidos && pc.apellidos && pc.nombres) { d.apellidos = pc.apellidos; d.nombres = pc.nombres; nombreDeCedula = true; motCed.push('No se alcanzó a leer el nombre del balance; se tomó el de la cédula. Verifíquelo.'); }   /* sobre todo en escaneados de Esp. Política (autora, 08/12/2026) */
+    if (!d.apellidos && pc.apellidos && pc.nombres) {
+      /* una palabra suelta de 1–2 letras en los nombres («REL IN») es una lectura rota de la foto: no se usa, se escribe mirando el documento (autora, 08/12/2026) */
+      var rota = pc.nombres.split(/\s+/).some(function (w) { return w.length < 3 && !/^(Y|E|DE|LA|EL|DEL|LO)$/i.test(w); });
+      d.apellidos = pc.apellidos; d.nombres = rota ? '' : pc.nombres; nombreDeCedula = true;
+      motCed.push(rota ? 'Los nombres de la cédula no se leyeron con claridad. Escríbalos mirando la cédula.' : 'No se alcanzó a leer el nombre del balance; se tomó el de la cédula. Verifíquelo.');
+    }   /* sobre todo en escaneados de Esp. Política (autora, 08/12/2026) */
     var nombre = (d.apellidos + ' ' + d.nombres).trim() || N.mayus(pb.nombreCompleto) || '(sin nombre leído)';
     var salida = { datos: d, nombre: nombre, escaneado: escaneado, caras: pc.cara, cedNombre: { apellidos: pc.apellidos || '', nombres: pc.nombres || '' }, balNombre: pb.nombreCompleto ? N.mayus(pb.nombreCompleto) : '' };
 
