@@ -758,6 +758,18 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return n;
     });
   }
+  /* Si el nombre de la cédula no coincide con el del balance, el Jefe lo escribe él mismo en esta ventana (autora, 09/12/2026). Devuelve {apellidos, nombres} o null si cancela (entonces se queda el del balance). */
+  function pedirNombreEstudiante(textoVentana, vals, error) {
+    var campos = [{ k: 'apellidos', etq: 'Apellidos', ph: 'Como están en la cédula' }, { k: 'nombres', etq: 'Nombres', ph: 'Como están en la cédula' }];
+    return new Promise(function (res) {
+      S.dialogo = { titulo: 'Confirme el nombre del estudiante', texto: textoVentana, ok: 'Aceptar', cancelar: 'Dejar el del balance', fijo: true, form: { campos: campos, vals: vals || {}, error: error || '' }, res: res }; render();
+    }).then(function (v) {
+      if (v == null) return null;
+      var ap = String(v.apellidos || '').replace(/\s+/g, ' ').trim(), no = String(v.nombres || '').replace(/\s+/g, ' ').trim();
+      if (ap.length < 2 || no.length < 2) return pedirNombreEstudiante(textoVentana, { apellidos: ap, nombres: no }, 'Escriba los apellidos y los nombres.');
+      return { apellidos: ap, nombres: no };
+    });
+  }
   /* Diplomado de Actualización de un balance vencido (autora, 06/12/2026): periodo de realización y número del acta de cierre; la nota solo en Ciencias Navales e Infantería de Marina. Vigente si se hizo hace menos de 3 años. Devuelve los datos o null si la persona cancela. */
   function pedirDiplomado(est, nom, vals, error) {
     var campos = [{ k: 'periodo', etq: 'Periodo de realización', ph: 'Ej.: 2025-1' }, { k: 'acta', etq: 'Número del acta de cierre del Diplomado', ph: 'Ej.: 045' }];
@@ -2881,8 +2893,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var pc = NP.parseCedula(c.texto);
       return cargarEstado(key).then(function (est) {
         var v = verificarCedula(est, pc, c, NP, parsePasaporte(c.texto));   // comprueba que el documento sea una cédula (o un pasaporte) y de ESTA persona
-        if (v.rechazo) { var e = new Error(v.rechazo); e.rechazo = true; throw e; }
-        if (!v.pasaporte && String(c.texto || '').trim() && !(pc.cara.frente && pc.cara.reverso)) { var e2 = new Error('Solo se ve ' + (pc.cara.frente ? 'la cara de adelante' : pc.cara.reverso ? 'la cara de atrás' : 'una parte') + ' de la cédula. Cárguela por ambas caras (puede ser en un solo archivo o en dos).'); e2.rechazo = true; throw e2; }   // con una sola cara se rechaza (autora, 08/12/2026)
+        /* la cédula nunca se rechaza ni se pide otra cara (autora, 09/12/2026) */
+        var pasoNombre = v.pedirNombre ? (estadoFila('Esperando que confirme el nombre…'), pedirNombreEstudiante('El nombre que aparece en la cédula (' + (v.apC + ' ' + v.noC).trim() + ') no coincide con el del balance (' + (M.tildarNombre(est.estudiante.apellidos) + ' ' + M.tildarNombre(est.estudiante.nombres)).trim().toUpperCase() + '). Escriba el nombre correcto del estudiante, tal como está en la cédula.', { apellidos: v.apC, nombres: v.noC }).then(function (n) { if (n) { v.apellidos = n.apellidos; v.nombres = n.nombres; } })) : Promise.resolve();
+        return pasoNombre.then(function () {
         var reg = { texto: c.texto, escaneado: c.escaneado, imagenes: c.imagenes };
         if (v.pasaporte) { reg.tipo = 'pasaporte'; if (v.numero) reg.numero = v.numero; }
         if (v.numeroPorEscribir) {
@@ -2896,12 +2909,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         if (v.apellidos) { v.apellidos = M.tildarNombre(v.apellidos).toUpperCase(); v.nombres = M.tildarNombre(v.nombres).toUpperCase(); reg.apellidos = v.apellidos; reg.nombres = v.nombres; }
         estadoFila('Guardando cédula…');
         return Backend.guardarCedula(key, reg).then(function () { return { pc: pc, v: v }; });
+        });
       });
     }).then(function (r) {
       var pc = r.pc, v = r.v, ambas = v.pasaporte || (pc.cara.frente && pc.cara.reverso);
       return refrescarGuardados().then(function () {
         finCed();
-        var t = ambas ? 'ok' : 'warn', x = v.pasaporte ? 'Pasaporte cargado y verificado.' : ambas ? 'Cédula cargada y verificada.' : 'Cédula cargada, pero no se confirmó que tenga las dos caras.';
+        var t = 'ok', x = v.pasaporte ? 'Pasaporte cargado.' : 'Cédula cargada.';   /* sin condiciones sobre las caras (autora, 09/12/2026) */
         if (v.apellidos) x += ' El nombre del certificado será el de ' + (v.pasaporte ? 'el pasaporte' : 'la cédula') + ': ' + v.apellidos + ' ' + v.nombres + '.';
         if (v.aviso) { x += ' ' + v.aviso; t = 'warn'; }
         S.grupo.msg = { t: t, x: x };
@@ -2925,13 +2939,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var sAp = pp.apellidos ? NP.similitud(ap, NP.mayus(pp.apellidos)) : null, sNp = pp.nombres ? NP.similitud(no, NP.mayus(pp.nombres)) : null;
       var numPOk = !!(pp.numero && docA && NP.similitud(docA, pp.numero) >= 0.85);
       var nomPOk = sAp != null && sNp != null && sAp >= 0.6 && sNp >= 0.4;
-      if (!numPOk && !nomPOk) return { rechazo: 'El pasaporte cargado' + (pp.apellidos ? ' (' + (pp.apellidos + ' ' + pp.nombres).trim() + ')' : '') + ' no coincide con ' + (ap + ' ' + no).trim() + '. Verifique que sea el pasaporte de esa persona.' };
       var sal = { apellidos: '', nombres: '', aviso: '', pasaporte: true, numero: pp.numero || docA };
       if (nomPOk && (sAp < 1 || sNp < 1)) { sal.apellidos = NP.mayus(pp.apellidos); sal.nombres = NP.mayus(pp.nombres); }
       if (!numPOk && pp.numero && docA) sal.aviso = 'El número del pasaporte (' + pp.numero + ') es distinto del que trae el balance (' + docA + '): verifíquelo.';
       return sal;
     }
-    if (!num && !lin && !apC && !noC && !pc.cara.frente && !pc.cara.reverso) return { rechazo: 'El documento cargado no parece una cédula de ciudadanía ni un pasaporte: no se encontró número, apellidos ni nombres. Solo se aceptan la cédula (ambas caras) o el pasaporte.' };
     var sA = apC ? NP.similitud(ap, apC) : null, sN = noC ? NP.similitud(no, noC) : null;
     var leido = lin || num;
     var avisoNum = '', forzarCed = false;   /* si la cédula no coincide con el balance, no se detiene: se toman el nombre y los apellidos de la cédula (autora, 09/12/2026) */
@@ -2950,11 +2962,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var salida = { apellidos: '', nombres: '', aviso: '' };
     var distinto = (sA != null && sA < 1) || (sN != null && sN < 1);
     if (distinto && sA != null && sN != null && sA >= 0.6 && sN >= 0.5) { /* diferencia de escritura: se queda el nombre del balance, sin avisos (autora, 09/12/2026) */ }
-    else if (distinto && numOk) salida.aviso = 'El nombre leído en la cédula (' + (apC + ' ' + noC).trim() + ') difiere bastante del del balance; se mantiene el del balance.';
     else if (distinto) forzarCed = true;
-    if (forzarCed) {
-      if (apC && noC) { salida.apellidos = apC; salida.nombres = noC; salida.aviso = 'La cédula no coincide con el balance (' + (ap + ' ' + no).trim() + '): el nombre se cambió por el de la cédula (' + (apC + ' ' + noC).trim() + ') y se generó con él. Verifíquelo.'; }
-      else salida.aviso = 'No se pudo leer el nombre de la cédula para compararlo con el balance; se mantiene el del balance. Verifíquelo.';
+    if (forzarCed) {   /* no coincide: si se leyó el nombre de la cédula, el Jefe lo escribe en una ventana; si no se leyó, se queda el del balance */
+      if (apC && noC) { salida.pedirNombre = true; salida.apC = apC; salida.noC = noC; }
     }
     if (avisoNum) salida.aviso = (avisoNum + ' ' + salida.aviso).trim();
     return salida;
