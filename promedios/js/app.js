@@ -311,15 +311,16 @@
     for (var q = 0; q < 10; q++) G.push(vacia());
     function armar() {
       var ci = 'width:100%;box-sizing:border-box;border:0;padding:5px 6px;font:inherit;font-size:12px;background:transparent';
-      fondo.querySelector('#xlGrid').innerHTML = '<table style="border-collapse:collapse;font-size:12px;min-width:100%"><thead><tr style="background:#eef3f9;color:#0b3d66;text-align:left;position:sticky;top:0"><th style="padding:6px">#</th>' + COLS.map(function (c, j) { return '<th style="padding:6px;min-width:' + ANCH[j] + 'px">' + c + '</th>'; }).join('') + '<th style="padding:6px">Cédula / Balance</th><th style="padding:6px;min-width:160px">Estado</th></tr></thead><tbody>' +
-        G.map(function (r, i) { return '<tr style="border-top:1px solid #e3eaf1"><td style="padding:2px 6px;color:#566370">' + (i + 1) + '</td>' + r.map(function (v, j) { return '<td style="padding:0"><input data-r="' + i + '" data-c="' + j + '" value="' + esc(v) + '" style="' + ci + '"></td>'; }).join('') + '<td id="xlA' + i + '" style="padding:2px 6px;text-align:center"></td><td id="xlS' + i + '" style="padding:2px 6px"></td></tr>'; }).join('') + '</tbody></table>';
+      fondo.querySelector('#xlGrid').innerHTML = '<table style="border-collapse:collapse;font-size:12px;min-width:100%"><thead><tr style="background:#eef3f9;color:#0b3d66;text-align:left;position:sticky;top:0"><th style="padding:6px">#</th>' + COLS.map(function (c, j) { return '<th style="padding:6px;min-width:' + ANCH[j] + 'px">' + c + '</th>'; }).join('') + '<th style="padding:6px">Cédula / Balance</th></tr></thead><tbody>' +
+        G.map(function (r, i) { return '<tr style="border-top:1px solid #e3eaf1"><td style="padding:2px 6px;color:#566370">' + (i + 1) + '</td>' + r.map(function (v, j) { return '<td style="padding:0"><input data-r="' + i + '" data-c="' + j + '" value="' + esc(v) + '" style="' + ci + '"></td>'; }).join('') + '<td id="xlA' + i + '" style="padding:2px 6px;text-align:center"></td></tr>'; }).join('') + '</tbody></table>';
       pintar();
     }
     function pintar() {
       var idx = [], lineas = []; G.forEach(function (r, i) { if (hayDato(r)) { idx.push(i); lineas.push(r.join('\t')); } });
       filas = lineas.length ? analizarExcel(lineas.join('\n')) : [];
-      for (var i = 0; i < G.length; i++) { var a0 = fondo.querySelector('#xlA' + i), t0 = fondo.querySelector('#xlS' + i); if (a0) a0.textContent = ''; if (t0) t0.textContent = ''; }
-      filas.forEach(function (f, k) { var i2 = idx[k], a = fondo.querySelector('#xlA' + i2), t = fondo.querySelector('#xlS' + i2); if (!t) return; a.textContent = (archivosDe(f.d, aCed).length ? '✓' : '—') + ' / ' + (archivosDe(f.d, aBal).length ? '✓' : '—'); t.style.color = f.err ? '#b42318' : '#0f7a4d'; t.textContent = f.err || 'Listo'; });
+      var trs = fondo.querySelectorAll('#xlGrid tbody tr');
+      for (var i = 0; i < G.length; i++) { var a0 = fondo.querySelector('#xlA' + i); if (a0) a0.textContent = ''; if (trs[i]) { trs[i].style.background = ''; trs[i].removeAttribute('title'); } }
+      filas.forEach(function (f, k) { var i2 = idx[k], a = fondo.querySelector('#xlA' + i2); if (!a) return; a.textContent = (archivosDe(f.d, aCed).length ? '✓' : '—') + ' / ' + (archivosDe(f.d, aBal).length ? '✓' : '—'); if (f.err && trs[i2]) { trs[i2].style.background = '#fdf1f0'; trs[i2].title = f.err; } });   /* sin columna de estado: la fila con novedades se marca y el motivo sale al pasar el cursor (autora, 09/12/2026) */
       var ok = filas.filter(function (f) { return !f.err; });
       fondo.querySelector('#xlPrev').innerHTML = !filas.length ? '' : '<div style="font-size:12.5px"><b>' + ok.length + '</b> ' + (ok.length === 1 ? 'listo' : 'listos') + ' para generar' + (filas.length - ok.length ? ' · <span style="color:#b42318">' + (filas.length - ok.length) + ' con novedades (no se generan)</span>' : '') + (ok.length > XL_MAX ? ' · <span style="color:#8a6d0b">máximo ' + XL_MAX + ' por vez: se generan los primeros ' + XL_MAX + '</span>' : '') + '</div>';
       fondo.querySelector('#xlOk').disabled = !ok.length;
