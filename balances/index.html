@@ -1810,6 +1810,109 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.grupo.msg = { t: 'ok', x: 'Excel descargado con ' + filas.length + (filas.length === 1 ? ' estudiante.' : ' estudiantes.') }; render();   // sin aviso de los que no entran (autora, 06/12/2026)
     }).catch(function (err) { S.grupo.trabajando = false; S.avance = null; S.grupo.msg = { t: 'bad', x: 'No se pudo generar el Excel: ' + err.message }; render(); });
   }
+  /* Primeros Puestos (Medalla Caldas) (autora, 09/12/2026): en cada programa de CCP y en la Especialización en Logística, el mayor promedio de balance entre los estudiantes que NO homologaron nada desde otro programa. Lo que viene de Ciencias Navales en un CCP no cuenta como homologación (ya lo resuelve el motor: hom). */
+  var PP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica', 'esp-logistica'];
+  function primerosPuestos() {
+    var fuentes = (S.guardados || []).filter(function (g) { return g && g.key && PP_IDS.indexOf(g.programaId) >= 0; });
+    var pp = S.pp = { cargando: true, hecho: 0, total: fuentes.length, filas: [], fallos: 0, fecha: new Date() };
+    S.modal = { tipo: 'puestos' }; render();
+    var sig = 0, limpio = function (t) { return String(t || '').replace(/\s+/g, ' ').trim().toUpperCase(); };
+    return Promise.all([1, 2, 3, 4, 5].map(function () {
+      return (function trab() {
+        if (sig >= fuentes.length) return Promise.resolve();
+        var g = fuentes[sig++];
+        return cargarEstado(g.key).then(function (est) {
+          return evaluar(est).then(function (x) {
+            var r = x.res, hm = r.homol || {};
+            pp.filas.push({ prog: est.programaId, ap: limpio(est.estudiante.apellidos), no: limpio(est.estudiante.nombres), prom: r.promedio != null && !isNaN(r.promedio) ? Math.round(r.promedio * 1000) / 1000 : null, hom: (hm.hom || []).length, cred: r.totalCreditos, estado: estadoLista(g) });
+          });
+        }).catch(function () { pp.fallos++; }).then(function () { pp.hecho++; render(); return ceder(); }).then(trab);
+      })();
+    })).then(function () { pp.cargando = false; render(); });
+  }
+  function puestosPorPrograma() {
+    var pp = S.pp || { filas: [] };
+    return PP_IDS.map(function (id) {
+      var meta = PR.porId(id), todos = pp.filas.filter(function (f) { return f.prog === id; });
+      var orden = todos.filter(function (f) { return f.prom != null; }).sort(function (a, b) { return (b.prom - a.prom) || (a.ap + ' ' + a.no).localeCompare(b.ap + ' ' + b.no, 'es'); });
+      var elegibles = orden.filter(function (f) { return f.hom === 0; }), mx = elegibles.length ? elegibles[0].prom : -1;
+      var gana = elegibles.filter(function (f) { return f.prom === mx; });
+      var arriba = orden.filter(function (f) { return f.hom > 0 && f.prom > mx; });   // salvedad: con promedio más alto que el ganador, pero homologaron (autora, 09/12/2026)
+      return { id: id, nombre: meta ? meta.nombre : id, total: todos.length, conHom: todos.filter(function (f) { return f.hom > 0; }).length, sinProm: todos.filter(function (f) { return f.prom == null; }).length, gana: gana, arriba: arriba, orden: orden, sinPromL: todos.filter(function (f) { return f.prom == null; }), nivel: meta ? meta.nivel : '' };
+    });
+  }
+  function textoSalvedad(r) {
+    if (!r.arriba.length) return '';
+    var n = function (f) { return f.ap + ' ' + f.no + ' (' + f.prom.toFixed(3).replace('.', ',') + ', ' + f.hom + (f.hom === 1 ? ' homologada' : ' homologadas') + ')'; };
+    return (r.arriba.length === 1 ? 'Salvedad: el promedio más alto del programa es de ' : 'Salvedad: tienen promedios más altos ') + r.arriba.map(n).join('; ') + ', ' + (r.arriba.length === 1 ? (r.gana.length ? 'que homologó asignaturas; por eso no participa y el primer puesto pasa al siguiente.' : 'que homologó asignaturas; por eso no participa y no hay otro estudiante sin homologaciones.') : (r.gana.length ? 'que homologaron asignaturas; por eso no participan y el primer puesto pasa al siguiente.' : 'que homologaron asignaturas; por eso no participan y no hay otro estudiante sin homologaciones.'));
+  }
+  function vPuestos() {
+    var pp = S.pp || {}, res = pp.cargando ? [] : puestosPorPrograma();
+    var med = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.6 13.2 7 21l5-3 5 3-1.6-7.8"/></svg>';
+    var cuerpo;
+    if (pp.cargando) cuerpo = '<div style="padding:34px 18px;text-align:center;color:var(--mut,#5b6b85)">Calculando los primeros puestos… ' + pp.hecho + ' de ' + pp.total + '</div>';
+    else cuerpo = '<div style="padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;overflow:auto;max-height:64vh">' + res.map(function (r) {
+      var g = r.gana, hdr = '<div style="font-weight:700;color:#0c2050;font-size:14px;line-height:1.3;min-height:36px">' + h(r.nombre) + '</div>';
+      var cu = g.length ? g.map(function (f) { return '<div style="margin-top:8px"><div style="font-weight:700;font-size:15px;color:#0c2050;line-height:1.35">' + h(f.ap + ' ' + f.no) + '</div></div>'; }).join('') + '<div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><span style="font-size:26px;font-weight:700;color:#1f4e9e">' + g[0].prom.toFixed(3).replace('.', ',') + '</span><span style="font-size:12px;color:#5b6b85">promedio del balance' + (g.length > 1 ? ' · empate entre ' + g.length : '') + '</span></div>'
+        : '<div style="margin-top:12px;font-size:13px;color:#5b6b85">Ningún estudiante sin homologaciones con promedio calculado.</div>';
+      return '<div style="background:#fff;border:1px solid #dde7f5;border-radius:14px;padding:14px 16px;box-shadow:0 4px 14px rgba(31,78,158,.08)"><div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:none;width:38px;height:38px;border-radius:50%;background:#e8f0fc;color:#1f4e9e;display:flex;align-items:center;justify-content:center">' + med + '</span>' + hdr + '</div>' + cu +
+        (r.arriba.length ? '<div style="margin-top:10px;padding:8px 10px;border-radius:9px;background:#f1f6fd;border:1px solid #dde7f5;font-size:12px;color:#1f3b6e;line-height:1.5">' + h(textoSalvedad(r)) + '</div>' : '') + '<div style="margin-top:12px;padding-top:9px;border-top:1px solid #edf2fa;font-size:12px;color:#5b6b85;line-height:1.5">' + r.total + (r.total === 1 ? ' balance evaluado' : ' balances evaluados') + (r.conHom ? ' · ' + r.conHom + (r.conHom === 1 ? ' con homologaciones (no participa)' : ' con homologaciones (no participan)') : '') + (r.sinProm ? ' · ' + r.sinProm + ' sin promedio' : '') + '</div></div>';
+    }).join('') + '</div><div style="padding:0 18px 12px;font-size:12px;color:#5b6b85;line-height:1.5">Participan los balances de estos programas que hay en la lista, con el promedio que muestra cada balance, y que no tienen asignaturas homologadas desde otro programa. Lo que viene de Ciencias Navales en un CCP no cuenta como homologación. Un balance «Por completar» se tiene en cuenta; revise su estado antes de entregar el resultado.' + (pp.fallos ? ' <b>' + pp.fallos + ' no se pudieron leer.</b>' : '') + ' Especialización en Política y Estrategia Marítima no tiene balances en este módulo.</div>';
+    return '<div class="modal"><div class="box" role="dialog" aria-modal="true" style="width:min(980px,96vw)"><div class="hd"><div><b>Primeros Puestos · Medalla Caldas</b></div></div>' + cuerpo +
+      '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="cerrar-modal">Cerrar</button><button class="btn pri" data-act="puestos-excel"' + (pp.cargando ? ' disabled' : '') + '>Descargar Excel</button></div></div></div>';
+  }
+  function puestosExcel() {
+    var res = puestosPorPrograma(), borde = { style: 'thin', color: { argb: 'FFDDE3EE' } }, bd = { top: borde, bottom: borde, left: borde, right: borde };
+    var fec = new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).replace(',', ' ·');
+    /* Una hoja con el mismo formato de las descargas del Portal: escudo, título, descarga, fuente, encabezado azul marino (autora, 09/12/2026) */
+    function hoja(wb, nombre, titulo, cab, datos, anchos, izq, colProm, imgBuf, nota) {
+      var nc = cab.length, ws = wb.addWorksheet(nombre.slice(0, 31), { views: [{ state: 'frozen', xSplit: 0, ySplit: 5, showGridLines: false }] });
+      ws.addRow([]); ws.addRow([titulo + ' · Oficina de Estadística · Escuela Naval de Cadetes "Almirante Padilla"']); ws.addRow(['Descargada el ' + fec + ' · por ' + (S.sesion.email || S.sesion.nombre || 'usuario del Portal')]);
+      ws.addRow(['Fuente de descarga:  Portal de Servicios Digitales Oficina de Estadística · Módulo: Generación de Balances y Promedios']); ws.addRow([]);
+      ws.addRow(cab.map(function (t) { return t.toUpperCase(); })); datos.forEach(function (f) { ws.addRow(f); });
+      if (nota) { ws.addRow([]); ws.addRow([nota]); ws.mergeCells(ws.rowCount, 1, ws.rowCount, nc); }
+      [2, 3, 4].forEach(function (r) { ws.mergeCells(r, 1, r, nc); });
+      anchos.forEach(function (w, c) { ws.getColumn(c + 1).width = w; });
+      var nDat = 5 + 1 + datos.length;
+      ws.eachRow({ includeEmpty: true }, function (row, n) {
+        if (n === 1 || n === 5) { row.height = 14.4; return; }
+        if (n === 2) { row.height = 21; var c2 = row.getCell(1); c2.font = { name: 'Aptos Display', size: 12, bold: true, color: { argb: 'FF0C2050' } }; c2.alignment = { vertical: 'bottom', horizontal: 'left', indent: 8 }; return; }
+        if (n === 3) { row.height = 16; var c3 = row.getCell(1); c3.font = { name: 'Aptos Display', size: 10, italic: true, color: { argb: 'FF5B6B85' } }; c3.alignment = { vertical: 'middle', horizontal: 'left', indent: 8 }; return; }
+        if (n === 4) { row.height = 16; var c4 = row.getCell(1); c4.font = { name: 'Aptos Display', size: 10, italic: true, color: { argb: 'FF1F4E9E' } }; c4.alignment = { vertical: 'top', horizontal: 'left', indent: 8 }; return; }
+        if (n > nDat) { var cn = row.getCell(1); cn.font = { name: 'Aptos Display', size: 10, italic: true, color: { argb: 'FF1F3B6E' } }; cn.alignment = { vertical: 'top', horizontal: 'left', wrapText: true }; if (cn.value) row.height = 44; return; }
+        var largo = 0; row.eachCell({ includeEmpty: true }, function (cl) { largo = Math.max(largo, String(cl.value == null ? '' : cl.value).length); });
+        row.height = n === 6 ? 44 : largo > 70 ? 48 : 22;
+        row.eachCell({ includeEmpty: true }, function (cell, c) {
+          cell.border = bd;
+          if (n === 6) { cell.font = { name: 'Aptos Display', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0C2050' } }; cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; }
+          else { cell.font = { name: 'Aptos Display', size: 11, color: { argb: 'FF0C2050' }, bold: c === colProm }; cell.alignment = { vertical: 'middle', horizontal: izq[c] ? 'left' : 'center', indent: izq[c] ? 1 : 0, wrapText: !!izq[c] }; if (c === colProm && typeof cell.value === 'number') cell.numFmt = '0.000'; if (n % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F8FD' } }; }
+        });
+      });
+      ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+      if (imgBuf) { ws.addImage(wb.addImage({ buffer: imgBuf, extension: 'png' }), { tl: { nativeCol: 0, nativeColOff: 142875, nativeRow: 1, nativeRowOff: 79000 }, ext: { width: 46, height: 62 } }); ws.getRow(1).height = 12; ws.getRow(2).height = 21; ws.getRow(3).height = 16; ws.getRow(4).height = 16; }
+      return ws;
+    }
+    return cargaExcelJS().then(function () { return fetch('../assets/escudo-logo-excel.png').then(function (rs) { return rs.ok ? rs.arrayBuffer() : null; }).catch(function () { return null; }); }).then(function (ab) {
+      var wb = new window.ExcelJS.Workbook(); wb.creator = 'Escuela Naval de Cadetes · Estadística';
+      /* Pestaña 1: resumen con los ganadores de todos los programas */
+      var filas = [];
+      res.forEach(function (r) {
+        if (r.gana.length) r.gana.forEach(function (f) { filas.push([r.nombre, facultadDe(r.id) || '', f.ap, f.no, f.prom, r.gana.length > 1 ? 'Empate' : '1.º', r.total, r.conHom, textoSalvedad(r)]); });
+        else filas.push([r.nombre, facultadDe(r.id) || '', '', 'Sin estudiante elegible', '', '', r.total, r.conHom, textoSalvedad(r)]);
+      });
+      hoja(wb, 'Resumen', 'Primeros Puestos · Medalla Caldas', ['N°', 'Programa académico', 'Facultad', 'Apellidos', 'Nombres', 'Promedio del balance', 'Puesto', 'Balances evaluados', 'Con homologaciones', 'Salvedad'], filas.map(function (f, i) { return [i + 1].concat(f); }), [6, 40, 34, 24, 26, 16, 10, 16, 20, 70], { 2: 1, 3: 1, 4: 1, 5: 1, 10: 1 }, 6, ab, 'Primer puesto de cada programa entre los estudiantes que no homologaron asignaturas desde otro programa, según el promedio del balance.');
+      /* Una pestaña por programa: todos los balances por promedio, con quién participa y quién no */
+      res.forEach(function (r) {
+        var pos = 0, datos = r.orden.map(function (f, i) {
+          var part = f.hom === 0, puesto = part ? ++pos : '';
+          return [i + 1, f.ap, f.no, f.prom, f.hom, part ? 'Sí' : 'No (homologó)', puesto === '' ? '' : puesto + '.º', ({ completo: 'Completo', porcompletar: 'Por completar', decano: 'Firmado Decano', pendiente: 'Pendiente de Decano', jefe: 'Firmado Jefe', listo: 'Listo', otro: '' })[f.estado] || ''];
+        });
+        r.sinPromL.forEach(function (f, i) { datos.push([datos.length + 1, f.ap, f.no, '', f.hom, 'Sin promedio', '', '']); });
+        hoja(wb, r.nombre, 'Primeros Puestos · ' + r.nombre, ['N°', 'Apellidos', 'Nombres', 'Promedio del balance', 'Asignaturas homologadas', 'Participa', 'Puesto', 'Estado del balance'], datos, [6, 28, 30, 16, 22, 16, 10, 20], { 2: 1, 3: 1 }, 4, ab, textoSalvedad(r));
+      });
+      return wb.xlsx.writeBuffer();
+    }).then(function (buf) { bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Primeros Puestos Medalla Caldas.xlsx'); }).catch(function (err) { aviso('No se pudo generar el Excel', err.message); });
+  }
   /* Antes de descargar se avisa quién responde por los documentos: la aplicación no guarda registro (autora, 03/12/2026). */
   var DESC_PEND = null;
   function avisoDescarga(fn) {
@@ -2078,7 +2181,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       ((S.form.notas || '').trim() ? vNotasPegadas() : '<textarea id="f-notas" spellcheck="false" style="flex:1;min-height:200px" placeholder="NOTAS DEL SMA&#10;Abra cada cuadro de notas del SMA de donde desee sacar las notas, copie el cuadro completo y péguelo aquí.&#10;&#10;Historia Academica&#10;Código&#9;…&#9;N° Ident. …&#10;Apellidos&#9;…&#10;Nombre&#9;…&#10;Programa&#9;…">' + h(f.pend || '') + '</textarea>') +
       (S.formErr ? '<div class="alert bad">' + S.formErr.map(h).join('<br>') + '</div>' : '') +
       (S.formAv && S.formAv.length ? '<div class="alert warn">' + S.formAv.map(h).join('<br>') + '</div>' : '') +
-      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (esAdmin() ? '<button class="btn" data-act="quitar-firmas-admin" title="Quita las firmas puestas con la cuenta de la administradora">Quitar mis firmas</button>' : '') + (enPruebas() ? '<button class="btn" data-act="pruebas-generar" title="Crea 3 balances de prueba copiados de otros ya generados: Por completar, Por incluir Diplomado de Actualización y Con Diplomado de Actualización"' + (S.creando ? ' disabled' : '') + '>Generar balances de prueba</button><button class="btn" data-act="pruebas-copiar" title="Copia los balances reales a la carpeta de pruebas, sin firmas; los reales no se tocan"' + (S.creando ? ' disabled' : '') + '>Copiar balances reales a pruebas</button>' : '') + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn pri" data-act="crear" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '>' + (S.creando ? 'Creando balances…' : S.cargando ? 'Leyendo pénsum…' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance') + '</button><button class="btn" data-act="mb-abrir" title="Para estudiantes con todas las notas cargadas a mano" style="display:inline-flex;align-items:center;gap:7px;"' + (S.cargando || S.creando ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg> Crear balance manual</button>' + (esAdmin() ? '<button class="btn" data-act="puestos-abrir" title="Primer puesto de cada programa de CCP y de la Especialización en Logística entre quienes no homologaron (Medalla Caldas)" style="display:inline-flex;align-items:center;gap:7px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="9" r="5"/><path d="M8.6 13.2 7 21l5-3 5 3-1.6-7.8"/></svg> Primeros Puestos</button>' : '') + (esAdmin() ? '<button class="btn" data-act="quitar-firmas-admin" title="Quita las firmas puestas con la cuenta de la administradora">Quitar mis firmas</button>' : '') + (enPruebas() ? '<button class="btn" data-act="pruebas-generar" title="Crea 3 balances de prueba copiados de otros ya generados: Por completar, Por incluir Diplomado de Actualización y Con Diplomado de Actualización"' + (S.creando ? ' disabled' : '') + '>Generar balances de prueba</button><button class="btn" data-act="pruebas-copiar" title="Copia los balances reales a la carpeta de pruebas, sin firmas; los reales no se tocan"' + (S.creando ? ' disabled' : '') + '>Copiar balances reales a pruebas</button>' : '') + (enPruebas() || /local=1/.test(location.search) ? '<button class="btn" data-act="pruebas-borrar" title="Elimina todos los balances de la lista"' + (S.creando || !(S.guardados || []).length ? ' disabled' : '') + '>Eliminar todos los balances</button>' : '') + '</div>' +
       '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f6f9fd">' + bloqueFirmantes(false) + '</div>' +
       '</div></div>' +
       '<div class="col"><div class="card guardados" style="flex:1"><div style="padding:12px 14px 6px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap"><input type="checkbox" class="chk" id="sel-todos" aria-label="Seleccionar todos"' + (todos ? ' checked' : '') + (guard.length ? '' : ' disabled') + '><span class="lbl">Balances (' + guard.length + ')</span><span style="color:var(--mute);font-size:11px">' + nSel + ' seleccionado' + (nSel === 1 ? '' : 's') + '</span>' +
@@ -3581,6 +3684,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (S.modal.tipo === 'manual') return vManual();
     if (S.modal.tipo === 'sma') return vSMA();
     if (S.modal.tipo === 'avisoDesc') return vAvisoDesc();
+    if (S.modal.tipo === 'puestos') return vPuestos();
     var m = S.modal, r = S.res, q = M.normTexto(m.q || '');
     if (m.tipo === 'optativa') return vOptativas(m, r, q);
     var lista = r.sinUsar.filter(function (x) { return !q || M.normTexto(x.cod + ' ' + x.nombre).indexOf(q) >= 0; });
@@ -3888,6 +3992,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     else if (act === 'avance-cerrar') { S.avance = null; render(); }
     else if (act === 'firmar-grupo') { var ng = clavesSel().length; confirmarFirma('Va a firmar como Jefe de Programa ' + (ng === 1 ? 'el balance seleccionado' : ng + ' balances seleccionados') + '. Después de firmar se podrán abrir para verlos, pero no editar. ¿Continuar?', firmarGrupo); }
     else if (act === 'descargar-excel') avisoDescarga(descargarExcel);
+    else if (act === 'puestos-abrir') primerosPuestos();
+    else if (act === 'puestos-excel') puestosExcel();
     else if (act === 'descargar-grupo') avisoDescarga(descargarGrupo);
     else if (act === 'descargar-fila') { var kdf = t.getAttribute('data-k'); avisoDescarga(function () { descargarEnZip(kdf); }); }
     else if (act === 'certificado') avisoDescarga(descargarCertificado);
