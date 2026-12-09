@@ -273,7 +273,7 @@
       var pol = pr && pr.id === 'esp-politica';   /* Esp. Política: terminación y elaboración fijas si no vienen (autora, 09/12/2026) */
       var pep = /^(\d{4})\s*[-\/ ]\s*([12])$/.exec(pe.trim()), pef = pe && fechaISO(pe);
       var periodo = pep ? pep[1] + '-' + pep[2] : (pef ? pef.slice(0, 4) + '-' + (+pef.slice(5, 7) > 7 ? 2 : 1) : (pol ? '2026-2' : ''));
-      if (!periodo) errs.push('periodo de terminación');
+      if (!periodo) errs.push('periodo de terminación'); else if (periodo !== '2026-2') errs.push('periodo de terminación (desde Excel solo se genera el 2026-2)');   /* autora, 09/12/2026 */
       if (!fe) { if (pol) fe = '2026-12-04'; else errs.push('fecha de elaboración'); }
       var d = { cedula: ced, apellidos: ap, nombres: no, lugar: '', programaId: pr ? pr.id : '', programa: pr ? pr.nombre : '', sigla: pr ? pr.sigla : '', nivel: pr ? pr.nivel : 'pregrado', facultad: pr ? pr.facultad : '', promedio: pm, periodoTerminacion: periodo, diplomado: /^\d{4}-[12]$/.test(di) ? di : '', fechaBalance: fe, estadoVigencia: 'vigente' };
       var vencido = '';
