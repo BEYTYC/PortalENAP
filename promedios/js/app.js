@@ -134,7 +134,10 @@
   }
   function analizar(ced, bal) {
     var pb = N.parseBalance(bal.texto), pc = N.parseCedula(ced.texto), escaneado = !!(ced.escaneado || bal.escaneado);
-    var motivos = [], motCed = [], lp = listaProgramas(), fac = facultadDelJefe(), prog = (fac && N.programaEnFacultad(pb.programaTexto, lp, fac)) || N.programaDe(pb.programaTexto, lp);
+    /* Balance de 3 páginas o más (formato del SMA de la Esp. Política): programa, fecha de elaboración y periodo de terminación son siempre los mismos; el nombre y el promedio salen del balance (autora, 09/12/2026) */
+    var formatoPol = (bal.paginas || 0) >= 3 || /POL[IÍ]TICA\s+Y\s+ESTRATEGIA/i.test(bal.texto || '');
+    if (formatoPol) { pb.programaTexto = 'Especialización en Política y Estrategia Marítima'; pb.periodoTerminacion = '2026-2'; pb.fechaElaboracion = new Date(2026, 11, 4); pb.diplomado = pb.diplomado || ''; }
+    var motivos = [], motCed = [], lp = listaProgramas(), fac = facultadDelJefe(), prog = formatoPol ? (lp.filter(function (q) { return q.id === 'esp-politica'; })[0] || null) : ((fac && N.programaEnFacultad(pb.programaTexto, lp, fac)) || N.programaDe(pb.programaTexto, lp));
     var d = { cedula: pc.numero || pc.numeroLinea || '', lugar: '', programaId: prog ? prog.id : '', programa: prog ? prog.nombre : N.limpiarPrograma(pb.programaTexto), sigla: prog ? prog.sigla : '', nivel: prog ? prog.nivel : 'pregrado', facultad: prog ? prog.facultad : '',
       promedio: pb.noValido ? null : (pb.promedioImpreso != null ? pb.promedioImpreso : pb.promedioCalculado), periodoTerminacion: pb.periodoTerminacion, diplomado: pb.diplomado, fechaBalance: pb.fechaElaboracion ? aISO(pb.fechaElaboracion) : '', apellidos: '', nombres: '' };
     var rep = pb.nombreCompleto ? N.repartirNombre(pb.nombreCompleto, pc.apellidos, pc.nombres) : null;
