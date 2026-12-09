@@ -440,7 +440,7 @@ test('homologada con menos de 7,5 desde la Especialización en Logística: sigue
   const a = mk('Especialización en Logística'), b = mk('Maestría en Ingeniería Naval');
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
   assert.ok(!a.notasAuto.some(t => /ciclo|propedéutico/i.test(t)));   // no se menciona nada en las observaciones
-  assert.equal((b.homBaja || []).length, 1); assert.equal(b.invalido, true);   // de otra maestría sí rige el 7,5 (autora, 08/12/2026)
+  assert.equal((b.homBajaObs || []).length, 1); assert.equal(b.invalido, false);   // de otra maestría rige el 7,5 pero ya no bloquea: se dice en observaciones (autora, 09/12/2026)
   assert.ok(a.notasAuto.some(t => /inferior a 7,500/.test(t)));
   assert.ok(!/inferior a 7,500/.test(String(a.obsRoja)));
   assert.ok(/validadas por el Jefe/.test(a.notasAuto[a.notasAuto.length - 1]));
@@ -543,8 +543,8 @@ test('Curso Básico dentro de la historia (programa del periodo): sale homologad
   const ls = r.lineas.filter(l => l.nota);
   assert.equal(ls.filter(l => l.hom && /Curso Básico/.test(l.desde)).length, 2);
   assert.equal(ls.filter(l => l.hom).length, 2);
-  assert.equal(r.homBaja.length, 1);
-  assert.equal(r.invalido, true);
+  assert.equal(r.homBajaObs.length, 1);
+  assert.equal(r.invalido, false);
   assert.equal(r.propBaja.length, 0);
 });
 
@@ -597,7 +597,7 @@ test('fuera de la Facultad de Administración una homologada menor a 7,5 sigue b
   assert.equal(M.agregarManual(e, { tipo: 'homologada', cod: m.cod, nombre: m.nombre, crd: m.cred, nota: '8,000', periodo: '2024-1', desde: 'Programa externo: Ingeniería X - Universidad Y', motivo: 'x' }, 't').ok, true);
   e.manuales[0].nota = 7.4;
   const r = M.calcular(prog, e);
-  assert.equal(r.homBaja.length, 1); assert.equal(r.invalido, true);
+  assert.equal(r.homBajaObs.length, 1); assert.equal(r.invalido, false); assert.ok(/7,500/.test(String(r.obsRoja)));   // no bloquea; sale en observaciones (autora, 09/12/2026)
 });
 
 test('quitarRegistro: una materia del SMA quitada a mano sale del balance', () => {
@@ -615,7 +615,7 @@ test('quitarRegistro: una materia del SMA quitada a mano sale del balance', () =
 
 test('«completo» no depende de que haya homologaciones malas (condición no invertida)', () => {
   const src = require('fs').readFileSync(__dirname + '/../../balances/motor.js', 'utf8');
-  assert.ok(/completo: !homBaja\.length && /.test(src));
+  assert.ok(/completo: !sinId\.length && /.test(src));
   assert.ok(!/!!homBaja/.test(src));
 });
 
