@@ -349,8 +349,10 @@
         doc.text('Firmado electrónicamente: ' + ft, cx, yFin + 8.6, { align: 'center' }); doc.setTextColor(0, 0, 0);
       }
     }
-    bloqueFirma('jefe', f.jefe, FIRMA_BASE.jefe.cx, FIRMA_BASE.jefe.cx - 80, FIRMA_BASE.jefe.cx + 80);
-    bloqueFirma('decano', f.decano, FIRMA_BASE.decano.cx, FIRMA_BASE.decano.cx - 80, FIRMA_BASE.decano.cx + 80);
+    fijarSeparacion(/marina mercante/i.test(String((f.decano && f.decano.programa) || '')));   // Marina Mercante: las dos firmas más separadas, sus cargos y programas son más largos (autora, 09/12/2026)
+    var cxJ = cxFirma('jefe'), cxD = cxFirma('decano');
+    bloqueFirma('jefe', f.jefe, cxJ, cxJ - 80, cxJ + 80);
+    bloqueFirma('decano', f.decano, cxD, cxD - 80, cxD + 80);
     /* QR de validación entre las dos firmas (autora, 05/12/2026): o.validacion = { QR: window.qrcode, enlace, codigo } */
     var v = sinFirmas ? null : o.validacion;
     if (v && v.QR && v.codigo) {
@@ -390,8 +392,11 @@
   /* Lugar de la firma: centro horizontal (cx), borde superior (top, desde el inicio del cuadro de firmas) y ancho (w), en puntos.
      Sin posición guardada va donde la plantilla la pone: abajo y centrada sobre la línea de firma. */
   var QR_DER = 574.9, QR_CX = (LEFT + RIGHT) / 2, FIRMA_BASE = { jefe: { cx: 190.0, bw: 137.1 }, decano: { cx: 422.0, bw: 137.1 } }, FIRMA_ALTO = 34, FIRMA_ARRIBA = 58.5;   // la firma termina sobre la línea, no pisa el nombre ni sube sobre el cuadro de observaciones: su borde superior queda por debajo de TOPE_FIRMA (57,6) (autora, 06/12/2026 y 08/12/2026)
+  var SEP = 0;   // puntos que se aleja cada firma del centro (solo Marina Mercante)
+  function fijarSeparacion(mercante) { SEP = mercante ? 22 : 0; }
+  function cxFirma(rol) { return FIRMA_BASE[rol].cx + (rol === 'jefe' ? -SEP : SEP); }
   function geometriaFirma(rol, w0, h0, pos) {
-    var b = FIRMA_BASE[rol], ratio = w0 && h0 ? h0 / w0 : null, w, h;
+    var b = { cx: cxFirma(rol), bw: FIRMA_BASE[rol].bw }, ratio = w0 && h0 ? h0 / w0 : null, w, h;
     if (ratio) { var k = Math.min(b.bw / w0, FIRMA_ALTO / h0); w = w0 * k; h = h0 * k; } else { w = b.bw; h = FIRMA_ALTO; ratio = h / w; }
     var g = { cx: b.cx, top: FIRMA_ARRIBA + (FIRMA_ALTO - h), w: w, h: h, ratio: ratio };
     if (pos && pos.k > 0) {                               // ubicación elegida por la persona: desplazamiento (pt) y escala sobre el tamaño base
@@ -400,5 +405,5 @@
     return g;
   }
 
-  return { generar: generar, geometriaFirma: geometriaFirma, TOPE_FIRMA: 48.6 + SUBE_FIRMAS };   // TOPE_FIRMA: borde inferior del cuadro de arriba, relativo al cuadro de firmas
+  return { generar: generar, geometriaFirma: geometriaFirma, fijarSeparacion: fijarSeparacion, TOPE_FIRMA: 48.6 + SUBE_FIRMAS };   // TOPE_FIRMA: borde inferior del cuadro de arriba, relativo al cuadro de firmas
 });
