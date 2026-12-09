@@ -2934,24 +2934,28 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (!num && !lin && !apC && !noC && !pc.cara.frente && !pc.cara.reverso) return { rechazo: 'El documento cargado no parece una cédula de ciudadanía ni un pasaporte: no se encontró número, apellidos ni nombres. Solo se aceptan la cédula (ambas caras) o el pasaporte.' };
     var sA = apC ? NP.similitud(ap, apC) : null, sN = noC ? NP.similitud(no, noC) : null;
     var leido = lin || num;
-    var avisoNum = '';
+    var avisoNum = '', forzarCed = false;   /* si la cédula no coincide con el balance, no se detiene: se toman el nombre y los apellidos de la cédula (autora, 09/12/2026) */
     if (leido && doc && leido !== doc && num !== doc && lin !== doc) {
       /* El SMA puede traer la tarjeta de identidad vieja: si el nombre coincide bien, vale el número de la cédula (autora, 04/12/2026); si no, es otra persona. */
       /* La lectura automática puede fallar en algunas cifras: si el número leído se parece al del balance (mismo largo y pocas cifras distintas) no es un error; se le pide al Jefe que escriba el número (autora, 05/12/2026). */
       var difC = leido.length === doc.length ? leido.split('').filter(function (ch, i) { return ch !== doc[i]; }).length : 99;
       if (difC <= 3 && !(sA != null && sA < 0.3)) return { apellidos: '', nombres: '', aviso: '', numeroPorEscribir: true, leido: leido, doc: doc };
-      if (!(sA != null && sN != null && sA >= 0.8 && sN >= 0.6)) return { rechazo: 'El número de la cédula cargada (' + NP.cedulaPuntos(leido) + ') no es el de ' + (ap + ' ' + no).trim() + ' (' + NP.cedulaPuntos(doc) + '). Verifique que sea la cédula de esa persona.' };
+      if (!(sA != null && sN != null && sA >= 0.8 && sN >= 0.6)) forzarCed = true;
       avisoNum = 'El número de la cédula (' + NP.cedulaPuntos(leido) + ') es distinto del que trae el balance (' + NP.cedulaPuntos(doc) + '), que puede ser una tarjeta de identidad anterior. El certificado usará el de la cédula: verifíquelo.';
     }
     var numOk = !!(doc && (num === doc || lin === doc));
     if (!numOk && !leido) {   // no se leyó el número: el nombre debe coincidir
-      if (sA == null || sA < 0.6 || (sN != null && sN < 0.4)) return { rechazo: 'No se pudo leer el número de la cédula y el nombre que aparece (' + (apC + ' ' + noC).trim() + ') no coincide con el del balance (' + (ap + ' ' + no).trim() + ').' };
+      if (sA == null || sA < 0.6 || (sN != null && sN < 0.4)) forzarCed = true;
     }
     var salida = { apellidos: '', nombres: '', aviso: '' };
     var distinto = (sA != null && sA < 1) || (sN != null && sN < 1);
     if (distinto && sA != null && sN != null && sA >= 0.6 && sN >= 0.5) { salida.apellidos = apC; salida.nombres = noC; }          // casi igual: vale el de la cédula
     else if (distinto && numOk) salida.aviso = 'El nombre leído en la cédula (' + (apC + ' ' + noC).trim() + ') difiere bastante del del balance; se mantiene el del balance.';
-    else if (distinto) return { rechazo: 'El nombre de la cédula (' + (apC + ' ' + noC).trim() + ') no coincide con el del balance (' + (ap + ' ' + no).trim() + ').' };
+    else if (distinto) forzarCed = true;
+    if (forzarCed) {
+      if (apC && noC) { salida.apellidos = apC; salida.nombres = noC; salida.aviso = 'La cédula no coincide con el balance (' + (ap + ' ' + no).trim() + '): el nombre se cambió por el de la cédula (' + (apC + ' ' + noC).trim() + ') y se generó con él. Verifíquelo.'; }
+      else salida.aviso = 'No se pudo leer el nombre de la cédula para compararlo con el balance; se mantiene el del balance. Verifíquelo.';
+    }
     if (avisoNum) salida.aviso = (avisoNum + ' ' + salida.aviso).trim();
     return salida;
   }
