@@ -3723,11 +3723,12 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         : Promise.resolve(true);
       seguir.then(function (si) {
       if (!si) return;
+      var finAbrir, enAbrir = new Promise(function (r) { finAbrir = r; }); ocupar('Abriendo balance…', enAbrir);   // el aviso sale en el acto, antes de que el navegador arme la pantalla (autora, 08/12/2026)
       S.cargando = true; render();
       Backend.cargar(g.key).then(conTildes).then(function (e) {
         if (reabre) { e.firmas = { jefe: null }; M.registrar(e, (esAdmin() ? 'Administradora' : (S.sesion.nombre || 'Usuario') + ' (Jefe de Programa)'), 'reabrió el balance firmado para editarlo', 'las firmas se anularon'); }
         return abrir(e, t.getAttribute('data-vista-a') || 'firma').then(function () { if (reabre) guardar().then(refrescarGuardados); });   // Abrir muestra el PDF; Editar, la revisión
-      }).catch(function (err) { S.cargando = false; S.formErr = ['No se pudo abrir el balance: ' + err.message]; render(); });
+      }).catch(function (err) { S.cargando = false; S.formErr = ['No se pudo abrir el balance: ' + err.message]; render(); }).then(function () { finAbrir(); });
       });
     }
     else if (act === 'borrar-g') {
