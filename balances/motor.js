@@ -869,6 +869,14 @@
     prog.items.forEach(function (i) { if (i.kind === 'mat' && i.cod) filasPorCod[normCode(i.cod)] = (filasPorCod[normCode(i.cod)] || 0) + 1; });
     function esRepetible(it) { return it.kind === 'mat' && /electiv|ingl[eé]s|idiomas/i.test(normTexto(it.nombre) + ' ' + normTexto(it.area)); }
     function repetidaSinPerdidas(lista) { return !!lista && lista.length >= 2 && lista.every(function (r) { return aprobada(r, minimo); }); }
+    /* Dos periodos que comparten dos o más materias son el mismo semestre cursado de nuevo: se toma el último. Una sola materia repetida suelta sí se muestra, porque puede ser un código mal asignado. */
+    function semestreRepetido(a, b) {
+      if (!a || !b || a.periodo === b.periodo) return false;
+      var ca = {}, n = 0, vis = {};
+      registros.forEach(function (x) { if (x.periodo === a.periodo) ca[normCode(x.cod)] = true; });
+      registros.forEach(function (x) { var c = normCode(x.cod); if (x.periodo === b.periodo && ca[c] && !vis[c]) { vis[c] = true; n++; } });
+      return n >= 2;
+    }
     function ordenCronologico(lista) { return lista.slice().sort(function (a, b) { return compararPeriodo(a.periodo, b.periodo) || a.item - b.item; }); }
     // Una asignatura corregida en el pénsum (programas.js › correcciones) cambia de identidad: la equivalencia que se hubiera
     // guardado antes para ese código ya no vale. Se descarta una sola vez por balance (autora, 03/12/2026).
@@ -991,7 +999,7 @@
           var lR2 = porCodigo[normCode(reg.cod)] || [];
           if (repetidaSinPerdidas(lR2)) {
             asignadas[reg.key] = true;
-            ordenCronologico(lR2).filter(function (r) { return !asignadas[r.key]; }).forEach(function (r2, n2) {
+            ordenCronologico(lR2).filter(function (r) { return !asignadas[r.key] && !semestreRepetido(r, reg); }).forEach(function (r2, n2) {   // un semestre cursado dos veces (2.1A y 2.1B) es repetición del semestre: solo vale el último, no se muestran las repetidas (autora, 09/12/2026)
               asignadas[r2.key] = true;
               var cl = {}; Object.keys(linea).forEach(function (k) { cl[k] = linea[k]; });
               cl.id = it.id + '#r' + (n2 + 2); cl.origen = 'repetida'; cl.regKey = r2.key; cl.editado = false; cl.editadoVig = false;
@@ -1270,7 +1278,7 @@
       notasAuto.push('Este es un balance previo, con una vigencia de 3 años. El estudiante ' + (reqs.diplomado ? 'realizó el Diplomado de Actualización' + detDipl + ' y ' : '') + 'cumplió los requisitos de grado.');
     } else if (reqs.diplomado) notasAuto.push('El estudiante realizó el Diplomado de Actualización' + detDipl + '.');
     /* El Jefe de Programa responde por todo el balance: la constancia sale en todos los balances, nuevos y ya creados, aunque no tengan ajustes (autora, 05/12/2026) */
-    if (bajasInf.length) notasAuto.push(plural(bajasInf.length, 'La asignatura homologada ', 'Las asignaturas homologadas ') + bajasInf.map(function (l) { return nm(l) + ' (nota ' + fmtNota(l.nota) + ')'; }).join(', ') + plural(bajasInf.length, ' tiene', ' tienen') + ' una calificación inferior a 7,500.');   /* observación normal (no roja), antes de la validación del Jefe de Programa (autora, 07/12/2026) */
+    /* Entre programas propedéuticos no se exige el 7,5: basta con haber ganado la materia, y no se dice nada en las observaciones (autora, 09/12/2026) */
     notasAuto.push('El balance académico, junto con el plan de estudio y todas las observaciones aquí plasmadas, fueron revisadas y validadas por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
     /* Ninguna asignatura sale en mayúscula sostenida, venga del pénsum, del catálogo o del SMA: se pasa a Title Case (autora, 06/12/2026, p. ej. «Logística Aplicada») */
