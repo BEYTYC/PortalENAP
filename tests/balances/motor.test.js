@@ -333,7 +333,7 @@ test('homologada desde el mismo programa o desde Ciencias Navales: el motivo va 
   assert.ok(i < n.length - 1 && /revisadas y validadas/.test(n[n.length - 1]));
 });
 
-test('una asignatura agregada como Homologación lleva asterisco, también si viene de Ciencias Navales', () => {
+test('una asignatura agregada como Homologación lleva asterisco, salvo en los CCP si viene de Ciencias Navales (no es homologación)', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
@@ -341,7 +341,7 @@ test('una asignatura agregada como Homologación lleva asterisco, también si vi
   [meta.nombre, 'Ciencias Navales para Oficiales Navales'].forEach(desde => {
     const e = M.nuevoEstado('ing-naval', { apellidos: 'P', nombres: 'X', documento: '1', tipoDoc: 'CC' }, 't');
     assert.ok(M.agregarManual(e, { silencio: true, tipo: 'homologada', desde, motivo: 'x', cod: it.cod, nombre: it.nombre, crd: it.cred, nota: '9,250', periodo: '2013 - 2' }, 't').ok);
-    assert.ok(M.calcular(prog, e).lineas.some(l => l.cod === it.cod && l.hom === true), desde);
+    assert.equal(M.calcular(prog, e).lineas.some(l => l.cod === it.cod && l.hom === true), desde === meta.nombre, desde);
   });
 });
 
@@ -562,7 +562,7 @@ test('homologada manual desde la Especialización con menos de 7,5: el balance n
   assert.ok(r.promedio != null);
 });
 
-test('homologada desde Ciencias Navales con nota menor a 7,5: no es pendiente ni quita lo completo', () => {
+test('desde Ciencias Navales en un CCP no es homologada: no marca homologación ni bloquea', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-electronica');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/' + meta.archivo), { type: 'buffer' }), meta);
@@ -571,7 +571,7 @@ test('homologada desde Ciencias Navales con nota menor a 7,5: no es pendiente ni
   assert.equal(ok.ok, true);
   const r = M.calcular(prog, e);
   assert.equal(r.homBaja.length, 0);
-  assert.equal(r.lineas.some(l => l.propBaja), true);
+  assert.equal(r.lineas.some(l => l.hom), false);
   assert.equal(r.invalido, false);
 });
 
