@@ -1151,7 +1151,7 @@
     };
     /* CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física): las materias que vienen de Ciencias no son homologación (autora, 05/12/2026) */
     var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
-    var ccpCiencias = function (l) { return l.tipoMan !== 'homologada' && CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.progOrigen || l.desde)); };   // lo agregado como «Homologación» siempre lleva asterisco, también desde Ciencias Navales (autora, 06/12/2026)
+    var ccpCiencias = function (l) { return CCP_IDS.indexOf(e.programaId) >= 0 && /CIENCIAS/.test(normTexto(l.progOrigen || l.desde)); };   // en los CCP nada que venga de Ciencias Navales es homologación, ni lo agregado a mano como tal (autora, 09/12/2026)
     /* Maestría en Gestión Logística: toda materia que el estudiante vio en la Especialización en (Gestión) Logística es homologada, también la que cruza directo por código (autora, 05/12/2026) */
     var desdeEsp = function (l) { return false && e.programaId === 'mae-logistica' && l.tipoMan === undefined && ['codigo', 'equiv1', 'equiv2', 'optativa', 'nombre', 'repetida', 'manual'].indexOf(l.origen) >= 0 && /ESPECIALIZACION.*LOGISTICA|^ESP\b.*LOG/.test(normTexto(l.progOrigen || l.progSMA)); };
     /* Ciencias Navales y los CCP son ciclos propedéuticos: lo que se cruza con «Equivalencia» desde un programa del otro ciclo es equivalencia, no homologación (autora, 08/12/2026) */
@@ -1214,7 +1214,7 @@
     if (dp.length) gIrr.push('El Diplomado de Actualización se aprobó con nota ' + String(dp[0].nota.toFixed(3)).replace('.', ',') + (dp[0].periodo ? ' en el periodo ' + dp[0].periodo : '') + (e.actaDipl && e.actaDipl.numero ? ', acta ' + e.actaDipl.numero : '') + (e.actaDipl && e.actaDipl.fecha ? ' del ' + String(e.actaDipl.fecha).split('-').reverse().join('/') : '') + '.');   // se conserva la nota y el acta que ya salían
     /* Homologada desde el mismo programa o desde Ciencias Navales: se incluye a mano y el balance dice por qué, antes de la constancia del Jefe (autora, 06/12/2026) */
     lineas.forEach(function (l) {
-      if (l.absorbida || l.dipl || l.tipoMan !== 'homologada' || !String(l.motivoMan || '').trim()) return;
+      if (l.absorbida || l.dipl || l.tipoMan !== 'homologada' || ccpCiencias(l) || !String(l.motivoMan || '').trim()) return;
       var dn = normTexto(l.desde || ''), mismo = !!(prog && prog.nombre) && dn === normTexto(prog.nombre), cn = /^CIENCIAS NAVALES/.test(dn);
       if (!mismo && !cn) return;
       var mot = String(l.motivoMan).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); mot = mot.charAt(0).toLowerCase() + mot.slice(1);   // el motivo va tal como lo escribe el Jefe, sin «porque», con «; motivo:» antes y la primera letra en minúscula (autora, 06/12/2026)
