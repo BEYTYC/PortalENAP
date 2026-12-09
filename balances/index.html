@@ -2949,7 +2949,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     var salida = { apellidos: '', nombres: '', aviso: '' };
     var distinto = (sA != null && sA < 1) || (sN != null && sN < 1);
-    if (distinto && sA != null && sN != null && sA >= 0.6 && sN >= 0.5) { salida.apellidos = apC; salida.nombres = noC; }          // casi igual: vale el de la cédula
+    if (distinto && sA != null && sN != null && sA >= 0.6 && sN >= 0.5) { /* diferencia de escritura: se queda el nombre del balance, sin avisos (autora, 09/12/2026) */ }
     else if (distinto && numOk) salida.aviso = 'El nombre leído en la cédula (' + (apC + ' ' + noC).trim() + ') difiere bastante del del balance; se mantiene el del balance.';
     else if (distinto) forzarCed = true;
     if (forzarCed) {

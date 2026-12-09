@@ -186,7 +186,7 @@
     else if (!lin && escaneado) { motCed.push('No se pudo contrastar el número con la línea de lectura de la cédula.'); }
     /* El nombre sale del balance. La cédula solo sirve para detectar un documento de otra persona: si se leyó su apellido y es claramente distinto, va a revisión. */
     if (!rep) { if (!nombreDeCedula) { motivos.push('No se pudo separar el nombre del balance.'); ok = false; } }
-    else if (pc.apellidos && N.norm(rep.apellidos) !== N.norm(pc.apellidos) && N.similitud(rep.apellidos, pc.apellidos) >= 0.6) { motCed.push('El nombre del balance difiere del de la cédula en los apellidos (' + N.mayus(rep.apellidos) + ' ≠ ' + N.mayus(pc.apellidos) + '). Confirme los apellidos, los nombres y el número de identificación; prevalece la cédula.'); salida.usarCedula = true; }
+    else if (pc.apellidos && N.norm(rep.apellidos) !== N.norm(pc.apellidos) && N.similitud(rep.apellidos, pc.apellidos) >= 0.6) { /* diferencia de escritura: se queda el nombre del balance, sin alertas (autora, 09/12/2026) */ }
     else if ((pc.apellidos && N.similitud(rep.apellidos, pc.apellidos) < 0.6) || (pc.nombres && !/APELL|NOMBR|FECHA|NUMERO|CEDULA|REPUBL/i.test(pc.nombres) && N.similitud(rep.nombres, pc.nombres) < 0.4)) { motCed.push('El nombre del balance difiere del de la cédula.'); }
     /* Novedades del balance → Estadística valida. Solo novedades de la cédula → la misma persona que carga revisa, corrige y confirma. */
     if (!ok) {   /* novedades del balance: la persona que carga revisa, corrige y descarga enseguida, sin pasar por Estadística (autora, 09/12/2026) */
