@@ -441,7 +441,7 @@ test('homologada con menos de 7,5 desde la Especialización en Logística: sigue
   assert.ok(!(a.homBaja || []).length); assert.ok(a.lineas.some(l => l.propBaja));
   assert.ok(!a.notasAuto.some(t => /ciclo|propedéutico/i.test(t)));   // no se menciona nada en las observaciones
   assert.equal((b.homBaja || []).length, 1); assert.equal(b.invalido, true);   // de otra maestría sí rige el 7,5 (autora, 08/12/2026)
-  assert.ok(a.notasAuto.some(t => /inferior a 7,500/.test(t)));
+  assert.ok(!a.notasAuto.some(t => /inferior a 7,500/.test(t)));   // propedéutico: no se exige el 7,5 ni se dice nada (autora, 09/12/2026)
   assert.ok(!/inferior a 7,500/.test(String(a.obsRoja)));
   assert.ok(/validadas por el Jefe/.test(a.notasAuto[a.notasAuto.length - 1]));
 });
