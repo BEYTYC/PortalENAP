@@ -48,6 +48,17 @@ test('titulo: mayúscula inicial y artículos en minúscula', () => {
   assert.equal(M.titulo('cálculo II'), 'Cálculo II');
 });
 
+test('tituloAsig: Title Case, conectores en minúscula, siglas y romanos en mayúscula', () => {
+  assert.equal(M.tituloAsig('GESTIÓN DEL MARKETING EN LA SCM'), 'Gestión del Marketing en la SCM');
+  assert.equal(M.tituloAsig('manejo de sistemas de información geográfica'), 'Manejo de Sistemas de Información Geográfica');
+  assert.equal(M.tituloAsig('Gestión de ERP y de las TIC'), 'Gestión de ERP y de las TIC');
+  assert.equal(M.tituloAsig('NORMAS OMI Y STCW'), 'Normas OMI y STCW');
+  assert.equal(M.tituloAsig('electiva ii'), 'Electiva II');
+  assert.equal(M.tituloAsig('fisica i'), 'Fisica I');
+  assert.equal(M.tituloAsig('el mar y la ley'), 'El Mar y la Ley');
+  assert.equal(M.tituloAsig('Seminario De Investigación I'), 'Seminario de Investigación I');
+});
+
 test('normCode quita espacios y pasa a mayúscula', () => {
   assert.equal(M.normCode(' ab 123 '), 'AB123');
   assert.equal(M.normCode(null), '');

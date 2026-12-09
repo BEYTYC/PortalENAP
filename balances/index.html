@@ -259,6 +259,8 @@ img,svg,video,canvas,iframe{max-width:100%}
 table.revtab{table-layout:fixed;width:100%}
 table.revtab td,table.revtab th{padding-left:5px!important;padding-right:5px!important}
 table.revtab td.nomv,table.revtab td.nomc{min-width:0!important}
+table.revtab td input.cell{padding-left:2px;padding-right:2px}   /* sin aire sobrante alrededor del nombre: cabe en una sola línea (autora, 09/12/2026) */
+table.revtab td input.cell.mono{max-width:100%;box-sizing:border-box}   /* el código no se corta: el campo se ajusta a su columna (autora, 09/12/2026) */
 table.revtab th{white-space:normal;line-height:1.15}
 table.revtab .cell{text-overflow:ellipsis;min-width:0}
 /* por clase y no por posición: en las filas de electivas la celda «Añadir» ocupa dos columnas y la posición cambia (autora, 05/12/2026) */
@@ -555,7 +557,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     marcarEncargado: function (keys, encargado) { return GAS ? srvAuth('marcarEncargado', keys, !!encargado) : Promise.reject(new Error('Solo funciona dentro del Portal.')); },
     enviarADecano: function (keys, correo, nombre, encargado) { return GAS ? srvAuth('enviarADecano', keys, correo, nombre, !!encargado) : Promise.reject(new Error('El envío al Decano solo funciona dentro del Portal.')); },
     miFirma: function () { if (GAS) return srvAuth('miFirma'); try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.firma'))); } catch (e) { return Promise.resolve(null); } },
-    guardarFirma: function (uri, w, h, pos, grado) { if (GAS) return srvAuth('guardarFirma', uri, w, h, pos, grado); var v = { uri: uri, w: w, h: h, pos: pos, grado: grado }; try { localStorage.setItem('balance.firma', JSON.stringify(v)); } catch (e) {} return Promise.resolve(v); },
+    guardarFirma: function (uri, w, h, pos, grado) { if (GAS) return srvAuth('guardarFirma', uri, w, h, pos, grado); var ant = {}; try { ant = JSON.parse(localStorage.getItem('balance.firma') || '{}'); } catch (e) {} var v = { uri: uri, w: w, h: h, pos: pos, posDec: ant.posDec, grado: grado }; if (pos && pos.rol === 'decano') { v.pos = ant.pos; v.posDec = pos; } try { localStorage.setItem('balance.firma', JSON.stringify(v)); } catch (e) {} return Promise.resolve(v); },
     borrarFirma: function () { if (GAS) return srvAuth('borrarFirma'); try { localStorage.removeItem('balance.firma'); } catch (e) {} return Promise.resolve(true); },
     cedulaDe: function (key) { return srvAuth('cedulaDe', key).then(function (t) { return JSON.parse(t); }); },
     guardarCedula: function (key, v) { return srvAuth('guardarCedula', key, JSON.stringify(v)); },
@@ -774,7 +776,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vDialogo() {
     var d = S.dialogo;
     return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd" style="background:#dbe8f7;border-bottom:1px solid #bfd3ec"><b style="color:#0f3a6b">' + h(d.titulo) + '</b></div>' +
-      (d.importante ? '<div style="padding:18px 18px 6px;font-size:16px;font-weight:700;line-height:1.4;color:#0f2b4d">' + h(d.importante.pregunta) + '</div><div style="padding:6px 18px 16px;font-size:12px;line-height:1.45;color:#8a96a6">' + h(d.importante.ayuda) + '</div>' :
+      (d.importante ? (d.importante.obs && d.importante.obs.length ? '<div style="margin:14px 18px 0;padding:10px 14px;background:#eef4fb;border:1px solid #cfe0f3;border-radius:10px;font-size:12.5px;line-height:1.45;color:#16365c;max-height:34vh;overflow-y:auto"><div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#2b5f9e;margin-bottom:4px">Observaciones del balance</div>' + d.importante.obs.map(function (x) { return '<div style="padding:2px 0">• ' + h(x) + '</div>'; }).join('') + '</div>' : '') + '<div style="padding:14px 18px 6px;font-size:16px;font-weight:700;line-height:1.4;color:#0f2b4d">' + h(d.importante.pregunta) + '</div><div style="padding:6px 18px 16px;font-size:12px;line-height:1.45;color:#8a96a6">' + h(d.importante.ayuda) + '</div>' :
       '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div>') +
       (d.campo ? '<div style="padding:0 18px 12px"><input id="dialogo-campo" inputmode="numeric" autocomplete="off" value="' + h(d.campo.valor || '') + '" placeholder="' + h(d.campo.ph || '') + '" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;letter-spacing:.5px">' + (d.campo.error ? '<div style="color:var(--bad,#b3261e);font-size:11.5px;margin-top:4px">' + h(d.campo.error) + '</div>' : '') + '</div>' : '') +
       (d.form ? '<div style="padding:0 18px 12px;display:flex;flex-direction:column;gap:10px">' + d.form.campos.map(function (c) { return '<label class="f"><span class="lbl">' + h(c.etq) + ' <b style="color:#2b5f9e">*</b></span><input class="dlg-f" data-k="' + c.k + '" autocomplete="off" value="' + h((d.form.vals || {})[c.k] || '') + '" placeholder="' + h(c.ph || '') + '" style="margin-top:4px;width:100%"></label>'; }).join('') + '<div style="font-size:11px;color:var(--mute)">* Campo obligatorio</div>' + (d.form.error ? '<div class="alert bad" style="margin:0">' + h(d.form.error) + '</div>' : '') + '</div>' : '') +
@@ -1005,6 +1007,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         if (c.dipl) {
           M.registrarDiplomadoAct(est, { periodo: '2024-1', acta: 'PRUEBA-001', nota: '8,000' }, quien());
           M.marcarDiplomadoAct(est, (M.calcular(prog, est).lineas || []).filter(function (l) { return l.estado === 'falta' && l.kind === 'mat'; }).slice(0, 1), quien());
+          aprobarObsPrueba(est, prog);
         }
         return Backend.guardar(est);
       }).then(function () { creados++; });
@@ -1025,6 +1028,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           if (c.dipl) {
             M.registrarDiplomadoAct(est, { periodo: '2024-1', acta: 'PRUEBA-001', nota: '8,000' }, quien());
             M.marcarDiplomadoAct(est, (M.calcular(prog, est).lineas || []).filter(function (l) { return l.estado === 'falta' && l.kind === 'mat'; }).slice(0, 1), quien());   // una queda por el Diplomado; la otra sigue faltando
+            aprobarObsPrueba(est, prog);
           }
           return Backend.guardar(est);
         }).then(function () { creados++; });
@@ -1034,6 +1038,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.msg = { t: fallos.length ? 'warn' : 'ok', x: creados + ' balances de prueba creados.' + (fallos.length ? ' ' + fallos.join(' · ') : '') }; render();
     });
   }
+  /* Balances de prueba con Diplomado: si ya quedaron completos, las observaciones salen aprobadas para que lleguen a «Listo para firmar» (autora, 09/12/2026) */
+  function aprobarObsPrueba(est, prog) { var r = M.calcular(prog, est); if (est.obsReq && r.completo) est.obsAprob = obsTexto(est, r); }
   function generarPruebas(n) {
     if (!enPruebas() && !(location.search || '').match(/local=1/)) return;
     var progs = PR.activos(), listos = 0, creados = 0, fallos = [], txt = document.getElementById('ocupado-t');
@@ -1061,6 +1067,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           var falta = Math.max(it.req || 0, 3), puestos = 0;
           while (libres.length && puestos < falta) { var r = libres.shift(); est.optativas.push({ bloque: it.id, reg: r.key }); puestos += (r.crd || 3); }
         });
+        if (enPruebas() && i === 6) aprobarObsPrueba(est, prog);
         return evaluar(est).then(function (x) {
           if (x.ok) listos++;
           if (ei >= 2 && x.ok) {   // estados firmados: se sellan las firmas directamente (sin correo ni imagen)
@@ -1245,8 +1252,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var e = S.est, ver = false;
     try { ver = !!e.revisarPlan && !bloqueado(); } catch (x) {}
     if (ver && S.vistoReforma !== e) {   // al guardar, el Jefe de Programa confirma que validó las asignaturas (autora, 06/12/2026)
-      var pv = pregunta('Nota importante', '', 'Sí, validar y guardar', 'Cancelar', true); S.dialogo.importante = { pregunta: '¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?', ayuda: 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.' }; render();
-      pv.then(function (si) { if (si) { S.vistoReforma = e; guardarVolver(); } });
+      /* Un solo cuadro (autora, 09/12/2026): valida el plan de estudios y aprueba las observaciones; antes eran dos cuadros seguidos */
+      var obsV = obsTexto(S.est, S.res).split('\n').filter(Boolean).filter(function (x) { return !/ validad[oa]s? por el Jefe de Programa\.?$/i.test(x); });
+      var pv = pregunta('Nota importante', '', 'Sí, validar y guardar', 'Cancelar', true);
+      S.dialogo.importante = { pregunta: obsV.length ? '¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas y estas observaciones?' : '¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?', ayuda: 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.', obs: obsV };
+      if (obsV.length) S.dialogo.ancho = 'min(620px,94vw)';
+      render();
+      pv.then(function (si) { if (si) { S.vistoReforma = e; if (obsV.length) S.vistoObs = { est: e, t: obsV.join('\n') }; guardarVolver(); } });
       return;
     }
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
@@ -1254,6 +1266,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var obs = obsTexto(S.est, S.res).split('\n').filter(Boolean);   // las mismas que salen en el PDF, con la validación del Jefe al final
     var distintas = obs.filter(function (x) { return !/ validad[oa]s? por el Jefe de Programa\.?$/i.test(x); });   // la frase habitual no necesita confirmación: el cuadro solo sale si hay observaciones distintas (autora, 05/12/2026)
     if (obs.length && !distintas.length && S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); }
+    if (distintas.length && S.vistoObs && S.vistoObs.est === S.est && S.vistoObs.t === distintas.join('\n')) {   // ya las aprobó en el cuadro único de arriba: no se pregunta de nuevo
+      if (S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); }
+      S.vistoObs = null; guardarConfirmado(); return;
+    }
     if (distintas.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
       pregunta('Observaciones del balance', obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Aprueba estas observaciones?', 'Sí, aprobar observaciones', 'Cancelar', true).then(function (si) { if (si) { if (S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); } guardarConfirmado(); } });
       if (S.dialogo) { S.dialogo.ancho = 'min(640px,94vw)'; render(); }
@@ -1428,7 +1444,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function decanoEncargadoFijo() { return false; }   /* el Decano lleva «(E)» solo si se marcó la casilla de encargado; sale al final de la facultad y el nombre es el que se escribió (autora, 08/12/2026) */
   function pdfDe(est, prog, res, fs, vista, extra) {
     var f = est.firmas.jefe, firmado = !!(f && fs.jefe), d = datosJefeBalance(est), usar = firmado ? f : d, ij = firmado ? firmaDe(est, 'jefe') : null;
-    var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
+    var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista && S.firma ? Object.assign({}, S.firma, { pos: S.firma.posDec }) : null);
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
       jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: posFirmaPdf(ij, ajusteFirma(est, 'jefe')), fecha: firmado ? f.fecha : '',
@@ -2121,6 +2137,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   }
   function vRevision() {
     var r = S.res, lock = bloqueado(), filas = '', areaPrev = null;
+    var accMax = 0;   // ancho que necesita la columna de botones: el de la fila con más botones (autora, 09/12/2026)
+    function anchoAcc(x) { x = String(x || ''); if (!x.trim()) return 0; var w = 0; (x.match(/<button[^>]*>[^<]*<\/button>/g) || []).forEach(function (bt) { w += bt.replace(/<[^>]*>/g, '').length * 5.9 + 18; }); if (/chkdipl/.test(x)) w += 104; return Math.ceil(w + 12); }
     var items = r.lineas;
     var ver = S.ver;
     var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || l.homBaja || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
@@ -2162,9 +2180,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (homManual) acc += ' <button class="btn sm" data-act="hom-editar" data-id="' + h(l.midMan) + '" title="Indicar de dónde viene la homologación (tipo de homologación)">Editar</button>';
       else if (homSMA) acc += ' <button class="btn sm" data-act="hom-editar-fila" data-id="' + h(l.id) + '" title="Falta indicar de dónde viene la homologación: hasta entonces el balance queda por corregir">' + (conNombre ? 'Origen' : 'Editar') + '</button>' + (l.origen === 'manual' || l.origen === 'equiv-rec' || esOpt || /\bQuitar<\/button>/.test(acc) ? '' : ' <button class="btn sm" data-act="hom-quitar-fila" data-id="' + h(l.id) + '" title="Quitar esta asignatura homologada del balance">Quitar</button>');
       if (((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) && !homManual) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
+      accMax = Math.max(accMax, anchoAcc(acc));
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && (l.nota < r.minimo) ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
-        '<td class="est">' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>';
+        (acc.trim() ? '<td class="est">' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>' : '<td class="est" colspan="2">' + chipEstado(l) + chipOrigen(l) + '</td></tr>');   /* sin botones, el Estado usa también el espacio de los botones y sale completo; con botones, puntos suspensivos (autora, 09/12/2026) */
     });
     // pie de cada bloque con optativas: botón para agregar más
     var piesOpt = '';   // las líneas vacías de cada electiva ya traen su botón: el pie con «x de y créditos» se quitó
@@ -2184,9 +2203,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
-    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
+    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="guardar-volver" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
-                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:6.5%"><col><col style="width:6.5%"><col><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:11%"><col style="width:222px"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
+                        '<div class="scroll"><table class="revtab"><colgroup><col style="width:66px"><col><col style="width:66px"><col><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:9.5%"><col style="width:' + accMax + 'px"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
       '<div class="side"><div class="card"><div class="kpis"><div class="kpi">' + (function () { var of = r.totalOficial, pasa = r.cruzadas > of; return '<b' + (pasa ? ' style="color:#B3261E"' : '') + '>' + r.cruzadas + '<span style="font-size:13px;color:' + (pasa ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + of + '</span></b><span>Asignaturas con nota (electivas incluidas)' + (pasa ? ' · superan las del pénsum' : '') + '</span>'; })() + '</div>' +
       '<div class="kpi">' + (function () { var pasa = r.creditosBrutos > r.creditosPrograma + (r.creditosTolerancia || 0), falta = r.creditosCargados < r.creditosPrograma, rojo = pasa || falta, n = r.creditosBrutos;   /* siempre la suma real de créditos: antes mostraba los «cargados» con tope en las electivas y de pronto la suma real, y al agregar 2 créditos subía 3 (autora, 08/12/2026) */ return '<b' + (rojo ? ' style="color:#B3261E"' : '') + '>' + n + '<span style="font-size:13px;color:' + (rojo ? '#B3261E' : 'var(--mute)') + ';font-weight:400"> / ' + r.creditosPrograma + '</span></b><span>Créditos cargados' + (pasa ? ' (superan los del programa)' : falta ? ' (incompleto)' : ''); })() + '</span></div><div class="kpi"><b>' + M.fmtNota(r.promedio) + '</b><span>Promedio ponderado</span></div><div class="kpi"><b>' + h(r.periodoTerm || '—') + '</b><span>Periodo de terminación</span></div></div><div class="bar"><i style="width:' + pct + '%"></i></div></div>' +
@@ -2460,7 +2479,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       '<label class="f"><span class="lbl">Nombre del Decano</span><input id="ed-nombre"' + bloq + ' value="' + h(m.nombre) + '" placeholder="Nombres y apellidos" style="margin-top:4px"></label></div>' +
       '<label class="f"><span class="lbl">Correo del Decano</span><input id="ed-correo"' + bloq + ' type="email" value="' + h(m.correo) + '" placeholder="decano@enap.edu.co" style="margin-top:4px"></label>' +
       '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer"><input id="ed-enc" type="checkbox"' + (m.encargado ? ' checked' : '') + '> Es Decano encargado (E)</label>' +
-      '<div style="font-size:11px;color:var(--mute)">' + (fijo ? 'Estos son los datos registrados del ' + (m.encargado ? 'Decano encargado' : 'Decano') + ' de la facultad: el balance solo se envía a su correo. Solo la administradora puede cambiarlos.' : (rg.titular || rg.encargado ? 'Si el Decano es otra persona (encargado), marque la casilla y escriba sus datos.' : 'La primera vez que se envía, el Portal recuerda los datos del Decano de esta facultad.')) + ' El grado y el nombre salen en el balance bajo la firma del Decano.' + (m.encargado ? ' El cargo saldrá como «Decano Facultad de ' + h(PR.facultadDe(m.prog) || 'la Facultad') + ' (E)».' : '') + '</div>' +
+      (fijo ? '<div style="font-size:11px;color:var(--mute)">Estos son los datos registrados del ' + (m.encargado ? 'Decano encargado' : 'Decano') + ' de la facultad: el balance solo se envía a su correo. Solo la administradora puede cambiarlos.</div>' : '') +
       (m.err ? '<div class="alert bad">' + h(m.err) + '</div>' : '') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line)"><button class="btn" data-act="ed-cancelar">Cancelar</button>' + (m.todosPend && !m.soloGuardar ? '<button class="btn" data-act="ed-marcar"' + (m.enviando ? ' disabled' : '') + ' title="Solo cambia el cargo; el Decano no recibe otro correo">Solo actualizar el cargo (sin correo)</button>' : '') + '<button class="btn pri" data-act="ed-enviar"' + (m.enviando || m.hayFirmados ? ' disabled' : '') + '>' + (m.enviando ? 'Enviando…' : (m.soloGuardar ? 'Guardar' : 'Enviar')) + '</button></div></div></div>';
   }
@@ -2603,7 +2622,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var g = pend[i++];
       return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
         var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
-        c[g.key] = { inc: x.ok ? '' : razonIncompleto(x.est, x), nombre: nomListaTxt(g), menos: h.menos, desde: [], fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distintoDec || [], dipl: h.dipl || [], hom: h.hom || [], externas: h.externas || [], suf: h.suf || [], extra: extra, nRev: (x.ok ? 0 : 1) + (h.menos.length ? 1 : 0) + ((h.distintoDec || []).length ? 1 : 0) + ((h.irreg || []).length ? 1 : 0) + ((h.dipl || []).length ? 1 : 0) + (extra ? 1 : 0), nObs: ((x.res && x.res.notasAuto) || []).length + (extra ? 1 : 0) };
+        c[g.key] = { inc: x.ok ? '' : razonIncompleto(x.est, x), nombre: nomListaTxt(g), menos: h.menos, menosDet: h.menosDet || [], desde: [], fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distintoDec || [], dipl: h.dipl || [], hom: h.hom || [], externas: h.externas || [], suf: h.suf || [], extra: extra, nRev: (x.ok ? 0 : 1) + (h.menos.length ? 1 : 0) + ((h.distintoDec || []).length ? 1 : 0) + ((h.irreg || []).length ? 1 : 0) + ((h.dipl || []).length ? 1 : 0) + (extra ? 1 : 0), nObs: ((x.res && x.res.notasAuto) || []).length + (extra ? 1 : 0) };
       }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [], hom: [], externas: [], suf: [], extra: '', nRev: 0, nObs: 0, error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
     }
     return Promise.all([uno(), uno(), uno()]);
@@ -2619,16 +2638,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (nm) lin.push((nmB === 1 ? 'Un balance tiene ' + (nm === 1 ? 'una asignatura homologada' : nm + ' asignaturas homologadas') : nmB + ' balances tienen asignaturas homologadas') + ' con un número de créditos inferior al establecido en el plan de estudios.');   /* se cuentan balances, no asignaturas (autora, 08/12/2026) */
     if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico o los Cursos de Comando a un programa de pregrado o de posgrado, o desde pregrado, diplomados o cursos a un programa de posgrado.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
+    if (l.length === 1) { lin = []; filas = []; }   /* un solo balance: sin resumen general ni lista por balance (autora, 09/12/2026) */
     var det = '', cur = S.modal && S.modal.tipo === 'decano' ? S.modal.cur : '', oc = cur && c[cur];
     if (oc && oc.nRev > 0) {
       var dl = [];
       if (oc.inc) dl.push('Este balance está incompleto (' + oc.inc + ') y no debe firmarse: devuélvalo al Jefe de Programa para que lo cuadre.');
-      if (oc.menos.length) dl.push('Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
+      if (oc.menos.length) dl.push(l.length === 1 && (oc.menosDet || []).length === oc.menos.length ? (oc.menos.length === 1 ? 'Se homologó 1 asignatura' : 'Se homologaron ' + oc.menos.length + ' asignaturas') + ' con un número de créditos inferior al establecido en el Plan de Estudios (' + oc.menosDet.join('; ') + ').' : 'Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
       if ((oc.distinto || []).length) dl.push('Homologadas con una denominación que no se parece a la del plan de estudios: ' + oc.distinto.join(', ') + '.');
       if (oc.irreg.length) dl.push('Homologadas desde el Curso Básico o los Cursos de Comando a pregrado o posgrado, o desde pregrado, diplomados o cursos a posgrado: ' + oc.irreg.join(', ') + '.');
       if (oc.dipl.length) dl.push('Validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante: ' + oc.dipl.join(', ') + '.');
       if (oc.extra) dl.push('Observación del Jefe de Programa: ' + oc.extra);
-      det = '<div class="of-sec">Este balance · ' + h(oc.nombre) + '</div><ul class="of-res">' + dl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
+      det = '<div class="of-sec">' + (l.length === 1 ? 'Este balance' : 'Este balance · ' + h(oc.nombre)) + '</div><ul class="of-res">' + dl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
     }
     if (!lin.length && !filas.length && !falta && !det) return '';
     var rev = nm || ni || ndp || ndi;   // lo que pide revisión; contar homologadas o exámenes de suficiencia no
@@ -2700,9 +2720,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* ───── Mi firma: cada persona carga la imagen de su firma y la ubica sobre la línea ───── */
   var ED = { W: 220, Y0: 28, H: 96 };           // región del PDF que se muestra (puntos): ancho, y inicial y alto
-  function abrirFirmaEd(paraFirmar) {   // paraFirmar = cantidad de balances: el mismo editor sirve de vista previa antes de «Firmar y Enviar al Decano» (autora, 08/12/2026)
-    var f = S.firma;
-    S.firmaEd = { uri: f ? f.uri : null, w: f ? f.w : 0, h: f ? f.h : 0, pos: f && f.pos ? { dx: f.pos.dx || 0, dy: f.pos.dy || 0, k: f.pos.k || 1 } : { dx: 0, dy: 0, k: 1 }, fondo: true, orig: null, msg: null, guardando: false, grado: (f && f.grado) || '', paraFirmar: paraFirmar > 0 ? paraFirmar : 0 };
+  function abrirFirmaEd(paraFirmar, rol) {   // paraFirmar = cantidad de balances: el mismo editor sirve de vista previa antes de «Firmar y Enviar al Decano» (autora, 08/12/2026)
+    var f = S.firma, pf = f && (rol === 'decano' ? f.posDec : f.pos);
+    S.firmaEd = { rol: rol || 'jefe', uri: f ? f.uri : null, w: f ? f.w : 0, h: f ? f.h : 0, pos: pf ? { dx: pf.dx || 0, dy: pf.dy || 0, k: pf.k || 1 } : { dx: 0, dy: 0, k: 1 }, fondo: true, orig: null, msg: null, guardando: false, grado: (f && f.grado) || '', paraFirmar: paraFirmar > 0 ? paraFirmar : 0 };
     render();
   }
   function escalaEd() { return Math.max(1.2, Math.min(3, (Math.min(window.innerWidth * 0.96, 760) - 44) / ED.W)); }
@@ -2809,7 +2829,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function guardarFirmaEd(luego) {
     var e = S.firmaEd; if (!e || !e.uri) return;
     e.guardando = true; e.msg = null; render();
-    Backend.guardarFirma(e.uri, e.w, e.h, { dx: +e.pos.dx.toFixed(2), dy: +e.pos.dy.toFixed(2), k: +e.pos.k.toFixed(3) }, e.grado.trim()).then(function (f) {
+    Backend.guardarFirma(e.uri, e.w, e.h, { dx: +e.pos.dx.toFixed(2), dy: +e.pos.dy.toFixed(2), k: +e.pos.k.toFixed(3), rol: e.rol }, e.grado.trim()).then(function (f) {
       aplicarFirma(f); S.firmaEd = null; if (!luego) S.msg = { t: 'ok', x: 'Su firma quedó guardada. Saldrá en los balances que firme.' }; render();
       if (luego) { luego(); return; }
       if (S.modal && S.modal.tipo === 'decano' && S.modal.cur) decanoElegir(S.modal.cur);   // la vista previa ya lleva su firma
@@ -3347,7 +3367,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (sel && !ops.some(function (o) { return o.v === sel; })) ops.push({ v: sel, t: sel });
     var ext = sel === EXT_ENAP ? '<div style="display:flex;gap:10px;flex-wrap:wrap"><label class="f" style="flex:1 1 220px;min-width:0"><span class="lbl">Nombre del programa <b style="color:#2b5f9e">*</b></span><input id="mm-ext-prog" value="' + h(f.extProg || '') + '" placeholder="Ej.: Maestría en Logística" autocomplete="off" style="margin-top:4px"></label><label class="f" style="flex:1 1 220px;min-width:0"><span class="lbl">Universidad <b style="color:#2b5f9e">*</b></span><input id="mm-ext-uni" value="' + h(f.extUni || '') + '" placeholder="Ej.: Universidad de Cartagena" autocomplete="off" style="margin-top:4px"></label></div>' : '';
     if (f.tipo === 'manual') ext = '<label class="f"><span class="lbl">¿Por qué no está en el SMA? <b style="color:#2b5f9e">*</b></span><textarea id="mm-motivo" rows="2" placeholder="Explique el motivo (Ej.: No están registradas las notas en el SMA)" autocomplete="off" style="margin-top:4px;width:100%;resize:vertical">' + h(f.motivo || '') + '</textarea></label>';
-    else if ((nomPropio && sel === nomPropio) || /^Ciencias Navales/i.test(sel)) ext = '<label class="f"><span class="lbl">' + (sel === nomPropio ? '¿Por qué se homologa desde el mismo programa?' : '¿Por qué se incluye manualmente esta asignatura?') + ' <b style="color:#2b5f9e">*</b></span><textarea id="mm-motivo" rows="2" placeholder="Explique el motivo (Ej.: ' + (sel === nomPropio ? 'cursada en una cohorte anterior del mismo programa' : 'No están registradas las notas en el SMA') + ')" autocomplete="off" style="margin-top:4px;width:100%;resize:vertical">' + h(f.motivo || '') + '</textarea></label>';
+    else if (f.tipo !== 'dirigida' && ((nomPropio && sel === nomPropio) || /^Ciencias Navales/i.test(sel))) ext = '<label class="f"><span class="lbl">' + (sel === nomPropio ? '¿Por qué se homologa desde el mismo programa?' : '¿Por qué se incluye manualmente esta asignatura?') + ' <b style="color:#2b5f9e">*</b></span><textarea id="mm-motivo" rows="2" placeholder="Explique el motivo (Ej.: ' + (sel === nomPropio ? 'cursada en una cohorte anterior del mismo programa' : 'No están registradas las notas en el SMA') + ')" autocomplete="off" style="margin-top:4px;width:100%;resize:vertical">' + h(f.motivo || '') + '</textarea></label>';
     var out = { sel: '<label class="f" style="flex:1 1 240px;min-width:0"><span class="lbl">' + (f.tipo === 'manual' ? 'Programa de origen' : f.tipo === 'dirigida' ? 'Programa en el que se vio' : 'Homologada desde') + ' <b style="color:#2b5f9e">*</b></span><select id="mm-desde" style="margin-top:4px;width:100%"><option value="">Seleccione…</option>' +
       ops.map(function (o) { return '<option value="' + h(o.v) + '"' + (sel === o.v ? ' selected' : '') + '>' + h(o.t) + '</option>'; }).join('') + '</select></label>', ext: ext };
     return out;
@@ -3648,7 +3668,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     if (act === 'dec-firmar') { var nd = Object.keys(S.modal.sel || {}).filter(function (k) { return S.modal.sel[k]; }).length; confirmarFirma('Va a firmar como Decano ' + (nd === 1 ? 'el balance seleccionado' : nd + ' balances') + '. La firma no se puede deshacer. ¿Continuar?', function () { firmarComoDecano(); }); return; }
     if (act === 'dec-firmar-uno') { var cur = S.modal.cur; confirmarFirma('Va a firmar como Decano este balance. La firma no se puede deshacer. ¿Continuar?', function () { firmarComoDecano(cur); }); return; }
-    if (act === 'firma-abrir') { abrirFirmaEd(); return; }
+    if (act === 'firma-abrir') { abrirFirmaEd(0, S.modal && S.modal.tipo === 'decano' ? 'decano' : 'jefe'); return; }
     if (act === 'modo-pruebas') {
       S.pruebas = !S.pruebas; try { localStorage.setItem('balance.pruebas', S.pruebas ? '1' : '0'); if (!S.pruebas) sessionStorage.removeItem('PortalENAP_pruebas'); } catch (e) {}
       S.est = null; S.prog = null; S.res = null; S.guardados = []; S.pendDec = []; S.sel = {}; S.firmasBal = {}; S.vista = 'inicio'; S.cargando = true; render();

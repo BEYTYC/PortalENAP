@@ -63,11 +63,33 @@
       .replace(/(^|[^A-Za-záéíóúüñÁÉÍÓÚÜÑ])(De|Del|La|Las|Los|Y|E)(?![A-Za-záéíóúüñÁÉÍÓÚÜÑ])/g, function (m, pre, w, i) { return i === 0 ? m : pre + w.toLowerCase(); })
       .replace(/(^|[^A-Za-záéíóúüñÁÉÍÓÚÜÑ])(Ii|Iii|Iv|Vi|Vii|Viii|Ix)(?![A-Za-záéíóúüñÁÉÍÓÚÜÑ])/g, function (m, pre, w) { return pre + w.toUpperCase(); });   // \b no entiende las tildes: «Iván» salía «IVán»
   }
-  /* Nombre de asignatura escrito a mano: nunca en mayúscula sostenida, y con todas las tildes (autora, 05/12/2026) */
+  /* Nombre de asignatura: Title Case (todas las palabras con inicial mayúscula, salvo artículos, preposiciones y conectores), números romanos y siglas en MAYÚSCULA
+     (autora, 09/12/2026). Si el nombre ya viene en minúscula/mixto, las palabras que ya están en mayúscula (SCM, TIC…) se respetan; si viene todo en mayúscula,
+     solo se reconocen las siglas de la lista. */
+  var TA_CONECT = /^(a|al|ante|bajo|con|contra|de|del|desde|e|el|en|entre|hacia|hasta|la|las|lo|los|o|para|por|según|sin|sobre|tras|u|un|una|unas|unos|y)$/;
+  var TA_SIGLAS = /^(scm|tic|tics|iso|omi|imo|ism|isps|stcw|marpol|solas|erp|pmi|sma|cn|im|cad|cam|gps|ais|ecdis|sig|sgsi|sst|hse|phva|cfd|sql|enap|jinen|ocde|onu|pmbok|bpm|crm|kpi|ti)$/;
+  var TA_ROMANOS = /^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/;
+  function tituloAsig(s) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    if (!s) return s;
+    var hayMin = /[a-záéíóúüñ]/.test(s);
+    var primera = true;
+    return s.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+/g, function (w) {
+      var l = w.toLowerCase(), r;
+      if (/^[0-9]+$/.test(w)) r = w;
+      else if (TA_ROMANOS.test(l) || TA_SIGLAS.test(l)) r = w.toUpperCase();
+      else if (hayMin && w.length > 1 && w === w.toUpperCase() && /^[A-ZÁÉÍÓÚÜÑ]+$/.test(w)) r = w;   // sigla escrita a propósito en un nombre mixto
+      else if (!primera && TA_CONECT.test(l)) r = l;
+      else r = l.charAt(0).toUpperCase() + l.slice(1);
+      primera = false;
+      return r;
+    });
+  }
+  /* Nombre de asignatura escrito a mano: siempre en Title Case y con todas las tildes (autora, 05/12/2026; 09/12/2026) */
   function limpiarNombre(s) {
     s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     var letras = s.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '');
-    if (letras.length >= 3 && s === s.toUpperCase()) s = titulo(s);
+    if (letras.length >= 3) s = tituloAsig(s);
     s = tildar(s, ['técnica técnicas técnico técnicos energética energético estadística matemáticas matemática física química lógica geología hidráulica mecánica electrónica táctica estratégico']);
     return s.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, function (w) {   // reglas del español que no fallan: -ción/-sión, -logía, -grafía, -gogía, -nomía, -metría
       var l = w.toLowerCase(), r = l;
@@ -1234,7 +1256,7 @@
     notasAuto.push('El balance académico, junto con el plan de estudio y todas las observaciones aquí plasmadas, fueron revisadas y validadas por el Jefe de Programa.');   // también en los ya creados: las observaciones se calculan al abrir o descargar
     /* cierre: siempre al final de las observaciones automáticas (autora, 05/12/2026) */
     /* Ninguna asignatura sale en mayúscula sostenida, venga del pénsum, del catálogo o del SMA: se pasa a Title Case (autora, 06/12/2026, p. ej. «Logística Aplicada») */
-    var enTitulo = function (x) { if (x && typeof x.nombre === 'string' && esMayusculas(x.nombre) && x.nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3 && !x.nombreTruncado) x.nombre = titulo(x.nombre); if (x && typeof x.nombreVig === 'string' && esMayusculas(x.nombreVig) && x.nombreVig.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3) x.nombreVig = titulo(x.nombreVig); };
+    var enTitulo = function (x) { if (x && typeof x.nombre === 'string' && x.nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3 && !x.nombreTruncado) x.nombre = tituloAsig(x.nombre); if (x && typeof x.nombreVig === 'string' && x.nombreVig.replace(/[^A-Za-zÁÉÍÓÚÜÑ]/g, '').length >= 3) x.nombreVig = tituloAsig(x.nombreVig); };   // siempre (no solo en mayúscula sostenida), con siglas y conectores (autora, 09/12/2026)
     lineas.forEach(enTitulo); faltantes.forEach(enTitulo); sinUsar.forEach(enTitulo);
     var avisosNombre = lineas.filter(function (l) { return l.nombreTruncado; }).length;   // con puntos suspensivos: el jefe debe completarlos
     lineas.forEach(function (l) { if (!l.absorbida && repKeys.indexOf(normCode(l.cod) + '|' + normTexto(l.nombre)) >= 0) l.repSin = true; });   // repetida sin la garantía del Jefe: pendiente de la fila
@@ -1244,12 +1266,12 @@
       cruzadas: aprobadas, totalFilas: filasPensum, totalOficial: lineas.filter(function (l) { return !l.absorbida && (l.kind === 'mat' || l.kind === 'slot'); }).length + bloques.reduce(function (a, b) { return a + (b.ranurasExcel || 0); }, 0), faltantes: faltantes, avisosNombre: avisosNombre,
       completo: !homBaja.length && !repInv.length && !pendTipoL.length && !pendUniL.length && faltantes.length === 0 && avisosNombre === 0 && filasPensum > 0 && registros.length > 0,
       registros: registros, sma: sma, notasAuto: notasAuto,
-      homol: { distintoDec: hom.filter(function (l) { return l.nombre && l.nombreVig && !nombresParecidos(l.nombre, l.nombreVig); }).map(function (l) { return (l.nombreVig || l.cod) + ' (cursó «' + String(l.nombre).replace(/\.{3}$/, '') + '»)'; }), menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), hom: hom.map(nm), externas: homExt.map(nm), suf: suf.map(nm), desde: [], dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
+      homol: { distintoDec: hom.filter(function (l) { return l.nombre && l.nombreVig && !nombresParecidos(l.nombre, l.nombreVig); }).map(function (l) { return (l.nombreVig || l.cod) + ' (cursó «' + String(l.nombre).replace(/\.{3}$/, '') + '»)'; }), menos: disc.map(function (l) { return l.nombreVig || l.nombre || l.cod; }), menosDet: disc.map(function (l) { return (l.nombreVig || l.nombre || l.cod) + ' con ' + l.credVisto + (l.credVisto === 1 ? ' crédito' : ' créditos') + ' frente a ' + l.cred + (l.cred === 1 ? ' crédito que tiene' : ' créditos que tiene') + ' el plan de estudio'; }), hom: hom.map(nm), externas: homExt.map(nm), suf: suf.map(nm), desde: [], dipl: dp.map(nm), fuera: fuera.map(nm), irreg: homoIrr.map(nm), distinto: distinto.map(nm) }   // para el resumen del Decano
     };
   }
 
   return {
-    normCode: normCode, normTexto: normTexto, titulo: titulo, fmtNota: fmtNota, fmtFecha: fmtFecha,
+    normCode: normCode, normTexto: normTexto, titulo: titulo, tituloAsig: tituloAsig, fmtNota: fmtNota, fmtFecha: fmtFecha,
     promedioPonderado: promedioPonderado, parseSMA: parseSMA, unirSMA: unirSMA, periodoTerminacion: periodoTerminacion, periodoActual: periodoActual, compararPeriodo: compararPeriodo,
     verificarEstudiante: verificarEstudiante, limpiarNombre: limpiarNombre, setProgramasEnap: setProgramasEnap, origenExterno: origenExterno, nombresParecidos: nombresParecidos, nuevoEstado: nuevoEstado, registrar: registrar,
     tildar: tildar, tildarNombre: tildarNombre, agregarNotas: agregarNotas, filasCursoBasico: filasCursoBasico, MSG_CURSO_BASICO: MSG_CURSO_BASICO, editarCursado: editarCursado, aplicarEquivalencia: aplicarEquivalencia, quienTomo: quienTomo, codigoTomado: codigoTomado,
