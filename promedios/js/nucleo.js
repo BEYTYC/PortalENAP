@@ -169,7 +169,11 @@
     for (var ln = 0; ln < lineasN.length; ln++) {
       if (!/N[O0]MBRE|ALUMN|ESTUDIANT/i.test(lineasN[ln])) continue;
       var mc = /\b\d{9,10}\b[\s|:_.\-]*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{6,79})/.exec(lineasN[ln]);
-      if (mc) { var vc = limpiar(mc[1].split(/\s{2,}/)[0]).replace(/\s+[A-ZÁÉÍÓÚÑÜ]$/, '');   /* sin la inicial suelta de «Fecha» que sigue al nombre */ if (vc.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && !/ARMADA|NACIONAL|BALANCE|ACAD[ÉE]MICO|ALUMNO|ESTUDIANTE/i.test(vc)) return vc; }
+      if (mc) {
+        var vc = limpiar(mc[1].split(/\s{2,}/)[0]).replace(/\s+[A-ZÁÉÍÓÚÑÜ]$/, '');
+        /* el OCR suele partir la celda: el resto del nombre queda en la línea siguiente (autora, 09/12/2026) */
+        for (var sg = ln + 1, nsg = 0; sg < lineasN.length && nsg < 2; sg++) { var ls = lineasN[sg].trim(); if (!ls) continue; nsg++; var lc = limpiar(ls); if (/^[A-ZÁÉÍÓÚÑÜ]{3,}(?: [A-ZÁÉÍÓÚÑÜ]{2,}){0,2}$/.test(lc) && !/FECHA|PROGRAMA|C[ÓO]DIGO|BALANCE|CR[ÉE]DITOS|SEMESTRE|ARMADA|REP[ÚU]BLICA|COLOMBIA|NOMBRE|ALUMNO|PENSUM/.test(lc) && vc.split(' ').length + lc.split(' ').length <= 6) vc += ' ' + lc; else break; }
+   /* sin la inicial suelta de «Fecha» que sigue al nombre */ if (vc.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && !/ARMADA|NACIONAL|BALANCE|ACAD[ÉE]MICO|ALUMNO|ESTUDIANTE/i.test(vc)) return vc; }
     }
     for (var i = 0; i < ETIQUETAS.length; i++) {
       var v = limpiar(valorDespues(t, '(?:^|\\n|\\s)' + ETIQUETAS[i], PARAR));
