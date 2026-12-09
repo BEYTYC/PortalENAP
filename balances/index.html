@@ -775,7 +775,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function vDialogo() {
     var d = S.dialogo;
     return '<div class="modal" style="z-index:90"' + (d.fijo ? '' : ' data-act="dialogo-no"') + '><div class="box" role="alertdialog" aria-modal="true" style="width:' + (d.ancho || 'min(460px,94vw)') + '"><div class="hd" style="background:#dbe8f7;border-bottom:1px solid #bfd3ec"><b style="color:#0f3a6b">' + h(d.titulo) + '</b></div>' +
-      (d.importante ? '<div style="padding:18px 18px 6px;font-size:16px;font-weight:700;line-height:1.4;color:#0f2b4d">' + h(d.importante.pregunta) + '</div><div style="padding:6px 18px 16px;font-size:12px;line-height:1.45;color:#8a96a6">' + h(d.importante.ayuda) + '</div>' :
+      (d.importante ? (d.importante.obs && d.importante.obs.length ? '<div style="margin:14px 18px 0;padding:10px 14px;background:#eef4fb;border:1px solid #cfe0f3;border-radius:10px;font-size:12.5px;line-height:1.45;color:#16365c;max-height:34vh;overflow-y:auto"><div style="font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#2b5f9e;margin-bottom:4px">Observaciones del balance</div>' + d.importante.obs.map(function (x) { return '<div style="padding:2px 0">• ' + h(x) + '</div>'; }).join('') + '</div>' : '') + '<div style="padding:14px 18px 6px;font-size:16px;font-weight:700;line-height:1.4;color:#0f2b4d">' + h(d.importante.pregunta) + '</div><div style="padding:6px 18px 16px;font-size:12px;line-height:1.45;color:#8a96a6">' + h(d.importante.ayuda) + '</div>' :
       '<div style="padding:16px 18px;white-space:pre-line;max-height:60vh;overflow-y:auto">' + h(d.texto) + '</div>') +
       (d.campo ? '<div style="padding:0 18px 12px"><input id="dialogo-campo" inputmode="numeric" autocomplete="off" value="' + h(d.campo.valor || '') + '" placeholder="' + h(d.campo.ph || '') + '" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;letter-spacing:.5px">' + (d.campo.error ? '<div style="color:var(--bad,#b3261e);font-size:11.5px;margin-top:4px">' + h(d.campo.error) + '</div>' : '') + '</div>' : '') +
       (d.form ? '<div style="padding:0 18px 12px;display:flex;flex-direction:column;gap:10px">' + d.form.campos.map(function (c) { return '<label class="f"><span class="lbl">' + h(c.etq) + ' <b style="color:#2b5f9e">*</b></span><input class="dlg-f" data-k="' + c.k + '" autocomplete="off" value="' + h((d.form.vals || {})[c.k] || '') + '" placeholder="' + h(c.ph || '') + '" style="margin-top:4px;width:100%"></label>'; }).join('') + '<div style="font-size:11px;color:var(--mute)">* Campo obligatorio</div>' + (d.form.error ? '<div class="alert bad" style="margin:0">' + h(d.form.error) + '</div>' : '') + '</div>' : '') +
@@ -1251,8 +1251,13 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var e = S.est, ver = false;
     try { ver = !!e.revisarPlan && !bloqueado(); } catch (x) {}
     if (ver && S.vistoReforma !== e) {   // al guardar, el Jefe de Programa confirma que validó las asignaturas (autora, 06/12/2026)
-      var pv = pregunta('Nota importante', '', 'Sí, validar y guardar', 'Cancelar', true); S.dialogo.importante = { pregunta: '¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?', ayuda: 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.' }; render();
-      pv.then(function (si) { if (si) { S.vistoReforma = e; guardarVolver(); } });
+      /* Un solo cuadro (autora, 09/12/2026): valida el plan de estudios y aprueba las observaciones; antes eran dos cuadros seguidos */
+      var obsV = obsTexto(S.est, S.res).split('\n').filter(Boolean).filter(function (x) { return !/ validad[oa]s? por el Jefe de Programa\.?$/i.test(x); });
+      var pv = pregunta('Nota importante', '', 'Sí, validar y guardar', 'Cancelar', true);
+      S.dialogo.importante = { pregunta: obsV.length ? '¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas y estas observaciones?' : '¿Valida que revisó y aprobó este plan de estudios con todas sus asignaturas?', ayuda: 'Esta aplicación es una ayuda para generar el balance. Cualquier inconsistencia en la malla académica debe informarse a Estadística.', obs: obsV };
+      if (obsV.length) S.dialogo.ancho = 'min(620px,94vw)';
+      render();
+      pv.then(function (si) { if (si) { S.vistoReforma = e; if (obsV.length) S.vistoObs = { est: e, t: obsV.join('\n') }; guardarVolver(); } });
       return;
     }
     var falta = bloqueado() ? [] : bloqueos(S.est, S.res);   // balance vencido: sin las dos confirmaciones avisa y no guarda; si solo faltan materias, sí guarda (autora, 03/12/2026)
@@ -1260,6 +1265,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var obs = obsTexto(S.est, S.res).split('\n').filter(Boolean);   // las mismas que salen en el PDF, con la validación del Jefe al final
     var distintas = obs.filter(function (x) { return !/ validad[oa]s? por el Jefe de Programa\.?$/i.test(x); });   // la frase habitual no necesita confirmación: el cuadro solo sale si hay observaciones distintas (autora, 05/12/2026)
     if (obs.length && !distintas.length && S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); }
+    if (distintas.length && S.vistoObs && S.vistoObs.est === S.est && S.vistoObs.t === distintas.join('\n')) {   // ya las aprobó en el cuadro único de arriba: no se pregunta de nuevo
+      if (S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); }
+      S.vistoObs = null; guardarConfirmado(); return;
+    }
     if (distintas.length) {   // antes de guardar, el Jefe de Programa ve las observaciones y confirma (autora, 05/12/2026)
       pregunta('Observaciones del balance', obs.map(function (x) { return '• ' + x; }).join('\n\n') + '\n\n¿Aprueba estas observaciones?', 'Sí, aprobar observaciones', 'Cancelar', true).then(function (si) { if (si) { if (S.est.obsReq) { S.est.obsAprob = obsTexto(S.est, S.res); M.registrar(S.est, quien(), 'aprobó las observaciones'); recalcular(); } guardarConfirmado(); } });
       if (S.dialogo) { S.dialogo.ancho = 'min(640px,94vw)'; render(); }
@@ -2193,7 +2202,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       (!bloqueado() ? '<button class="btn" data-act="sma-abrir" style="width:100%;margin-top:8px" title="Pegue de nuevo la historia académica del SMA: se suman las notas que faltan">Añadir notas del SMA</button>' : '') +
       (S.msg && S.msg.x === 'Balance guardado.' ? '<div class="alert ok" style="margin-top:8px;text-align:center">✓ Balance guardado. Puede seguir editando.</div>' : '');
 
-    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="atras" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
+    return '<div class="rev"><div class="card tablewrap"><div class="tbar"><button class="btn sm" data-act="guardar-volver" style="padding:5px 12px;font-size:12px">← Atrás</button>' + estHtml().replace('margin-left:12px', 'margin-left:4px;flex-wrap:nowrap;font-size:13px') + '' +
       '<div class="seg"><button data-filtro="todas" aria-pressed="' + (S.filtro === 'todas') + '">Todas</button><button data-filtro="pendientes" aria-pressed="' + (S.filtro === 'pendientes') + '">Pendientes (' + pendientes + ')</button></div></div>' +
                         '<div class="scroll"><table class="revtab"><colgroup><col style="width:90px"><col><col style="width:90px"><col><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:9.5%"><col style="width:' + accMax + 'px"></colgroup><thead><tr><th>Cód. vigente</th><th>' + h(tituloPensumTabla()) + '</th><th>Cód. cursado</th><th>Pénsum cursado</th><th>Créd.</th><th>Nota</th><th>Hab.</th><th class="est">Estado</th><th></th></tr></thead><tbody>' + filas + '</tbody></table>' +
       (S.filtro === 'pendientes' && !filas.replace(/<tr class="area">.*?<\/tr>/g, '') ? '<div class="vacío">No hay pendientes.</div>' : '') + piesOpt + '</div></div>' +
