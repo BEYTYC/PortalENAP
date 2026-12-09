@@ -41,7 +41,7 @@
     { id: 'ing-naval', nombre: 'Ingeniería Naval', sigla: 'CCPIN', nivel: 'pregrado', facultad: '', alias: [] },
     { id: 'oceanografia-fisica', nombre: 'Oceanografía Física', sigla: 'CCPOF', nivel: 'pregrado', facultad: '', alias: [] },
     { id: 'esp-logistica', nombre: 'Especialización en Logística', sigla: 'ESP LOGÍSTICA', nivel: 'posgrado', facultad: '', alias: ['Especialización en Gestión Logística', 'Especialización en Gestión Logistica'] },
-    { id: 'esp-politica', nombre: 'Especialización en Política y Estrategia Marítima', sigla: 'ESP POLÍTICA', nivel: 'posgrado', facultad: '', alias: ['Especialización en Política y Estrategia Maritima'] },
+    { id: 'esp-politica', nombre: 'Especialización en Política y Estrategia Marítima', sigla: 'ESP POLÍTICA', nivel: 'posgrado', facultad: 'Ciencias Navales', alias: ['Especialización en Política y Estrategia Maritima'] },
     { id: 'mae-logistica', nombre: 'Maestría en Gestión Logística', sigla: 'MSC LOGÍSTICA', nivel: 'posgrado', facultad: '', alias: ['Maestría en Logística'] },
     { id: 'mae-ing-naval', nombre: 'Maestría en Ingeniería Naval', sigla: 'MSC INGENIERÍA NAVAL', nivel: 'posgrado', facultad: '', alias: [] },
     { id: 'mae-oceanografia', nombre: 'Maestría en Oceanografía', sigla: 'MSC OCEANOGRAFÍA', nivel: 'posgrado', facultad: 'Oceanografía Física', alias: [] },
@@ -164,9 +164,16 @@
     var PARAR = 'Fecha\\s+(?:de\\s+)?elaboraci[oó]n|Fecha\\b|PROGRAMA\\b|Periodo\\b|C[ÉE]DULA\\b|Documento\\b|Identificaci[oó]n\\b';
     var ETIQUETAS = ['N[O0]MBRES?\\s*(?:Y|/|E)\\s*APELL?IDOS', 'APELL?IDOS\\s*(?:Y|/|E)\\s*N[O0]MBRES?', 'N[O0]MBRE\\s+(?:DEL|DE\\s+LA)\\s+(?:ESTUDIANTE|ALUMNO|CADETE)', '(?:ESTUDIANTE|ALUMNO|CADETE)', 'N[O0]MBRES?'];
     function limpiar(v) { return String(v || '').replace(/[|_—–:;,.()\[\]{}0-9]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+    /* Balance del SMA: el nombre va justo después del código del estudiante (9 o 10 cifras), en la línea de «Nombre del Alumno» (autora, 09/12/2026) */
+    var lineasN = String(t).split(/\r?\n/);
+    for (var ln = 0; ln < lineasN.length; ln++) {
+      if (!/N[O0]MBRE|ALUMN|ESTUDIANT/i.test(lineasN[ln])) continue;
+      var mc = /\b\d{9,10}\b[\s|:_.\-]*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{6,79})/.exec(lineasN[ln]);
+      if (mc) { var vc = limpiar(mc[1].split(/\s{2,}/)[0]).replace(/\s+[A-ZÁÉÍÓÚÑÜ]$/, '');   /* sin la inicial suelta de «Fecha» que sigue al nombre */ if (vc.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && !/ARMADA|NACIONAL|BALANCE|ACAD[ÉE]MICO|ALUMNO|ESTUDIANTE/i.test(vc)) return vc; }
+    }
     for (var i = 0; i < ETIQUETAS.length; i++) {
       var v = limpiar(valorDespues(t, '(?:^|\\n|\\s)' + ETIQUETAS[i], PARAR));
-      if (v.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && v.length >= 5 && v.length <= 80 && !/ARMADA|NACIONAL|REP[ÚU]BLICA|COLOMBIA|BALANCE|ACAD[ÉE]MICO/i.test(v)) return v;   /* no tomar el membrete del formato como nombre */
+      if (v.split(' ').filter(function (w) { return w.length > 1; }).length >= 2 && v.length >= 5 && v.length <= 80 && !/ARMADA|NACIONAL|REP[ÚU]BLICA|COLOMBIA|BALANCE|ACAD[ÉE]MICO/i.test(v) && !/^(DEL|DE LA)\b|\b(ALUMNO|ESTUDIANTE|CADETE)\b/i.test(v)) return v;   /* no tomar el membrete del formato como nombre */
     }
     /* Respaldo: la línea de texto en mayúscula justo antes de "PROGRAMA ACADÉMICO" */
     var L = String(t).split(/\r?\n/), j = L.findIndex(function (l) { return /PROGRAMA\s+ACAD/i.test(l); });
@@ -180,7 +187,9 @@
     r.nombreCompleto = nombreDelBalance(t);
     var lp0 = /PROGRAMA\s+ACAD[ÉE]MICO[^\n]*?(\d{4})\s*[-\/]\s*(\d{1,2})\s*[-\/]\s*(\d{1,2})/i.exec(t);   /* en el balance del SMA la fecha de terminación comparte renglón con el programa */
     r.programaTexto = valorDespues(t, 'PROGRAMA\\s+ACAD[ÉE]MICO', 'Periodo\\s+de\\s+terminaci[oó]n|Fecha\\s+de\\s+Terminaci[oó]n').replace(/^\d{1,4}\s+(?=[A-ZÁÉÍÓÚÑ])/, '').replace(/\s+(?:[a-záéíóúñ|\[\]]{1,4}\s+)*[\[|]?\d{4}\s*[-\/].*$/, '').trim();   // el balance del SMA antepone el código del programa (p. ej. «111 ESPECIALIZACIÓN…»)
+    if (!r.programaTexto && /POL[IÍ]TICA\s+Y\s+ESTRATEGIA/i.test(t)) r.programaTexto = 'Especialización en Política y Estrategia Marítima';   /* aunque la etiqueta «Programa Académico» salga deformada */
     var f = /Fecha\s+(?:de\s+)?elaboraci[oó]n\s*:?\s*(\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{4})/i.exec(t); r.fechaElaboracion = f ? parseFecha(f[1]) : null;
+    if (!r.fechaElaboracion) { var lnc = String(t).split(/\r?\n/).filter(function (l) { return /\b\d{9,10}\b/.test(l) && /N[O0]MBRE|ALUMN|ELABORA/i.test(l); })[0], fl = lnc && /(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(20\d\d)/.exec(lnc); if (fl) r.fechaElaboracion = parseFecha(fl[1] + '/' + fl[2] + '/' + fl[3]); }   /* la fecha de elaboración va en la misma fila que el código y el nombre (autora, 09/12/2026) */
     if (!r.fechaElaboracion) { var fe2 = /Fecha\s+de\s+Terminaci[oó]n(?:\s+de\s+Estudios?)?\s*:?\s*(\d{4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})/i.exec(t); if (fe2) r.fechaElaboracion = parseFecha(fe2[3] + '/' + fe2[2] + '/' + fe2[1]); }   /* si no se alcanza a leer, vale la fecha de terminación del balance del SMA (autora, 08/12/2026: con una fecha identificada basta) */
     var p = /Periodo\s+de\s+terminaci[oó]n\s*:?\s*[^\d]{0,6}(\d{4}\s*[-–]\s*[12])(?!\s*\d)/i.exec(t); r.periodoTerminacion = p ? p[1].replace(/\s+/g, '').replace('–', '-') : '';
     /* Si el balance trae una fecha (dd/mm/aaaa) en vez del periodo: de agosto en adelante es periodo 2; hasta julio, periodo 1. */
