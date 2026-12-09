@@ -557,7 +557,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     marcarEncargado: function (keys, encargado) { return GAS ? srvAuth('marcarEncargado', keys, !!encargado) : Promise.reject(new Error('Solo funciona dentro del Portal.')); },
     enviarADecano: function (keys, correo, nombre, encargado) { return GAS ? srvAuth('enviarADecano', keys, correo, nombre, !!encargado) : Promise.reject(new Error('El envío al Decano solo funciona dentro del Portal.')); },
     miFirma: function () { if (GAS) return srvAuth('miFirma'); try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.firma'))); } catch (e) { return Promise.resolve(null); } },
-    guardarFirma: function (uri, w, h, pos, grado) { if (GAS) return srvAuth('guardarFirma', uri, w, h, pos, grado); var v = { uri: uri, w: w, h: h, pos: pos, grado: grado }; try { localStorage.setItem('balance.firma', JSON.stringify(v)); } catch (e) {} return Promise.resolve(v); },
+    guardarFirma: function (uri, w, h, pos, grado) { if (GAS) return srvAuth('guardarFirma', uri, w, h, pos, grado); var ant = {}; try { ant = JSON.parse(localStorage.getItem('balance.firma') || '{}'); } catch (e) {} var v = { uri: uri, w: w, h: h, pos: pos, posDec: ant.posDec, grado: grado }; if (pos && pos.rol === 'decano') { v.pos = ant.pos; v.posDec = pos; } try { localStorage.setItem('balance.firma', JSON.stringify(v)); } catch (e) {} return Promise.resolve(v); },
     borrarFirma: function () { if (GAS) return srvAuth('borrarFirma'); try { localStorage.removeItem('balance.firma'); } catch (e) {} return Promise.resolve(true); },
     cedulaDe: function (key) { return srvAuth('cedulaDe', key).then(function (t) { return JSON.parse(t); }); },
     guardarCedula: function (key, v) { return srvAuth('guardarCedula', key, JSON.stringify(v)); },
@@ -1444,7 +1444,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function decanoEncargadoFijo() { return false; }   /* el Decano lleva «(E)» solo si se marcó la casilla de encargado; sale al final de la facultad y el nombre es el que se escribió (autora, 08/12/2026) */
   function pdfDe(est, prog, res, fs, vista, extra) {
     var f = est.firmas.jefe, firmado = !!(f && fs.jefe), d = datosJefeBalance(est), usar = firmado ? f : d, ij = firmado ? firmaDe(est, 'jefe') : null;
-    var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista ? S.firma : null);
+    var fd = est.firmas.decano, decFirmado = !!(fd && fs.decano), idc = decFirmado ? firmaDe(est, 'decano') : (extra && extra.decanoVista && S.firma ? Object.assign({}, S.firma, { pos: S.firma.posDec }) : null);
     function tipoImg(i) { return i && /image\/jpe?g/i.test(i.uri) ? 'JPEG' : 'PNG'; }
     var firmas = {
       jefe: { img: ij ? ij.uri : null, w: ij && ij.w, h: ij && ij.h, tipo: tipoImg(ij), pos: posFirmaPdf(ij, ajusteFirma(est, 'jefe')), fecha: firmado ? f.fecha : '',
@@ -2720,9 +2720,9 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 
   /* ───── Mi firma: cada persona carga la imagen de su firma y la ubica sobre la línea ───── */
   var ED = { W: 220, Y0: 28, H: 96 };           // región del PDF que se muestra (puntos): ancho, y inicial y alto
-  function abrirFirmaEd(paraFirmar) {   // paraFirmar = cantidad de balances: el mismo editor sirve de vista previa antes de «Firmar y Enviar al Decano» (autora, 08/12/2026)
-    var f = S.firma;
-    S.firmaEd = { uri: f ? f.uri : null, w: f ? f.w : 0, h: f ? f.h : 0, pos: f && f.pos ? { dx: f.pos.dx || 0, dy: f.pos.dy || 0, k: f.pos.k || 1 } : { dx: 0, dy: 0, k: 1 }, fondo: true, orig: null, msg: null, guardando: false, grado: (f && f.grado) || '', paraFirmar: paraFirmar > 0 ? paraFirmar : 0 };
+  function abrirFirmaEd(paraFirmar, rol) {   // paraFirmar = cantidad de balances: el mismo editor sirve de vista previa antes de «Firmar y Enviar al Decano» (autora, 08/12/2026)
+    var f = S.firma, pf = f && (rol === 'decano' ? f.posDec : f.pos);
+    S.firmaEd = { rol: rol || 'jefe', uri: f ? f.uri : null, w: f ? f.w : 0, h: f ? f.h : 0, pos: pf ? { dx: pf.dx || 0, dy: pf.dy || 0, k: pf.k || 1 } : { dx: 0, dy: 0, k: 1 }, fondo: true, orig: null, msg: null, guardando: false, grado: (f && f.grado) || '', paraFirmar: paraFirmar > 0 ? paraFirmar : 0 };
     render();
   }
   function escalaEd() { return Math.max(1.2, Math.min(3, (Math.min(window.innerWidth * 0.96, 760) - 44) / ED.W)); }
@@ -2829,7 +2829,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function guardarFirmaEd(luego) {
     var e = S.firmaEd; if (!e || !e.uri) return;
     e.guardando = true; e.msg = null; render();
-    Backend.guardarFirma(e.uri, e.w, e.h, { dx: +e.pos.dx.toFixed(2), dy: +e.pos.dy.toFixed(2), k: +e.pos.k.toFixed(3) }, e.grado.trim()).then(function (f) {
+    Backend.guardarFirma(e.uri, e.w, e.h, { dx: +e.pos.dx.toFixed(2), dy: +e.pos.dy.toFixed(2), k: +e.pos.k.toFixed(3), rol: e.rol }, e.grado.trim()).then(function (f) {
       aplicarFirma(f); S.firmaEd = null; if (!luego) S.msg = { t: 'ok', x: 'Su firma quedó guardada. Saldrá en los balances que firme.' }; render();
       if (luego) { luego(); return; }
       if (S.modal && S.modal.tipo === 'decano' && S.modal.cur) decanoElegir(S.modal.cur);   // la vista previa ya lleva su firma
@@ -3668,7 +3668,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     if (act === 'dec-firmar') { var nd = Object.keys(S.modal.sel || {}).filter(function (k) { return S.modal.sel[k]; }).length; confirmarFirma('Va a firmar como Decano ' + (nd === 1 ? 'el balance seleccionado' : nd + ' balances') + '. La firma no se puede deshacer. ¿Continuar?', function () { firmarComoDecano(); }); return; }
     if (act === 'dec-firmar-uno') { var cur = S.modal.cur; confirmarFirma('Va a firmar como Decano este balance. La firma no se puede deshacer. ¿Continuar?', function () { firmarComoDecano(cur); }); return; }
-    if (act === 'firma-abrir') { abrirFirmaEd(); return; }
+    if (act === 'firma-abrir') { abrirFirmaEd(0, S.modal && S.modal.tipo === 'decano' ? 'decano' : 'jefe'); return; }
     if (act === 'modo-pruebas') {
       S.pruebas = !S.pruebas; try { localStorage.setItem('balance.pruebas', S.pruebas ? '1' : '0'); if (!S.pruebas) sessionStorage.removeItem('PortalENAP_pruebas'); } catch (e) {}
       S.est = null; S.prog = null; S.res = null; S.guardados = []; S.pendDec = []; S.sel = {}; S.firmasBal = {}; S.vista = 'inicio'; S.cargando = true; render();

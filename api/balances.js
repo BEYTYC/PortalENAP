@@ -731,7 +731,7 @@ A.firmarDecano = async (s, keys, opts) => {
       if (!obj || !obj.firmas || !obj.firmas.jefe) continue;
       const f = ahora();
       const nomDec = e.dec.nombre || await conGrado(s.email, s.nombre);
-      const imgDec = datosFirma((await leerJson(archivoFirma(s.email))).valor);   /* copia de su firma: el balance firmado no cambia si luego la actualiza o la quita */
+      const imgDec = datosFirma((await leerJson(archivoFirma(s.email))).valor, 'decano');   /* copia de su firma: el balance firmado no cambia si luego la actualiza o la quita */
       obj.firmas.decano = { nombre: nomDec, cargo: e.dec.encargado ? 'Decano de Facultad (E)' : 'Decano de Facultad', encargado: !!e.dec.encargado, correo: s.email, fecha: f, huella: obj.firmas.jefe.huella, img: imgDec };
       if (Array.isArray(obj.bitacora)) obj.bitacora.push({ t: f, quien: s.email, accion: 'firmó como Decano', detalle: '' });
       await escribirJson(archivoBalanceDe(k, e), obj);
@@ -771,7 +771,8 @@ const limpiarPos = (p) => {
   return { dx: n(p.dx, -140, 140, 0), dy: n(p.dy, -90, 60, 0), k: n(p.k, 0.2, 3, 1) };
 };
 const limpiarGrado = (g) => String(g || '').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ.\/ ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 12);
-const datosFirma = (v) => (v && v.uri ? { uri: v.uri, w: v.w, h: v.h, pos: limpiarPos(v.pos), grado: limpiarGrado(v.grado) } : null);
+/* Cada firma tiene su propia ubicación por rol: `pos` para la del Jefe y `posDec` para la del Decano, así mover una no mueve la otra aunque sea la misma persona (autora, 09/12/2026). Con rol 'decano' devuelve `pos` ya con la del Decano. */
+const datosFirma = (v, rol) => (v && v.uri ? { uri: v.uri, w: v.w, h: v.h, pos: limpiarPos(rol === 'decano' ? v.posDec : v.pos), posDec: limpiarPos(v.posDec), grado: limpiarGrado(v.grado) } : null);
 /** “CN NOMBRE APELLIDO”: el grado que la persona registró en «Mi firma» va siempre antes del nombre. */
 const conGrado = async (email, nombre) => {
   const nom = String(nombre || '').replace(/\s+/g, ' ').trim().toUpperCase();
@@ -788,7 +789,9 @@ A.guardarFirma = async (s, uri, w, h, pos, grado) => {
   grado = limpiarGrado(grado);
   /* el grado es opcional: si el nombre ya trae el grado desde el ingreso, puede quedar vacío (autora, 04/12/2026) */
   await asegurarCarpeta();
-  const v = { email: s.email, uri, w, h, pos: limpiarPos(pos), grado, actualizado: ahora() };
+  const antes = (await leerJson(archivoFirma(s.email))).valor || {};
+  const v = { email: s.email, uri, w, h, pos: limpiarPos(pos), posDec: antes.posDec, grado, actualizado: ahora() };
+  if (pos && pos.rol === 'decano') { v.pos = antes.pos; v.posDec = limpiarPos(pos); }   // la ubicación se guardó desde la vista del Decano: solo cambia la del Decano
   await escribirJson(archivoFirma(s.email), v);
   return datosFirma(v);
 };
@@ -803,7 +806,7 @@ A.firmasDe = async (s, key) => {
   const jefe = (f.jefe && f.jefe.correo) || res.por, dec = (f.decano && f.decano.correo) || (res.dec && res.dec.correo);
   const out = { jefe: null, decano: null };
   if (jefe) out.jefe = datosFirma((await leerJson(archivoFirma(jefe))).valor);
-  if (dec) out.decano = datosFirma((await leerJson(archivoFirma(dec))).valor);
+  if (dec) out.decano = datosFirma((await leerJson(archivoFirma(dec))).valor, 'decano');
   return out;
 };
 
