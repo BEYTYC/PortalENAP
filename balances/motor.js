@@ -720,7 +720,7 @@
   var nombresGuardados = {};
   /* Equivalencias recordadas por programa ({ programaId: { CÓDIGO_VIGENTE: {cod, nombre} } }): lo que se cruzó a mano en un balance se aplica solo en los demás del mismo programa (autora, 05/12/2026). */
   var equivRec = {};
-  var HOM_BAJA_BLOQUEA_DESDE = '2026-12-10T05:00:00';   // 10/12/2026 00:00 (Colombia): los balances ya cargados quedan como están; desde esa fecha una homologada con menos de 7,5 vuelve a bloquear (autora, 09/12/2026)
+  var HOM_BAJA_BLOQUEA_DESDE = '2026-12-09T05:00:00';   // 09/12/2026 00:00 (Colombia): los balances ya cargados quedan como están; desde el 9 de diciembre una homologada con menos de 7,5 vuelve a bloquear (autora, 09/12/2026)
   var EQUIV_REC_HASTA = '2026-12-07T01:00:00';   // 06/12/2026, 8:00 p. m. (hora de Colombia)
   function fijarEquivalencias(o) { equivRec = o && typeof o === 'object' ? o : {}; }
   function fijarNombres(o) { nombresGuardados = o && typeof o === 'object' ? o : {}; }

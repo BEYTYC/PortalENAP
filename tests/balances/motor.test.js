@@ -643,7 +643,7 @@ test('los planes de estudios se llaman «Plan de Estudios», no «Reforma»', ()
   require('../../balances/programas.js').lista.forEach(p => assert.doesNotMatch(p.vigenteNombre || '', /reforma/i));
 });
 
-test('homologada con menos de 7,5: los balances creados antes del 10/12/2026 no se bloquean (se dice en observaciones); los nuevos sí', () => {
+test('homologada con menos de 7,5: los balances creados antes del 09/12/2026 no se bloquean (se dice en observaciones); los nuevos sí', () => {
   const XLSX = require('../../balances/vendor/xlsx.full.min.js'), L = require('../../balances/lector-excel.js'), fs = require('fs');
   const meta = require('../../balances/programas.js').lista.find(x => x.id === 'ing-naval');
   const prog = L.parsePrograma(XLSX, XLSX.read(fs.readFileSync(__dirname + '/../../balances/Balance_Ingenieria_Naval.xlsm'), { type: 'buffer' }), meta);
