@@ -2909,7 +2909,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         var gg = S.guardados.filter(function (z) { return z.key === key; })[0];
         if (gg && gg.dec && gg.dec.estado === 'firmado' && gg.ced && !gg.prom && gg.completo !== false) generarPromedios([gg]);   // el promedio se genera solo, sin preguntar
       });
-    }).catch(function (err) { finCed(); render(); aviso(err.rechazo ? 'La cédula no corresponde' : 'No se pudo cargar la cédula', err.message); });
+    }).catch(function (err) { finCed(); render(); aviso(err.rechazo ? 'La cédula no corresponde' : 'No se pudo cargar la cédula', err.message + (err.rechazo ? ' Esto suele venir del SMA. Pídale al Jefe de Programa que corrija el nombre o el número manualmente en el balance y vuelva a cargar la cédula.' : '')); });   /* autora, 09/12/2026 */
   }
   /* Verifica el documento cargado: que sea una cédula, que el número sea el del estudiante y que el nombre coincida.
      Si apellidos o nombres difieren solo un poco, se toma lo que dice la cédula. Devuelve { rechazo } o { apellidos, nombres, aviso }. */
