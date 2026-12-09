@@ -1005,6 +1005,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         if (c.dipl) {
           M.registrarDiplomadoAct(est, { periodo: '2024-1', acta: 'PRUEBA-001', nota: '8,000' }, quien());
           M.marcarDiplomadoAct(est, (M.calcular(prog, est).lineas || []).filter(function (l) { return l.estado === 'falta' && l.kind === 'mat'; }).slice(0, 1), quien());
+          aprobarObsPrueba(est, prog);
         }
         return Backend.guardar(est);
       }).then(function () { creados++; });
@@ -1025,6 +1026,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           if (c.dipl) {
             M.registrarDiplomadoAct(est, { periodo: '2024-1', acta: 'PRUEBA-001', nota: '8,000' }, quien());
             M.marcarDiplomadoAct(est, (M.calcular(prog, est).lineas || []).filter(function (l) { return l.estado === 'falta' && l.kind === 'mat'; }).slice(0, 1), quien());   // una queda por el Diplomado; la otra sigue faltando
+            aprobarObsPrueba(est, prog);
           }
           return Backend.guardar(est);
         }).then(function () { creados++; });
@@ -1034,6 +1036,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       S.msg = { t: fallos.length ? 'warn' : 'ok', x: creados + ' balances de prueba creados.' + (fallos.length ? ' ' + fallos.join(' · ') : '') }; render();
     });
   }
+  /* Balances de prueba con Diplomado: si ya quedaron completos, las observaciones salen aprobadas para que lleguen a «Listo para firmar» (autora, 09/12/2026) */
+  function aprobarObsPrueba(est, prog) { var r = M.calcular(prog, est); if (est.obsReq && r.completo) est.obsAprob = obsTexto(est, r); }
   function generarPruebas(n) {
     if (!enPruebas() && !(location.search || '').match(/local=1/)) return;
     var progs = PR.activos(), listos = 0, creados = 0, fallos = [], txt = document.getElementById('ocupado-t');
@@ -1061,6 +1065,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
           var falta = Math.max(it.req || 0, 3), puestos = 0;
           while (libres.length && puestos < falta) { var r = libres.shift(); est.optativas.push({ bloque: it.id, reg: r.key }); puestos += (r.crd || 3); }
         });
+        if (enPruebas() && i === 6) aprobarObsPrueba(est, prog);
         return evaluar(est).then(function (x) {
           if (x.ok) listos++;
           if (ei >= 2 && x.ok) {   // estados firmados: se sellan las firmas directamente (sin correo ni imagen)
@@ -2164,7 +2169,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (((!lock && (l.nombreTruncado || l.credEditable)) || (lock && l.nombreTruncado)) && !homManual) acc = btnEd + acc;   // con el nombre ya completo desaparece «Editar» (autora, 05/12/2026)   // nombre truncado por el SMA: siempre se puede completar (autora, 03/12/2026)   // las filas que cruzan directo por código no se editan (autora, 03/12/2026)
       filas += '<tr class="' + (l.estado === 'ok' ? '' : l.estado) + (esOpt ? ' optf' : '') + '">' + (esOpt ? celdaAnadir(l) : '<td class="mono" style="width:70px">' + inVig('codVig', l, lock, 'mono', 78, 'Código del pénsum vigente') + '</td><td class="nomv">' + inVig('nombreVig', l, lock, '', 0, 'Nombre del pénsum vigente') + '</td>') + '<td>' + cod + '</td><td class="nomc">' + nom + (l.nombreTruncado ? ' <span class="chip bad" title="El SMA corta los nombres y no se encontró el completo en las equivalencias">completar nombre</span>' : '') + '</td>' +
         '<td class="num">' + (esOpt ? (l.cred > 0 ? l.cred : '') : inVig('cred', l, lock, 'num', 40, 'Créditos')) + '</td><td class="num"' + (l.nota != null && (l.nota < r.minimo) ? ' style="color:#B3261E;font-weight:600"' : '') + '>' + (l.nota != null ? M.fmtNota(l.nota) : '') + '</td><td class="num"' + (l.hab != null ? ' style="color:#1F7A4D;font-weight:600"' : '') + '>' + (l.hab != null ? M.fmtNota(l.hab) : '') + '</td>' +
-        '<td class="est">' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>';
+        (acc.trim() ? '<td class="est">' + chipEstado(l) + chipOrigen(l) + '</td><td class="acc" style="text-align:right">' + acc + '</td></tr>' : '<td class="est" colspan="2">' + chipEstado(l) + chipOrigen(l) + '</td></tr>');   /* sin botones, el Estado usa también el espacio de los botones y sale completo; con botones, puntos suspensivos (autora, 09/12/2026) */
     });
     // pie de cada bloque con optativas: botón para agregar más
     var piesOpt = '';   // las líneas vacías de cada electiva ya traen su botón: el pie con «x de y créditos» se quitó
