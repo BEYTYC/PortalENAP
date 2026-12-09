@@ -3403,7 +3403,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
         // Entra según la cuenta del login: debe estar asignada a una facultad (lista de permisos del Portal). Si no, sale «Sin acceso» con «Solicitar acceso».
         { nombre: 'Generación de Balances Académicos', etiqueta: 'Generación de Balances y Promedios', status: 'ok' },
         // Certificado de promedio desde cédula + balance. Estadística; /api/promedios valida además a los usuarios autorizados en Ajustes.
-        { nombre: 'Generación de Promedios Académicos', status: 'ok', soloParaPermitidos: true, correosORoles: { correos: ['coordcc@enap.edu.co', 'coordc@enap.edu.co', 'cadoctoradocm@enap.edu.co'], roles: ['ADMIN'] }, quien: 'Este módulo es solo para las cuentas autorizadas.' },
+        { nombre: 'Generación de Promedios Académicos', status: 'ok' },
         // Seguimiento y entrega de plantillas SNIES; cada responsable ve solo las suyas (lo verifica /api/snies).
         { nombre: 'Plantillas SNIES', status: 'ok' },
         { nombre: 'Registro Cursos de Extensión', status: 'ok' },
@@ -3593,7 +3593,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
             abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances();
           }
           else if (item.status === 'ok' && item.nombre === 'Antigüedades ENAP') { abrirSubsistema('viewAntiguedades', 'Antigüedades ENAP'); cargarAntiguedades(); }
-          else if (item.status === 'ok' && item.nombre === 'Generación de Promedios Académicos') { { if (!puedePromedios()) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); } catch (er) {} window.PortalENAP.ventanaAcceso(item.nombre, 'Este módulo es solo para las cuentas autorizadas.'); closeAllNav(); } else { abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); } } }
+          else if (item.status === 'ok' && item.nombre === 'Generación de Promedios Académicos') { abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); }   /* entrada libre para toda cuenta del Portal; generar lo exige el servidor (autora, 09/12/2026) */
           else if (item.status === 'ok' && item.nombre === 'Plantillas SNIES') { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }
           else if (item.status === 'ok' && item.nombre === 'Registro de bajas') {
             if (item.correosPermitidos.indexOf(correoSesion()) === -1 && !modConcedido(item.nombre)) { try { window.PortalENAP.actividadModulo(item.nombre, 'Sin permiso'); window.PortalENAP.ventanaAcceso(item.nombre, 'Este módulo es solo para la Oficina de Estadística.'); } catch (e) { showToast('Este módulo es solo para la Oficina de Estadística.'); } }
@@ -3798,7 +3798,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     const m = window.location.pathname.match(/^\/(snies|promedios|firmar-balances|ver-balances|balances)\/?$/i);
     if (m) { try { sessionStorage.setItem('PortalENAP_destino', m[1].toLowerCase()); } catch (_) {} }
     let destino = ''; try { destino = sessionStorage.getItem('PortalENAP_destino') || ''; } catch (_) {}
-    const abrir = { snies: function () { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }, promedios: function () { if (!puedePromedios()) return; try { sessionStorage.setItem('PortalENAP_vistaPromedios', 'consulta'); } catch (_) {} abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); },
+    const abrir = { snies: function () { abrirSubsistema('viewSnies', 'Plantillas SNIES'); cargarSnies(); }, promedios: function () { try { sessionStorage.setItem('PortalENAP_vistaPromedios', 'consulta'); } catch (_) {} abrirSubsistema('viewPromedios', 'Generación de Promedios Académicos'); cargarPromedios(); },
       /* Enlace del correo al Decano: abre Generación de Balances Académicos directo en su lista de balances por firmar. */
       'balances': function () { abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); },
       'ver-balances': function () { abrirSubsistema('viewBalances', 'Generación de Balances Académicos'); cargarBalances(); },   /* enlace del correo al Jefe de Programa: «/balances» coincide con la carpeta del módulo y Vercel serviría el módulo suelto, sin el Portal */

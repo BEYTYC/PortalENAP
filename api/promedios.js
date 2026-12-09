@@ -389,19 +389,20 @@ module.exports = async function handler(req, res) {
     await ctx();
     const ajustes = await leerAjustes();
     const esEst = ESTADISTICA.includes(yo.correo);
+    let esJefe = false;
     let puede = esEst || (ajustes.usuarios || []).map((u) => String(u.correo).toLowerCase()).includes(yo.correo);
     /* Todo jefe de programa (rol JEFE_PROGRAMA activo en la lista de permisos del Portal) entra con su propio usuario del login. */
     if (!puede) {
       try {
         const t = await roles.getAppAccessToken(), sid = await roles.resolveSiteId(t), lid = await roles.resolveListId(t, sid);
-        puede = roles.rolesActivosPara(await roles.leerFilas(t, sid, lid), yo.correo).includes('JEFE_PROGRAMA');
+        esJefe = roles.rolesActivosPara(await roles.leerFilas(t, sid, lid), yo.correo).includes('JEFE_PROGRAMA'); puede = esJefe;
       } catch (e) { puede = false; }
     }
     /* Abierto a todas las cuentas institucionales con sesión válida (pedido de la autora, 2026-11-18). */
     if (!puede && (await require('./accesos-modulos.js').puedeEntrar(yo.correo))) puede = true;
     if (!puede) throw error('No tiene acceso a Generación de Promedios Académicos.', 403);
-    /* El módulo «Generación de Promedios Académicos» es solo para Estadística, administradores, quien tenga el módulo concedido y estas cuentas (autora, 08/12/2026). Balances usa esta misma API para el certificado de promedio y no manda origen «modulo». */
-    if (body.origen === 'modulo' && !esEst && !['coordcc@enap.edu.co', 'coordc@enap.edu.co', 'cadoctoradocm@enap.edu.co'].includes(yo.correo) && !(await require('./accesos-modulos.js').esAdmin(yo.correo).catch(() => false)) && !(await require('./accesos-modulos.js').tieneModulo(yo.correo, 'Generación de Promedios Académicos').catch(() => false))) throw error('Este módulo es solo para las cuentas autorizadas.', 403);
+    /* Entrar al módulo es libre para toda cuenta del Portal (autora, 09/12/2026); GENERAR promedios es solo de Estadística, administradores, quien tenga el módulo concedido, las cuentas listadas y los Jefes de Programa. Quien no cumpla debe pedir acceso. Balances usa esta misma API para el certificado de promedio y no manda origen «modulo». */
+    if (body.origen === 'modulo' && !['sesion', 'lista'].includes(body.accion) && !esEst && !esJefe && !['coordcc@enap.edu.co', 'coordc@enap.edu.co', 'cadoctoradocm@enap.edu.co'].includes(yo.correo) && !(await require('./accesos-modulos.js').esAdmin(yo.correo).catch(() => false)) && !(await require('./accesos-modulos.js').tieneModulo(yo.correo, 'Generación de Promedios Académicos').catch(() => false))) throw error('Para generar promedios debe ser Jefe de Programa. Solicite acceso a la Oficina de Estadística desde el Portal.', 403);
     const soloEst = () => { if (!esEst) throw error('Esta acción es solo de la Oficina de Estadística.', 403); };
     const a = body.accion;
 

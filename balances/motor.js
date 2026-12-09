@@ -985,6 +985,21 @@
             });
           }
         }
+        /* Materia que no es electiva ni Inglés, con el mismo código dos veces y ambas aprobadas: la otra también se muestra, marcada como repetida, porque a veces no es repetición sino un código mal asignado y el Jefe debe poder verlo y corregirlo (autora, 09/12/2026) */
+        else if (reg && !esRepetible(it)) {
+          var lR2 = porCodigo[normCode(reg.cod)] || [];
+          if (repetidaSinPerdidas(lR2)) {
+            asignadas[reg.key] = true;
+            ordenCronologico(lR2).filter(function (r) { return !asignadas[r.key]; }).forEach(function (r2, n2) {
+              asignadas[r2.key] = true;
+              var cl = {}; Object.keys(linea).forEach(function (k) { cl[k] = linea[k]; });
+              cl.id = it.id + '#r' + (n2 + 2); cl.origen = 'repetida'; cl.regKey = r2.key; cl.editado = false; cl.editadoVig = false;
+              cl.cod = r2.cod; cl.nombre = nombreCompleto(prog, r2.cod, r2.nombre); cl.nombreTruncado = truncado(cl.nombre);
+              cl.nota = r2.def; cl.hab = r2.hab > 0 ? r2.hab : null; cl.periodo = r2.periodo; cl.estado = 'ok'; cl.codVig = ''; cl.nombreVig = '';
+              lineas.push(cl);
+            });
+          }
+        }
       } else if (it.kind === 'bloque') {
         var sel = optPorBloque[it.id] || [];
         var credSel = 0, filas = [];

@@ -48,5 +48,5 @@ El sitio de SharePoint tiene una cuota de solo 1 GB, así que los archivos pesad
 Esto es aparte de la copia ordenada por año y periodo (`Promedios Académicos/<año>/<año-periodo>/…`) descrita arriba, que no cambia.
 
 ## Solo administradores (02/12/2026)
-- El módulo «Generación de Promedios Académicos» (menú) es solo para el rol ADMIN (y las cuentas de Estadística): el resto ve el candado y «Sin acceso». En el servidor, las llamadas del propio módulo (`origen: modulo`) exigen ADMIN o Estadística.
+- Entrar al módulo «Generación de Promedios Académicos» es libre para toda cuenta del Portal (autora, 09/12/2026). Generar (reservar, emitir, enviar a revisión…) lo exige el servidor en las llamadas del propio módulo (`origen: modulo`): solo Estadística, ADMIN, quien tenga el módulo concedido, las cuentas listadas y los Jefes de Programa (rol JEFE_PROGRAMA). Los demás reciben «Para generar promedios debe ser Jefe de Programa. Solicite acceso…».
 - Balances sigue usando `/api/promedios` para el certificado de promedio de los jefes de programa y no se ve afectado.

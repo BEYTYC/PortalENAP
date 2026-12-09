@@ -256,7 +256,7 @@ async function sesionDe(token) {
   const noVerificado = !!fallo && !admin && !siempre && !modulos.includes(MODULO);
   const acceso = true;   /* abierto a toda cuenta institucional @enap.edu.co (autora, 08/12/2026); cada quien ve solo los programas de su facultad o de su cuenta */
   const programas = admin ? null : (cta && cta.programas && cta.programas.length ? cta.programas : programasDeFacultad(facultad || (cta && cta.facultad) || ''));
-  const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false, noVerificado };
+  const u = { email, nombre: nombre || email, facultad, programas, roles: acceso ? ['jefe'] : [], acceso, admin, prueba: false, noVerificado, concedido: modulos.includes(MODULO) || siempre };
   if (!admin && acceso && nombre) await registrarJefe(email, nombre);
   SESIONES.set(k, { u, hasta: Date.now() + (fallo ? 5 * 1000 : 5 * 60 * 1000) });
   if (SESIONES.size > 200) for (const [kk, v] of SESIONES) if (v.hasta < Date.now()) SESIONES.delete(kk);
@@ -465,6 +465,7 @@ A.guardarBalance = async (s, key, json, resumen) => {
   await mutar('_indice.json', () => ({}), async (idx) => {
     const ant = idx[key];
     if (!puedeEditar(s, ant)) throw error(`Este balance lo generó otro usuario (${ant.por || ''}); no se puede modificar.`, 403);
+    if (!ant && !s.admin && !s.concedido && !(s.programas && s.programas.length)) throw error('Para generar balances debe ser Jefe de Programa. Solicite acceso a la Oficina de Estadística desde el Portal.', 403);   /* entrar es libre; generar, solo Jefes de Programa (autora, 09/12/2026) */
     if (!ant && !s.admin && s.programas && s.programas.length && res.programaId && s.programas.indexOf(res.programaId) < 0) throw error('Su cuenta no lleva ese programa; no puede crear balances de él.', 403);
     if (ant && ant.dec && ant.fase !== 'firmado' && ant.fase !== 'cerrado_jefe') delete ant.dec;   /* la firma del Jefe ya no era vigente: el envío o la firma del Decano que quedaron en el índice no cuentan y no impiden volver a firmar (autora, 08/12/2026) */
     res.por = ant && ant.por ? ant.por : s.email;
