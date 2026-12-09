@@ -243,7 +243,7 @@
   /* ------------------------------ Pegar desde Excel (autora, 09/12/2026) ------------------------------ */
   /* Se copian las filas de un Excel y se pegan: cada una trae lo que pide el certificado. Con encabezado, las columnas se reconocen por su nombre; sin él, van en este orden:
      Cédula · Apellidos · Nombres · Programa · Promedio · Periodo de terminación · Fecha de elaboración · Diplomado (opcional). */
-  var XL_MAX = 40;
+  var XL_MAX = 60;
   function puedePegarExcel() { return !!(YO && (YO.estadistica || String(YO.correo || '').toLowerCase() === 'coordcc@enap.edu.co')); }   /* solo Estadística y coordcc, para pruebas (autora, 09/12/2026) */
   function fechaISO(v) {
     v = String(v || '').trim(); var m;
@@ -273,12 +273,21 @@
       var pol = pr && pr.id === 'esp-politica';   /* Esp. Política: terminación y elaboración fijas si no vienen (autora, 09/12/2026) */
       var pep = /^(\d{4})\s*[-\/ ]\s*([12])$/.exec(pe.trim()), pef = pe && fechaISO(pe);
       var periodo = pep ? pep[1] + '-' + pep[2] : (pef ? pef.slice(0, 4) + '-' + (+pef.slice(5, 7) > 7 ? 2 : 1) : (pol ? '2026-2' : ''));
-      if (!periodo) errs.push('periodo de terminación');
+      if (!periodo) errs.push('periodo de terminación'); else if (periodo !== '2026-2') errs.push('periodo de terminación (desde Excel solo se genera el 2026-2)');   /* autora, 09/12/2026 */
       if (!fe) { if (pol) fe = '2026-12-04'; else errs.push('fecha de elaboración'); }
       var d = { cedula: ced, apellidos: ap, nombres: no, lugar: '', programaId: pr ? pr.id : '', programa: pr ? pr.nombre : '', sigla: pr ? pr.sigla : '', nivel: pr ? pr.nivel : 'pregrado', facultad: pr ? pr.facultad : '', promedio: pm, periodoTerminacion: periodo, diplomado: /^\d{4}-[12]$/.test(di) ? di : '', fechaBalance: fe, estadoVigencia: 'vigente' };
       var vencido = '';
-      if (!errs.length) { var vg = N.vigencia({ nivel: d.nivel, terminacion: periodo, diplomado: d.diplomado, hoy: new Date() }); if (vg.estado === 'vencido') vencido = 'Balance desactualizado (venció en ' + vg.limite + ')'; else d.estadoVigencia = vg.estado === 'actualizado' ? 'actualizado' : 'vigente'; }
+      if (!errs.length) { var vg = N.vigencia({ nivel: d.nivel, terminacion: periodo, diplomado: d.diplomado, hoy: new Date() }); d.estadoVigencia = vg.estado === 'actualizado' ? 'actualizado' : 'vigente'; }   /* desde Excel no se valida la vigencia: se genera igual (autora, 09/12/2026) */
       return { n: n + 1, d: d, err: errs.length ? 'Falta o no es válido: ' + errs.join(', ') + '.' : vencido };
+    });
+  }
+  /* Cada archivo cargado se asocia a su fila por la cédula o por el nombre que lleve en el nombre del archivo; no se lee ni se valida nada. */
+  function archivosDe(d, archivos) {
+    var ced = String(d.cedula || '').replace(/\D/g, ''), toks = N.norm(d.apellidos + ' ' + d.nombres).split(' ').filter(function (t) { return t.length >= 3; });
+    return archivos.filter(function (f) {
+      var nom = f.name.replace(/\.[^.]+$/, ''), dig = nom.replace(/\D/g, '');
+      if (ced.length >= 6 && dig.indexOf(ced) >= 0) return true;
+      var nn = ' ' + N.norm(nom) + ' '; return toks.filter(function (t) { return nn.indexOf(' ' + t + ' ') >= 0; }).length >= Math.min(3, toks.length);
     });
   }
   function pegarExcel() {
@@ -288,21 +297,24 @@
     var fondo = document.createElement('div'); fondo.className = 'modal-f';
     fondo.innerHTML = '<div class="modal" role="dialog" aria-modal="true" style="max-width:860px;width:100%;max-height:92vh;overflow:auto"><div class="gold">Pegar desde Excel</div><h2 style="margin:4px 0 6px;font-size:17px">Un estudiante por fila</h2>' +
       '<div style="font-size:12.5px;color:#566370">Copie en Excel las filas (con o sin encabezado) y péguelas aquí. Columnas, en este orden: <b>Cédula · Apellidos · Nombres · Programa · Promedio · Periodo de terminación · Fecha de elaboración</b> y, si lo tiene, <b>Diplomado</b>. En la Especialización en Política y Estrategia Marítima, el periodo (2026-2) y la fecha (04/12/2026) se completan solos si no vienen.</div>' +
-      '<textarea id="xlTxt" class="inp" rows="6" placeholder="Pegue aquí (Ctrl+V)" style="margin-top:10px;width:100%;font-family:inherit;box-sizing:border-box"></textarea><div id="xlPrev" style="margin-top:10px;overflow:auto;max-height:300px"></div>' +
+      '<textarea id="xlTxt" class="inp" rows="6" placeholder="Pegue aquí (Ctrl+V)" style="margin-top:10px;width:100%;font-family:inherit;box-sizing:border-box"></textarea>' +
+      '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:#566370"><label style="flex:1;min-width:240px"><b>Todas las cédulas</b> (opcional)<input type="file" id="xlCed" multiple accept=".pdf,image/*" style="display:block;margin-top:4px;width:100%"></label><label style="flex:1;min-width:240px"><b>Todos los balances</b> (opcional)<input type="file" id="xlBal" multiple accept=".pdf,image/*" style="display:block;margin-top:4px;width:100%"></label></div><div style="font-size:11.5px;color:#566370;margin-top:4px">Cada archivo se asocia a su fila por la cédula o el nombre que lleve en el nombre del archivo y se guarda junto al certificado. No se lee ni se valida: los datos salen del Excel.</div><div id="xlPrev" style="margin-top:10px;overflow:auto;max-height:300px"></div>' +
       '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px"><button type="button" class="btn sec" id="xlNo">Cancelar</button><button type="button" class="btn" id="xlOk" disabled>Generar certificados</button></div></div>';
     document.body.appendChild(fondo);
-    var cerrar = function () { document.removeEventListener('keydown', tecla); fondo.remove(); }, tecla = function (e) { if (e.key === 'Escape') cerrar(); }, filas = [];
+    var cerrar = function () { document.removeEventListener('keydown', tecla); fondo.remove(); }, tecla = function (e) { if (e.key === 'Escape') cerrar(); }, filas = [], aCed = [], aBal = [];
     document.addEventListener('keydown', tecla);
     fondo.querySelector('#xlNo').onclick = cerrar; fondo.querySelector('#xlTxt').focus();
     function pintar() {
       filas = analizarExcel(fondo.querySelector('#xlTxt').value);
       var ok = filas.filter(function (f) { return !f.err; }), prev = fondo.querySelector('#xlPrev');
       prev.innerHTML = !filas.length ? '' : '<div style="font-size:12.5px;margin-bottom:6px"><b>' + ok.length + '</b> ' + (ok.length === 1 ? 'listo' : 'listos') + ' para generar' + (filas.length - ok.length ? ' · <span style="color:#b42318">' + (filas.length - ok.length) + ' con novedades (no se generan)</span>' : '') + (ok.length > XL_MAX ? ' · <span style="color:#8a6d0b">máximo ' + XL_MAX + ' por vez: se generan los primeros ' + XL_MAX + '</span>' : '') + '</div>' +
-        '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="text-align:left;color:#566370"><th>#</th><th>Cédula</th><th>Estudiante</th><th>Programa</th><th>Promedio</th><th>Terminación</th><th>Elaboración</th><th>Estado</th></tr>' +
-        filas.map(function (f) { var d = f.d; return '<tr style="border-top:1px solid #e3eaf1"><td>' + f.n + '</td><td>' + esc(N.cedulaPuntos(d.cedula)) + '</td><td>' + esc((d.apellidos + ' ' + d.nombres).trim()) + '</td><td>' + esc(d.sigla || '—') + '</td><td>' + (isFinite(d.promedio) ? d.promedio.toFixed(3) : '—') + '</td><td>' + esc(d.periodoTerminacion || '—') + '</td><td>' + esc(deISO(d.fechaBalance) && d.fechaBalance ? d.fechaBalance.split('-').reverse().join('/') : '—') + '</td><td style="color:' + (f.err ? '#b42318' : '#0f7a4d') + '">' + esc(f.err || 'Listo') + '</td></tr>'; }).join('') + '</table>';
+        '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="text-align:left;color:#566370"><th>#</th><th>Cédula</th><th>Estudiante</th><th>Programa</th><th>Promedio</th><th>Terminación</th><th>Elaboración</th><th>Cédula / Balance</th><th>Estado</th></tr>' +
+        filas.map(function (f) { var d = f.d; return '<tr style="border-top:1px solid #e3eaf1"><td>' + f.n + '</td><td>' + esc(N.cedulaPuntos(d.cedula)) + '</td><td>' + esc((d.apellidos + ' ' + d.nombres).trim()) + '</td><td>' + esc(d.sigla || '—') + '</td><td>' + (isFinite(d.promedio) ? d.promedio.toFixed(3) : '—') + '</td><td>' + esc(d.periodoTerminacion || '—') + '</td><td>' + esc(deISO(d.fechaBalance) && d.fechaBalance ? d.fechaBalance.split('-').reverse().join('/') : '—') + '</td><td>' + (archivosDe(d, aCed).length ? '✓' : '—') + ' / ' + (archivosDe(d, aBal).length ? '✓' : '—') + '</td><td style="color:' + (f.err ? '#b42318' : '#0f7a4d') + '">' + esc(f.err || 'Listo') + '</td></tr>'; }).join('') + '</table>';
       fondo.querySelector('#xlOk').disabled = !ok.length;
     }
     fondo.querySelector('#xlTxt').addEventListener('input', pintar);
+    fondo.querySelector('#xlCed').onchange = function () { aCed = Array.prototype.slice.call(this.files || []); pintar(); };
+    fondo.querySelector('#xlBal').onchange = function () { aBal = Array.prototype.slice.call(this.files || []); pintar(); };
     fondo.querySelector('#xlOk').onclick = function () {
       var ok = filas.filter(function (f) { return !f.err; }).slice(0, XL_MAX); if (!ok.length) return; cerrar();
       prepararSonido(); if (YO.estadistica && CORREO && CORREOS.indexOf(CORREO) < 0) CORREOS.unshift(CORREO);
@@ -314,7 +326,12 @@
         p = p.then(function () {
           return api('reservar', { datos: f.d, loteId: LOTE, correo: correo, revision: false }).then(function (res) {
             r.codigo = res.codigo;
-            return pdfDe(f.d, res.codigo).then(function (pdf) { return api('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true }); }).then(function () { r.estado = 'emitido'; r.nota = ''; }).catch(function (e) { api('liberar', { codigo: res.codigo }).catch(function () {}); throw e; });
+            return pdfDe(f.d, res.codigo).then(function (pdf) { return api('emitir', { codigo: res.codigo, pdf: pdf, pantalla: true }); }).then(function () {
+              var fc = archivosDe(f.d, aCed), fb = archivosDe(f.d, aBal);
+              if (!fc.length && !fb.length) return;
+              var vacio = { imagenes: [] };   /* se guardan tal cual, sin leer ni validar */
+              return (fc.length ? original([fc[0]], []).then(function (c) { return c ? api('guardar-original', { codigo: res.codigo, tipo: 'cedula', ext: c.ext, archivo: c.b64 }) : null; }) : Promise.resolve()).then(function () { return fb.length ? original([fb[0]], []).then(function (b) { return b ? api('guardar-original', { codigo: res.codigo, tipo: 'balance', ext: b.ext, archivo: b.b64 }) : null; }) : null; }).catch(function () {});
+            }).then(function () { r.estado = 'emitido'; r.nota = ''; }).catch(function (e) { api('liberar', { codigo: res.codigo }).catch(function () {}); throw e; });
           }).catch(function (e) {
             if (e.http === 409 && e.datos && e.datos.duplicado) { r.estado = 'error'; r.chip = 'Ya existe un promedio'; r.nota = 'Esta cédula ya tiene certificado en este programa. Solicite la corrección a Estadística.'; return; }
             throw e;
