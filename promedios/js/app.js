@@ -119,7 +119,7 @@
 
   /* ------------------------------ Análisis de un estudiante ------------------------------ */
   function listaProgramas() {
-    return AJ.programas.map(function (p) { var base = N.PROGRAMAS.filter(function (b) { return b.id === p.id; })[0]; return Object.assign({ alias: base ? base.alias : [] }, p); });
+    return AJ.programas.map(function (p) { var base = N.PROGRAMAS.filter(function (b) { return b.id === p.id; })[0]; var o = Object.assign({ alias: base ? base.alias : [] }, p); if (!o.facultad && base && base.facultad) o.facultad = base.facultad; return o; });   /* si Ajustes la tiene vacía, vale la de fábrica (Esp. Política: Ciencias Navales, autora 09/12/2026) */
   }
   var aISO = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var deISO = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(); };
