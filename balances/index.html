@@ -2622,7 +2622,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       var g = pend[i++];
       return cargarEstado(g.key).then(function (est) { return evaluar(est); }).then(function (x) {
         var h = (x.res && x.res.homol) || { menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [] }, extra = String(x.est.observaciones || '').replace(/\s+/g, ' ').trim();
-        c[g.key] = { inc: x.ok ? '' : razonIncompleto(x.est, x), nombre: nomListaTxt(g), menos: h.menos, desde: [], fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distintoDec || [], dipl: h.dipl || [], hom: h.hom || [], externas: h.externas || [], suf: h.suf || [], extra: extra, nRev: (x.ok ? 0 : 1) + (h.menos.length ? 1 : 0) + ((h.distintoDec || []).length ? 1 : 0) + ((h.irreg || []).length ? 1 : 0) + ((h.dipl || []).length ? 1 : 0) + (extra ? 1 : 0), nObs: ((x.res && x.res.notasAuto) || []).length + (extra ? 1 : 0) };
+        c[g.key] = { inc: x.ok ? '' : razonIncompleto(x.est, x), nombre: nomListaTxt(g), menos: h.menos, menosDet: h.menosDet || [], desde: [], fuera: h.fuera || [], irreg: h.irreg || [], distinto: h.distintoDec || [], dipl: h.dipl || [], hom: h.hom || [], externas: h.externas || [], suf: h.suf || [], extra: extra, nRev: (x.ok ? 0 : 1) + (h.menos.length ? 1 : 0) + ((h.distintoDec || []).length ? 1 : 0) + ((h.irreg || []).length ? 1 : 0) + ((h.dipl || []).length ? 1 : 0) + (extra ? 1 : 0), nObs: ((x.res && x.res.notasAuto) || []).length + (extra ? 1 : 0) };
       }).catch(function () { c[g.key] = { nombre: nomListaTxt(g), menos: [], desde: [], fuera: [], irreg: [], distinto: [], dipl: [], hom: [], externas: [], suf: [], extra: '', nRev: 0, nObs: 0, error: true }; }).then(function () { if (S.modal === m) render(); return uno(); });
     }
     return Promise.all([uno(), uno(), uno()]);
@@ -2638,16 +2638,17 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (nm) lin.push((nmB === 1 ? 'Un balance tiene ' + (nm === 1 ? 'una asignatura homologada' : nm + ' asignaturas homologadas') : nmB + ' balances tienen asignaturas homologadas') + ' con un número de créditos inferior al establecido en el plan de estudios.');   /* se cuentan balances, no asignaturas (autora, 08/12/2026) */
     if (ni) lin.push('Los balances contienen ' + pl(ni, 'asignatura homologada', 'asignaturas homologadas') + ' desde el Curso Básico o los Cursos de Comando a un programa de pregrado o de posgrado, o desde pregrado, diplomados o cursos a un programa de posgrado.');
     if (ndp) lin.push('Los balances contienen ' + pl(ndp, 'asignatura validada', 'asignaturas validadas') + ' con el Diplomado de Actualización, por no haber sido cursadas por el estudiante.');
+    if (l.length === 1) { lin = []; filas = []; }   /* un solo balance: sin resumen general ni lista por balance (autora, 09/12/2026) */
     var det = '', cur = S.modal && S.modal.tipo === 'decano' ? S.modal.cur : '', oc = cur && c[cur];
     if (oc && oc.nRev > 0) {
       var dl = [];
       if (oc.inc) dl.push('Este balance está incompleto (' + oc.inc + ') y no debe firmarse: devuélvalo al Jefe de Programa para que lo cuadre.');
-      if (oc.menos.length) dl.push('Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
+      if (oc.menos.length) dl.push(l.length === 1 && (oc.menosDet || []).length === oc.menos.length ? (oc.menos.length === 1 ? 'Se homologó 1 asignatura' : 'Se homologaron ' + oc.menos.length + ' asignaturas') + ' con un número de créditos inferior al establecido en el Plan de Estudios (' + oc.menosDet.join('; ') + ').' : 'Homologadas con un número de créditos inferior al establecido en el plan de estudios: ' + oc.menos.join(', ') + '.');
       if ((oc.distinto || []).length) dl.push('Homologadas con una denominación que no se parece a la del plan de estudios: ' + oc.distinto.join(', ') + '.');
       if (oc.irreg.length) dl.push('Homologadas desde el Curso Básico o los Cursos de Comando a pregrado o posgrado, o desde pregrado, diplomados o cursos a posgrado: ' + oc.irreg.join(', ') + '.');
       if (oc.dipl.length) dl.push('Validadas con el Diplomado de Actualización, por no haber sido cursadas por el estudiante: ' + oc.dipl.join(', ') + '.');
       if (oc.extra) dl.push('Observación del Jefe de Programa: ' + oc.extra);
-      det = '<div class="of-sec">Este balance · ' + h(oc.nombre) + '</div><ul class="of-res">' + dl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
+      det = '<div class="of-sec">' + (l.length === 1 ? 'Este balance' : 'Este balance · ' + h(oc.nombre)) + '</div><ul class="of-res">' + dl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
     }
     if (!lin.length && !filas.length && !falta && !det) return '';
     var rev = nm || ni || ndp || ndi;   // lo que pide revisión; contar homologadas o exámenes de suficiencia no
