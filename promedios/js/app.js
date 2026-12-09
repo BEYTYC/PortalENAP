@@ -162,7 +162,8 @@
     /* Lo que no se alcanza a leer del balance (sobre todo en escaneados girados o borrosos): la persona que carga lo escribe viendo su documento, en vez de mandarlo a Estadística (autora, 08/12/2026). */
     var PEDIBLES = ['promedio', 'periodo de terminación', 'fecha de elaboración'], pedir = faltan.filter(function (x) { return PEDIBLES.indexOf(x) >= 0; });
     var faltanBal = faltan.filter(function (x) { return x !== 'cédula' && PEDIBLES.indexOf(x) < 0; });   /* sin número de cédula, solo la persona que carga lo puede completar; lo demás es del balance */
-    if (faltanBal.length) { salida.tipo = 'revision'; salida.manual = true; salida.chip = 'Estadística validará'; salida.nota = ''; salida.motivo = 'No se identificó: ' + faltan.join(', ') + '.'; return salida; }
+    /* Programa, facultad o nombre sin identificar: ya no se manda a Estadística; la persona que carga lo elige o lo escribe y descarga de una vez (autora, 09/12/2026) */
+    faltanBal.forEach(function (x) { if (x === 'programa') pedir.push('programa'); else if (/^facultad/.test(x)) pedir.push('facultad'); else if (x === 'nombre') motCed.push('No se leyó el nombre del balance; escríbalo mirando el documento.'); });
 
     /* Controles cruzados: solo si todos pasan se emite sin revisión humana */
     var ok = true;
@@ -184,9 +185,12 @@
     else if (pc.apellidos && N.norm(rep.apellidos) !== N.norm(pc.apellidos) && N.similitud(rep.apellidos, pc.apellidos) >= 0.6) { motCed.push('El nombre del balance difiere del de la cédula en los apellidos (' + N.mayus(rep.apellidos) + ' ≠ ' + N.mayus(pc.apellidos) + '). Confirme los apellidos, los nombres y el número de identificación; prevalece la cédula.'); salida.usarCedula = true; }
     else if ((pc.apellidos && N.similitud(rep.apellidos, pc.apellidos) < 0.6) || (pc.nombres && !/APELL|NOMBR|FECHA|NUMERO|CEDULA|REPUBL/i.test(pc.nombres) && N.similitud(rep.nombres, pc.nombres) < 0.4)) { motCed.push('El nombre del balance difiere del de la cédula.'); }
     /* Novedades del balance → Estadística valida. Solo novedades de la cédula → la misma persona que carga revisa, corrige y confirma. */
-    if (!ok) { salida.tipo = 'revision'; salida.motivo = motivos.concat(motCed).join(' '); salida.chip = 'En revisión de Estadística'; salida.nota = 'Estadística lo revisa antes de firmar y enviar.'; return salida; }
+    if (!ok) {   /* novedades del balance: la persona que carga revisa, corrige y descarga enseguida, sin pasar por Estadística (autora, 09/12/2026) */
+      motCed = motivos.concat(motCed);
+      if (pb.promedioImpreso != null && pb.promedioCalculado != null && !calcOk) { if (pedir.indexOf('promedio') < 0) pedir.push('promedio'); salida.promPref = pb.promedioImpreso.toFixed(3).replace('.', ','); salida.hintPromedio = pb.promedioCalculado.toFixed(3).replace('.', ','); }
+    }
     if (pedir.length) { salida.pedir = pedir; motCed.unshift('No se pudo leer del balance: ' + pedir.join(', ') + '. Escríbalo mirando el documento.'); }
-    if (motCed.length) { salida.tipo = 'confirmar'; salida.motivo = motCed.join(' '); salida.chip = 'Revise la cédula'; salida.nota = 'Verifique el número y el nombre; al confirmar, el certificado se genera de una vez.'; salida.imagenes = null; return salida; }
+    if (motCed.length) { salida.tipo = 'confirmar'; salida.motivo = motCed.join(' '); salida.chip = ok ? 'Revise la cédula' : 'Revise los datos'; salida.nota = 'Verifique y corrija lo que haga falta; al confirmar, el certificado se genera de una vez.'; salida.imagenes = null; return salida; }
     salida.tipo = 'emitir'; salida.motivo = ''; salida.chip = ''; salida.nota = '';
     return salida;
   }
@@ -298,7 +302,9 @@
       campo('cfCed', 'Número de cédula', N.cedulaPuntos(d.cedula || ''), c.a.cedHint || 'Escríbalo tal como aparece en la cédula; los puntos se ponen solos.') +
       campo('cfAp', 'Apellidos', (c.a.usarCedula && c.a.cedNombre.apellidos) ? c.a.cedNombre.apellidos : (d.apellidos || ''), dif && c.a.cedNombre.apellidos ? 'Balance: ' + c.a.balNombre + ' · Cédula: ' + c.a.cedNombre.apellidos + ' ' + c.a.cedNombre.nombres : '') +
       campo('cfNo', 'Nombres', (c.a.usarCedula && c.a.cedNombre.nombres) ? c.a.cedNombre.nombres : (d.nombres || ''), c.a.usarCedula ? 'Balance: ' + c.a.balNombre : '') +
-      ((c.a.pedir || []).indexOf('promedio') >= 0 ? campo('cfPr', 'Promedio del balance (3 decimales)', '', c.a.hintPromedio ? 'Recalculado con las materias: ' + c.a.hintPromedio + '. Escriba el que dice el balance.' : 'Escríbalo como aparece en el balance, por ejemplo 9,334.') : '') +
+      ((c.a.pedir || []).indexOf('promedio') >= 0 ? campo('cfPr', 'Promedio del balance (3 decimales)', c.a.promPref || '', c.a.hintPromedio ? 'Recalculado con las materias: ' + c.a.hintPromedio + '. Escriba el que dice el balance.' : 'Escríbalo como aparece en el balance, por ejemplo 9,334.') : '') +
+      ((c.a.pedir || []).indexOf('programa') >= 0 ? '<label style="display:block;margin-top:10px;font-size:12px;color:#566370;font-weight:600">Programa<select class="inp" id="cfPg" style="margin-top:4px"><option value="">Seleccione…</option>' + listaProgramas().map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(q.nombre) + '</option>'; }).join('') + '</select></label>' : '') +
+      ((c.a.pedir || []).indexOf('facultad') >= 0 ? campo('cfFa', 'Facultad', d.facultad || '', 'Escríbala tal como va en el certificado.') : '') +
       ((c.a.pedir || []).indexOf('periodo de terminación') >= 0 ? '<label style="display:block;margin-top:10px;font-size:12px;color:#566370;font-weight:600">Fecha de terminación de estudio<input class="inp" type="date" id="cfTe" style="margin-top:4px"></label>' : '') +
       ((c.a.pedir || []).indexOf('fecha de elaboración') >= 0 ? '<label style="display:block;margin-top:10px;font-size:12px;color:#566370;font-weight:600">Fecha de elaboración del balance<input class="inp" type="date" id="cfEl" style="margin-top:4px"></label>' : '') +
       '<div id="cfErr" style="color:#b42318;font-size:12.5px;margin-top:8px;min-height:16px"></div>' +
@@ -315,6 +321,10 @@
       var errF = function (m) { fondo.querySelector('#cfErr').textContent = m; };
       var ePr = fondo.querySelector('#cfPr'), eTe = fondo.querySelector('#cfTe'), eEl = fondo.querySelector('#cfEl');
       if (ePr) { var pv = ePr.value.trim().replace('.', ','); if (!/^\d{1,2},\d{3}$/.test(pv) || parseFloat(pv.replace(',', '.')) > 10) return errF('El promedio se escribe con 3 decimales, por ejemplo 9,334.'); d.promedio = parseFloat(pv.replace(',', '.')); }
+      var ePg = fondo.querySelector('#cfPg'), eFa = fondo.querySelector('#cfFa');
+      if (ePg) { var qp = listaProgramas().filter(function (q) { return q.id === ePg.value; })[0]; if (!qp) return errF('Elija el programa.'); d.programaId = qp.id; d.programa = qp.nombre; d.sigla = qp.sigla; d.nivel = qp.nivel; d.facultad = qp.facultad || d.facultad || ''; }
+      if (eFa) { var fv = N.mayus(eFa.value).trim(); if (fv.length < 3) return errF('Escriba la facultad.'); d.facultad = fv; }
+      if ((ePg || eFa) && !eTe && d.periodoTerminacion) { var vg2 = N.vigencia({ nivel: d.nivel, terminacion: d.periodoTerminacion, diplomado: d.diplomado, hoy: new Date() }); if (vg2.estado === 'vencido') return errF('Con ese programa el balance está desactualizado (venció en ' + vg2.limite + '). No se genera.'); d.estadoVigencia = vg2.estado === 'actualizado' ? 'actualizado' : 'vigente'; }
       if (eTe) { if (!eTe.value) return errF('Escriba la fecha de terminación de estudio.'); var te = eTe.value.split('-'); d.periodoTerminacion = te[0] + '-' + (+te[1] > 7 ? 2 : 1); var vg = N.vigencia({ nivel: d.nivel, terminacion: d.periodoTerminacion, diplomado: d.diplomado, hoy: new Date() }); if (vg.estado === 'vencido') return errF('Con esa fecha el balance está desactualizado (venció en ' + vg.limite + '). No se genera.'); d.estadoVigencia = vg.estado === 'actualizado' ? 'actualizado' : 'vigente'; }
       if (eEl) { if (!eEl.value) return errF('Escriba la fecha de elaboración del balance.'); d.fechaBalance = eEl.value; }
       cerrar(); d.cedula = ced; d.apellidos = ap; d.nombres = no; r.nombre = (ap + ' ' + no).trim(); r.apellidos = ap; r.nombres = no; r.cedula = ced;
