@@ -48,7 +48,8 @@
       if (i === 1 && /^\d+$/.test(w) && /^(DO|OD|DV|PD|DR|DRA)\d*$/i.test(String(jf.nombre || '').trim().split(/\s+/)[0])) return w;   // número suelto después del grado civil   // solo el grado va en mayúscula; un nombre sin grado (ej. Beyty) se capitaliza
       return i > 0 && /^(de|del|la|las|los|el|y|e)$/.test(m) ? m : m.charAt(0).toUpperCase() + m.slice(1);
     }).join(' ');
-    var jfTxt = 'Jefe de Programa' + (prog && prog.nombre ? ' de ' + prog.nombre : '') + (jfNom ? ' - ' + jfNom : '');
+    var jfProg = String(jf.programa || (prog && prog.nombre) || '').trim();   // trae « (E)» al final cuando el Jefe es encargado: también debe salir en las observaciones (autora, 09/12/2026)
+    var jfTxt = 'Jefe de Programa' + (jfProg ? ' de ' + jfProg : '') + (jfNom ? ' - ' + jfNom : '');
     var notasPdf = ((res && res.notasAuto) || []).map(function (t) { return String(t).replace(/validadas por el Jefe de Programa\.$/, 'validadas por el ' + jfTxt + '.'); });
     /* la frase «…revisado y validado por el Jefe de Programa de X - NOMBRE.» va SIEMPRE al final, después de lo que escribe el Jefe (autora, 06/12/2026) */
     var esVal = function (t) { return / validad[oa]s? por el Jefe de Programa/.test(t); };
