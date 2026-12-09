@@ -630,11 +630,12 @@ A.guardarDecanoFac = async (s, facultad, rol, d) => {
   await mutar('_ajustes.json', () => ({}), (o) => { o.decanos = o.decanos || {}; o.decanos[fac] = o.decanos[fac] || {}; o.decanos[fac][r] = dato; });
   return dato;
 };
-A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
+A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado, gradoDecano) => {
   correoDecano = String(correoDecano || '').trim().toLowerCase();
   if (!correoValido(correoDecano)) throw error('Escriba un correo válido para el Decano.', 400);
   if (enPruebas()) correoDecano = s.email;   /* en pruebas la administradora hace de Decano: ve el balance pendiente y lo firma con su cuenta */
   const nom = String(nombreDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
+  const gradoD = String(gradoDecano || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 12), nombreSolo = gradoD && nom.indexOf(gradoD + ' ') === 0 ? nom.slice(gradoD.length + 1) : nom;
   keys = (keys || []).slice(0, 60); keys.forEach(validarClave);
   const enviados = [], omitidos = [], enviadosKeys = [], grupos = [], nuevos = {};
   const registro = enPruebas() ? {} : await A.decanos(s);
@@ -651,16 +652,17 @@ A.enviarADecano = async (s, keys, correoDecano, nombreDecano, encargado) => {
         const fac = facultadDeProg(e.programaId), reg = registro[fac] || {};
         if (reg.titular || reg.encargado) {   /* ya hay Decano registrado: solo se envía a su correo */
           const reg1 = reg.titular && reg.titular.correo === correoDecano ? reg.titular : (reg.encargado && reg.encargado.correo === correoDecano ? reg.encargado : null);
-          if (!reg1) { omitidos.push(`${nombre} (el correo ${correoDecano} no es el del Decano registrado de la Facultad de ${fac}; solo la administradora puede cambiarlo)`); return; }
-          encE = reg1 === reg.encargado; nomE = String(((reg1.grado ? reg1.grado + ' ' : '') + reg1.nombre)).replace(/\s+/g, ' ').trim().toUpperCase();
-        } else if (fac) { nuevos[fac] = nuevos[fac] || {}; nuevos[fac][encE ? 'encargado' : 'titular'] = { grado: '', nombre: nom, correo: correoDecano }; }
+          if (!reg1 && s.admin) { nomE = nom; nuevos[fac] = nuevos[fac] || {}; nuevos[fac][encE ? 'encargado' : 'titular'] = { grado: gradoD, nombre: nombreSolo, correo: correoDecano, forzar: true }; }   /* la administradora puede registrar o cambiar al Decano o al encargado al enviar */
+          else if (!reg1) { omitidos.push(`${nombre} (el correo ${correoDecano} no es el del Decano registrado de la Facultad de ${fac}; solo la administradora puede cambiarlo)`); return; }
+          if (reg1) { encE = reg1 === reg.encargado; nomE = String(((reg1.grado ? reg1.grado + ' ' : '') + reg1.nombre)).replace(/\s+/g, ' ').trim().toUpperCase(); }
+        } else if (fac) { nuevos[fac] = nuevos[fac] || {}; nuevos[fac][encE ? 'encargado' : 'titular'] = { grado: gradoD, nombre: nombreSolo, correo: correoDecano }; }
       }
       e.dec = { estado: 'pendiente', correo: correoDecano, nombre: nomE, enviado: ahora() };
       if (encE) e.dec.encargado = true;   /* Decano encargado (E): el cargo del balance sale con «(E)» */
       enviados.push(nombre); enviadosKeys.push(k); grupos.push({ prog: NOMBRES_PROGRAMA[e.programaId] || e.programaId || 'Sin programa', nombre });
     });
   });
-  if (Object.keys(nuevos).length) await mutar('_ajustes.json', () => ({}), (o) => { o.decanos = o.decanos || {}; Object.keys(nuevos).forEach((f) => { o.decanos[f] = o.decanos[f] || {}; Object.keys(nuevos[f]).forEach((r) => { if (!o.decanos[f][r]) o.decanos[f][r] = nuevos[f][r]; }); }); });   /* la primera vez se recuerdan los datos del Decano */
+  if (Object.keys(nuevos).length) await mutar('_ajustes.json', () => ({}), (o) => { o.decanos = o.decanos || {}; Object.keys(nuevos).forEach((f) => { o.decanos[f] = o.decanos[f] || {}; Object.keys(nuevos[f]).forEach((r) => { var n = nuevos[f][r]; if (n.forzar || !o.decanos[f][r]) { o.decanos[f][r] = { grado: n.grado, nombre: n.nombre, correo: n.correo }; } }); }); });   /* la primera vez se recuerdan los datos del Decano */
   let aviso = '';
   if (enviados.length) {
     const extra = listaPorPrograma(grupos);
