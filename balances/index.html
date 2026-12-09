@@ -555,7 +555,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     pendientesDecano: function () { return GAS ? srvAuth('pendientesDecano') : Promise.resolve([]); },
     pistaDecano: function () { return GAS ? srvAuth('pistaDecano') : Promise.resolve({ real: 0, prueba: 0 }); },
     marcarEncargado: function (keys, encargado) { return GAS ? srvAuth('marcarEncargado', keys, !!encargado) : Promise.reject(new Error('Solo funciona dentro del Portal.')); },
-    enviarADecano: function (keys, correo, nombre, encargado) { return GAS ? srvAuth('enviarADecano', keys, correo, nombre, !!encargado) : Promise.reject(new Error('El envío al Decano solo funciona dentro del Portal.')); },
+    enviarADecano: function (keys, correo, nombre, encargado, grado) { return GAS ? srvAuth('enviarADecano', keys, correo, nombre, !!encargado, String(grado || '')) : Promise.reject(new Error('El envío al Decano solo funciona dentro del Portal.')); },
     miFirma: function () { if (GAS) return srvAuth('miFirma'); try { return Promise.resolve(JSON.parse(localStorage.getItem('balance.firma'))); } catch (e) { return Promise.resolve(null); } },
     guardarFirma: function (uri, w, h, pos, grado) { if (GAS) return srvAuth('guardarFirma', uri, w, h, pos, grado); var ant = {}; try { ant = JSON.parse(localStorage.getItem('balance.firma') || '{}'); } catch (e) {} var v = { uri: uri, w: w, h: h, pos: pos, posDec: ant.posDec, grado: grado }; if (pos && pos.rol === 'decano') { v.pos = ant.pos; v.posDec = pos; } try { localStorage.setItem('balance.firma', JSON.stringify(v)); } catch (e) {} return Promise.resolve(v); },
     borrarFirma: function () { if (GAS) return srvAuth('borrarFirma'); try { localStorage.removeItem('balance.firma'); } catch (e) {} return Promise.resolve(true); },
@@ -1866,7 +1866,6 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function chipLista(g) {
     if (esPorCompletar(g)) return '<span class="chip warn" title="' + h(g.motivo ? 'Incompleto: ' + g.motivo + '. ' : '') + 'Ya está firmado, pero hay que cuadrar el balance: ábralo, complételo y luego podrá descargarlo">Por completar</span>';
     if (g.dec && g.dec.estado === 'firmado' && (g.ced || g.prom)) return '<span class="chip ok" title="Firmado por el Jefe y el Decano, con la cédula cargada">Completo</span>';
-    if (g.prom && (g.fase === 'firmado' || g.fase === 'cerrado_jefe')) return '';   // con el balance otra vez en borrador, el certificado anterior no oculta su estado (autora, 08/12/2026)
     if (g.dec && g.dec.estado === 'firmado') return '<span class="chip ok" title="' + (g.ced ? 'Listo para generar el promedio' : 'Falta cargar la cédula para generar el promedio') + '">Firmado Decano</span>';
     if (g.dec && g.dec.estado === 'pendiente') return '<span class="chip warn">Enviado a Decano</span>';
     if (g.fase === 'firmado' || g.fase === 'cerrado_jefe') return '<span class="chip ok">Firmado Jefe</span>';
@@ -2488,7 +2487,11 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function regDecano(m) { var r = (S.decanosReg || {})[PR.facultadDe(m.prog) || ''] || {}; return { titular: r.titular || null, encargado: r.encargado || null }; }
   function aplicarRegDecano(m) {
     var r = regDecano(m), d = m.encargado ? r.encargado : r.titular;
-    if (d) { m.nombre = d.nombre || ''; m.grado = d.grado || ''; m.correo = d.correo || ''; }
+    if (d) {
+      var gr = d.grado || '', nb = d.nombre || '';
+      if (!gr) { var mg = nb.match(/^([A-ZÁÉÍÓÚ0-9]{1,6})\s+(.+)$/), ops = (document.getElementById('lista-grados') || { options: [] }).options; if (mg) for (var q = 0; q < ops.length; q++) if (ops[q].value === mg[1]) { gr = mg[1]; nb = mg[2]; break; } }   /* los datos guardados con el grado pegado al nombre se separan (autora, 09/12/2026) */
+      m.nombre = nb; m.grado = gr; m.correo = d.correo || '';
+    }
     else if (r.titular || r.encargado) { m.nombre = ''; m.grado = ''; m.correo = ''; }
   }
   function cargarRegistroDecanos() {
@@ -2507,7 +2510,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     }
     m.err = null; m.enviando = true; render();
     var completo = unirGrado(m.grado, m.nombre).replace(/\s+/g, ' ').toUpperCase();
-    Backend.enviarADecano(m.keys, m.correo, completo, m.encargado).then(function (r) {
+    Backend.enviarADecano(m.keys, m.correo, completo, m.encargado, m.grado.toUpperCase()).then(function (r) {
       S.modal = null;
       var partes = [];
       if (r.enviados) partes.push(r.enviados + (r.enviados === 1 ? ' balance enviado' : ' balances enviados') + ' al Decano (' + m.correo + ').' + (r.avisoCorreo ? ' El correo no pudo salir (' + r.avisoCorreo + '); avísele que ingrese al Portal.' : ''));
