@@ -137,7 +137,7 @@ function rolDe(correo, accesos) {
 }
 
 /* Cuentas a las que se les permite descargar el Excel (además de entrar como consulta). */
-const DESCARGA_EXTRA = ['ssac@enap.edu.co'];
+const DESCARGA_EXTRA = ['ssac@enap.edu.co', 'jpcna@enap.edu.co'];   /* jpcna@: entra y descarga (autora, 10/12/2026) */
 
 function puedeDescargar(correo, accesos) {
   if (ADMINS.includes(correo) || ACCESO_TOTAL.includes(correo) || DESCARGA_EXTRA.includes(correo)) return true;
