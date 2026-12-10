@@ -2609,7 +2609,7 @@ function bajarBD(quien){
       var cc=1,ac=0;while(ac+cw(cc)<=izq&&cc<ws.columnCount+40){ac+=cw(cc);cc++}
       ws.addImage(ib,{tl:{nativeCol:cc-1,nativeColOff:(izq-ac)*9525,nativeRow:2,nativeRowOff:80960},ext:{width:140,height:30},hyperlinks:{hyperlink:'https://enap.vercel.app/antiguedades',tooltip:'Abrir Antigüedades en el Portal'}})})}
     var p=new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'2-digit',month:'numeric',year:'2-digit'}).formatToParts(ahora),g=function(k){return (p.filter(function(x){return x.type===k})[0]||{}).value};
-    var nombre='BD Antigüedades '+g('day')+MES[parseInt(g('month'),10)-1]+g('year')+'.xlsx';
+    var nombre='BD Antigüedades '+((typeof window!=='undefined'&&window.__PER)||'2026-1')+' '+g('day')+MES[parseInt(g('month'),10)-1]+g('year')+'.xlsx';
     return wb.xlsx.writeBuffer().then(function(buf){
       var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),u=URL.createObjectURL(blob),a=document.createElement('a');
       a.href=u;a.download=nombre;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1500)})})})}
