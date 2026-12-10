@@ -25,6 +25,8 @@ Pendiente (gris; si está vencida, rojo), Devuelta (rojo), En revisión (amarill
 ## Correos (salen de jestadisticaplen@enap.edu.co)
 Apertura del ciclo (botón del administrador), recordatorio 7 días antes, 1 día antes, 1 día después (vencida, puede generar hallazgos en la Auditoría), confirmación al entregar o marcar No aplica, plantilla devuelta (con novedades) y plantilla validada. Los recordatorios los envía el cron diario `/api/snies?cron=diario` (13:00 UTC = 8:00 a. m. Colombia) y no se repiten.
 
+- Correos de apertura, plantilla devuelta (novedades) y vencida: si la fecha límite ya pasó, la fecha sale con «VENCIDA» en rojo y un aviso: no cargar la plantilla podría ocasionar reportes negativos ante el Ministerio de Educación Nacional (autora, 10/12/2026). No se muestra en los correos de plantilla recibida o validada.
+
 ## Archivos
 - La plantilla oficial **nunca se modifica**: se guarda y se entrega tal como se sube. El administrador la reemplaza cuando el Ministerio la cambia; la versión anterior queda guardada.
 - Cada entrega se guarda **sin modificar** en el OneDrive de programacion.ditic@enap.edu.co, carpeta «Plantillas SNIES/<periodo>/», al lado de «Promedios Académicos».
