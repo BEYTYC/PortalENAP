@@ -533,7 +533,7 @@
     ancho(1160); vista('<div class="vac"><span class="spin"></span> Cargando…</div>');
     api('lista').then(function (r) { pintarConsulta(r.lista, ''); }).catch(function (e) { vista('<div class="vac">' + esc(e.message) + '</div><div style="text-align:center">' + volver() + '</div>'); $('bvolver').onclick = inicio; });
   }
-  var ESTADOS = { emitido: ['ok', 'Emitido'], revision: ['rev', 'En revisión'], rechazado: ['err', 'Rechazado'] };
+  var ESTADOS = { emitido: ['ok', 'Emitido'], revision: ['rev', 'En revisión'], rechazado: ['err', 'Rechazado'], anulado: ['rev', 'Anulado'] };
   function zipSimple(fs) {   /* ZIP sin compresión (los PDF ya vienen comprimidos), en el navegador */
     var T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
     var crc = function (d) { var c = 0xFFFFFFFF; for (var i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -591,11 +591,11 @@
       var filas = !abierto ? '' : G.vis.slice().reverse().map(function (r) {
         var e = ESTADOS[r.estado] || ['rev', r.estado];
         return '<div class="r rl"><b>' + esc((r.apellidos + ' ' + r.nombres).trim() || '(por validar)') + '</b><span class="rl-s">' + esc(r.sigla || r.programa) + '</span><span style="font-variant-numeric:tabular-nums;font-weight:600">' + (r.promedio != null ? Number(r.promedio).toFixed(3) : '—') + '</span><span class="rl-c" style="font-size:12px;color:#566370;white-space:nowrap">' + esc(r.codigo) + '</span>' +
-          '<div style="display:flex;align-items:center;gap:12px;white-space:nowrap"><span class="chip ' + e[0] + (r.estado === 'emitido' ? ' rl-k' : '') + '">' + e[1] + '</span>' + (r.estado === 'emitido' ? '<a href="#" data-pdf="' + r.codigo + '" style="' + lk + '"><span class="rl-l">Descargar </span>PDF</a>' : '') + '</div></div>';
+          '<div style="display:flex;align-items:center;gap:12px;white-space:nowrap"><span class="chip ' + e[0] + (r.estado === 'emitido' ? ' rl-k' : '') + '">' + e[1] + '</span>' + (r.estado === 'emitido' ? '<a href="#" data-pdf="' + r.codigo + '" style="' + lk + '"><span class="rl-l">Descargar </span>PDF</a>' : '') + (r.estado === 'emitido' && YO.estadistica ? '<a href="#" data-anular="' + r.codigo + '" style="' + lk + '">Anular</a>' : '') + '</div></div>';
       }).join('');
       return '<div class="lgw">' + cab + (abierto ? '<div class="lgb">' + filas + '</div>' : '') + '</div>';
     }).join('');
-    vista(cab('Certificados de promedio', 'Promedios generados', 'Cada emisión agrupa los certificados que se cargaron juntos. Un certificado emitido no se repite: si hay un error, la corrección la hace la Oficina de Estadística.') +
+    vista(cab('Certificados de promedio', 'Promedios generados', 'Cada emisión agrupa los certificados que se cargaron juntos. Un certificado emitido no se repite: si hay un error, Estadística lo anula aquí y se genera de nuevo.') +
       '<div style="margin-top:14px"><input class="inp" id="q" placeholder="Buscar por nombre, cédula, sigla o código" value="' + esc(q) + '"></div>' +
       '<div style="overflow:auto;min-height:0;margin-top:8px">' + (html || '<div class="vac">No hay certificados que coincidan.</div>') + '</div><div style="margin-top:14px">' + volver() + '</div>');
     $('bvolver').onclick = inicio; var qi = $('q'); qi.oninput = function () { var p = qi.selectionStart; pintarConsulta(lista, qi.value); $('q').focus(); $('q').setSelectionRange(p, p); };
@@ -612,6 +612,15 @@
         confirmarModal('Reenviar lote', 'Se enviarán de nuevo, al correo con el que se cargó, todos los certificados emitidos de esta emisión.', 'Reenviar', function () {
           gate(true, 'Reenviando…');
           api('reenviar-lote', { codigo: a.dataset.reenv }).then(function (r) { gate(false); toast(r.enviados ? 'Lote reenviado a ' + r.a + ' (' + r.enviados + ').' : 'No hay certificados para reenviar.'); }).catch(function (er) { gate(false); toast(er.message || 'No se pudo reenviar.'); });
+        });
+      };
+    });
+    document.querySelectorAll('[data-anular]').forEach(function (a) {   /* solo Estadística: anula un certificado generado con error */
+      a.onclick = function (e) {
+        e.preventDefault(); var cod = a.dataset.anular, it = lista.filter(function (r) { return r.codigo === cod; })[0] || {};
+        confirmarModal('Anular certificado', 'Se anulará el certificado ' + cod + (it.apellidos ? ' de ' + (it.apellidos + ' ' + it.nombres).trim() : '') + '. Quien escanee su código QR verá «Anulado», se avisará por correo a quien lo generó y la cédula quedará libre para generarlo de nuevo.', 'Anular', function () {
+          gate(true, 'Anulando…');
+          api('anular', { codigo: cod }).then(function () { return api('lista'); }).then(function (r) { gate(false); toast('Certificado anulado. Ya se puede generar de nuevo.'); pintarConsulta(r.lista, $('q') ? $('q').value : ''); }).catch(function (er) { gate(false); toast(er.message || 'No se pudo anular.'); });
         });
       };
     });
