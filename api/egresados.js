@@ -151,6 +151,16 @@ module.exports = async function handler(req, res) {
       /* Solo administradores: base nominal de ingresos con teléfono y correo. Se arma aquí, en el servidor; cada descarga queda registrada. */
       let contactos = {};
       try { const rc = await fetch(`${GRAPH_BASE}/sites/${siteId}/drive/root:/SNIES/participantes-contacto.json:/content`, { headers: { Authorization: `Bearer ${appToken}` } }); if (rc.ok) contactos = (await rc.json()).c || {}; } catch (e) { contactos = {}; }
+      /* Respaldo: teléfono y correo de la lista nominal de egresados no graduados, para quien no esté en Participantes. */
+      try {
+        const le = await leerJson(LISTAS.egresados);
+        if (le && Array.isArray(le.cab)) {
+          const nz = (h) => String(h).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+          const ic = le.cab.findIndex((h) => /^cedula/.test(nz(h))), it = le.cab.findIndex((h) => /^telefono/.test(nz(h))), im = le.cab.findIndex((h) => /^(correo|email)/.test(nz(h)));
+          const ced = require('./_ingresos-base.js').ced;
+          if (ic >= 0) (le.filas || []).forEach((f) => { const k = ced(f[ic]); if (!k) return; const t = String(it >= 0 && f[it] != null ? f[it] : '').trim(), m = String(im >= 0 && f[im] != null ? f[im] : '').trim(); if (!t && !m) return; const c = contactos[k] || ['', '', '']; contactos[k] = [c[0] || t, c[1] || m, c[2] || '']; });
+        }
+      } catch (e) { /* sin respaldo */ }
       let base;
       try { base = await require('./_ingresos-base.js').construir(appToken, contactos); } catch (e) { throw error(e.message || 'No se pudo armar la base de ingresos.', 502); }
       const d = (await leerJson('descargas.json')) || [];
