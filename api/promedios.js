@@ -379,7 +379,7 @@ module.exports = async function handler(req, res) {
       await ctx();
       const { valor } = await leerJson('registros.json'); const r = (valor || []).find((x) => x.codigo === codigo && (x.estado === 'emitido' || x.estado === 'anulado'));
       if (!r) { res.status(404).json({ valido: false }); return; }
-      if (r.estado === 'anulado') { res.status(200).json({ valido: false, anulado: true, codigo: r.codigo }); return; }   /* certificado anulado por Estadística: el QR dice ANULADO */
+      if (r.estado === 'anulado') { const c0 = r.cedula; res.status(200).json({ valido: false, anulado: true, codigo: r.codigo, nombre: `${r.nombres} ${r.apellidos}`, cedula: '*'.repeat(Math.max(0, c0.length - 4)) + c0.slice(-4), programa: r.programa, promedio: r.promedio, fecha: r.fecha }); return; }   /* certificado anulado por Estadística: el QR dice ANULADO */
       const c = r.cedula; const parcial = '*'.repeat(Math.max(0, c.length - 4)) + c.slice(-4);
       res.status(200).json({ valido: true, codigo: r.codigo, nombre: `${r.nombres} ${r.apellidos}`, cedula: parcial, programa: r.programa, promedio: r.promedio, fecha: r.fecha });
       return;
