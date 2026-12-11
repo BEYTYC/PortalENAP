@@ -1343,7 +1343,7 @@ class Component extends DCLogic {
             const quien = o.correo || j.correo || 'usuario del Portal', ahora = new Date();
             const fec = ahora.toLocaleString('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
             const ws = wb.addWorksheet(o.hoja, { views: [{ state: 'frozen', xSplit: o.congelar ? j.cab.indexOf(o.congelar) + 1 : 0, ySplit: 6, showGridLines: false, showRowColHeaders: false, zoomScale: 100, zoomScaleNormal: 100, activeCell: 'A6' }] });
-            const izq = {}; j.cab.forEach((h, c) => { if (/^(Apellidos|Nombres|Programa académico|Registro en SNIES|País de nacimiento|Programa de ingreso|Correo|Otros grados en la ENAP|Apellidos y nombres|Título obtenido|Especialidad|Motivo de grado|Novedad|Nacionalidad|Programa de retiro|Causal de retiro|Observación|Ciudad de expedición)$/.test(h)) izq[c] = 1; }); const nc = j.cab.length;
+            const izq = {}; j.cab.forEach((h, c) => { if (/^(Apellidos|Nombres|Nombre|Programa académico|Registro en SNIES|País de nacimiento|Programa de ingreso|Correo|Otros grados en la ENAP|Apellidos y nombres|Título obtenido|Especialidad|Motivo de grado|Novedad|Nacionalidad|Programa de retiro|Causal de retiro|Observación|Ciudad de expedición)$/.test(h)) izq[c] = 1; }); const nc = j.cab.length;
             ws.addRow([]);
             ws.addRow(['Centro de Datos ENAP · Oficina de Estadística · Escuela Naval de Cadetes "Almirante Padilla" · ' + o.titulo]);
             ws.addRow(['Descargada el ' + fec.replace(',', ' ·') + ' · por ' + quien]);
@@ -1403,7 +1403,7 @@ class Component extends DCLogic {
         const prog = esp === 'Infantería de Marina' || esp === 'Cadete IM Profesional' || esp === 'Curso Extraordinario IM' ? 'infanteria' : esp === 'Mercantes' ? (/^(MAQ|MÁQ)/.test(r[2]) ? 'maquinas' : 'mercantes') : 'navales';
         if (f.card && (f.card === 'esc' ? est !== 'graduado' : f.card === 'ret' ? est !== 'retirado' : f.card === 'act' ? est !== 'activo' : false)) return false;
         if (f.estado && (f.estado === 'esc' ? est !== 'graduado' : est !== f.estado)) return false;
-        if (f.sexo && (r[11] === 'F' ? 'M' : r[11] === 'M' ? 'H' : '') !== f.sexo) return false;
+        if (f.sexo && (r[10] === 'F' ? 'M' : r[10] === 'M' ? 'H' : '') !== f.sexo) return false;
         if (f.prog && prog !== f.prog) return false;
         if (espA && espA.indexOf(esp) < 0) return false;
         if (f.cont && String(r[2]).toUpperCase().replace(/\s+/g, '') !== String(f.cont).toUpperCase().replace(/\s+/g, '')) return false;
@@ -1413,10 +1413,10 @@ class Component extends DCLogic {
         if (f.desde && (y < f.desde[0] || (y === f.desde[0] && (q || 1) < f.desde[1]))) return false;
         if (f.hasta && (y > f.hasta[0] || (y === f.hasta[0] && (q || 1) > f.hasta[1]))) return false;
         return true;
-      }).map((r) => r.slice(0, 10));
+      }).map((r) => r.slice(0, 9));
       if (!filas.length) throw new Error('Con los filtros elegidos no hay ingresos para descargar.');
       const hay = f.card || f.estado || f.sexo || f.prog || f.esp || f.cont || f.periods || f.year || f.range || f.desde || f.hasta;
-      const cab = j.cab.slice(0, 10), sinC = filas.filter((r) => !r[8] && !r[9]).length;
+      const cab = j.cab.slice(0, 9), sinC = filas.filter((r) => !r[7] && !r[8]).length;
       const ni = ['ciudad', 'edad', 'yret', 'causal', 'concesion', 'pais'].filter((k) => f[k] !== null && f[k] !== undefined && f[k] !== '' && f[k] !== false);
       return this.nomXlsx({ cab: cab, correo: nm.correo }, filas, { hoja: 'Ingresos', titulo: 'Base de datos de ingresos' + (hay ? ' (con los filtros de la pantalla)' : ''), nombre: 'Ingresos_con_nombres.xlsx', correo: nm.correo, num: true, congelar: 'Cédula' })
         .then(() => this.nomSet({ msg: filas.length + ' ingresos descargados' + (sinC ? ' · ' + sinC + ' sin teléfono ni correo en Participantes' : '') + (ni.length ? ' · el filtro de ' + ni.join(', ') + ' no aplica a esta base' : '') + '.' }));
