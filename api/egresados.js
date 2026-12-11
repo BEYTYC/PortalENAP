@@ -147,6 +147,19 @@ module.exports = async function handler(req, res) {
 
     if (!admin) throw error('Solo un administrador puede hacer esto.', 403);
 
+    if (accion === 'ingresos-base') {
+      /* Solo administradores: base nominal de ingresos con teléfono y correo. Se arma aquí, en el servidor; cada descarga queda registrada. */
+      let contactos = {};
+      try { const rc = await fetch(`${GRAPH_BASE}/sites/${siteId}/drive/root:/SNIES/participantes-contacto.json:/content`, { headers: { Authorization: `Bearer ${appToken}` } }); if (rc.ok) contactos = (await rc.json()).c || {}; } catch (e) { contactos = {}; }
+      let base;
+      try { base = await require('./_ingresos-base.js').construir(appToken, contactos); } catch (e) { throw error(e.message || 'No se pudo armar la base de ingresos.', 502); }
+      const d = (await leerJson('descargas.json')) || [];
+      d.push({ correo: yo.correo, fecha: ahora(), base: 'ingresos' });
+      await escribirJson('descargas.json', d.slice(-500));
+      res.status(200).json({ cab: base.cab, filas: base.filas, conContacto: Object.keys(contactos).length });
+      return;
+    }
+
     if (accion === 'solicitudes') {
       res.status(200).json({ solicitudes: sols.slice().reverse(), descargas: ((await leerJson('descargas.json')) || []).slice(-15).reverse() });
       return;

@@ -61,3 +61,10 @@ Si el código difiere de este documento, preguntar antes de cambiar cualquiera d
 - Por defecto el honoris causa cuenta como grado (los números no cambian). Con «Títulos reales» (un solo botón; al pasar el cursor dice «No incluye títulos honoris causa») esas 18 personas pasan a no graduados en tarjetas, gráficas, mapa de calor y descargas; caen en «antes del registro en SNIES» (1938–1955), así que la tasa desde el registro no cambia.
 - En los datos embebidos (`_egr.R`) son filas con `r[8] = 1` e índice de persona `-1`: la descarga nominal no trae sus nombres porque no están en la lista restringida.
 - Al actualizar `_egr` hay que volver a marcar con `r[8] = 1` las filas honoris causa.
+
+## Descarga de la base de ingresos (solo administradores)
+- Botón «Descargar base de ingresos» en la vista general; solo lo ven los administradores (`ADMINS` de `api/egresados.js`) y el servidor lo vuelve a verificar con el token (acción `ingresos-base`).
+- Una fila por ingreso. Columnas: Cédula, Nombre, Contingente, Año y periodo de ingreso, Estado, Año de retiro, Año de escalafonamiento, Teléfono, Correo. Respeta los filtros de la pantalla que se pueden aplicar a la base nominal (programa, especialidad, contingente, periodos, sexo, estado).
+- Se arma en `api/_ingresos-base.js` con CONGLOMERADO, Bajas y Ascensos (años de retiro y de escalafonamiento) y Graduados en la ENAP. Estado: Escalafonado, Graduado, Retirado o Activo, en ese orden de prioridad.
+- Teléfono y correo salen de la base de Participantes del SNIES: al subir el CSV en el módulo SNIES se guardan en `SNIES/participantes-contacto.json` (SharePoint). Quien no esté ahí queda en blanco.
+- Cada descarga queda en `descargas.json` (quién y cuándo).

@@ -901,6 +901,11 @@ module.exports = async function handler(req, res) {
       if (!docs.length) throw error('El archivo no trae números de documento.', 400);
       const unicos = [...new Set(docs)];
       await mutar('participantes-base.json', () => ({}), (v) => { v.fecha = ahora(); v.por = yo.nombre; v.docs = unicos; v.filas = filas; });
+      /* Teléfono y correos de Participantes: se guardan aparte, solo para la descarga de ingresos del administrador (Centro de Datos). */
+      const tx = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 120);
+      const contactos = {};
+      (Array.isArray(body.filas) ? body.filas : []).slice(0, 60000).forEach((f) => { const k = N(f[0]); const t = [tx(f[6]), tx(f[7]), tx(f[8])]; if (k && (t[0] || t[1] || t[2])) contactos[k] = t; });
+      await mutar('participantes-contacto.json', () => ({}), (v) => { v.fecha = ahora(); v.por = yo.nombre; v.c = contactos; });
       await actualizarCruce(periodo, TEMPLATES.map((x) => x.id)).catch(() => {});
       res.status(200).json({ ok: true, n: unicos.length }); return;
     }
