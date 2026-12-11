@@ -376,8 +376,9 @@ module.exports = async function handler(req, res) {
       const codigo = limpio((req.query || {}).verificar, 30).toUpperCase();
       if (!/^PA-\d{4}-\d{6}$/.test(codigo)) { res.status(400).json({ valido: false, error: 'Código con formato inválido.' }); return; }
       await ctx();
-      const { valor } = await leerJson('registros.json'); const r = (valor || []).find((x) => x.codigo === codigo && x.estado === 'emitido');
+      const { valor } = await leerJson('registros.json'); const r = (valor || []).find((x) => x.codigo === codigo && (x.estado === 'emitido' || x.estado === 'anulado'));
       if (!r) { res.status(404).json({ valido: false }); return; }
+      if (r.estado === 'anulado') { res.status(200).json({ valido: false, corregido: true, codigo: r.codigo }); return; }   /* certificado anulado por Estadística: el QR dice CORREGIDO */
       const c = r.cedula; const parcial = '*'.repeat(Math.max(0, c.length - 4)) + c.slice(-4);
       res.status(200).json({ valido: true, codigo: r.codigo, nombre: `${r.nombres} ${r.apellidos}`, cedula: parcial, programa: r.programa, promedio: r.promedio, fecha: r.fecha });
       return;
@@ -553,6 +554,19 @@ ${rev.length ? `<p style="font-size:14.5px;color:#334155;margin:10px 0 4px"><b>P
       const r = await enviarPendientesDelLote(r0.lote.id, { reenvio: true }); res.status(200).json(r); return;
     }
     if (a === 'enviar-lote') { const r = await enviarPendientesDelLote(limpio(body.loteId, 40)); res.status(200).json(r); return; }
+
+    if (a === 'anular') {                        /* Estadística anula un certificado ya emitido (generado con error): libera la cédula + programa para generarlo de nuevo y su QR pasa a decir CORREGIDO */
+      soloEst();
+      const codigo = limpio(body.codigo, 20).toUpperCase(); if (!/^PA-\d{4}-\d{6}$/.test(codigo)) throw error('Código inválido.', 400);
+      const salida = await mutar('registros.json', () => [], (rs) => {
+        const x = rs.find((r) => r.codigo === codigo); if (!x) return { falta: true }; if (x.estado !== 'emitido') return { estado: x.estado };
+        x.estado = 'anulado'; x.anuladoPor = yo.correo; x.anuladoEn = ahora(); x.motivoAnulacion = limpio(body.motivo, 200);
+        return { ok: true, nombre: `${x.apellidos || ''} ${x.nombres || ''}`.trim() };
+      });
+      if (salida.falta) throw error('No se encontró ese certificado.', 404);
+      if (!salida.ok) throw error('Solo se puede anular un certificado emitido (este está ' + salida.estado + ').', 409);
+      res.status(200).json({ ok: true }); return;
+    }
 
     if (a === 'lista') {
       const { valor } = await leerJson('registros.json'); let rs = valor || [];

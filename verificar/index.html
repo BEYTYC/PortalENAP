@@ -32,6 +32,9 @@ dl{margin:14px 0 0;text-align:left;display:grid;grid-template-columns:auto 1fr;f
 dt,dd{padding:9px 0;border-bottom:1px solid #e4ebf2}dt{color:#566370;font-weight:600;padding-right:18px}dd{margin:0;color:#062a4a;font-weight:600}
 @media(max-width:480px){.card{padding:22px 16px}h1{font-size:19px}.gold{font-size:10.5px;letter-spacing:.2em}.top img{height:32px}.top b{font-size:13.5px}.top span{font-size:10.5px}.estado{font-size:14px;padding:11px 13px;gap:10px}.estado svg{width:22px;height:22px}.ayuda{font-size:12.5px}dl{font-size:13.5px}input,button{font-size:14px}.pie{font-size:11px}dl{grid-template-columns:1fr}dt{border-bottom:0;padding:9px 0 0}dd{padding:2px 0 9px}.top{padding:10px 16px}}
 .pie{text-align:center;padding:12px 10px 16px;font-size:12px;color:#566370;line-height:1.45;position:relative;z-index:1}
+.corr{position:relative;padding:46px 0 12px}
+.corr .marca{font-size:clamp(34px,11vw,64px);font-weight:700;letter-spacing:.12em;color:#0b3d66;opacity:.2;transform:rotate(-12deg);text-transform:uppercase;line-height:1;user-select:none}
+.corr .gen{margin-top:30px;font-size:12.5px;color:#566370;letter-spacing:.04em}
 form{display:flex;gap:8px;margin-top:16px}input{flex:1;min-width:0;font:inherit;border:1px solid #c9d5e1;border-radius:10px;padding:10px 12px;background:#f9fbfd;transition:border-color .15s,box-shadow .15s}input:focus{outline:0;border-color:#0b3d66;box-shadow:0 0 0 3px rgba(11,61,102,.14);background:#fff}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;background:#0b3d66;color:#fff;padding:10px 20px;cursor:pointer;transition:background .15s,transform .15s}button:hover{background:#0e4a7d}button:active{transform:translateY(1px)}
 </style>
@@ -47,10 +50,12 @@ button{font:inherit;font-weight:600;border:0;border-radius:10px;background:#0b3d
   var ICO_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>', ICO_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.5 3.1 8.4 7.5 10 4.4-1.6 7.5-5.5 7.5-10V5.6z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></svg>';
   var r = document.getElementById('r'), q = new URLSearchParams(location.search), codigo = (q.get('codigo') || q.get('balance') || '').trim().toUpperCase();
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function corregido(titulo) { if (titulo) document.querySelector('h1').textContent = titulo; r.innerHTML = '<div class="corr"><div class="marca">Corregido</div><div class="gen">Generar nuevamente</div></div>'; }   /* certificado o balance anulado desde el Portal */
   function formulario(msg) { r.innerHTML = (msg || '') + '<form id="f"><input id="k" autocomplete="off" spellcheck="false" aria-label="Código de verificación" placeholder="Código, por ejemplo PA-2026-000001" value="' + esc(codigo) + '"><button>Verificar</button></form>'; document.getElementById('f').onsubmit = function (e) { e.preventDefault(); location.search = '?codigo=' + encodeURIComponent(document.getElementById('k').value.trim()); }; }
   if (/^BA-/.test(codigo)) {   // balance académico firmado (QR del balance)
     document.querySelector('h1').textContent = 'Verificación de balance académico';
     fetch('/api/balances?verificar=' + encodeURIComponent(codigo)).then(function (x) { return x.json().then(function (j) { return { ok: x.ok, j: j }; }); }).then(function (o) {
+      if (o.j && o.j.corregido) { corregido(); return; }
       if (!o.ok || !o.j.valido) { formulario('<div class="estado no">' + ICO_NO + '<span>No se encontró un balance con ese código</span></div><div class="ayuda">Revise que el código esté completo. Si el problema continúa, comuníquese con la Oficina de Estadística.</div>'); return; }
       var j = o.j, f = function (x) { return x ? new Date(x).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
       r.innerHTML = '<div class="estado ok">' + ICO_OK + '<span>Balance auténtico, firmado por el Jefe de Programa y el Decano</span></div><dl><dt>Código</dt><dd class="cod">' + esc(j.codigo) + '</dd><dt>Nombre</dt><dd>' + esc(j.nombre) + '</dd><dt>Cédula</dt><dd>' + esc(j.cedula) + '</dd><dt>Programa</dt><dd>' + esc(j.programa) + '</dd>'
@@ -60,6 +65,7 @@ button{font:inherit;font-weight:600;border:0;border-radius:10px;background:#0b3d
   }
   if (!codigo) { formulario('<span>Escriba el código que aparece en el certificado.</span>'); return; }
   fetch('/api/promedios?verificar=' + encodeURIComponent(codigo)).then(function (x) { return x.json().then(function (j) { return { ok: x.ok, j: j }; }); }).then(function (o) {
+    if (o.j && o.j.corregido) { corregido(); return; }
     if (!o.ok || !o.j.valido) { formulario('<div class="estado no">' + ICO_NO + '<span>No se encontró un certificado con ese código</span></div><div class="ayuda">Revise que el código esté completo. Si el problema continúa, comuníquese con la Oficina de Estadística.</div>'); return; }
     var j = o.j;
     r.innerHTML = '<div class="estado ok">' + ICO_OK + '<span>Certificado auténtico</span></div><dl><dt>Código</dt><dd class="cod">' + esc(j.codigo) + '</dd><dt>Nombre</dt><dd>' + esc(j.nombre) + '</dd><dt>Cédula</dt><dd>' + esc(j.cedula) + '</dd><dt>Programa</dt><dd>' + esc(j.programa) + '</dd><dt>Promedio</dt><dd>' + Number(j.promedio).toFixed(3) + '</dd><dt>Fecha de expedición</dt><dd>' + new Date(j.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) + '</dd></dl>';

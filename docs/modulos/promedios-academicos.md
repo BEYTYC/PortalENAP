@@ -52,3 +52,10 @@ Esto es aparte de la copia ordenada por año y periodo (`Promedios Académicos/<
 ## Solo administradores (02/12/2026)
 - Entrar al módulo «Generación de Promedios Académicos» es libre para toda cuenta del Portal (autora, 09/12/2026). Generar (reservar, emitir, enviar a revisión…) lo exige el servidor en las llamadas del propio módulo (`origen: modulo`): solo Estadística, ADMIN, quien tenga el módulo concedido, las cuentas listadas y los Jefes de Programa (rol JEFE_PROGRAMA). Los demás reciben «Para generar promedios debe ser Jefe de Programa. Solicite acceso…».
 - Balances sigue usando `/api/promedios` para el certificado de promedio de los jefes de programa y no se ve afectado.
+
+## Anular un certificado generado con error (11/12/2026)
+- Solo Estadística. En «Promedios generados», cada certificado emitido trae el enlace **Anular** (pide confirmación). Acción `anular` de `api/promedios.js`; lo verifica el servidor contra el token.
+- Al anular, el registro **no se borra**: pasa a estado `anulado` (con quién y cuándo) y deja de contar como duplicado, así que la misma cédula + programa se puede **generar de nuevo** sin el aviso «Ya existe un promedio». Solo se puede anular un certificado emitido.
+- El QR del certificado anulado (`/verificar?codigo=PA-…`) ya no dice «Certificado auténtico»: muestra, a manera de marca de agua, **CORREGIDO** y, más pequeño debajo, «Generar nuevamente». La consulta de Solicitud de Grado (`consulta`) solo devuelve certificados emitidos, así que un anulado no se usa.
+- Balances: al **eliminar** un balance desde el módulo (botón de la lista), su código `BA-…` se conserva en el registro público marcado `corregido` y su QR muestra lo mismo. Eliminar un balance no anula por sí solo el promedio que ya se hubiera generado con él: hay que anularlo aparte.
+

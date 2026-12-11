@@ -569,6 +569,8 @@ A.eliminarBalance = async (s, key) => {
     await borrarArchivo(archivoCedula(key));
     delete idx[key];
   });
+  /* El balance eliminado deja de ser auténtico: su QR pasa a decir CORREGIDO (el código se conserva en el registro público). */
+  await mutar('_validaciones.json', () => ({}), (reg) => { Object.keys(reg).forEach((c) => { if (reg[c] && reg[c].key === key) { reg[c].corregido = true; reg[c].corregidoEn = new Date().toISOString(); } }); }).catch(() => {});
   return true;
 };
 
@@ -996,6 +998,7 @@ module.exports = async function handler(req, res) {
       if (!/^BA-\d{4}-[0-9A-F]{6}$/.test(codigo)) { res.status(400).json({ valido: false, error: 'Código con formato inválido.' }); return; }
       const r = await CTX.run({ prueba: false, correo: '' }, async () => { await prepararCarpeta(); return ((await leerJson('_validaciones.json')).valor || {})[codigo]; });
       if (!r) { res.status(404).json({ valido: false }); return; }
+      if (r.corregido) { res.status(200).json({ valido: false, corregido: true, codigo }); return; }   /* balance eliminado desde el Portal: el QR dice CORREGIDO */
       const c = String(r.cedula || ''), parcial = '*'.repeat(Math.max(0, c.length - 4)) + c.slice(-4);
       res.status(200).json({ valido: true, codigo, nombre: r.nombre, cedula: parcial, programa: ((require('../balances/programas.js').porId(r.programaId)) || {}).nombre || '', jefe: r.jefe, decano: r.decano });
     } catch (e) { res.status(500).json({ valido: false, error: 'No se pudo consultar en este momento.' }); }
