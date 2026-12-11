@@ -58,7 +58,9 @@ function sinGenericos(contactos) {
   Object.keys(contactos || {}).forEach((k) => [...new Set((contactos[k] || []).slice(1, 3).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))].forEach((e) => { n[e] = (n[e] || 0) + 1; }));
   const malo = (e) => { e = String(e || '').trim().toLowerCase(); return !e || GENERICOS.has(e) || RELLENO.test(e) || n[e] >= 3; };
   /* Teléfono genérico de la Escuela (6724610): se descarta en cualquier variante (con indicativo, 601, +57, espacios, guiones, extensión). */
-  const telMalo = (t) => String(t || '').replace(/\D/g, '').indexOf('6724610') >= 0;
+  const nt = {}; Object.keys(contactos || {}).forEach((k) => { const d = String((contactos[k] || [])[0] || '').replace(/\D/g, ''); if (d) nt[d] = (nt[d] || 0) + 1; });
+  /* También 6624610 (575 6624610, variante de la línea de la Escuela) y todo teléfono repetido en 3 o más personas. */
+  const telMalo = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.indexOf('6724610') >= 0 || d.indexOf('6624610') >= 0 || nt[d] >= 3; };
   const out = {};
   Object.keys(contactos || {}).forEach((k) => { const c = contactos[k] || []; const v = [telMalo(c[0]) ? '' : (c[0] || ''), malo(c[1]) ? '' : c[1], malo(c[2]) ? '' : c[2]]; if (v[0] || v[1] || v[2]) out[k] = v; });
   return out;
