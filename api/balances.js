@@ -341,7 +341,7 @@ const nombreEst = (e) => { const x = e.estudiante || {}; return String((x.apelli
 
 /* ------------------------------ Correo ------------------------------ */
 /** Correo con el aspecto del Portal, desde Certificaciones. Devuelve '' si salió bien, o el motivo. */
-async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, boton) {
+async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, boton, cc) {
   try {
     if (enPruebas()) {   /* modo de pruebas: nada sale a terceros; llega a quien está probando */
       const quien = (CTX.getStore() || {}).correo || para;
@@ -350,7 +350,7 @@ async function enviarCorreo(para, asunto, titulo, parrafos, lista, extraHtml, bo
     }
     const { correoPortal, P } = require('./_correo-portal.js');
     const cuerpo = correoPortal({ modulo: 'Generación de Balances Académicos', titulo, saludo: false, cuerpo: parrafos.map((p) => P(p)).join(''), lista, extra: extraHtml, boton: { texto: (boton && boton.texto) || 'Ingrese al Portal', url: (boton && boton.url) || PORTAL_URL }, pre: asunto });
-    const r = await g(`/users/${encodeURIComponent(REMITENTE)}/sendMail`, { method: 'POST', body: { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }] }, saveToSentItems: true } });
+    const r = await g(`/users/${encodeURIComponent(REMITENTE)}/sendMail`, { method: 'POST', body: { message: { subject: asunto, body: { contentType: 'HTML', content: cuerpo }, toRecipients: [{ emailAddress: { address: para } }], ccRecipients: (enPruebas() ? [] : (cc || [])).map((c) => ({ emailAddress: { address: c } })) }, saveToSentItems: true } });
     if (!r.ok) return `correo ${r.status}: ${(await r.text()).slice(0, 120)}`;
     return '';
   } catch (e) { return String(e.message || e).slice(0, 160); }
@@ -577,7 +577,9 @@ A.eliminarBalance = async (s, key) => {
   if (previo && tuvoQr) {
     try {
       const para = [...new Set([previo.por].concat(destinatariosJefe(previo)).filter((c) => c && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c) && c.toLowerCase() !== String(s.email).toLowerCase()))];
-      for (const c of para) await enviarCorreo(c, 'Balance anulado: debe generarse nuevamente', 'Balance anulado', [`El balance académico de <b>${String(nombreEst(previo)).replace(/[<>&]/g, '')}</b> fue <b style="color:#b3261e">anulado</b>, por lo tanto ya no tiene validez.`, 'Genérelo de nuevo en el Portal.']);
+      const dec = (await A.decanos(s).catch(() => ({})))[facultadDeProg(previo.programaId)] || {};   /* con copia al Decano de la facultad */
+      const copia = [...new Set([dec.titular, dec.encargado].map((x) => x && String(x.correo || '').trim().toLowerCase()).filter((c) => c && correoValido(c)))].filter((c) => !para.includes(c));
+      for (const c of para) await enviarCorreo(c, 'Balance anulado: debe generarse nuevamente', 'Balance anulado', [`El balance académico de <b>${String(nombreEst(previo)).replace(/[<>&]/g, '')}</b> fue <b style="color:#b3261e">anulado</b>, por lo tanto ya no tiene validez.`, 'Genérelo de nuevo en el Portal.'], null, null, null, copia);
     } catch (_) { /* el balance ya quedó anulado; el aviso no es crítico */ }
   }
   return true;
@@ -1028,3 +1030,14 @@ module.exports = async function handler(req, res) {
   }
 };
 module.exports._test = { jefesPorPrograma, cuentasEfectivas, cuentasEfectivasBase, setCuentasCfg: (c) => { CUENTAS_CFG = c; }, listaPorPrograma, limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres, PROGRAMAS_DE_CUENTA, PROGRAMAS_FACULTAD, programasDeFacultad, delPrograma, delJefe, deAdmin, destinatariosJefe, ADMINS, periodoDeBalance };
+
+/* Correos de los Decanos registrados (titular y encargado) de la facultad de un programa: lo usa Promedios para copiar el aviso de anulación. */
+module.exports.decanosDe = async (programaId) => {
+  try {
+    return await CTX.run({ prueba: false, correo: '' }, async () => {
+      await prepararCarpeta();
+      const d = (await A.decanos({}))[facultadDeProg(programaId)] || {};
+      return [...new Set([d.titular, d.encargado].map((x) => x && String(x.correo || '').trim().toLowerCase()).filter((c) => c && correoValido(c)))];
+    });
+  } catch (e) { return []; }
+};
