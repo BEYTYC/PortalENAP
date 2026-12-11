@@ -533,7 +533,7 @@
     ancho(1160); vista('<div class="vac"><span class="spin"></span> Cargando…</div>');
     api('lista').then(function (r) { pintarConsulta(r.lista, ''); }).catch(function (e) { vista('<div class="vac">' + esc(e.message) + '</div><div style="text-align:center">' + volver() + '</div>'); $('bvolver').onclick = inicio; });
   }
-  var ESTADOS = { emitido: ['ok', 'Emitido'], revision: ['rev', 'En revisión'], rechazado: ['err', 'Rechazado'], anulado: ['rev', 'Anulado · corregido'] };
+  var ESTADOS = { emitido: ['ok', 'Emitido'], revision: ['rev', 'En revisión'], rechazado: ['err', 'Rechazado'], anulado: ['rev', 'Anulado'] };
   function zipSimple(fs) {   /* ZIP sin compresión (los PDF ya vienen comprimidos), en el navegador */
     var T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
     var crc = function (d) { var c = 0xFFFFFFFF; for (var i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -618,7 +618,7 @@
     document.querySelectorAll('[data-anular]').forEach(function (a) {   /* solo Estadística: anula un certificado generado con error */
       a.onclick = function (e) {
         e.preventDefault(); var cod = a.dataset.anular, it = lista.filter(function (r) { return r.codigo === cod; })[0] || {};
-        confirmarModal('Anular certificado', 'Se anulará el certificado ' + cod + (it.apellidos ? ' de ' + (it.apellidos + ' ' + it.nombres).trim() : '') + '. Quien escanee su código QR verá «Corregido», y la cédula quedará libre para generarlo de nuevo.', 'Anular', function () {
+        confirmarModal('Anular certificado', 'Se anulará el certificado ' + cod + (it.apellidos ? ' de ' + (it.apellidos + ' ' + it.nombres).trim() : '') + '. Quien escanee su código QR verá «Anulado», se avisará por correo a quien lo generó y la cédula quedará libre para generarlo de nuevo.', 'Anular', function () {
           gate(true, 'Anulando…');
           api('anular', { codigo: cod }).then(function () { return api('lista'); }).then(function (r) { gate(false); toast('Certificado anulado. Ya se puede generar de nuevo.'); pintarConsulta(r.lista, $('q') ? $('q').value : ''); }).catch(function (er) { gate(false); toast(er.message || 'No se pudo anular.'); });
         });

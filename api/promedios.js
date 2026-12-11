@@ -378,7 +378,7 @@ module.exports = async function handler(req, res) {
       await ctx();
       const { valor } = await leerJson('registros.json'); const r = (valor || []).find((x) => x.codigo === codigo && (x.estado === 'emitido' || x.estado === 'anulado'));
       if (!r) { res.status(404).json({ valido: false }); return; }
-      if (r.estado === 'anulado') { res.status(200).json({ valido: false, corregido: true, codigo: r.codigo }); return; }   /* certificado anulado por Estadística: el QR dice CORREGIDO */
+      if (r.estado === 'anulado') { res.status(200).json({ valido: false, anulado: true, codigo: r.codigo }); return; }   /* certificado anulado por Estadística: el QR dice ANULADO */
       const c = r.cedula; const parcial = '*'.repeat(Math.max(0, c.length - 4)) + c.slice(-4);
       res.status(200).json({ valido: true, codigo: r.codigo, nombre: `${r.nombres} ${r.apellidos}`, cedula: parcial, programa: r.programa, promedio: r.promedio, fecha: r.fecha });
       return;
@@ -555,17 +555,22 @@ ${rev.length ? `<p style="font-size:14.5px;color:#334155;margin:10px 0 4px"><b>P
     }
     if (a === 'enviar-lote') { const r = await enviarPendientesDelLote(limpio(body.loteId, 40)); res.status(200).json(r); return; }
 
-    if (a === 'anular') {                        /* Estadística anula un certificado ya emitido (generado con error): libera la cédula + programa para generarlo de nuevo y su QR pasa a decir CORREGIDO */
+    if (a === 'anular') {                        /* Estadística anula un certificado ya emitido (generado con error): libera la cédula + programa para generarlo de nuevo y su QR pasa a decir ANULADO y se avisa por correo a quien lo generó */
       soloEst();
       const codigo = limpio(body.codigo, 20).toUpperCase(); if (!/^PA-\d{4}-\d{6}$/.test(codigo)) throw error('Código inválido.', 400);
       const salida = await mutar('registros.json', () => [], (rs) => {
         const x = rs.find((r) => r.codigo === codigo); if (!x) return { falta: true }; if (x.estado !== 'emitido') return { estado: x.estado };
         x.estado = 'anulado'; x.anuladoPor = yo.correo; x.anuladoEn = ahora(); x.motivoAnulacion = limpio(body.motivo, 200);
-        return { ok: true, nombre: `${x.apellidos || ''} ${x.nombres || ''}`.trim() };
+        return { ok: true, nombre: `${x.apellidos || ''} ${x.nombres || ''}`.trim(), sigla: x.sigla, programa: x.programa, para: (x.lote && x.lote.correo) || x.por || '' };
       });
       if (salida.falta) throw error('No se encontró ese certificado.', 404);
       if (!salida.ok) throw error('Solo se puede anular un certificado emitido (este está ' + salida.estado + ').', 409);
-      res.status(200).json({ ok: true }); return;
+      let avisado = false;   /* correo a quien lo generó (el jefe de programa que lo solicitó) */
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(salida.para)) {
+        const cuerpo = `<p style="font-size:14.5px;color:#334155;margin:0 0 10px">El balance académico y el certificado de promedio de <b>${esc([salida.sigla, salida.nombre].filter(Boolean).join(' '))}</b>${salida.programa ? ' (' + esc(salida.programa) + ')' : ''} fueron <b style="color:#b3261e">anulados</b>, por lo tanto ya no tienen validez.</p><p style="font-size:14.5px;color:#334155;margin:0 0 10px">Genérelos de nuevo en el Portal.</p><p style="font-size:12.5px;color:#7b8794;margin:0 0 10px">Código anulado: ${esc(codigo)}</p>`;
+        try { await enviarCorreo(salida.para, 'Balance anulado: debe generarse nuevamente', htmlCorreo({ titulo: 'Balance anulado', pre: 'Balance anulado: debe generarse nuevamente', cuerpo })); avisado = true; } catch (e) { console.error('Anular: no se pudo avisar a ' + salida.para + ': ' + e.message); }
+      }
+      res.status(200).json({ ok: true, avisado }); return;
     }
 
     if (a === 'lista') {
