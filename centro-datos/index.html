@@ -349,6 +349,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
 <sc-if value="{{ showChips }}" hint-placeholder-val="{{ true }}"><div class="rise d2" style="min-height:32px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative;z-index:30">
 <sc-if value="{{ noChips }}" hint-placeholder-val="{{ true }}"><span style="font-size:12.5px;color:#6B7A94">Sin filtros: se muestran todos los registros</span></sc-if>
 <sc-for list="{{ chips }}" as="c" hint-placeholder-count="0"><button class="x" onClick="{{ c.go }}" style="display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid #9DBBF2;background:#E6EEFC;color:#1D3F9E;font-size:12.5px;font-weight:600;cursor:pointer">{{ c.label }}<span aria-hidden="true" style="font-size:14px;line-height:1">×</span></button></sc-for>
+<sc-if value="{{ ingDlOn }}" hint-placeholder-val="{{ false }}"><button class="x" onClick="{{ ingDlGo }}" title="Solo administradores: ingresos con teléfono y correo, con los filtros de la pantalla" style="margin-left:auto;padding:8px 16px;border-radius:12px;border:0;background:#0C2050;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:9px">Descargar base de ingresos<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg></button><span style="font-size:12px;color:#6B7A94;align-self:center">{{ extDlMsg }}</span></sc-if>
 <sc-if value="{{ extDlOn }}" hint-placeholder-val="{{ false }}"><div style="margin-left:auto;display:flex;flex-direction:row-reverse;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-start"><button class="x" onClick="{{ extDlGo }}" title="Acceso restringido: se solicita a Estadística" style="padding:8px 16px;border-radius:12px;border:0;background:#0C2050;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:9px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ extBtnTxt }}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg></button><sc-if value="{{ nomAskOn }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div style="font-size:12px;font-weight:700;color:#C8352B">Acceso restringido</div><button class="x" onClick="{{ nomAskGo }}" style="padding:7px 14px;border-radius:10px;border:1.5px solid #0C2050;background:#fff;color:#0C2050;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">Solicitar acceso a la Oficina de Estadística</button></div></sc-if><div style="font-size:11px;color:#6B7A94">{{ extDlMsg }}</div></div></sc-if>
 </div>
 
@@ -1387,6 +1388,39 @@ class Component extends DCLogic {
   nomPedir(tipo) {
     this.nomSet({ msg: 'Enviando la solicitud…' });
     return this.nomApi('solicitar', { tipo: tipo || 'egresados' }).then((j) => this.nomSet({ est: j.estado || 'pendiente', ask: false, msg: 'Solicitud enviada. Te avisarán cuando la aprueben.' })).catch((e) => this.nomSet({ msg: e.message }));
+  }
+  ingresosDescargar() {
+    /* Solo administradores (el servidor lo vuelve a verificar con el token). Base nominal de ingresos con contacto, filtrada con lo que se ve en pantalla. */
+    this.nomSet({ msg: 'Preparando la base de ingresos…' });
+    const f = this.state.f || {}, R = this._real, nm = this.state.nom || {};
+    const pre = (c) => (/^[A-ZÁÉÍÓÚÑ]+/.exec(String(c || '').toUpperCase()) || [''])[0];
+    const espDe = {}; R.R.forEach((a) => { const p = pre(R.C[a[3]]); if (p && !espDe[p]) espDe[p] = R.E[a[2]]; });
+    return this.nomApi('ingresos-base', {}).then((j) => {
+      const espA = f.esp ? (Array.isArray(f.esp) ? f.esp : [f.esp]) : null;
+      const estDe = { Escalafonado: 'graduado', Graduado: 'graduado', Retirado: 'retirado', Activo: 'activo' };
+      let filas = j.filas.filter((r) => {
+        const esp = espDe[pre(r[2])] || null, y = +r[3] || 0, q = +r[4] || 0, est = estDe[r[5]];
+        const prog = esp === 'Infantería de Marina' || esp === 'Cadete IM Profesional' || esp === 'Curso Extraordinario IM' ? 'infanteria' : esp === 'Mercantes' ? (/^(MAQ|MÁQ)/.test(r[2]) ? 'maquinas' : 'mercantes') : 'navales';
+        if (f.card && (f.card === 'esc' ? est !== 'graduado' : f.card === 'ret' ? est !== 'retirado' : f.card === 'act' ? est !== 'activo' : false)) return false;
+        if (f.estado && (f.estado === 'esc' ? est !== 'graduado' : est !== f.estado)) return false;
+        if (f.sexo && (r[11] === 'F' ? 'M' : r[11] === 'M' ? 'H' : '') !== f.sexo) return false;
+        if (f.prog && prog !== f.prog) return false;
+        if (espA && espA.indexOf(esp) < 0) return false;
+        if (f.cont && String(r[2]).toUpperCase().replace(/\s+/g, '') !== String(f.cont).toUpperCase().replace(/\s+/g, '')) return false;
+        if (f.periods && f.periods.indexOf(y + '-' + (q === 2 ? 'II' : 'I')) < 0) return false;
+        if (f.year && y !== f.year) return false;
+        if (f.range && (y < f.range[0] || y > f.range[1])) return false;
+        if (f.desde && (y < f.desde[0] || (y === f.desde[0] && (q || 1) < f.desde[1]))) return false;
+        if (f.hasta && (y > f.hasta[0] || (y === f.hasta[0] && (q || 1) > f.hasta[1]))) return false;
+        return true;
+      }).map((r) => r.slice(0, 10));
+      if (!filas.length) throw new Error('Con los filtros elegidos no hay ingresos para descargar.');
+      const hay = f.card || f.estado || f.sexo || f.prog || f.esp || f.cont || f.periods || f.year || f.range || f.desde || f.hasta;
+      const cab = j.cab.slice(0, 10), sinC = filas.filter((r) => !r[8] && !r[9]).length;
+      const ni = ['ciudad', 'edad', 'yret', 'causal', 'concesion', 'pais'].filter((k) => f[k] !== null && f[k] !== undefined && f[k] !== '' && f[k] !== false);
+      return this.nomXlsx({ cab: cab, correo: nm.correo }, filas, { hoja: 'Ingresos', titulo: 'Base de datos de ingresos' + (hay ? ' (con los filtros de la pantalla)' : ''), nombre: 'Ingresos_con_nombres.xlsx', correo: nm.correo, num: true, congelar: 'Cédula' })
+        .then(() => this.nomSet({ msg: filas.length + ' ingresos descargados' + (sinC ? ' · ' + sinC + ' sin teléfono ni correo en Participantes' : '') + (ni.length ? ' · el filtro de ' + ni.join(', ') + ' no aplica a esta base' : '') + '.' }));
+    }).catch((e) => this.nomSet({ msg: e.message }));
   }
   listaDescargar(tipo) {
     const nm = this.state.nom || {}, est = nm.est;
@@ -2770,6 +2804,7 @@ class Component extends DCLogic {
     const dpLeg = DPE.map((e) => ({ t: e[1], c: 'width:9px;height:9px;border-radius:3px;background:' + e[2] + ';flex:none' }));
     // Descarga nominal de extranjeros (restringida, con autorización de Estadística)
     const nomE = this.state.nom || {}, estE = nomE.est;
+    if (!nomE.est && !this._nomIni) { this._nomIni = true; setTimeout(() => this.nomSesion(), 0); } /* para saber si es administrador y mostrar su descarga */
     const extBtnTxt = estE === 'admin' || estE === 'aprobada' ? 'Descargar base de datos' : estE === 'pendiente' ? 'Solicitud enviada · en revisión' : 'Descargar base de datos';
     const dlGr = this.state.tab === 'programas' && (this.state.sp || {}).metric === 'grad', dlRet = (f.card === 'ret' && !isExt && this.state.tab === 'general') || dlGr;
     const dlGo = (tipo) => () => {
@@ -3213,7 +3248,7 @@ class Component extends DCLogic {
       spL1: sp1.l, spA1: sp1.a, spL2: sp2.l, spA2: sp2.a, spL3: sp3.l, spA3: sp3.a, nodes: nodes, linesD: linesD.trim(),
       panel: 'box-sizing:border-box;padding:18px 20px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid #E3E8F0;box-shadow:0 1px 2px rgba(20,35,63,.04),0 10px 28px rgba(20,35,63,.06);overflow:hidden',
       sexoBtns: sexoBtns, progLabel: progLabel, rdOptions: rdOptions, rdLabel: rdLabel, rdSub: rdSub, rdBtnStyle: rdBtnStyle, rdOpen: this.state.rd, rdToggle: () => this.setState({ ed: false, pd: false, cd: false, rd: !this.state.rd }), estadoBtns: estadoBtns, rangoBtns: rangoBtns,
-      rowA: rowA, rowB: rowB, extDlOn: (isExt && this.state.tab === 'general') || dlRet, extBtnTxt: extBtnTxt, extDlGo: extDlGo, extDlMsg: nomE.msg || '', nomAskOn: (estE === 'sin' || estE === 'rechazada') && !!nomE.ask, nomAskGo: () => this.nomPedir(dlGr ? 'graduados' : dlRet ? 'retirados' : 'extranjeros'), dpRows: dpRows, dpLeg: dpLeg, dpSub: 'Qué pasó con quienes ingresaron de cada país', mapStyle: 'box-sizing:border-box;padding:18px 20px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid #E3E8F0;box-shadow:0 1px 2px rgba(20,35,63,.04),0 10px 28px rgba(20,35,63,.06);overflow:hidden' + ';grid-column:span ' + (isWorld ? 5 : 5), showWorld: isWorld, showCol: !isWorld, worldPolys: worldPolys, worldDots: worldDots, worldLab: worldLab, detTitle: detTitle, detSub: detSub, colPoly: colPoly, cityDots: cityDots, cityLab: cityLab, cityRows: cityRows, pfRows: pfRows, pfStats: pfStats, pfTitle: pfTitle, genBarH: genBarH, genBarM: genBarM,
+      ingDlOn: estE === 'admin' && this.state.tab === 'general' && !((isExt && this.state.tab === 'general') || dlRet), ingDlGo: () => this.ingresosDescargar(), rowA: rowA, rowB: rowB, extDlOn: (isExt && this.state.tab === 'general') || dlRet, extBtnTxt: extBtnTxt, extDlGo: extDlGo, extDlMsg: nomE.msg || '', nomAskOn: (estE === 'sin' || estE === 'rechazada') && !!nomE.ask, nomAskGo: () => this.nomPedir(dlGr ? 'graduados' : dlRet ? 'retirados' : 'extranjeros'), dpRows: dpRows, dpLeg: dpLeg, dpSub: 'Qué pasó con quienes ingresaron de cada país', mapStyle: 'box-sizing:border-box;padding:18px 20px;border-radius:20px;background:rgba(255,255,255,.6);border:1px solid #E3E8F0;box-shadow:0 1px 2px rgba(20,35,63,.04),0 10px 28px rgba(20,35,63,.06);overflow:hidden' + ';grid-column:span ' + (isWorld ? 5 : 5), showWorld: isWorld, showCol: !isWorld, worldPolys: worldPolys, worldDots: worldDots, worldLab: worldLab, detTitle: detTitle, detSub: detSub, colPoly: colPoly, cityDots: cityDots, cityLab: cityLab, cityRows: cityRows, pfRows: pfRows, pfStats: pfStats, pfTitle: pfTitle, genBarH: genBarH, genBarM: genBarM,
       clearStyle: clearStyle, clearAll: clearAll, tabs: tabs,
       railGen: railGen, railOther: !railGen, espOptions: espOptions, edLabel: edLabel, edSub: edSub, edBtnStyle: edBtnStyle, edOpen: this.state.ed, edToggle: () => this.setState({ rd: false, pd: false, cd: false, ed: !this.state.ed }),
       cdOptions: cdOptions, cdQuery: this.state.cq, cdSearch: (e) => this.setState({ cq: (e && e.target ? e.target.value : '') }), cdNone: cdNone, cdLabel: cdLabel, cdSub: cdSub, cdBtnStyle: cdBtnStyle, cdOpen: this.state.cd, cdToggle: () => this.setState({ rd: false, pd: false, ed: false, cd: !this.state.cd, cq: '' }), dataNote: 'En construcción · cifras preliminares',
