@@ -561,25 +561,14 @@ A.listarBalances = async (s, periodo) => {
 
 A.eliminarBalance = async (s, key) => {
   validarClave(key);
-  let previo = null;
   await mutar('_indice.json', () => ({}), async (idx) => {
     const ant = idx[key];
     if (ant && !puedeEditar(s, ant)) throw error('Este balance lo generó otro usuario; no se puede eliminar.', 403);
     if (ant && ant.ruta) await borrarArchivo(ant.ruta);    /* borra la carpeta del estudiante con todo lo que tiene */
     await borrarArchivo(nombreArchivo(key));
     await borrarArchivo(archivoCedula(key));
-    previo = ant ? JSON.parse(JSON.stringify(ant)) : null;
     delete idx[key];
   });
-  /* El balance eliminado deja de ser auténtico: su QR pasa a decir ANULADO (el código se conserva en el registro público) y se avisa por correo a quien lo generó. */
-  let tuvoQr = false;
-  await mutar('_validaciones.json', () => ({}), (reg) => { Object.keys(reg).forEach((c) => { if (reg[c] && reg[c].key === key) { reg[c].anulado = true; reg[c].anuladoEn = new Date().toISOString(); tuvoQr = true; } }); }).catch(() => {});
-  if (previo && tuvoQr) {
-    try {
-      const para = [...new Set([previo.por].concat(destinatariosJefe(previo)).filter((c) => c && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c) && c.toLowerCase() !== String(s.email).toLowerCase()))];
-      for (const c of para) await enviarCorreo(c, 'Balance anulado: debe generarse nuevamente', 'Balance anulado', [`El balance académico de <b>${String(nombreEst(previo)).replace(/[<>&]/g, '')}</b> fue <b style="color:#b3261e">anulado</b>, por lo tanto ya no tiene validez.`, 'Genérelo de nuevo en el Portal.']);
-    } catch (_) { /* el balance ya quedó anulado; el aviso no es crítico */ }
-  }
   return true;
 };
 
@@ -1007,7 +996,6 @@ module.exports = async function handler(req, res) {
       if (!/^BA-\d{4}-[0-9A-F]{6}$/.test(codigo)) { res.status(400).json({ valido: false, error: 'Código con formato inválido.' }); return; }
       const r = await CTX.run({ prueba: false, correo: '' }, async () => { await prepararCarpeta(); return ((await leerJson('_validaciones.json')).valor || {})[codigo]; });
       if (!r) { res.status(404).json({ valido: false }); return; }
-      if (r.anulado) { res.status(200).json({ valido: false, anulado: true, codigo }); return; }   /* balance eliminado desde el Portal: el QR dice ANULADO */
       const c = String(r.cedula || ''), parcial = '*'.repeat(Math.max(0, c.length - 4)) + c.slice(-4);
       res.status(200).json({ valido: true, codigo, nombre: r.nombre, cedula: parcial, programa: ((require('../balances/programas.js').porId(r.programaId)) || {}).nombre || '', jefe: r.jefe, decano: r.decano });
     } catch (e) { res.status(500).json({ valido: false, error: 'No se pudo consultar en este momento.' }); }
@@ -1028,3 +1016,14 @@ module.exports = async function handler(req, res) {
   }
 };
 module.exports._test = { jefesPorPrograma, cuentasEfectivas, cuentasEfectivasBase, setCuentasCfg: (c) => { CUENTAS_CFG = c; }, listaPorPrograma, limpiarPensum, puedeVer, puedeEditar, A, CTX, rutaDe, soloNombres, PROGRAMAS_DE_CUENTA, PROGRAMAS_FACULTAD, programasDeFacultad, delPrograma, delJefe, deAdmin, destinatariosJefe, ADMINS, periodoDeBalance };
+
+/* Correos de los Decanos registrados (titular y encargado) de la facultad de un programa: lo usa Promedios para copiar el aviso de anulación. */
+module.exports.decanosDe = async (programaId) => {
+  try {
+    return await CTX.run({ prueba: false, correo: '' }, async () => {
+      await prepararCarpeta();
+      const d = (await A.decanos({}))[facultadDeProg(programaId)] || {};
+      return [...new Set([d.titular, d.encargado].map((x) => x && String(x.correo || '').trim().toLowerCase()).filter((c) => c && correoValido(c)))];
+    });
+  } catch (e) { return []; }
+};

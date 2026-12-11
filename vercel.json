@@ -54,6 +54,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/generar-promedios",
+      "destination": "/index.html"
+    },
+    {
       "source": "/Promedios",
       "destination": "/index.html"
     },
