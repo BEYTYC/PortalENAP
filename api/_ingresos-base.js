@@ -49,7 +49,21 @@ async function libroDe(token, rutas, carpeta, prefijo) {
 }
 const col = (enc0, alts) => { const H = (enc0 || []).map((h) => sinT(h).replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()); for (const a of alts) { const i = H.indexOf(a); if (i >= 0) return i; } return -1; };
 
-async function construir(token, contactos) {
+/* Correos genéricos (de dependencias o cargos, o de relleno): NUNCA van en una descarga.
+ * Se descartan los de la lista fija, los de dominios de relleno y todo correo que aparezca en 3 o más personas distintas. */
+const GENERICOS = new Set(['jcoen', 'jpcn', 'jpcna', 'jfcn', 'dfcn', 'ayben', 'ayen', 'info', 'posgrados', 'coordcc', 'contadorenap'].map((x) => x + '@enap.edu.co'));
+const RELLENO = /@(sindominio|sondominio)\.com$|^(noregistra|sinasignar|sinnombre|no\.?registra|na|n\/a)@/i;
+function sinGenericos(contactos) {
+  const n = {};
+  Object.keys(contactos || {}).forEach((k) => [...new Set((contactos[k] || []).slice(1, 3).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))].forEach((e) => { n[e] = (n[e] || 0) + 1; }));
+  const malo = (e) => { e = String(e || '').trim().toLowerCase(); return !e || GENERICOS.has(e) || RELLENO.test(e) || n[e] >= 3; };
+  const out = {};
+  Object.keys(contactos || {}).forEach((k) => { const c = contactos[k] || []; const v = [c[0] || '', malo(c[1]) ? '' : c[1], malo(c[2]) ? '' : c[2]]; if (v[0] || v[1] || v[2]) out[k] = v; });
+  return out;
+}
+
+async function construir(token, contactos0) {
+  const contactos = sinGenericos(contactos0);
   const [cong, baj, gra] = await Promise.all([
     libroDe(token, [BD + 'B.D Ingresos/CONGLOMERADO.xlsx', BD + 'B.D Ingresos/CONGLOMERADO.xlsm']),
     libroDe(token, [], BD + 'B.D Retiros y Ascensos', 'BAJASYASCENSOS'),
@@ -97,4 +111,4 @@ async function construir(token, contactos) {
   filas.sort((a, b) => (b[3] || 0) - (a[3] || 0) || (b[4] || 0) - (a[4] || 0) || String(a[1]).localeCompare(String(b[1])));
   return { cab: ['Cédula', 'Nombre', 'Contingente', 'Año de ingreso', 'Periodo de ingreso', 'Estado', 'Año de retiro', 'Año de escalafonamiento', 'Teléfono', 'Correo', 'Sigla', 'Sexo'], filas };
 }
-module.exports = { construir, ced };
+module.exports = { construir, ced, sinGenericos };
