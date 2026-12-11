@@ -110,9 +110,9 @@ async function construir(token, contactos0) {
     const aRet = pick(retiro) || (!aEsc && txt(r[c.sal]) && c.anioSal >= 0 ? anioDe(r[c.anioSal]) : '');
     const estado = aEsc !== '' || (escal[ck] && nIng[ck] === 1) ? 'Escalafonado' : grad.has(ck) ? 'Graduado' : (aRet !== '' || txt(r[c.sal])) ? 'Retirado' : 'Activo';
     const ct = (contactos && contactos[ck]) || [];
-    filas.push([String(r[c.ced]).replace(/\.0+$/, '').trim(), txt(r[c.nom]).toUpperCase(), cn, anio, per, estado, aRet === '' ? '' : aRet, aEsc === '' ? '' : aEsc, ct[0] || '', ct[1] || ct[2] || '', txt(r[c.esp]).toUpperCase(), /^[MF]$/i.test(txt(r[c.sexo])) ? txt(r[c.sexo]).toUpperCase() : '']);
+    filas.push([String(r[c.ced]).replace(/\.0+$/, '').trim(), txt(r[c.nom]).toUpperCase(), cn, anio, per, estado, aEsc !== '' ? aEsc : aRet, ct[0] || '', ct[1] || ct[2] || '', txt(r[c.esp]).toUpperCase(), /^[MF]$/i.test(txt(r[c.sexo])) ? txt(r[c.sexo]).toUpperCase() : '']);
   }
   filas.sort((a, b) => (b[3] || 0) - (a[3] || 0) || (b[4] || 0) - (a[4] || 0) || String(a[1]).localeCompare(String(b[1])));
-  return { cab: ['Cédula', 'Nombre', 'Contingente', 'Año de ingreso', 'Periodo de ingreso', 'Estado', 'Año de retiro', 'Año de escalafonamiento', 'Teléfono', 'Correo', 'Sigla', 'Sexo'], filas };
+  return { cab: ['Cédula', 'Nombre', 'Contingente', 'Año de ingreso', 'Periodo de ingreso', 'Estado', 'Año de salida', 'Teléfono', 'Correo', 'Sigla', 'Sexo'], filas };
 }
 module.exports = { construir, ced, sinGenericos };
