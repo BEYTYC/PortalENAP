@@ -265,7 +265,8 @@ module.exports = async function handler(req, res) {
       const CV = await cedulasVerificadas(); // contrastado con la cédula: ciudad de expedición y nombres
       const TT = await leerJson('titulacion.json'); // listado aprobado por el Consejo Académico: cédulas + fecha de grado
       const GD = await graduadosNavales(); // quién figura graduado en Ciencias Navales (null si no se pudo leer)
-      res.status(200).json(d ? { ...d, periodo: d.meta && d.meta.periodo, periodos: lista, lx: CV.lx, nv: CV.nom, gd: GD, tt: TT && TT.ceds ? { fecha: TT.fecha, ceds: TT.ceds } : null } : { meta: null, datos: null, periodos: lista });
+      const SEL = puedeDescargar(yo.correo, accesos) ? await leerJson('seleccion.json') : null; // selección de especialidad (solo quien descarga el Excel)
+      res.status(200).json(d ? { ...d, periodo: d.meta && d.meta.periodo, periodos: lista, lx: CV.lx, nv: CV.nom, gd: GD, tt: TT && TT.ceds ? { fecha: TT.fecha, ceds: TT.ceds } : null, sel: SEL && SEL.filas ? SEL : null } : { meta: null, datos: null, periodos: lista });
       return;
     }
 
@@ -304,6 +305,24 @@ module.exports = async function handler(req, res) {
       await escribirJson('periodos.json', idx);
       await escribirJson('datos.json', { meta, datos }); // el último cargado queda como respaldo
       res.status(200).json({ ok: true, meta, periodos: idx.lista });
+      return;
+    }
+
+    /* ---- selección de especialidad (solo ADMIN): estudiantes y notas con los que se arma la pestaña «Sel. Especialidad» del Excel. Vive en SharePoint (seleccion.json), nunca en el repositorio. ---- */
+    if (accion === 'guardar-seleccion') {
+      const sel = body.seleccion;
+      if (!sel || !Array.isArray(sel.filas) || !sel.filas.length || !Array.isArray(sel.grupos)) throw error('El archivo no trae estudiantes con notas.', 400);
+      if (sel.filas.length > 400 || JSON.stringify(sel).length > 1500000) throw error('El archivo es demasiado grande.', 413);
+      const num = (v) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+      const filas = sel.filas.map((f) => ({
+        e: String(f.e || '').trim().slice(0, 30), cu: String(f.cu || '').trim().slice(0, 10), cod: String(f.cod == null ? '' : f.cod).replace(/[^0-9]/g, '').slice(0, 14),
+        n: String(f.n || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 90), ce: String(f.ce == null ? '' : f.ce).replace(/[^0-9]/g, '').slice(0, 14),
+        h: Object.fromEntries(Object.keys(f.h || {}).filter((k) => /^\d\.\d[A-Z]?$/.test(k)).map((k) => [k, (f.h[k] || []).slice(0, 5).map(num)])),
+      })).filter((f) => f.n);
+      if (!filas.length) throw error('No se leyó ningún nombre en el archivo.', 400);
+      const grupos = sel.grupos.map((g) => String(g)).filter((g) => /^\d\.\d[A-Z]?$/.test(g)).slice(0, 20);
+      await escribirJson('seleccion.json', { meta: { actualizado: ahora(), por: yo.correo, periodo: String(sel.periodo || '').trim().slice(0, 10) }, grupos, filas });
+      res.status(200).json({ ok: true, total: filas.length });
       return;
     }
 

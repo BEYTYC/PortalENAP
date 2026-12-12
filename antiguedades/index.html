@@ -1565,6 +1565,7 @@ html body .stu table.gt.gt tfoot tr td,html body .stu table.gt.gt tfoot tr td:fi
 <div id="vfres" hidden style="margin-top:10px"><div class="frm"><input id="vffe" type="date" aria-label="Fecha de ascenso" style="max-width:170px"><input id="vfdo" type="text" placeholder="RES. 000000 MES DD/AAAA" aria-label="Resolución de ascenso"></div><button class="btn" id="vfrb" style="margin-top:8px">Añadir resolución de ascenso</button></div>
 <div class="err" id="vfm" style="margin-top:8px;color:var(--mute)" role="status"></div></section>
 <section class="card ac"><h3>Titulación del periodo</h3><p>Pega las cédulas de quienes se gradúan (una por línea; si quieres corregir un nombre, escríbelo después de la cédula, separado por una tabulación, tal como lo dice la cédula) y la fecha de grado. En el Excel, la columna GRADUADO dirá «SÍ - fecha». El listado queda en SharePoint; al guardar uno nuevo reemplaza al anterior.</p><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><label for="ttf" style="font-size:12px;color:var(--mute)">Fecha de grado</label><input type="date" id="ttf" style="padding:6px 8px;border:1px solid var(--line,#cfd8e6);border-radius:8px"></div><textarea id="ttc" rows="6" style="width:100%;margin-top:8px;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line,#cfd8e6);border-radius:8px" placeholder="Cédulas, una por línea"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="ttg">Guardar titulación</button></div><div class="err" id="ttm" style="margin-top:8px;color:var(--mute)"></div></section>
+<section class="card ac" id="selcard"><h3>Selección de especialidad</h3><p>Sube el Excel con los estudiantes que seleccionan especialidad y sus notas (hoja «3.1», una fila por estudiante y bloques de semestre con Créd., Acad, AN, Disc. y Cul. F). Con él se arma la pestaña <b>Sel. Especialidad</b> (con fórmulas) y la pestaña <b>Cómo se calcula (Sel. Esp.)</b> del Excel de descarga. Quien esté en comisión debe llevar «Comisión» en la columna ESTADO: no ocupa puesto. Los datos quedan en SharePoint, nunca en el repositorio; al cargar uno nuevo reemplaza al anterior.</p><div class="frm" style="margin-top:8px"><input type="file" id="sef" accept=".xlsx" aria-label="Excel de selección de especialidad"><button class="btn" id="seg">Cargar selección</button></div><div class="err" id="sem" style="margin-top:8px;color:var(--mute)" role="status"></div></section>
 <section class="card ac" id="aecard"><h3>Agregar estudiante</h3><p>Para quien no aparece en Antigüedades (por ejemplo, un reingreso). Escribe nombre, código y cédula tal como están en la cédula y en las bases. En el cuadro de notas pega una fila por semestre, separada por tabulaciones: <b>Semestre, Académica, Apt. naval, Disciplina, C. física, Créditos, Periodo</b>. Primero «Revisar» muestra promedios y puesto; solo «Guardar en el servidor» lo agrega. El factor de ponderación, si lo dejas vacío, es el de sus compañeros del mismo curso.</p>
 <div class="frm" style="margin-top:8px"><input id="ae-n" type="text" placeholder="Apellidos y nombres (MAYÚSCULA, como dice la cédula)" aria-label="Apellidos y nombres"><input id="ae-c" type="text" inputmode="numeric" placeholder="Código" aria-label="Código" style="max-width:150px;min-width:120px"><input id="ae-ce" type="text" inputmode="numeric" placeholder="Cédula" aria-label="Cédula" style="max-width:150px;min-width:120px"></div>
 <div class="frm"><select id="ae-g" aria-label="Grado"><option>ASP</option><option selected>CD</option><option>GM</option><option>ALF</option></select><input id="ae-ct" type="text" placeholder="Contingente (ej.: NAV-174)" aria-label="Contingente" style="max-width:200px;min-width:150px"><input id="ae-cu" type="text" placeholder="Curso que cursó en el periodo (ej.: 3.2SPE)" aria-label="Curso cursado" style="max-width:260px;min-width:200px"><select id="ae-e" aria-label="Estado"><option>Reingresado</option><option>Normal</option><option>Retardado</option><option>Aplazado</option><option>Comisión</option></select><input id="ae-pf" type="text" inputmode="decimal" placeholder="Factor de ponderación (opcional)" aria-label="Factor de ponderación" style="max-width:240px;min-width:180px"></div>
@@ -2669,6 +2670,75 @@ function armarBD(E,D0,quien){
       ['HOJA','APELLIDOS Y NOMBRES','COLUMNA','VALOR GUARDADO','VALOR CALCULADO'].forEach(function(t,i){var x=ws3.getCell(vr,i+1);x.value=t;x.font={name:FN,size:10,bold:true,color:{argb:AZ}};fill(x,'FFDCE9F7');x.alignment={horizontal:'center',vertical:'middle',wrapText:true};bd(x,i===0,i===4,true,false)});vr++;
       DIFS.forEach(function(d){d.forEach(function(v,j){var x=ws3.getCell(vr,j+1);x.value=v;x.font={name:FN,size:10};x.alignment={horizontal:j===1?'left':'center',vertical:'middle'};if(j>=3)x.numFmt='0.000';bd(x,j===0,j===4,false,false)});vr++})}
   }
+  /* ---- Selección de especialidad: solo los estudiantes cargados en Administración, con fórmulas (autora, 12/12/2026) ---- */
+  function selHoja(){
+    var S=(typeof window!=='undefined')&&window.__SEL;if(!S||!S.filas||!S.filas.length)return;
+    var po=function(c){var b=c.replace(/[A-Z]$/,''),x=CAN.indexOf(b);return (x<0?99:x)*10+(/[A-Z]$/.test(c)?1:0)};
+    var gr=(S.grupos||[]).slice().sort(function(a,b){return po(a)-po(b)}),PS=(S.meta&&S.meta.periodo)||PERX;
+    var calc=function(f){var nu=0,de=0,an=[],di=[],cf=[];gr.forEach(function(k){var h=f.h[k];if(!h)return;if(h[1]!=null&&h[0]>0){nu+=h[1]*h[0];de+=h[0]}if(h[2]!=null)an.push(h[2]);if(h[3]!=null)di.push(h[3]);if(h[4]!=null)cf.push(h[4])});
+      var m=function(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null},ac=de>0?nu/de:null,a1=m(an),d1=m(di),c1=m(cf);
+      return {ac:ac,an:a1,di:d1,cf:c1,fin:(ac!=null&&a1!=null&&d1!=null&&c1!=null)?.5*ac+.2*a1+.2*d1+.1*c1:null}};
+    var fl=S.filas.map(function(f){var c=calc(f);return {f:f,c:c,com:/^comisi/i.test(f.e)}});
+    var rank=fl.filter(function(x){return !x.com&&x.c.fin!=null}).sort(function(a,b){return b.c.fin-a.c.fin});
+    var aparte=fl.filter(function(x){return x.com||x.c.fin==null});fl=rank.concat(aparte);
+    var n=fl.length,last=n+6,nF=7,nP=5,wS=5,ws=wb.addWorksheet('Sel. Especialidad',{views:[{state:'frozen',xSplit:4,ySplit:6,showGridLines:false,zoomScale:100,zoomScaleNormal:100}]});
+    [9,14,9,44,14,14,52].forEach(function(w,i){ws.getColumn(i+1).width=w});
+    for(var q=nF+1;q<=nF+nP;q++)ws.getColumn(q).width=11;ws.getColumn(nF+nP+1).width=3.5;
+    var blq=[],c0=nF+nP+2;gr.forEach(function(k){blq.push({k:k,c0:c0,rep:/[A-Z]$/.test(k)});for(var j=0;j<wS;j++)ws.getColumn(c0+j).width=13;ws.getColumn(c0+wS).width=3.5;c0+=wS+1});
+    var cUlt=blq.length?c0-2:nF+nP;
+    var cl=function(r,cc,v,o){var x=ws.getCell(r,cc);if(v!==undefined)x.value=v;x.font={name:FN,size:10,bold:!!o.b,color:{argb:o.fc||'FF000000'}};if(o.fill)fill(x,o.fill);x.alignment={horizontal:o.h||'center',vertical:'middle',wrapText:!!o.w};if(o.nf)x.numFmt=o.nf;return x};
+    ws.mergeCellsWithoutStyle(2,1,2,cUlt);ws.mergeCellsWithoutStyle(3,1,3,cUlt);
+    var a1=ws.getCell(2,1);a1.value='BD Antigüedades · Oficina de Estadística · Escuela Naval de Cadetes "Almirante Padilla" · Selección de especialidad · '+PS;a1.font={name:FN,size:12,bold:true,color:{argb:AZ}};a1.alignment={horizontal:'left',vertical:'bottom'};
+    var a2=ws.getCell(3,1);a2.value=texto;a2.font={name:FN,size:10,italic:true,color:{argb:'FF5E6B7D'}};a2.alignment={horizontal:'left',vertical:'middle'};
+    var a3=ws.getCell(4,1);a3.value=FUENTE;a3.font={name:FN,size:10,italic:true,color:{argb:'FF1F3A5F'}};a3.alignment={horizontal:'left',vertical:'top'};
+    ws.getRow(1).height=14.4;ws.getRow(2).height=16;ws.getRow(3).height=16;ws.getRow(4).height=16;ws.getRow(5).height=22;ws.getRow(6).height=32;
+    // fila 5: bandas
+    ws.mergeCellsWithoutStyle(5,nF+1,5,nF+nP);for(var cc=nF+1;cc<=nF+nP;cc++){var x=cl(5,cc,cc===nF+1?'PROMEDIOS':undefined,{b:1,fc:'FFFFFFFF',fill:BL,w:1});bd(x,cc===nF+1,cc===nF+nP,true,false)}
+    blq.forEach(function(b){ws.mergeCellsWithoutStyle(5,b.c0,5,b.c0+wS-1);var t='SEMESTRE '+(b.rep?b.k.slice(0,-1)+' (REPROBADO)':b.k),o=b.rep?{b:1,fc:'FF3B2A10',fill:'FFFCD9A8'}:{b:1,fc:AZ,fill:'FFB7D1EE'};for(var cc=b.c0;cc<b.c0+wS;cc++){var x=cl(5,cc,cc===b.c0?t:undefined,o);bd(x,cc===b.c0,cc===b.c0+wS-1,true,false)}});
+    // fila 6: encabezados
+    ['PUESTO','ESTADO','CURSO','APELLIDOS Y NOMBRES','CÓDIGO','CÉDULA','NOVEDADES'].forEach(function(t,i){var x=cl(6,i+1,t,{b:1,fc:AZ,fill:'FFDCE9F7',h:(i===3||i===6)?'left':'center'});bd(x,i===0,i===nF-1,false,false)});
+    ['ACAD','APT. NAV','DISCIP','C.FIS','PROMEDIO FINAL'].forEach(function(t,i){var x=cl(6,nF+1+i,t,{b:1,fc:'FFFFFFFF',fill:i===nP-1?BL:'FF5AA2EA',w:1});bd(x,i===0,i===nP-1,false,false)});
+    blq.forEach(function(b){['ACAD','AN','DISC','C.FIS','CRÉD.'].forEach(function(t,i){var x=cl(6,b.c0+i,t,{b:1,fc:AZ,fill:'FFDCE9F7'});bd(x,i===0,i===wS-1,false,false)})});
+    var cF=col(nF+nP);
+    fl.forEach(function(it,i){var f=it.f,r=7+i,u=(i===n-1);ws.getRow(r).height=20;
+      var rep=gr.filter(function(k){return /[A-Z]$/.test(k)&&f.h[k]}).map(function(k){return k.slice(0,-1)});
+      var nov=[];if(it.com)nov.push('En comisión: no ocupa puesto en la selección de especialidad');else if(!f.e)nov.push('Estado sin definir en la base');if(it.c.fin==null&&!it.com)nov.push('Faltan notas para calcular el promedio final');if(rep.length)nov.push('Repitió el semestre '+rep.join(', '));
+      var puesto={formula:'IF(OR(B'+r+'="Comisión",NOT(ISNUMBER('+cF+r+'))),"",COUNTIFS($B$7:$B$'+last+',"<>Comisión",$'+cF+'$7:$'+cF+'$'+last+',">"&'+cF+r+')+1)',result:(it.com||it.c.fin==null)?'':rank.indexOf(it)+1};
+      var vals=[puesto,f.e||'',f.cu||'',f.n,f.cod?Number(f.cod):null,f.ce?Number(f.ce):null,nov.join('; ')];
+      vals.forEach(function(v,j){var x=cl(r,1+j,v==null||v===''?null:v,{h:(j===3||j===6)?'left':'center',nf:(j===4||j===5)?'0':undefined,w:j===6});bd(x,j===0,j===nF-1,false,u)});
+      var refs=function(o){return blq.map(function(b){return col(b.c0+o)+r})},rA=refs(0),rC=refs(wS-1);
+      var nuF=rA.map(function(a,k){return 'IF(AND(ISNUMBER('+a+'),N('+rC[k]+')>0),'+a+'*'+rC[k]+',0)'}).join('+'),deF=rA.map(function(a,k){return 'IF(AND(ISNUMBER('+a+'),N('+rC[k]+')>0),'+rC[k]+',0)'}).join('+');
+      var fml=[ 'IFERROR(IF(('+deF+')>0,('+nuF+')/('+deF+'),AVERAGE('+rA.join(',')+')),"")' ].concat([1,2,3].map(function(o){return 'IFERROR(AVERAGE('+refs(o).join(',')+'),"")'}));
+      var cP=function(j){return col(nF+1+j)+r};fml.push('IF(COUNT('+cP(0)+':'+cP(3)+')=4,0.5*'+cP(0)+'+0.2*'+cP(1)+'+0.2*'+cP(2)+'+0.1*'+cP(3)+',"")');
+      var res=[it.c.ac,it.c.an,it.c.di,it.c.cf,it.c.fin];
+      fml.forEach(function(fo,j){var x=cl(r,nF+1+j,{formula:fo,result:res[j]==null?'':res[j]},{b:j===nP-1,fc:'FF14304F',fill:j===nP-1?'FFDCEBFC':'FFEEF5FE',nf:'0.000'});bd(x,j===0,j===nP-1,false,u)});
+      blq.forEach(function(b){var h=f.h[b.k]||[];[h[1],h[2],h[3],h[4],h[0]].forEach(function(v,j){var cr=(j===wS-1),x=cl(r,b.c0+j,v==null?null:v,{nf:cr?'0':'0.000',fill:b.rep?'FFFEF3C7':null});bd(x,j===0,j===wS-1,false,u)})});
+    });
+    ws.autoFilter={from:{row:6,column:1},to:{row:last,column:cUlt}};
+    var rojo={type:'cellIs',operator:'lessThan',formulae:[6],style:{font:{bold:true,color:{argb:'FFD32F2F'}}}};
+    for(var cc2=nF+1;cc2<=nF+nP;cc2++)ws.addConditionalFormatting({ref:col(cc2)+'7:'+col(cc2)+last,rules:[rojo]});
+    blq.forEach(function(b){for(var j=0;j<wS-1;j++)ws.addConditionalFormatting({ref:col(b.c0+j)+'7:'+col(b.c0+j)+last,rules:[rojo]})});
+    // Cómo se calcula (solo la selección de especialidad)
+    var w2=wb.addWorksheet('Cómo se calcula (Sel. Esp.)',{views:[{state:'frozen',ySplit:6,showGridLines:false,zoomScale:100,zoomScaleNormal:100}]});
+    [34,100].forEach(function(w,i){w2.getColumn(i+1).width=w});w2.mergeCellsWithoutStyle(2,1,2,2);w2.mergeCellsWithoutStyle(3,1,3,2);
+    var b1=w2.getCell(2,1);b1.value='BD Antigüedades · Oficina de Estadística · Escuela Naval de Cadetes "Almirante Padilla" · Cómo se calcula la selección de especialidad · '+PS;b1.font={name:FN,size:12,bold:true,color:{argb:AZ}};b1.alignment={horizontal:'left',vertical:'bottom'};
+    var b2=w2.getCell(3,1);b2.value=texto;b2.font={name:FN,size:10,italic:true,color:{argb:'FF5E6B7D'}};b2.alignment={horizontal:'left',vertical:'middle'};
+    var b3=w2.getCell(4,1);b3.value=FUENTE;b3.font={name:FN,size:10,italic:true,color:{argb:'FF1F3A5F'}};b3.alignment={horizontal:'left',vertical:'top'};
+    w2.getRow(1).height=14.4;w2.getRow(5).height=14.4;w2.getRow(6).height=22;
+    ['CONCEPTO','CÓMO SE CALCULA'].forEach(function(t,i){var x=w2.getCell(6,i+1);x.value=t;x.font={name:FN,size:10,bold:true,color:{argb:AZ}};fill(x,'FFDCE9F7');x.alignment={horizontal:'center',vertical:'middle'};bd(x,i===0,i===1,true,false)});
+    var A=col(nF+1),B=col(nF+2),C=col(nF+3),Dd=col(nF+4),Ee=col(nF+5);
+    [['Quiénes van','Solo los estudiantes cargados para la selección de especialidad (Administración › Selección de especialidad). Cada uno trae sus notas por semestre; el Portal no agrega a nadie más.'],
+     ['Notas de cada semestre','Cada bloque trae ACAD (nota académica), AN (aptitud naval), DISC (disciplina), C.FIS (cultura física) y CRÉD. (créditos del semestre). Los bloques «REPROBADO» son semestres repetidos y entran con la nota con la que se perdió la materia, no la de habilitación.'],
+     ['ACAD (promedio académico)','Σ (ACAD del semestre × créditos del semestre) ÷ Σ créditos de los semestres con nota. Siempre ponderado por créditos. En esta selección no se multiplica por factor de ponderación. Fórmula en la columna '+A+' de la hoja «Sel. Especialidad».'],
+     ['APT. NAV, DISCIP y C.FIS','Promedio simple de los semestres que tienen nota (columnas '+B+', '+C+' y '+Dd+').'],
+     ['PROMEDIO FINAL','50 % ACAD + 20 % aptitud naval + 20 % disciplina + 10 % cultura física. Se calcula solo si están los cuatro promedios (columna '+Ee+').'],
+     ['PUESTO','Se cuenta con fórmula: 1 + cuántos estudiantes tienen un promedio final mayor. Quien tenga el mismo promedio comparte puesto. Los puestos se actualizan solos si se cambia una nota.'],
+     ['Comisión','Quien está en comisión lleva «Comisión» en ESTADO, no ocupa puesto y sale al final de la lista. Tampoco cuenta para el puesto de los demás.'],
+     ['Notas en rojo','Las notas menores a 6 salen en rojo.'],
+     ['Fuente de las notas','Las que cargó la Oficina de Estadística en el módulo; el Excel solo las muestra y calcula. No se editan aquí.']
+    ].forEach(function(p,i){var r=7+i;w2.getRow(r).height=p[1].length>110?46:30;[p[0],p[1]].forEach(function(t,j){var x=w2.getCell(r,1+j);x.value=t;x.font={name:FN,size:10,bold:j===0,color:{argb:j===0?AZ:'FF000000'}};x.alignment={horizontal:'left',vertical:'middle',wrapText:true};bd(x,j===0,j===1,false,i===8)})});
+  }
+  if(!SOLO)selHoja();
   return wb;
 }
 
@@ -3046,6 +3116,21 @@ function admin(){
   document.getElementById('fu').onclick=function(){var m=document.getElementById('fum');m.textContent='Comprobando…';
     api('fuentes').then(function(r){m.innerHTML=r.fuentes.map(function(f){return f.ok?('<div>✔ <b>'+esc(f.nombre)+'</b>: se puede leer ('+Math.round(f.bytes/1024)+' KB, modificado '+fh(f.modificado)+(f.por?' por '+esc(f.por):'')+')</div>'):('<div>✘ <b>'+esc(f.nombre)+'</b>: '+esc(f.detalle||'no se pudo leer')+(f.estado?' ('+f.estado+')':'')+'</div>')}).join('')}).catch(function(e){m.textContent=e.message})};
   window.__recargarAdmin=cargar;cargar();
+  /* ---- Selección de especialidad (solo ADMIN): lee el Excel en el navegador y guarda estudiantes y notas en SharePoint ---- */
+  document.getElementById('seg').onclick=function(){var m=document.getElementById('sem'),f=document.getElementById('sef').files[0];
+    if(!f){m.textContent='Elige primero el Excel (.xlsx).';return}m.textContent='Leyendo el Excel…';
+    cargaExcelJS().then(function(){return f.arrayBuffer()}).then(function(buf){var wb=new window.ExcelJS.Workbook();return wb.xlsx.load(buf).then(function(){
+      var ws=wb.getWorksheet('3.1')||wb.worksheets.filter(function(w){return w.name!=='Activo'})[0];if(!ws)throw new Error('No encontré la hoja de notas («3.1»).');
+      var v=function(r,c){var x=ws.getCell(r,c).value;if(x&&typeof x==='object'){if(x.result!==undefined)x=x.result;else if(x.richText)x=x.richText.map(function(t){return t.text}).join('');else x=null}return x};
+      var bl=[],ult='';for(var c=1;c<=ws.columnCount;c++){var t=String(v(1,c)||'').trim();if(/^\d\.\d[A-Z]?$/.test(t)&&t!==ult){var o={};for(var j=0;j<5;j++){var l=String(v(2,c+j)||'').toUpperCase();o[/^CRED/.test(l)?'cr':/^ACAD/.test(l)?'ac':/^AN/.test(l)?'an':/^DISC/.test(l)?'di':/^CUL/.test(l)?'cf':'x'+j]=c+j}bl.push({k:t,c:o})}ult=t}
+      if(!bl.length)throw new Error('No encontré los bloques de semestre (1.1, 1.2 … en la fila 1).');
+      var num=function(x){x=typeof x==='string'?parseFloat(x.replace(',','.')):x;return typeof x==='number'&&isFinite(x)?x:null};
+      var filas=[],usados={};for(var r=3;r<=ws.rowCount;r++){var nom=String(v(r,4)||'').trim();if(!nom)continue;
+        var h={};bl.forEach(function(b){var a=[num(v(r,b.c.cr)),num(v(r,b.c.ac)),num(v(r,b.c.an)),num(v(r,b.c.di)),num(v(r,b.c.cf))];if(a.some(function(z){return z!=null})){h[b.k]=a;usados[b.k]=1}});
+        filas.push({e:String(v(r,2)||'').trim(),cod:v(r,3),n:nom,ce:v(r,5),cu:String(v(r,15)||'').trim(),h:h})}
+      if(!filas.length)throw new Error('No encontré estudiantes (nombre en la columna D desde la fila 3).');
+      m.textContent='Guardando en SharePoint…';
+      return api('guardar-seleccion',{seleccion:{periodo:window.__PER||'',grupos:bl.map(function(b){return b.k}).filter(function(k){return usados[k]}),filas:filas}}).then(function(r){m.textContent='Listo. Se guardaron '+r.total+' estudiantes. Recarga la página y descarga el Excel para ver la pestaña «Sel. Especialidad».'})})}).catch(function(e){m.textContent=e.message||'No se pudo cargar.'})};
   document.getElementById('ttg').onclick=function(){var m=document.getElementById('ttm'),f=document.getElementById('ttf').value,ceds=[],nombres={};
     document.getElementById('ttc').value.split(/\r?\n/).forEach(function(l){var p=l.split(/\t|;/),c=(p[0]||'').replace(/[^0-9]/g,'');if(!c)return;ceds.push(c);var n=(p[1]||'').trim();if(n)nombres[c]=n});
     if(!f){m.textContent='Escribe la fecha de grado.';return}if(!ceds.length){m.textContent='Pega al menos una cédula.';return}
@@ -3170,7 +3255,7 @@ function cargando(on,v){var l=document.getElementById('ld');
 function cambiarPer(v){var pub=document.getElementById('pub');pub.style.opacity='.45';pub.style.pointerEvents='none';cargando(true,v);
   api('datos',{periodo:v}).then(function(r){if(!r.datos)throw new Error('Ese periodo no tiene datos.');
     ['q','em'].forEach(function(id){var o=document.getElementById(id);if(o){var n=o.cloneNode(true);n.value='';o.parentNode.replaceChild(n,o)}});
-    window.__LX=r.lx||{};window.__GD=r.gd||null;window.__TT=r.tt||null;window.__NV=r.nv||{};window.__D=r.datos;window.__PER=r.periodo||(r.meta&&r.meta.periodo)||v;window.__PERS=r.periodos||window.__PERS;
+    window.__LX=r.lx||{};window.__GD=r.gd||null;window.__TT=r.tt||null;window.__SEL=r.sel||null;window.__NV=r.nv||{};window.__D=r.datos;window.__PER=r.periodo||(r.meta&&r.meta.periodo)||v;window.__PERS=r.periodos||window.__PERS;
     if(window.__adm)metaTxt(r.meta);
     arrancar(document.getElementById('app-src').textContent);if(window.__adm)setTimeout(vfInit,0);window.scrollTo(0,0)
   }).catch(function(e){var m=document.getElementById('um');if(m)m.textContent=e.message}).then(function(){pub.style.opacity='';pub.style.pointerEvents='';cargando(false)})}
@@ -3192,7 +3277,7 @@ function iniciar(){
         va.onclick=function(){var a=ad.hidden;ad.hidden=!a;nd.hidden=a;va.setAttribute('aria-pressed',String(a))};
         document.getElementById('um').textContent='Todavía no hay datos: carga el archivo para empezar.';return}
         msg('Sin datos todavía','La Oficina de Estadística aún no ha cargado las antigüedades.');return}
-      window.__LX=r.lx||{};window.__GD=r.gd||null;window.__TT=r.tt||null;window.__NV=r.nv||{};window.__D=r.datos;window.__PER=r.periodo||(r.meta&&r.meta.periodo);window.__PERS=r.periodos||[];selPer(window.__PERS,window.__PER);gate.hidden=true;mostrarDl(!!s.descarga,esAdmin);
+      window.__LX=r.lx||{};window.__GD=r.gd||null;window.__TT=r.tt||null;window.__SEL=r.sel||null;window.__NV=r.nv||{};window.__D=r.datos;window.__PER=r.periodo||(r.meta&&r.meta.periodo);window.__PERS=r.periodos||[];selPer(window.__PERS,window.__PER);gate.hidden=true;mostrarDl(!!s.descarga,esAdmin);
       var seguir=function(){document.getElementById('app-src')&&arrancar(document.getElementById('app-src').textContent);if(window.__adm)setTimeout(vfInit,0)};
       /* Retirados: se definen con la base Bajas y Ascensos (los cambios manuales de estado se respetan) */
       (function(){var pr=String(window.__PER||'').match(/^(\d{4})-(\d)$/);var y=pr?+pr[1]:new Date().getFullYear(),h=pr?+pr[2]:1;var d=new Date(Date.UTC(y,h===2?6:0,1));d.setUTCMonth(d.getUTCMonth()-8);
