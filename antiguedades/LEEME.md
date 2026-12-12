@@ -20,6 +20,9 @@ Módulo del Portal (Estadística › Antigüedades ENAP). HTML/CSS/JS plano, sin
 ## Agregar estudiante
 Administración › «Agregar estudiante» sirve para quien no aparece en las listas (p. ej. un reingreso). Los datos se escriben en pantalla y se guardan en SharePoint con `guardar-datos`; nunca van en el repositorio. «Revisar» calcula promedios y puesto; solo «Guardar en el servidor» lo agrega. Queda registrado en las ediciones.
 
+## Selección de especialidad
+Administración › «Selección de especialidad» lee en el navegador el Excel de notas y lo guarda con `guardar-seleccion` (`Antiguedades/seleccion.json`, solo ADMIN). `datos` lo devuelve (`sel`) solo a quien puede descargar; `armarBD` (`selHoja`) agrega «Sel. Especialidad» y «Cómo se calcula (Sel. Esp.)». Reglas: `docs/modulos/antiguedades.md`.
+
 ## Pendiente
 - Descarga del Excel "BD Antigüedades <fecha>".
 - Carga de Todas las Notas, pérdidas, bajas, Conglomerado y novedades, y cálculo del siguiente semestre dentro del módulo.
