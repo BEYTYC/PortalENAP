@@ -90,4 +90,6 @@ como salvedad, verificando en Conglomerado (nuevo) y en Bajas (retirado).
 - Comisión: quien tenga «Comisión» en ESTADO no ocupa puesto, no cuenta para el de los demás y sale al final de la lista (regla de Estados, autora 12/12/2026). Un estudiante sin estado en la base queda con la novedad «Estado sin definir en la base».
 - Pestaña «Cómo se calcula (Sel. Esp.)»: explica solo este cálculo (no el del resto del Excel).
 - Formato común del Portal: escudo y botón del Portal, primeras 5 filas bloqueadas (el escudo queda dentro), encabezado azul marino, fila de fuente.
+- La pestaña general «Cómo se calculó» ya no va en la descarga (autora, 12/12/2026); queda solo «Cómo se calcula (Sel. Esp.)». Las pestañas por semestre (incluida la 3.1) conservan sus fórmulas.
 
+- En la pantalla (vista de Escalafonamiento) hay un chip «3.1» que abre la selección de especialidad con puesto y promedios (solo si hay selección cargada y el usuario puede descargar).
