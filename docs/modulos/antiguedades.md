@@ -92,4 +92,4 @@ como salvedad, verificando en Conglomerado (nuevo) y en Bajas (retirado).
 - Formato común del Portal: escudo y botón del Portal, primeras 5 filas bloqueadas (el escudo queda dentro), encabezado azul marino, fila de fuente.
 - La pestaña general «Cómo se calculó» ya no va en la descarga (autora, 12/12/2026); queda solo «Cómo se calcula (Sel. Esp.)». Las pestañas por semestre (incluida la 3.1) conservan sus fórmulas.
 
-- En la descarga de la vista de Escalafonamiento la pestaña se llama «3.1 Sel. Especialidad». En la pantalla (vista de Escalafonamiento) hay un chip «3.1» que abre la selección de especialidad con puesto y promedios (solo si hay selección cargada y el usuario puede descargar).
+- En la descarga de la vista de Escalafonamiento solo se añade la pestaña «3.1» (con los estudiantes de la selección y sus fórmulas), sin hoja de explicación. En la pantalla (vista de Escalafonamiento) hay un chip «3.1» que abre la selección de especialidad con puesto y promedios (solo si hay selección cargada y el usuario puede descargar).
