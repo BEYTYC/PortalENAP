@@ -2611,6 +2611,7 @@ function armarBD(E,D0,quien){
   reconocimiento('Excelencia académica','exc','Excelencia académica')}
   else if(D0.premios&&D0.premios.a&&D0.premios.a.length)premiosHoja();
   /* Hojas de explicación: de dónde sale cada número (el módulo no cambia ningún valor; solo muestra el camino). */
+  var ws3General=null;
   function hojaTexto(nombre,titulo,anchos,filas,cabecera){
     var ws=wb.addWorksheet(nombre,{views:[{state:'frozen',ySplit:5,showGridLines:false,zoomScale:100,zoomScaleNormal:100}]});
     anchos.forEach(function(w,i){ws.getColumn(i+1).width=w});
@@ -2664,7 +2665,7 @@ function armarBD(E,D0,quien){
     q.push(T('Notas en rojo',18));
     q.push(T('Las notas menores a 6 salen en rojo.',18));
     q.push(T('Verificación: valores recalculados frente a los guardados',18));
-    var ws3=hojaTexto('Cómo se calculó','Cómo se calculó',[30,40,22,18,18],q,null),vr=ws3.rowCount+1;
+    var ws3=hojaTexto('Cómo se calculó','Cómo se calculó',[30,40,22,18,18],q,null),vr=ws3.rowCount+1;ws3General=ws3;
     if(!DIFS.length){var xv=ws3.getCell(vr,1);xv.value='Todas las fórmulas dan el mismo valor que el sistema tenía guardado.';xv.font={name:FN,size:10,bold:true,color:{argb:'FF1F6F3D'}}}
     else{var xw=ws3.getCell(vr,1);xw.value='Estas celdas dieron distinto al recalcular (salen en amarillo en su hoja). Revisarlas antes de enviar:';xw.font={name:FN,size:10,bold:true,color:{argb:'FFD32F2F'}};vr++;
       ['HOJA','APELLIDOS Y NOMBRES','COLUMNA','VALOR GUARDADO','VALOR CALCULADO'].forEach(function(t,i){var x=ws3.getCell(vr,i+1);x.value=t;x.font={name:FN,size:10,bold:true,color:{argb:AZ}};fill(x,'FFDCE9F7');x.alignment={horizontal:'center',vertical:'middle',wrapText:true};bd(x,i===0,i===4,true,false)});vr++;
@@ -2738,6 +2739,7 @@ function armarBD(E,D0,quien){
      ['Fuente de las notas','Las que cargó la Oficina de Estadística en el módulo; el Excel solo las muestra y calcula. No se editan aquí.']
     ].forEach(function(p,i){var r=7+i;w2.getRow(r).height=p[1].length>110?46:30;[p[0],p[1]].forEach(function(t,j){var x=w2.getCell(r,1+j);x.value=t;x.font={name:FN,size:10,bold:j===0,color:{argb:j===0?AZ:'FF000000'}};x.alignment={horizontal:'left',vertical:'middle',wrapText:true};bd(x,j===0,j===1,false,i===8)})});
   }
+  wb.removeWorksheet(ws3General.id); // la pestaña general «Cómo se calculó» ya no va en la descarga (autora, 12/12/2026)
   if(!SOLO)selHoja();
   return wb;
 }
