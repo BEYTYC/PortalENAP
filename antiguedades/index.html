@@ -1708,12 +1708,12 @@ function verSel31(){
   const m=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   const calc=f=>{let nu=0,de=0;const an=[],di=[],cf=[];gr.forEach(k=>{const h=f.h[k];if(!h)return;if(h[1]!=null&&h[0]>0){nu+=h[1]*h[0];de+=h[0]}if(h[2]!=null)an.push(h[2]);if(h[3]!=null)di.push(h[3]);if(h[4]!=null)cf.push(h[4])});const ac=de>0?nu/de:null,a1=m(an),d1=m(di),c1=m(cf);return {ac,an:a1,di:d1,cf:c1,fin:(ac!=null&&a1!=null&&d1!=null&&c1!=null)?.5*ac+.2*a1+.2*d1+.1*c1:null}};
   const L=S.filas.map(f=>({f,c:calc(f),com:/^comisi/i.test(f.e||'')}));
-  const R=L.filter(x=>!x.com&&x.c.fin!=null).sort((a,b)=>b.c.fin-a.c.fin),A=L.filter(x=>x.com||x.c.fin==null);
+  const R=L.filter(x=>!x.com&&x.c.fin!=null).sort((a,b)=>b.c.fin-a.c.fin),A=[];const T=L.filter(x=>x.c.fin!=null).sort((a,b)=>b.c.fin-a.c.fin).concat(L.filter(x=>x.c.fin==null));
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nt=v=>v==null?'—':`<span${v<6?' style="color:#C0392B;font-weight:700"':''}>${f3(v)}</span>`;
   const row=(x,i)=>`<tr><td>${x.com||x.c.fin==null?'—':1+R.filter(y=>y.c.fin>x.c.fin).length}</td><td style="text-align:left">${esc(x.f.n)}</td><td>${esc(x.f.e||'')}</td><td>${esc(x.f.cu||'')}</td><td>${nt(x.c.ac)}</td><td>${nt(x.c.an)}</td><td>${nt(x.c.di)}</td><td>${nt(x.c.cf)}</td><td><b>${nt(x.c.fin)}</b></td></tr>`;
   let o=document.getElementById('s31m');if(o)o.remove();
   o=document.createElement('div');o.id='s31m';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(20,40,80,.35);display:flex;align-items:center;justify-content:center;padding:16px';
-  o.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:1000px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(20,40,80,.25)"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #E2E8F0"><h3 style="margin:0;color:#1B4688">3.1 · Selección de especialidad${S.meta&&S.meta.periodo?' · '+esc(S.meta.periodo):''}</h3><button type="button" class="btn" id="s31x">Cerrar</button></div><div style="overflow:auto;padding:8px 18px 16px"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><thead><tr style="color:#1B4688"><th>Puesto</th><th style="text-align:left">Apellidos y nombres</th><th>Estado</th><th>Curso</th><th>Acad.</th><th>Apt. naval</th><th>Disc.</th><th>C. física</th><th>Final</th></tr></thead><tbody>${R.concat(A).map(row).join('')}</tbody></table><p style="font-size:12px;color:#5E6B7D;margin-top:10px">50 % académico + 20 % aptitud naval + 20 % disciplina + 10 % cultura física. Quien está en comisión no ocupa puesto. Fuente: Oficina de Estadística.</p></div></div>`;
+  o.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:1000px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(20,40,80,.25)"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #E2E8F0"><h3 style="margin:0;color:#1B4688">3.1 · Selección de especialidad${S.meta&&S.meta.periodo?' · '+esc(S.meta.periodo):''}</h3><button type="button" class="btn" id="s31x">Cerrar</button></div><div style="overflow:auto;padding:8px 18px 16px"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><thead><tr style="color:#1B4688"><th>Puesto</th><th style="text-align:left">Apellidos y nombres</th><th>Estado</th><th>Curso</th><th>Acad.</th><th>Apt. naval</th><th>Disc.</th><th>C. física</th><th>Final</th></tr></thead><tbody>${T.map(row).join('')}</tbody></table><p style="font-size:12px;color:#5E6B7D;margin-top:10px">50 % académico + 20 % aptitud naval + 20 % disciplina + 10 % cultura física. Quien está en comisión no ocupa puesto. Fuente: Oficina de Estadística.</p></div></div>`;
   document.body.appendChild(o);const cl=()=>{o.remove();document.removeEventListener('keydown',kd)},kd=e=>{if(e.key==='Escape')cl()};document.addEventListener('keydown',kd);o.onclick=e=>{if(e.target===o)cl()};o.querySelector('#s31x').onclick=cl}
 function chips(){
   const c=document.getElementById('chips');
@@ -2694,8 +2694,8 @@ function armarBD(E,D0,quien){
       var m=function(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:null},ac=de>0?nu/de:null,a1=m(an),d1=m(di),c1=m(cf);
       return {ac:ac,an:a1,di:d1,cf:c1,fin:(ac!=null&&a1!=null&&d1!=null&&c1!=null)?.5*ac+.2*a1+.2*d1+.1*c1:null}};
     var fl=S.filas.map(function(f){var c=calc(f);return {f:f,c:c,com:/^comisi/i.test(f.e)}});
-    var rank=fl.filter(function(x){return !x.com&&x.c.fin!=null}).sort(function(a,b){return b.c.fin-a.c.fin});
-    var aparte=fl.filter(function(x){return x.com||x.c.fin==null});fl=rank.concat(aparte);
+    var rank=fl.filter(function(x){return x.c.fin!=null}).sort(function(a,b){return b.c.fin-a.c.fin});
+    var aparte=fl.filter(function(x){return x.c.fin==null});fl=rank.concat(aparte);
     var n=fl.length,last=n+6,nF=7,nP=5,wS=5,ws=wb.addWorksheet('Sel. Especialidad',{views:[{state:'frozen',xSplit:4,ySplit:6,showGridLines:false,zoomScale:100,zoomScaleNormal:100}]});
     [9,14,9,44,14,14,52].forEach(function(w,i){ws.getColumn(i+1).width=w});
     for(var q=nF+1;q<=nF+nP;q++)ws.getColumn(q).width=11;ws.getColumn(nF+nP+1).width=3.5;
@@ -2748,7 +2748,7 @@ function armarBD(E,D0,quien){
      ['APT. NAV, DISCIP y C.FIS','Promedio simple de los semestres que tienen nota (columnas '+B+', '+C+' y '+Dd+').'],
      ['PROMEDIO FINAL','50 % ACAD + 20 % aptitud naval + 20 % disciplina + 10 % cultura física. Se calcula solo si están los cuatro promedios (columna '+Ee+').'],
      ['PUESTO','Se cuenta con fórmula: 1 + cuántos estudiantes tienen un promedio final mayor. Quien tenga el mismo promedio comparte puesto. Los puestos se actualizan solos si se cambia una nota.'],
-     ['Comisión','Quien está en comisión lleva «Comisión» en ESTADO, no ocupa puesto y sale al final de la lista. Tampoco cuenta para el puesto de los demás.'],
+     ['Comisión','Quien está en comisión lleva «Comisión» en ESTADO, no ocupa puesto y se lista entre los demás según su promedio (puesto en blanco). Tampoco cuenta para el puesto de los demás.'],
      ['Notas en rojo','Las notas menores a 6 salen en rojo.'],
      ['Fuente de las notas','Las que cargó la Oficina de Estadística en el módulo; el Excel solo las muestra y calcula. No se editan aquí.']
     ].forEach(function(p,i){var r=7+i;w2.getRow(r).height=p[1].length>110?46:30;[p[0],p[1]].forEach(function(t,j){var x=w2.getCell(r,1+j);x.value=t;x.font={name:FN,size:10,bold:j===0,color:{argb:j===0?AZ:'FF000000'}};x.alignment={horizontal:'left',vertical:'middle',wrapText:true};bd(x,j===0,j===1,false,i===8)})});
@@ -3136,12 +3136,13 @@ function admin(){
   document.getElementById('seg').onclick=function(){var m=document.getElementById('sem'),f=document.getElementById('sef').files[0];
     if(!f){m.textContent='Elige primero el Excel (.xlsx).';return}m.textContent='Leyendo el Excel…';
     cargaExcelJS().then(function(){return f.arrayBuffer()}).then(function(buf){var wb=new window.ExcelJS.Workbook();return wb.xlsx.load(buf).then(function(){
-      var ws=wb.getWorksheet('3.1')||wb.worksheets.filter(function(w){return w.name!=='Activo'})[0];if(!ws)throw new Error('No encontré la hoja de notas («3.1»).');
-      var v=function(r,c){var x=ws.getCell(r,c).value;if(x&&typeof x==='object'){if(x.result!==undefined)x=x.result;else if(x.richText)x=x.richText.map(function(t){return t.text}).join('');else x=null}return x};
-      var bl=[],ult='';for(var c=1;c<=ws.columnCount;c++){var t=String(v(1,c)||'').trim();if(/^\d\.\d[A-Z]?$/.test(t)&&t!==ult){var o={};for(var j=0;j<5;j++){var l=String(v(2,c+j)||'').toUpperCase();o[/^CRED/.test(l)?'cr':/^ACAD/.test(l)?'ac':/^AN/.test(l)?'an':/^DISC/.test(l)?'di':/^CUL/.test(l)?'cf':'x'+j]=c+j}bl.push({k:t,c:o})}ult=t}
-      if(!bl.length)throw new Error('No encontré los bloques de semestre (1.1, 1.2 … en la fila 1).');
+      var v,ws,bl=[],hr=1,cand=[wb.getWorksheet('3.1')].concat(wb.worksheets.filter(function(w){return w.name!=='Activo'})).filter(Boolean);
+      cand.some(function(w){ws=w;v=function(r,c){var x=w.getCell(r,c).value;if(x&&typeof x==='object'){if(x.result!==undefined)x=x.result;else if(x.richText)x=x.richText.map(function(t){return t.text}).join('');else x=null}return x};
+        for(var rr=1;rr<=8;rr++){var b=[],ult='';for(var c=1;c<=w.columnCount;c++){var t=String(v(rr,c)==null?'':v(rr,c)).trim().replace(/^sem(estre)?\.?\s*/i,'');if(/^\d\.\d[A-Z]?$/i.test(t)&&t!==ult){var o={};for(var j=0;j<5;j++){var l=String(v(rr+1,c+j)||'').toUpperCase();o[/^CRED/.test(l)?'cr':/^ACAD/.test(l)?'ac':/^AN/.test(l)?'an':/^DISC/.test(l)?'di':/^(CUL|C\.?\s*F)/.test(l)?'cf':'x'+j]=c+j}b.push({k:t.toUpperCase(),c:o})}ult=t}
+          if(b.length){bl=b;hr=rr;return true}}return false});
+      if(!bl.length)throw new Error('No encontré los bloques de semestre (1.1, 1.2 … en las primeras filas). Hojas revisadas: '+cand.map(function(w){return w.name}).join(', ')+'.');
       var num=function(x){x=typeof x==='string'?parseFloat(x.replace(',','.')):x;return typeof x==='number'&&isFinite(x)?x:null};
-      var filas=[],usados={};for(var r=3;r<=ws.rowCount;r++){var nom=String(v(r,4)||'').trim();if(!nom)continue;
+      var filas=[],usados={};for(var r=hr+2;r<=ws.rowCount;r++){var nom=String(v(r,4)||'').trim();if(!nom)continue;
         var h={};bl.forEach(function(b){var a=[num(v(r,b.c.cr)),num(v(r,b.c.ac)),num(v(r,b.c.an)),num(v(r,b.c.di)),num(v(r,b.c.cf))];if(a.some(function(z){return z!=null})){h[b.k]=a;usados[b.k]=1}});
         filas.push({e:String(v(r,2)||'').trim(),cod:v(r,3),n:nom,ce:v(r,5),cu:String(v(r,15)||'').trim(),h:h})}
       if(!filas.length)throw new Error('No encontré estudiantes (nombre en la columna D desde la fila 3).');
