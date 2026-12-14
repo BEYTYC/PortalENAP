@@ -93,3 +93,5 @@ como salvedad, verificando en Conglomerado (nuevo) y en Bajas (retirado).
 - La pestaña general «Cómo se calculó» ya no va en la descarga (autora, 12/12/2026); queda solo «Cómo se calcula (Sel. Esp.)». Las pestañas por semestre (incluida la 3.1) conservan sus fórmulas.
 
 - En la descarga de la vista de Escalafonamiento solo se añade la pestaña «Sel. Especialidad» (con los estudiantes de la selección y sus fórmulas), sin hoja de explicación. En la pantalla (vista de Escalafonamiento) hay un chip «3.1» que abre la selección de especialidad con puesto y promedios (solo si hay selección cargada y el usuario puede descargar).
+
+- Orden de semestres en «Editar» (ADMIN, 14/12/2026): en «Notas por semestre» cada fila tiene ▲▼ y el código del semestre editable. Sirve para fichas cuyo historial quedó en otro orden (p. ej. quien perdió 2.1 y pasó a 1.2 por falta de cupo: 1.1, 1.2, 2.1A, 1.2, 2.1, 2.2). La «A» marca el semestre reprobado; los periodos se asignan en el orden resultante. No cambia ninguna nota; queda en el historial de ediciones.
