@@ -104,3 +104,6 @@ Resumen para quien genera balances. Cada caso sale marcado en el PDF y, si corre
 - **El formato de homologación no se menciona en el PDF**; solo se recuerda en el cuadro al elegir «Homologación».
 - **Curso Básico:** no se homologa a pregrado ni a posgrado sin que quede dicho en OBSERVACIONES. De pregrado, Diplomado o curso a posgrado tampoco está prevista.
 - **Decidido y aún sin construir (autora, 06/12/2026):** en Administración, Administración Marítima y Maestría en Gestión Logística la homologación no se escribe: se pegan las notas del origen desde el SMA (Curso Básico u otro programa) y solo se elige la asignatura; código, nombre, créditos, nota y periodo se copian de lo pegado. Un balance firmado que tenga algo por corregir pasa a «Pendiente» y se muestra sin firmas; al corregirse recupera las firmas anteriores y queda para descargar.
+
+## Balance previo de los CCP (autora, 14/12/2026)
+Opción al generar, solo en los CCP: lleva las asignaturas de Ciencias Navales y las que se añadan de otros programas (homologación, 7,500 y casilla del formato). Sin fecha de terminación ni vencimiento. Lo que no encuentra sale como «POR CURSAR CCP» en otro color (azul). Observación: «Este es un balance previo.», sin vigencia de 3 años (los CCP no pagan el balance previo). Lo firma el Decano como cualquier balance.

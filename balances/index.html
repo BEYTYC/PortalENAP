@@ -930,7 +930,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (x.res.sinUni && x.res.sinUni.length && !(x.res.homBaja && x.res.homBaja.length) && !(x.res.sinTipo && x.res.sinTipo.length)) return 'falta completar el origen de la homologación (' + x.res.sinUni.slice(0, 3).join(', ') + (x.res.sinUni.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.sinTipo && x.res.sinTipo.length && !(x.res.homBaja && x.res.homBaja.length)) return 'falta indicar de dónde viene la homologación (' + x.res.sinTipo.slice(0, 3).join(', ') + (x.res.sinTipo.length > 3 ? '…' : '') + '): use «Editar»';
     if (x.res.homBaja && x.res.homBaja.length) return 'hay homologaciones que no cumplen o no se pudieron identificar (' + x.res.homBaja.slice(0, 3).join(', ') + (x.res.homBaja.length > 3 ? '…' : '') + ')';   // balance por corregir: queda «Por completar» hasta corregirlas (autora, 06/12/2026)
-    if (!x.res.faltantes.length && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)
+    if ((x.res.previo || !x.res.faltantes.length) && x.res.avisosNombre) {   // no falta ninguna materia: solo hay nombres cortados por el SMA que el Jefe debe completar (autora, 05/12/2026)
       var cortados = x.res.lineas.filter(function (l) { return l.nombreTruncado; }).slice(0, 3).map(function (l) { return l.nombreVig || l.nombre; }).join(', ');
       return 'deben completarse ' + x.res.avisosNombre + (x.res.avisosNombre === 1 ? ' nombre cortado' : ' nombres cortados') + ' por el SMA' + (cortados ? ' (' + cortados + (x.res.avisosNombre > 3 ? '…' : '') + ')' : '') + ': use «Editar» en esas materias';
     }
@@ -1149,6 +1149,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       if (!d.documento || !(d.nombres || d.apellidos)) { errores.push(etq + ': no se encontró el encabezado del estudiante (Código, N° Ident., Apellidos y Nombre). Copie el historial completo desde el SMA.'); return; }
       var est = M.nuevoEstado(meta.id, { nombres: d.nombres, apellidos: d.apellidos, tipoDoc: 'CC', documento: d.documento, nivel: meta.nivel }, quien());
       if (S.form.pensumId && reformaPorId(S.form.pensumId)) est.pensumId = S.form.pensumId;
+      if (S.form.previo && esCCP(meta.id)) est.previo = true;   // balance previo: lo que aún debe cursar en los CCP (autora, 14/12/2026)
       /* Una misma persona no se cuenta dos veces: se une por documento o, si el documento cambió, por el mismo nombre completo. */
       var fn = M.fichaNombre(d.nombres + ' ' + d.apellidos);
       var dup = nuevos.filter(function (x) { return claveEstado(x) === claveEstado(est) || M.fichaNombre(x.estudiante.nombres + ' ' + x.estudiante.apellidos) === fn; })[0];
@@ -2161,6 +2162,8 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
   function esVigenteEd(p) { return /^vigente-/.test(String(p.id || '')); }
   function vigenteEd(programaId) { return (S.pensums || []).filter(function (p) { return esVigenteEd(p) && p.programaId === programaId; })[0] || null; }
   function reformasDe(programaId) { return (S.pensums || []).filter(function (p) { return p.programaId === programaId && !esVigenteEd(p); }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); }); }
+  var CCP_IDS = ['administracion', 'administracion-maritima', 'ing-electronica', 'ing-naval', 'oceanografia-fisica'];
+  function esCCP(id) { return CCP_IDS.indexOf(id) >= 0; }
   function vSelPensum() {   // pénsum + botones, en la misma fila que el programa (la fila la arma vInicio)
     var f = S.form;
     var lblP = '<label class="f" style="flex:1 1 170px;min-width:150px"><span class="lbl">Pénsum</span>';
@@ -2169,6 +2172,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     return lblP + '<select id="f-pensumId" style="margin-top:4px"><option value="">' + h(nombreVigente(f.programaId)) + '</option>' +
       rs.map(function (r) { return '<option value="' + h(r.id) + '"' + (f.pensumId === r.id ? ' selected' : '') + '>' + h(r.nombre) + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn sm" data-act="pensum-nuevo" title="Crear otra versión del pénsum para estudiantes antiguos">+ Nuevo plan de estudios</button>' +
+      (esCCP(f.programaId) ? '<label class="f" style="flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;cursor:pointer" title="Balance previo: las asignaturas de Ciencias Navales del estudiante y lo que aún debe cursar en el CCP"><input type="checkbox" id="f-previo"' + (f.previo ? ' checked' : '') + '><span class="lbl" style="margin:0">Balance previo</span></label>' : '') +
       (act ? '<button class="btn sm" data-act="pensum-editar">Editar</button><button class="btn sm" data-act="pensum-eliminar">Eliminar</button>'
         : '<button class="btn sm" data-act="pensum-editar-vigente" title="Corregir códigos, nombres y créditos del pénsum vigente">Editar vigente</button>' + (vigenteEd(f.programaId) ? '<button class="btn sm" data-act="pensum-restablecer" title="Volver al pénsum original del Excel">Restablecer</button>' : ''));
   }
@@ -2407,7 +2411,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     var items = r.lineas;
     var ver = S.ver;
     var conNovedad = function (l) { return !l.absorbida && l.estado !== 'falta' && (l.pendTipo || l.bloqBaja || l.repSin); };   // filas aprobadas que aún piden algo (origen de la homologación, nota baja, repetida sin garantía): también cuentan como pendientes (autora, 06/12/2026)
-    var pendientes = r.faltantes.length + r.avisosNombre + items.filter(function (l) { return conNovedad(l) && !l.nombreTruncado; }).length;
+    var pendientes = (r.previo ? 0 : r.faltantes.length) + r.avisosNombre + items.filter(function (l) { return conNovedad(l) && !l.nombreTruncado; }).length;
     var ultimaDeBloque = {};
     items.forEach(function (l) { if (l.bloque) ultimaDeBloque[l.bloque] = l.id; });
     var nFilasBloque = {}, primeraDeBloque = {};
@@ -4251,9 +4255,10 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
     if (t.id === 'f-programa') { S.filtroPrograma = t.value; S.sel = {}; render(); return; }
     if (t.id === 'sel-todos') { S.sel = {}; if (t.checked) S.guardados.forEach(function (g) { if ((!S.filtroPrograma || g.programaId === S.filtroPrograma) && (!(S.filtroEstados || []).length || S.filtroEstados.indexOf(estadoLista(g)) >= 0) && coincideBusca(g) && !noFirmable(g)) S.sel[g.key] = true; }); render(); return; }
     if (t.hasAttribute && t.hasAttribute('data-sel')) { var kk = t.getAttribute('data-sel'); if (t.checked) S.sel[kk] = true; else delete S.sel[kk]; render(); return; }
+    if (t.id === 'f-previo') { S.form.previo = !!t.checked; return; }
     if (t.id && t.id.indexOf('f-') === 0) {
       var k = t.id.slice(2); S.form[k] = t.value;
-      if (k === 'programaId') S.form.pensumId = '';
+      if (k === 'programaId') { S.form.pensumId = ''; if (!esCCP(t.value)) S.form.previo = false; }
       if (k === 'pensumId') { render(); return; }
       if (k === 'programaId') { var p = PR.porId(t.value); if (p) S.form.nivel = p.nivel; render(); }
       return;
@@ -4306,7 +4311,7 @@ input,textarea,[contenteditable="true"]{caret-color:auto;cursor:text;-webkit-use
       return;
     }
     if (t.id === 'obs') { var n = $('#obs-n'); if (n) n.textContent = t.value.length; }
-    if (t.id && t.id.indexOf('f-') === 0 && t.id !== 'f-notas' && t.tagName === 'INPUT') S.form[t.id.slice(2)] = t.value;
+    if (t.id && t.id.indexOf('f-') === 0 && t.id !== 'f-notas' && t.id !== 'f-previo' && t.tagName === 'INPUT') S.form[t.id.slice(2)] = t.value;
   });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.modal && ['pensum', 'enviarDecano', 'decano', 'fisica', 'promConf'].indexOf(S.modal.tipo) < 0) { S.modal = null; render(); } });
 

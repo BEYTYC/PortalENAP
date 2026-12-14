@@ -105,11 +105,11 @@
     var T = TOP + N * pitch;                   // fin de la tabla
     var fs = 6.1 * Math.min(1.1, pitch / PITCH * 1.04);
 
-    function textoEl(s, x, y, size, maxW) {   // nombres de asignaturas: mismo tamaño de letra; si no caben se cortan con puntos suspensivos
+    function textoEl(s, x, y, size, maxW, rgb) {   // nombres de asignaturas: mismo tamaño de letra; si no caben se cortan con puntos suspensivos
       s = String(s == null ? '' : s); if (!s) return;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(size);
       if (doc.getTextWidth(s) > maxW) { while (s.length > 1 && doc.getTextWidth(s + '…') > maxW) s = s.slice(0, -1); s = s.replace(/[\s,;:(]+$/, '') + '…'; }
-      texto(s, x, y, size, false, 'left');
+      texto(s, x, y, size, false, 'left', undefined, rgb);
     }
     function negro(x0, y0, x1, y1) { doc.setFillColor(LINEA[0], LINEA[1], LINEA[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
     function gris(x0, y0, x1, y1) { doc.setFillColor(GRIS[0], GRIS[1], GRIS[2]); doc.rect(x0, y0, x1 - x0, y1 - y0, 'F'); }
@@ -219,15 +219,17 @@
     /* filas */
     var gruposOpt = {};
     doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); var XM = 514.4 + doc.getTextWidth('10,000') / 2 + 1.4;   // una sola columna de marcas, alineada verticalmente a la derecha del número (la misma posición para todas las filas) (autora, 05/12/2026)
+    var AZUL_PC = [30, 94, 168];   // color de «POR CURSAR CCP»: azul, nunca rojo (el rojo es solo para errores y notas bajas)
     lineas.forEach(function (l, i) {
       var y = TOP + i * pitch + 7.0 * pitch / PITCH;
       if (l.kind !== 'opt') {
         texto(l.codVig, 72.9, y, fs, false, 'center', 42);   // columnas de código más anchas: los códigos largos (POS500360…) caben con su tamaño normal (autora, 05/12/2026)
-        textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2);   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
+        textoEl(l.nombreVig, 100.4, y, fs, X.vig1 - 100.4 - 2, l.porCursar ? AZUL_PC : null);   // balance previo: lo que falta, en azul (autora, 14/12/2026)   // el nombre de la materia queda separado ~1,5 mm del borde (autora, 04/12/2026)
       } else (gruposOpt[l.bloque] = gruposOpt[l.bloque] || []).push(i);
       texto(l.actDipl ? '—' : l.cod, 269.7, y, fs, false, 'center', 40);   // Diplomado Act.: una raya en código y nombre en vez de «Diplomado de Actualización» (autora, 08/12/2026)
       var marca = l.suf ? '**' : l.hom ? (l.ext ? '\u00a4' : '*') : l.fuera ? '+' : l.dirigida ? '#' : '';   // el asterisco va sobre la nota (arriba a la derecha del número), en verde; el nombre no se corre (autora, 05/12/2026)
-      textoEl(l.actDipl ? '—' : l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
+      if (l.porCursar) { doc.setFont('helvetica', 'bold'); texto('POR CURSAR CCP', 297.7, y, fs, true, 'left', X.cnom1 - 297.7 - 2, AZUL_PC); }
+      else textoEl(l.actDipl ? '—' : l.nombre, 297.7, y, fs, X.cnom1 - 297.7 - 2);
       texto(fmtCred(l.cred), 474.3, y, fs, false, 'center');
       var ROJO = [179, 38, 30], VERDE = [0, 110, 60], min = res.minimo || 6;   // rojo: nota menor al mínimo; verde: habilitación aprobada
       if (marca && l.nota != null) texto(marca, XM, y, fs, true);

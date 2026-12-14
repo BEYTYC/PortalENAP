@@ -894,3 +894,11 @@ Todo texto que decía «Reforma» (programas, selector del pénsum, editor, avis
 
 ### Firma en el mismo lugar al abrir y al descargar (09/12/2026)
 El marco que se arrastra en la vista previa partía de un lugar distinto al que el PDF dibujaba (el PDF daba prioridad a la ubicación de «Cargar firma» y el marco al ajuste por programa), y por eso la firma se veía en otro sitio al descargar. Ahora hay una sola regla (`posFirmaPdf` y `ajusteEfectivo` en `index.html`): si la administradora ajustó la firma en la vista previa, ese ajuste manda en el PDF; si no, vale la ubicación de «Cargar firma». El marco y los botones de ajuste parten siempre del lugar donde el PDF dibuja la firma.
+
+## Balance previo de los CCP (14/12/2026)
+- Solo en los CCP (Administración, Administración Marítima, Ingeniería Electrónica, Ingeniería Naval y Oceanografía Física). En «Generar» aparece la casilla **Balance previo** al elegir uno de esos programas; marca `previo: true` en el estado.
+- Es el mismo balance, pero la bandeja de notas trae las asignaturas de Ciencias Navales (que no dicen nada en el estado) y el Jefe puede añadir asignaturas de otros programas como homologación (nota mínima 7,500 y todas las condiciones de homologación de siempre).
+- No se tiene en cuenta la fecha de terminación: `periodoTerm` sale vacío, nunca queda «vencido» y no pide pago ni requisitos.
+- Lo que no encuentra sale con `porCursar`: en el PDF, «POR CURSAR CCP» en azul en la columna del pénsum cursado y el nombre del pénsum vigente también en azul. No cuenta como «faltan» ni deja el balance incompleto.
+- OBSERVACIONES: «Este es un balance previo.» (sin vigencia: los CCP no pagan el balance previo). La huella incluye `previo`.
+- El Decano lo firma igual que los demás.
