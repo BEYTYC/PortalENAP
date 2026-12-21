@@ -12,6 +12,9 @@ Módulo del Portal (Estadística › Antigüedades ENAP). HTML/CSS/JS plano, sin
   `datos.json`, `accesos.json`, `intentos.json`.
 - Usa las mismas variables de entorno de Vercel que `api/roles.js` (`GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, opcional `GRAPH_SITE_ID`/`GRAPH_SITE_PATH`). La aplicación necesita permiso de aplicación para escribir archivos en el sitio (p. ej. `Sites.ReadWrite.All`).
 
+## Notas de Concesiones
+Todas las Notas se carga una sola vez, en Concesiones Especiales. `api/antiguedades.js` las lee de ahí con la acción `notas-concesiones` (solo ADMIN, solo lectura, `{ periodo }` opcional; sin periodo toma el último): OneDrive de `programacion.ditic@enap.edu.co`, carpeta `Solicitud de Concesiones Especiales`, `Configuracion/Periodos/<periodo>/_notas/notas.json` (también busca las dos ubicaciones anteriores). Variables opcionales: `CONCESIONES_DRIVE_USER`, `CONCESIONES_RAIZ`. Administración › fuentes muestra si se puede leer. Los datos no se guardan en el repositorio.
+
 ## Primera puesta en marcha
 1. Desplegar (Vercel) y abrir el Portal con `jestadisticaplen@enap.edu.co`.
 2. Estadística › Antigüedades ENAP › **Administración** › "Datos cargados": elegir el JSON de datos, escribir el periodo y **Cargar datos**.

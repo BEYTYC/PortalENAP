@@ -12,6 +12,8 @@ escalafonamiento de los 4.2. Muestra una vista consultable y genera el Excel
 ## Fuentes
 - Todas las Notas del periodo: se carga desde la web; quien carga elige el periodo.
   Trae también notas militares y novedades. Es el mismo archivo que usa Concesiones.
+  Se carga una sola vez, en Concesiones: Antigüedades lo lee de ahí (solo lectura, solo
+  administradores), sin subirlo otra vez. Si Concesiones no tiene el periodo, se dice.
 - CONGLOMERADO y Bajas y Ascensos: OneDrive de Estadística, lectura directa.
 - El histórico guardado es la base; no se vuelve a subir.
 - Si el PDF de notas académicas difiere del Excel, gana el PDF.

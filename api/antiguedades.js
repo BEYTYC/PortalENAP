@@ -202,6 +202,40 @@ async function graduadosNavales() {
   } catch (e) { return null; }
 }
 
+/* ------------------- Todas las Notas cargadas en Concesiones -------------------
+ * Concesiones Especiales (Apps Script) guarda cada periodo cargado en el OneDrive de programacion.ditic,
+ * carpeta "Solicitud de Concesiones Especiales": Configuracion/Periodos/<periodo>/_notas/notas.json.
+ * Antigüedades lo lee de ahí (solo lectura): Todas las Notas se carga una sola vez, en Concesiones. */
+const CONCESIONES_USER = process.env.CONCESIONES_DRIVE_USER || 'programacion.ditic@enap.edu.co';
+const CONCESIONES_RAIZ = process.env.CONCESIONES_RAIZ || 'Solicitud de Concesiones Especiales';
+const enc = (r) => r.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+function rutasNotasConcesiones(periodo) {
+  // la carpeta actual y las dos ubicaciones anteriores que Concesiones sigue leyendo
+  return [
+    `Configuracion/Periodos/${periodo}/_notas/notas.json`,
+    `_Configuracion/Periodos/${periodo}/_notas/notas.json`,
+    `${periodo}/_notas/notas.json`,
+  ].map((r) => `${CONCESIONES_RAIZ}/${r}`);
+}
+async function itemNotasConcesiones(periodo) {
+  for (const ruta of rutasNotasConcesiones(periodo)) {
+    const r = await fetch(`${GRAPH_BASE}/users/${encodeURIComponent(CONCESIONES_USER)}/drive/root:/${enc(ruta)}`, { headers: { Authorization: `Bearer ${appToken}` } });
+    if (r.ok) return { ruta, meta: await r.json() };
+    if (r.status !== 404) throw error(`No se pudo abrir las notas de Concesiones (${r.status}).`, 502);
+  }
+  return null;
+}
+async function periodosNotasConcesiones() {
+  const out = new Set();
+  for (const base of ['Configuracion/Periodos', '_Configuracion/Periodos', '']) {
+    const ruta = base ? `${CONCESIONES_RAIZ}/${base}` : CONCESIONES_RAIZ;
+    const r = await fetch(`${GRAPH_BASE}/users/${encodeURIComponent(CONCESIONES_USER)}/drive/root:/${enc(ruta)}:/children?$select=name,folder&$top=200`, { headers: { Authorization: `Bearer ${appToken}` } });
+    if (!r.ok) continue;
+    ((await r.json()).value || []).forEach((x) => { if (x.folder && REGEX_PERIODO.test(x.name)) out.add(x.name); });
+  }
+  return [...out].sort();
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -406,6 +440,15 @@ module.exports = async function handler(req, res) {
           salida.push({ clave: f.clave, nombre: f.nombre, ok: false, detalle: String(e.message || e).slice(0, 200) });
         }
       }
+      try {
+        const pers = await periodosNotasConcesiones();
+        let hallada = null;
+        for (const per of pers.slice().reverse()) { const it = await itemNotasConcesiones(per); if (it) { hallada = { per, meta: it.meta }; break; } }
+        if (hallada) salida.push({ clave: 'notas-concesiones', nombre: `Todas las Notas (cargadas en Concesiones, ${hallada.per})`, ok: true, bytes: hallada.meta.size, modificado: hallada.meta.lastModifiedDateTime, por: hallada.meta.lastModifiedBy && hallada.meta.lastModifiedBy.user && hallada.meta.lastModifiedBy.user.displayName });
+        else salida.push({ clave: 'notas-concesiones', nombre: 'Todas las Notas (cargadas en Concesiones)', ok: false, detalle: 'Concesiones todavía no tiene notas cargadas, o la aplicación no puede leer su carpeta.' });
+      } catch (e) {
+        salida.push({ clave: 'notas-concesiones', nombre: 'Todas las Notas (cargadas en Concesiones)', ok: false, detalle: String(e.message || e).slice(0, 200) });
+      }
       res.status(200).json({ fuentes: salida });
       return;
     }
@@ -472,6 +515,24 @@ module.exports = async function handler(req, res) {
       delete intentos[correo];
       await escribirJson('intentos.json', intentos);
       res.status(200).json({ ok: true });
+      return;
+    }
+
+    /* ---- Todas las Notas cargadas en Concesiones (solo administradores; solo lectura) ---- */
+    if (accion === 'notas-concesiones') {
+      if (rol !== 'ADMIN') throw error('Solo un administrador puede hacer esto.', 403);
+      let periodo = typeof body.periodo === 'string' && REGEX_PERIODO.test(body.periodo) ? body.periodo : null;
+      const periodos = await periodosNotasConcesiones();
+      if (!periodo) periodo = periodos.slice().reverse()[0] || null;
+      if (!periodo) throw error('Concesiones todavía no tiene notas cargadas.', 404);
+      const it = await itemNotasConcesiones(periodo);
+      if (!it) throw error(`Concesiones no tiene notas cargadas para el periodo ${periodo}.`, 404);
+      if (it.meta.size > 4 * 1024 * 1024) throw error('El archivo de notas de Concesiones es demasiado grande para leerlo aquí.', 413);
+      const r = await fetch(`${GRAPH_BASE}/users/${encodeURIComponent(CONCESIONES_USER)}/drive/items/${it.meta.id}/content`, { headers: { Authorization: `Bearer ${appToken}` } });
+      if (!r.ok) throw error(`No se pudo leer las notas de Concesiones (${r.status}).`, 502);
+      let notas;
+      try { notas = JSON.parse(await r.text()); } catch (e) { throw error('El archivo de notas de Concesiones no se pudo interpretar.', 502); }
+      res.status(200).json({ periodo, periodos, modificado: it.meta.lastModifiedDateTime, por: it.meta.lastModifiedBy && it.meta.lastModifiedBy.user && it.meta.lastModifiedBy.user.displayName || '', notas });
       return;
     }
 
