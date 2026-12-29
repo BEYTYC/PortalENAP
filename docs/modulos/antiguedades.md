@@ -62,7 +62,7 @@ escalafonamiento de los 4.2. Muestra una vista consultable y genera el Excel
 - Medalla de Alumno Distinguido: académica ≥ 8,5; aptitud naval ≥ 9,0; cultura física
   ≥ 8,5; disciplina = 10; ningún componente < 8,5; ninguna materia < 7,5; sin sanciones.
 - Medalla de Excelencia Académica: académica ≥ 9,2 y todas las materias ≥ 8,0.
-- En Escalafonamiento no van distinguido ni excelencia. Novedad "En riesgo" para quien
+- En Escalafonamiento sí se muestran Distinguidos y Excelencia (pedido de la autora, 29/12/2026), calculados con estas reglas y solo si hay nota mínima de asignatura. Novedad "En riesgo" para quien
   tenga algo por debajo de 6.
 
 ## Premios (solo 4.2; navales e infantes; los PR tienen su placa)
