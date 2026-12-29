@@ -22,6 +22,7 @@ escalafonamiento de los 4.2. Muestra una vista consultable y genera el Excel
 - Los promedios siempre se ponderan por créditos.
 - El factor de ponderación multiplica la nota académica y sale del promedio del
   semestre anterior. Aplica a 4.1, 4.2 y Escalafonamiento.
+- Factor de ponderación del periodo **2027-1** (autora, 29/12/2026), por especialidad: SPO 1,01464 · SPE 1,02454 · SPA 1,01234 · LA 1,00235 · ING 1,04440 · IM 1,00000 · MM 1,03854 · MC 1,00621. Está en `F2027_1` (`antiguedades/index.html`) y solo rige cuando el periodo cargado es 2027-1 y el estudiante está en 4.1, 4.2 o Escalafonamiento (también Mercantes MM y MC, que antes no llevaban factor). Los periodos anteriores no cambian: siguen con el factor de su base.
 - El promedio usa la nota con la que se perdió la materia, no la de habilitación.
 - Los puestos los calcula el módulo. Revisar siempre valores imposibles (p. ej. 68/51).
 

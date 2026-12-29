@@ -1609,6 +1609,9 @@ html body .stu table.gt.gt tbody tr td,html body .stu table.gt.gt tbody tr:last-
 <script type="text/plain" id="app-src">
 const D=window.__D;
 const esM=s=>s&&s.g==='PLT';
+/* Factor de ponderación del periodo 2027-1 por especialidad (autora, 29/12/2026). Solo rige para 2027-1 y para quien está en 4.1, 4.2 o Escalafonamiento; los periodos anteriores siguen con el factor que trae su base. */
+const F2027_1={SPO:1.01464,SPE:1.02454,SPA:1.01234,LA:1.00235,ING:1.04440,IM:1.00000,MM:1.03854,MC:1.00621};
+function pf2027(s){if(String(window.__PER||'')!=='2027-1')return null;const k=String(s.sp||'').toUpperCase().trim();if(!(k in F2027_1))return null;return(/^4\./.test(String(s.cu||''))||(!esM(s)&&s.pf!=null))?F2027_1[k]:null}
 const mnM=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 /* Mercantes (PLT): todos los promedios se calculan con sus propias notas (no se copian los de 4.2); promedio final = 50 % académico + 20 % aptitud naval + 20 % disciplina + 10 % cultura física. No son distinguidos. */
 function calcM(s){
@@ -1632,7 +1635,7 @@ function calcM(s){
   /* promedio académico de Mercantes: ponderado por los créditos de cada semestre, incluidas las repeticiones (1.1A, 1.2A…); si la base no trae créditos se usan los oficiales; 4.2 no entra */
   const A=H.filter(r=>r[1]!=null&&cr(r)>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*cr(r),0)/A.reduce((x,r)=>x+cr(r),0):mnM(H.map(r=>r[1]));
-  s.pf=null;s.ac=s.as; /* los Mercantes no llevan factor de ponderación */
+  s.pf=pf2027(s);s.ac=s.pf?s.as*s.pf:s.as; /* los Mercantes no llevan factor de ponderación, salvo el que fija la autora para 2027-1 */
   s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;s.dis=false;s.dst=[]}
 ['MRE','MER'].forEach(k=>(D.sheets&&D.sheets[k]||[]).forEach(s=>{s.g='PLT';calcM(s)}));
 const M_rank=arr=>{const R=arr.filter(s=>!(s.e==='Aplazado'||s.e==='Retirado'||(s.e==='Comisión'&&s.p==null))&&s.f!=null).map((s,i)=>[s,i]).sort((a,b)=>b[0].f-a[0].f||(a[0].p??1e9)-(b[0].p??1e9)||a[1]-b[1]).map(x=>x[0]);
@@ -2290,7 +2293,7 @@ function recalc(s){
   s.an=mnM(s.h.map(r=>r[2]));s.di=mnM(s.h.map(r=>r[3]));s.cf=mnM(s.h.map(r=>r[4]));
   const A=s.h.filter(r=>r[1]!=null&&r[5]!=null&&r[5]>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):mnM(s.h.map(r=>r[1]));
-  const pf=s.pf||1;s.ac=s.as!=null?s.as*pf:null;
+  {const f27=pf2027(s);if(f27)s.pf=f27}const pf=s.pf||1;s.ac=s.as!=null?s.as*pf:null;
   s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;
   if(esM(s))s.dis=false;
   const MIL=['Aptitud naval','Disciplina','Cultura física'],u=s.h[s.h.length-1]||[];
