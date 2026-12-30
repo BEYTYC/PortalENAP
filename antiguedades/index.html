@@ -2100,8 +2100,8 @@ let nk=null;
 const NOVS=[['Repitente','Repitentes'],['Retardado','Retardados'],['Comisión','Comisión'],['Aplazado','Aplazados'],['Refuerzo','Refuerzo'],['Reingresado','Reingresados']];
 const novCnt=(l,k)=>l.filter(s=>(s.e||'').startsWith(k)).length;
 /* En Escalafonamiento se calculan con las reglas de docs/modulos/antiguedades.md; sin la nota mínima de asignatura no se confirma */
-const escDis=s=>!OUT(s)&&s.ac!=null&&s.an!=null&&s.cf!=null&&s.di!=null&&s.ac>=8.5&&s.an>=9&&s.cf>=8.5&&s.di>=10&&s.ma!=null&&s.ma>=7.5&&!(s.rk&&s.rk.length);
-const escExc=s=>!OUT(s)&&s.ac!=null&&s.ac>=9.2&&s.ma!=null&&s.ma>=8;
+const escDis=s=>s.dis!==undefined?(!OUT(s)&&!!s.dis):!OUT(s)&&s.ac!=null&&s.an!=null&&s.cf!=null&&s.di!=null&&s.ac>=8.5&&s.an>=9&&s.cf>=8.5&&s.di>=10&&s.ma!=null&&s.ma>=7.5&&!(s.rk&&s.rk.length);
+const escExc=s=>s.exc!==undefined?(!OUT(s)&&!!s.exc):!OUT(s)&&s.ac!=null&&s.ac>=9.2&&s.ma!=null&&s.ma>=8;
 function novRender(){
   const el=document.getElementById('nov');
   if(q){el.hidden=true;const _n=document.getElementById('novl');if(_n)_n.hidden=true;return}
