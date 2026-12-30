@@ -2645,7 +2645,6 @@ function armarBD(E,D0,quien){
       ws.autoFilter={from:{row:5,column:1},to:{row:r-1,column:cols.length}};
       ws.addConditionalFormatting({ref:'G6:K'+(r-1),rules:[{type:'cellIs',operator:'lessThan',formulae:[6],style:{font:{bold:true,color:{argb:'FFD32F2F'}}}}]})}
     else{ws.getCell(6,1).value='Sin registros.';ws.getCell(6,1).font={name:FN,size:10,italic:true}}}
-  if(!SOLO&&APZ.length)aplazadosHoja();
   if(!SOLO){reconocimiento('Distinguidos','dis','Alumnos distinguidos');
   reconocimiento('Excelencia académica','exc','Excelencia académica')}
   else if(D0.premios&&D0.premios.a&&D0.premios.a.length)premiosHoja();
@@ -2781,6 +2780,7 @@ function armarBD(E,D0,quien){
   wb.removeWorksheet(ws3General.id); // la pestaña general «Cómo se calculó» ya no va en la descarga (autora, 12/12/2026)
   selHoja();
   if(SOLO){var wx=wb.getWorksheet('Cómo se calcula (Sel. Esp.)');if(wx)wb.removeWorksheet(wx.id)} // en la descarga de Escalafonamiento solo se añade la pestaña Sel. Especialidad (autora, 12/12/2026)
+  if(!SOLO&&APZ.length)aplazadosHoja(); // última pestaña (autora, 30/12/2026)
   return wb;
 }
 
