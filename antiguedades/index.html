@@ -1636,7 +1636,7 @@ function calcM(s){
   const A=H.filter(r=>r[1]!=null&&cr(r)>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*cr(r),0)/A.reduce((x,r)=>x+cr(r),0):mnM(H.map(r=>r[1]));
   s.pf=pf2027(s);s.ac=s.pf?s.as*s.pf:s.as; /* los Mercantes no llevan factor de ponderación, salvo el que fija la autora para 2027-1 */
-  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;s.dis=false;s.dst=[]}
+  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:(esM(s)&&s.ac!=null&&s.an==null&&s.di==null&&s.cf==null?s.ac:null);s.dis=false;s.dst=[]}
 ['MRE','MER'].forEach(k=>(D.sheets&&D.sheets[k]||[]).forEach(s=>{s.g='PLT';calcM(s)}));
 const M_rank=arr=>{const R=arr.filter(s=>!(s.e==='Aplazado'||s.e==='Retirado'||(s.e==='Comisión'&&s.p==null))&&s.f!=null).map((s,i)=>[s,i]).sort((a,b)=>b[0].f-a[0].f||(a[0].p??1e9)-(b[0].p??1e9)||a[1]-b[1]).map(x=>x[0]);
   arr.forEach(s=>{if(!R.includes(s))s.p=null});R.forEach((s,i)=>{s.p=i+1;(s.hp||[]).forEach(e=>{if(e[0]===(window.__PER||'2026-1')){e[2]=s.p;e[3]=R.length}})})};
@@ -2297,7 +2297,7 @@ function recalc(s){
   const A=s.h.filter(r=>r[1]!=null&&r[5]!=null&&r[5]>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):mnM(s.h.map(r=>r[1]));
   {const f27=pf2027(s);if(f27)s.pf=f27}const pf=s.pf||1;s.ac=s.as!=null?s.as*pf:null;
-  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;
+  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:(esM(s)&&s.ac!=null&&s.an==null&&s.di==null&&s.cf==null?s.ac:null);
   if(esM(s))s.dis=false;
   const MIL=['Aptitud naval','Disciplina','Cultura física'],u=s.h[s.h.length-1]||[];
   s.rk=(s.rk||[]).filter(x=>!MIL.includes(x[0])&&RK_OK(x));
