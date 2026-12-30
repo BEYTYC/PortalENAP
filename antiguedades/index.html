@@ -2523,7 +2523,7 @@ function armarBD(E,D0,quien){
   (SOLO?['ESC'].concat(['PR','CDPRIM','CDP','MRE'].filter(function(x){return D.sheets[x]&&D.sheets[x].length})):D.order.concat(D.esc&&D.esc.length?['ESC']:[]).concat(D.sheets.MER?['MER']:[])).forEach(function(k){
     var lista=k==='ESC'?D.esc:D.sheets[k],ix=(k==='ESC'||k==='MER')?D.order.length-1:D.order.indexOf(k),bloques=[];
     if(!SOLO){lista.forEach(function(s){if(s.e==='Aplazado')APZ.push([k,s])});lista=lista.filter(function(s){return s.e!=='Aplazado'})} // los aplazados van en su propia hoja
-    if(k!=='ESC'&&k!=='MER'&&D0.dl){var oT=function(s){var x=D.order.indexOf(s.tk);return x<0?99:x};lista=lista.slice().sort(function(a,c){return ((a.p==null)-(c.p==null))||(oT(a)-oT(c))||((a.p||0)-(c.p||0))})}
+    if(k!=='ESC'&&k!=='MER'&&D0.dl){var oT=function(s){var x=D.order.indexOf(s.tk);return x<0?99:x};lista=lista.slice().sort(function(a,c){return ((a.p==null)-(c.p==null))||((c.f!=null?c.f:-1)-(a.f!=null?a.f:-1))||((a.p||0)-(c.p||0))});lista=lista.map(function(s,i){return s.p==null?s:Object.assign({},s,{p:i+1})})}
     if(SOLO){lista=lista.filter(function(s){return s.e!=='Retirado'&&s.e!=='Comisión'});lista=lista.filter(function(s){return s.e!=='Aplazado'}).concat(lista.filter(function(s){return s.e==='Aplazado'}))} // quienes se escalafonan; los aplazados van al final, sin nota y sin puesto
     if(SOLO){var cs={};lista.forEach(function(s){s.h.forEach(function(h){cs[h[0]]=1})});
       var po=function(c){var b=c.replace(/[AN]$/,''),x=CAN.indexOf(b);return (x<0?99:x)*10+(/A$/.test(c)?1:/N$/.test(c)?2:0)};
@@ -2544,7 +2544,7 @@ function armarBD(E,D0,quien){
     var cPf=null;if(conPf){cPf=c;ws.getColumn(c).width=15}
     var cUlt=conPf?cPf:(bloques.length?c-2:nF+nP+1);
     // título y fecha
-    ws.mergeCellsWithoutStyle(2,1,2,cUlt);ws.mergeCellsWithoutStyle(3,1,3,cUlt);var a1=ws.getCell(2,1);a1.value='BD Antigüedades · Oficina de Estadística · Escuela Naval de Cadetes "Almirante Padilla" · '+(k==='ESC'?'Escalafonamiento 4.2 · '+PERX:SOLO?lb(k)+' · '+PERX:k==='MER'?'Mercantes':'Programa a cursar '+lb(k)+' · puesto en el curso cursado');a1.font={name:FN,size:12,bold:true,color:{argb:AZ}};a1.alignment={vertical:'bottom'};ws.getRow(1).height=22;
+    ws.mergeCellsWithoutStyle(2,1,2,cUlt);ws.mergeCellsWithoutStyle(3,1,3,cUlt);var a1=ws.getCell(2,1);a1.value='BD Antigüedades · Oficina de Estadística · Escuela Naval de Cadetes "Almirante Padilla" · '+(k==='ESC'?'Escalafonamiento 4.2 · '+PERX:SOLO?lb(k)+' · '+PERX:k==='MER'?'Mercantes':'Programa a cursar '+lb(k)+' · puesto por promedio final');a1.font={name:FN,size:12,bold:true,color:{argb:AZ}};a1.alignment={vertical:'bottom'};ws.getRow(1).height=22;
     var a2=ws.getCell(3,1);a2.value=texto;a2.font={name:FN,size:10,italic:true,color:{argb:'FF5E6B7D'}};a2.alignment={horizontal:'left',vertical:'middle'};var a3=ws.getCell(4,1);a3.value=FUENTE;a3.font={name:FN,size:10,italic:true,color:{argb:'FF1F3A5F'}};a3.alignment={horizontal:'left',vertical:'top'};a1.alignment={horizontal:'left',vertical:'bottom'};ws.getRow(1).height=14.4;ws.getRow(2).height=16;ws.getRow(3).height=13;ws.getRow(4).height=13;
     ws.getRow(5).height=22;ws.getRow(6).height=32;
     function celda(r,cc,v,o){var x=ws.getCell(r,cc);if(v!==undefined)x.value=v;x.font={name:FN,size:10,bold:!!o.b,color:{argb:o.fc||'FF000000'}};if(o.fill)fill(x,o.fill);x.alignment={horizontal:o.h||'center',vertical:'middle',wrapText:!!o.w};if(o.nf)x.numFmt=o.nf;return x}
