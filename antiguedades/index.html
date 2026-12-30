@@ -1636,7 +1636,7 @@ function calcM(s){
   const A=H.filter(r=>r[1]!=null&&cr(r)>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*cr(r),0)/A.reduce((x,r)=>x+cr(r),0):mnM(H.map(r=>r[1]));
   s.pf=pf2027(s);s.ac=s.pf?s.as*s.pf:s.as; /* los Mercantes no llevan factor de ponderación, salvo el que fija la autora para 2027-1 */
-  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:(esM(s)&&s.ac!=null&&s.an==null&&s.di==null&&s.cf==null?s.ac:null);s.dis=false;s.dst=[]}
+  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;s.dis=false;s.dst=[]}
 ['MRE','MER'].forEach(k=>(D.sheets&&D.sheets[k]||[]).forEach(s=>{s.g='PLT';calcM(s)}));
 const M_rank=arr=>{const R=arr.filter(s=>!(s.e==='Aplazado'||s.e==='Retirado'||(s.e==='Comisión'&&s.p==null))&&s.f!=null).map((s,i)=>[s,i]).sort((a,b)=>b[0].f-a[0].f||(a[0].p??1e9)-(b[0].p??1e9)||a[1]-b[1]).map(x=>x[0]);
   arr.forEach(s=>{if(!R.includes(s))s.p=null});R.forEach((s,i)=>{s.p=i+1;(s.hp||[]).forEach(e=>{if(e[0]===(window.__PER||'2026-1')){e[2]=s.p;e[3]=R.length}})})};
@@ -1963,7 +1963,7 @@ function render(){
     list=ls(cur);
     const ranked=list.filter(s=>!OUT(s)).sort(cur==='ESCT'?((a,b)=>(etAll().rk.get(a)??1e9)-(etAll().rk.get(b)??1e9)):((a,b)=>(a.p??1e9)-(b.p??1e9)));
     const apl=list.filter(s=>OUT(s)&&!(isE(cur)&&s.e==='Retirado'));
-    {const top=(cur==='1.1'||(cur==='MER'&&msem==null))?[]:ranked.slice(0,5),ord=[0,1,2,3,4].filter(x=>top[x]);const f1=top.length?top[0].f:0,fl=top.length?top[top.length-1].f:0,pbh=s=>f1>fl?Math.round(52+(s.f-fl)/(f1-fl)*52):104;document.getElementById('pod').innerHTML=!top.length?'':'<h3>Podio · semestre '+(eLab(cur)||lab(cur))+'</h3><div class="podio">'+ord.map(x=>{const s=top[x];return `<div class="pd p${x+1}" tabindex="0" data-i="${list.indexOf(s)}" data-k="${cur}"><div class="pi">${x<3?trofeo(x):''}<span class="mdw">${ic(s)}</span>${s.e&&s.e!=='Normal'?`<span class="pnv">${s.e}</span>`:''}<span class="pn">${s.g}</span><b class="nm1" title="${s.n}">${corto(s.n)}</b><span class="pf">${f3(s.f)}</span><small>${s.cu||''}</small></div><div class="pb" style="height:${pbh(s)}px!important"><span>${x+1}</span></div></div>`}).join('')+'</div>'}
+    {const top=(cur==='1.1'||cur==='MER')?[]:ranked.slice(0,5),ord=[0,1,2,3,4].filter(x=>top[x]);const f1=top.length?top[0].f:0,fl=top.length?top[top.length-1].f:0,pbh=s=>f1>fl?Math.round(52+(s.f-fl)/(f1-fl)*52):104;document.getElementById('pod').innerHTML=!top.length?'':'<h3>Podio · semestre '+(eLab(cur)||lab(cur))+'</h3><div class="podio">'+ord.map(x=>{const s=top[x];return `<div class="pd p${x+1}" tabindex="0" data-i="${list.indexOf(s)}" data-k="${cur}"><div class="pi">${x<3?trofeo(x):''}<span class="mdw">${ic(s)}</span>${s.e&&s.e!=='Normal'?`<span class="pnv">${s.e}</span>`:''}<span class="pn">${s.g}</span><b class="nm1" title="${s.n}">${corto(s.n)}</b><span class="pf">${f3(s.f)}</span><small>${s.cu||''}</small></div><div class="pb" style="height:${pbh(s)}px!important"><span>${x+1}</span></div></div>`}).join('')+'</div>'}
     document.getElementById('tb').innerHTML=ranked.map(s=>row(s,cur,list.indexOf(s))).join('');
     {const fv=ranked.filter(s=>s.f!=null).map(s=>s.f);const G={};['ac','an','di','cf','f'].forEach(f=>{const v=ORD.flatMap(k=>D.sheets[k]).filter(s=>!OUT(s)&&s[f]!=null).map(s=>s[f]);G[f]=v.reduce((x,y)=>x+y,0)/v.length});
       const av=f=>{const v=ranked.filter(s=>s[f]!=null).map(s=>s[f]);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
@@ -2014,18 +2014,18 @@ const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const c2=v=>v==null?'—':v.toFixed(3).replace('.',',');
 function merRender(){
   const key=sel?selK:cur;if(key!=='MER'||sel||q)return;
-  const all=ls('MER'),L=all.filter(s=>s.f!=null);if(!L.length)return;
-  const sorted=L.map(s=>s.f).sort((a,b)=>a-b),med=sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2;
+  const all=ls('MER'),L=all.filter(s=>s.ac!=null);if(!L.length)return;
+  const sorted=L.map(s=>s.ac).sort((a,b)=>a-b),med=sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2;
   const prom=mean(sorted),nE=L.filter(s=>s.exc).length,n8=L.filter(s=>s.ma!=null&&s.ma>=8).length,n75=L.filter(s=>s.ma!=null&&s.ma>=7.5).length,nR=L.filter(s=>s.ma!=null&&s.ma<6).length;
   const pc=n=>(n/L.length*100).toFixed(1).replace('.',',')+'%';
   const kp=(n,v,sub)=>`<div class="k"><span>${n}</span><b>${v}</b>${sub?`<small class="dl">${sub}</small>`:''}</div>`;
-  document.getElementById('kpi').innerHTML=kp('Mercantes',L.length)+kp('Prom. académico',f3(prom))+kp('Mediana',f3(med))+kp('Mejor promedio',f3(sorted[sorted.length-1]))+kp('Excelencia académica',nE,pc(nE))+kp('Materias ≥ 8,0 (todas)',n8,pc(n8))+kp('Materia por debajo de 6,0',nR,pc(nR));
+  document.getElementById('kpi').innerHTML=kp('Mercantes',L.length)+kp('Prom. académico',f3(prom))+kp('Mediana',f3(med))+kp('Excelencia académica',nE,pc(nE))+kp('Materias ≥ 8,0 (todas)',n8,pc(n8))+kp('Materia por debajo de 6,0',nR,pc(nR));
   document.getElementById('charts').innerHTML='';
   const BK=[['≥ 9,200 (excelencia)',v=>v>=9.2],['9,000 – 9,199',v=>v>=9&&v<9.2],['8,500 – 8,999',v=>v>=8.5&&v<9],['8,000 – 8,499',v=>v>=8&&v<8.5],['7,500 – 7,999',v=>v>=7.5&&v<8],['< 7,500',v=>v<7.5]];
-  const cnt=BK.map(([n,f])=>[n,L.filter(s=>f(s.f)).length]),mx=Math.max(...cnt.map(c=>c[1]),1);
+  const cnt=BK.map(([n,f])=>[n,L.filter(s=>f(s.ac)).length]),mx=Math.max(...cnt.map(c=>c[1]),1);
   const hist=`<div class="card ch an"><h3>Distribución del promedio académico</h3><div class="mbars">${cnt.map(([n,c])=>`<div class="mb"><span>${n}</span><i><b style="width:${c/mx*100}%"></b></i><em>${c}</em></div>`).join('')}</div></div>`;
   const cs={};L.forEach(s=>{(cs[s.cu]=cs[s.cu]||[]).push(s)});
-  const cur2=Object.keys(cs).sort().map(c=>{const a=cs[c];return `<tr><td>${c}</td><td class="n">${a.length}</td><td class="n">${f3(mean(a.map(s=>s.f)))}</td><td class="n">${f3(Math.max(...a.map(s=>s.f)))}</td><td class="n">${a.filter(s=>s.exc).length}</td><td class="n">${a.filter(s=>s.ma!=null&&s.ma<6).length}</td></tr>`}).join('');
+  const cur2=Object.keys(cs).sort().map(c=>{const a=cs[c];return `<tr><td>${c}</td><td class="n">${a.length}</td><td class="n">${f3(mean(a.map(s=>s.ac)))}</td><td class="n">${f3(Math.max(...a.map(s=>s.ac)))}</td><td class="n">${a.filter(s=>s.exc).length}</td><td class="n">${a.filter(s=>s.ma!=null&&s.ma<6).length}</td></tr>`}).join('');
   const porc=`<div class="card ch an"><h3>Por curso</h3><div class="tw"><table class="nl"><thead><tr><th>Curso</th><th class="n">Est.</th><th class="n">Prom.</th><th class="n">Mejor</th><th class="n">Excel.</th><th class="n" title="Estudiantes con alguna materia por debajo de 6,0">Mat. &lt; 6</th></tr></thead><tbody>${cur2}</tbody></table></div></div>`;
   const li=(s,txt)=>`<li data-i="${all.indexOf(s)}"><span class="nx">${s.n}${ic(s)}</span><small>${txt}</small></li>`;
   const near=L.filter(s=>!s.exc&&s.f>=8.8).sort((a,b)=>b.f-a.f).slice(0,8).map(s=>{const falt=[];if(s.f<9.2)falt.push('faltan '+c2(9.2-s.f)+' de promedio');if(s.ma!=null&&s.ma<8)falt.push('materia más baja '+c2(s.ma)+' (mín. 8,0)');return li(s,'Promedio '+c2(s.f)+' · '+(falt.join(' · ')||'cumple'))}).join('');
@@ -2297,7 +2297,7 @@ function recalc(s){
   const A=s.h.filter(r=>r[1]!=null&&r[5]!=null&&r[5]>0);
   s.as=A.length?A.reduce((x,r)=>x+r[1]*r[5],0)/A.reduce((x,r)=>x+r[5],0):mnM(s.h.map(r=>r[1]));
   {const f27=pf2027(s);if(f27)s.pf=f27}const pf=s.pf||1;s.ac=s.as!=null?s.as*pf:null;
-  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:(esM(s)&&s.ac!=null&&s.an==null&&s.di==null&&s.cf==null?s.ac:null);
+  s.f=(s.ac!=null&&s.an!=null&&s.di!=null&&s.cf!=null)?.5*s.ac+.2*s.an+.2*s.di+.1*s.cf:null;
   if(esM(s))s.dis=false;
   const MIL=['Aptitud naval','Disciplina','Cultura física'],u=s.h[s.h.length-1]||[];
   s.rk=(s.rk||[]).filter(x=>!MIL.includes(x[0])&&RK_OK(x));
